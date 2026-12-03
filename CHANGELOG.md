@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-03 21:00 — El conmutador ya no se aplasta en iOS ni Android
+
+- **Tema (Ajustes), «Por dónde va» (Dirigir) y los demás conmutadores**: en
+  el iPhone salían como una raya con la píldora ámbar encima del texto de
+  debajo y sin etiquetas. La pista llevaba `flex: 1`, que dentro de una
+  columna (una hoja, un bloque con su etiqueta) es `flexBasis: 0` y la
+  aplastaba a alto 0; en web no se notaba y en Android habría pasado igual.
+  Ahora ocupa el ancho con `alignSelf: 'stretch'` y cada segmento tiene alto
+  mínimo propio. Afinador y editor ya no lo meten en una fila
+  (`segmentedControlLayout.test`).
+
 ## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
 
 - **Barra inferior en iOS y Android**: salía pegada al borde, recortada y

@@ -487,10 +487,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     gap: spacing.lg,
   },
-  // En fila: la pista del conmutador lleva `flex: 1` y en columna crecería
-  // a lo alto.
+  // El conmutador ocupa el ancho de su columna (alignSelf: 'stretch').
   modes: {
-    flexDirection: 'row',
     alignSelf: 'center',
     width: '100%',
     maxWidth: MAX_GAUGE_WIDTH,
