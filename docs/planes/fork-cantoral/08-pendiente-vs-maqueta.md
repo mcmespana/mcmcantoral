@@ -69,7 +69,23 @@ iPad en el atril es justo el caso para el que está pensada.
    base** («Android de la mesa · sirviendo») y las **reacciones** acumuladas
    (🔥 12 · 🎄 5 · 🙌 3).
 
-### Cómo atacarlo (propuesta, a confirmar al empezar)
+### Hecho el 4/12/2026 (Atril para tocar)
+
+- [x] Disposición por **ancho de ventana**, no por aparato
+      (`utils/songWorkspace.ts`): ≥ 1000 pt, Lista a la izquierda y
+      Consola a la derecha, acopladas; por debajo, flotan encima.
+- [x] **Izquierda — el bloque** (`SetlistPanel`): lista numerada con tono y
+      cejilla, «ahora» y «siguiente»; tocar una = mandarla.
+- [x] **Derecha — mesa de control** (`LiveConsolePanel`, sin `Modal`):
+      «● Diriges · PIN», avisos en rejilla de 56 pt, «Ahora hacemos…»,
+      cuenta atrás de bloque, conectados por wifi/nube y reacciones.
+- [x] **Centro**: la letra a 2-3 columnas si caben (o paginada) y, abajo,
+      ‹ y «Siguiente · Título» grande.
+- [ ] Falta: **Maestros** («David (tú) · Ana») y **Equipo base** en la
+      consola; la cabecera del bloque con hora y «Cambio de bloque en 12:40»;
+      cuenta atrás visible en la barra; probarlo en simulador y en un iPad.
+
+### Cómo se planteó (propuesta original)
 
 - La disposición depende del **ancho de la ventana**, no del aparato
   (Stage Manager y Split View, `04` §10): ≥ ~1000 pt → tres columnas; ~700-1000

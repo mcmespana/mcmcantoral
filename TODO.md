@@ -6,6 +6,18 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## Diseño (siguiente pasada)
+
+- [ ] Pasar las **skills de diseño** externas que ya se usaron en otros
+      repositorios (las del autor de skills de diseño) por el Atril, la
+      consola del directo y el Inicio. En esta sesión no había ninguna para
+      React Native: el Atril del 4/12 se hizo a mano con `design.md`.
+- [ ] Repensar **«Pantalla completa (atril)»** ahora que existe «Solo la
+      letra» (¿se funden en una?, ¿controles flotantes iguales?).
+- [ ] Probar el Atril en el **simulador de iPad** (11″ y Pro 13″, horizontal
+      y vertical, Split View) y con un directo real dirigiendo: la consola
+      solo se ha visto en código y tests, no en pantalla.
+
 ## Fuera del código (usuario)
 
 - [x] `eas init` del proyecto EAS **nuevo** (24/11): `mcmespana/mcmcantoral`,

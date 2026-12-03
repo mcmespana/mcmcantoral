@@ -30,20 +30,61 @@ Implementa `docs/planes/fork-cantoral/09-directo-sencillo.md`.
 - Texto nuevo en la hoja de apuntes: viven en cada aparato.
 - Solo JS. Nodos escritos: `choirs` y `choirSessions` (ya permitidos).
 
-## 2026-12-03 19:19 — Pantalla de actualizar: frasecitas y notas que bailan
+## 2026-12-04 00:30 — El Atril para tocar: lista, consola del directo, columnas y «Solo la letra»
 
-- **Rediseño de la pantalla de la OTA** (`OTAUpdatingOverlay`): fuera el
-  icono, los puntos en órbita, la barra y los textos de siempre. Solo una
-  frasecita musical en grande («Afinando las cuerdas…», «Un compás de
-  espera…») que rota cada pocos segundos, y doce notas (♪ ♫ ♬ ♩) que suben
-  bailando por detrás, de distinto tamaño, color y velocidad.
-- Las frases (`utils/otaPhrases.ts`) son 12, y en modo Navidad se alternan con
-  7 villancicos («Afinando la zambomba…»). Sustituyen a las ~160 anteriores
-  (`constants/updatePhrases.ts`, borrado).
-- Las notas (`components/OTADancingNotes.tsx`, `utils/otaNotes.ts`) van con
-  Reanimated en el hilo de UI (solo `transform` y `opacity`). Con «reducir
-  movimiento» se quedan quietas y más tenues, y la frase cambia con un fundido.
-- La salida «Cerrar y hacer más tarde» (a los 5 s) no cambia.
+Pensado para quien toca (teclado o guitarra) con un iPad o un iPad Pro en el
+atril: ver qué viene, pasar uno mismo y abrir y cerrar todo de un toque sin
+quitarle sitio a la letra (`08-pendiente-vs-maqueta.md` §1).
+
+- **Paneles según el ancho** (`utils/songWorkspace.ts`): con ≥ 1000 pt
+  (iPad en horizontal) la **Lista** va a la izquierda y la **Consola del
+  directo** a la derecha, acopladas, y la letra se reparte en el resto; con
+  menos (iPad en vertical, Split View, móvil) **flotan** encima y se cierran
+  al elegir. Lo que se abre o cierra a mano se recuerda. Si no caben los dos,
+  manda la consola. La letra nunca baja de 480 pt.
+- **Lista** (`SetlistPanel`): la playlist, el repertorio o el bloque con la
+  de **ahora** en ámbar y la **siguiente** marcada; tocar una va a ella (y,
+  si diriges, la manda a todos). Quien sigue la ve, pero la lleva quien
+  dirige. Filas de 56 pt.
+- **Consola del directo** (`LiveConsolePanel`, solo quien dirige): «● Diriges
+  · PIN», avisos a todos en rejilla de 56 pt, «Ahora hacemos…» con las
+  secciones de la canción, cuenta atrás de bloque (1/2/5 min), conectados
+  («N por la wifi del coro · M por la nube») y reacciones. Lo de menos uso
+  sigue en «Aviso libre, compartir…».
+- **Barra de abajo en iPad**: ‹ y **«Siguiente · Título»** grande (56 pt si
+  diriges), Lista y Consola como interruptores, y «Solo la letra».
+- **Columnas**: en «Aa → Pantalla», **Auto / Una / Dos / Tres**. En Auto, en
+  pantallas anchas, si la canción no cabe se reparte en columnas y, si aun
+  así no cabe, **se pagina** («1 / 2»; tocar la hoja, las flechas o el pedal
+  pasan de página).
+- **«Solo la letra»** (botón de arriba, tecla `m`, o desde «Más»): sin
+  cabecera, barra ni paneles; queda una píldora pequeña con ‹, «mostrar
+  menús» y › (con el título de la siguiente). La pantalla completa sigue en
+  «Más → Pantalla completa (atril)».
+- Hoja (zona espejo, aditivo): preferencia de columnas (`cols-N`), reparto
+  automático (`flow`), aviso `sheet-pages` y la pulsación larga ya no pasa
+  página (`DIVERGENCIAS.md` DIV-023).
+
+## 2026-12-04 00:10 — La 2ª voz del cantoral llega a la hoja (`contentMarkup`)
+
+- El repo del cantoral publica ahora, en las canciones con marcado
+  (`<i>` 2ª voz, `<u>`, `<b>`, `[*CLAP]`), un campo `contentMarkup` con la
+  letra sin limpiar; `content` sigue limpio para MCM App.
+- El fork usa `contentMarkup` cuando existe (`preferMarkup` en
+  `utils/filterSongsData.ts`, aplicado en `useCatalogSongs`), así que la hoja
+  ya pinta la cursiva/subrayado/negrita que `applyMarkup` sabía dibujar.
+- Tests: `filterSongsData.test` (`preferMarkup`).
+
+## 2026-12-03 21:00 — El conmutador ya no se aplasta en iOS ni Android
+
+- **Tema (Ajustes), «Por dónde va» (Dirigir) y los demás conmutadores**: en
+  el iPhone salían como una raya con la píldora ámbar encima del texto de
+  debajo y sin etiquetas. La pista llevaba `flex: 1`, que dentro de una
+  columna (una hoja, un bloque con su etiqueta) es `flexBasis: 0` y la
+  aplastaba a alto 0; en web no se notaba y en Android habría pasado igual.
+  Ahora ocupa el ancho con `alignSelf: 'stretch'` y cada segmento tiene alto
+  mínimo propio. Afinador y editor ya no lo meten en una fila
+  (`segmentedControlLayout.test`).
 
 ## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
 
@@ -65,6 +106,21 @@ Implementa `docs/planes/fork-cantoral/09-directo-sencillo.md`.
   abre); un álbum o unas etiquetas solas ya no lo sacan.
 - **Instalar (web)**: tarjeta con el icono, para qué sirve y botón ámbar;
   abajo a la derecha en escritorio y por encima de la barra en el móvil.
+
+## 2026-12-03 19:19 — Pantalla de actualizar: frasecitas y notas que bailan
+
+- **Rediseño de la pantalla de la OTA** (`OTAUpdatingOverlay`): fuera el
+  icono, los puntos en órbita, la barra y los textos de siempre. Solo una
+  frasecita musical en grande («Afinando las cuerdas…», «Un compás de
+  espera…») que rota cada pocos segundos, y doce notas (♪ ♫ ♬ ♩) que suben
+  bailando por detrás, de distinto tamaño, color y velocidad.
+- Las frases (`utils/otaPhrases.ts`) son 12, y en modo Navidad se alternan con
+  7 villancicos («Afinando la zambomba…»). Sustituyen a las ~160 anteriores
+  (`constants/updatePhrases.ts`, borrado).
+- Las notas (`components/OTADancingNotes.tsx`, `utils/otaNotes.ts`) van con
+  Reanimated en el hilo de UI (solo `transform` y `opacity`). Con «reducir
+  movimiento» se quedan quietas y más tenues, y la frase cambia con un fundido.
+- La salida «Cerrar y hacer más tarde» (a los 5 s) no cambia.
 
 ## 2026-11-25 00:45 — Build de iOS: sin subida a Sentry
 

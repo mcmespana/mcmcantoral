@@ -50,6 +50,7 @@ export type SheetViewPatch = Partial<
     | 'airy'
     | 'songMap'
     | 'sheetTheme'
+    | 'sheetColumns'
   >
 >;
 
@@ -69,8 +70,31 @@ export interface SheetViewOptions {
   songMap?: { available: boolean; on: boolean };
   /** Tema del Atril (Sistema / Escenario / Sol). Sin definir, no sale. */
   sheetTheme?: SongSettings['sheetTheme'];
+  /**
+   * Columnas de la hoja (MCM Cantoral, pantallas anchas). Sin definir, no
+   * sale (en el móvil no caben dos).
+   */
+  columns?: SongSettings['sheetColumns'];
   onChange: (patch: SheetViewPatch) => void;
 }
+
+/** Columnas del Atril: «Auto» = las que quepan (y en páginas si no cabe). */
+const SHEET_COLUMNS: {
+  id: SongSettings['sheetColumns'];
+  name: string;
+  hint: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+}[] = [
+  {
+    id: 0,
+    name: 'Auto',
+    hint: 'Las que quepan; si no cabe entera, en páginas',
+    icon: 'view-column',
+  },
+  { id: 1, name: 'Una', hint: 'Una columna con scroll', icon: 'looks-one' },
+  { id: 2, name: 'Dos', hint: 'Siempre a dos columnas', icon: 'looks-two' },
+  { id: 3, name: 'Tres', hint: 'Siempre a tres columnas', icon: 'looks-3' },
+];
 
 /** Temas del Atril (`03-diseno-y-flujos.md` §1: Escenario y Sol a un toque). */
 const SHEET_THEMES: {
@@ -458,6 +482,53 @@ function ViewCard({
                     numberOfLines={1}
                   >
                     {th.name}
+                  </Text>
+                </PressableFeedback>
+              );
+            })}
+          </View>
+        </>
+      )}
+      {view.columns !== undefined && (
+        <>
+          <Text style={[styles.subLabel, { color: p.label }]}>Columnas</Text>
+          <View style={styles.chipWrap} accessibilityRole="radiogroup">
+            {SHEET_COLUMNS.map((c) => {
+              const isActive = c.id === view.columns;
+              return (
+                <PressableFeedback
+                  key={c.id}
+                  style={[
+                    styles.fontChip,
+                    styles.gridChip,
+                    valueBoxStyle(p, isActive),
+                  ]}
+                  onPress={() => {
+                    if (isActive) return;
+                    h.select();
+                    view.onChange({ sheetColumns: c.id });
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isActive }}
+                  accessibilityLabel={`Columnas: ${c.name}. ${c.hint}`}
+                >
+                  <PressableFeedback.Highlight />
+                  <MaterialIcons
+                    name={c.icon}
+                    size={22}
+                    color={isActive ? p.active.fg : p.text}
+                  />
+                  <Text
+                    style={[
+                      styles.fontChipLabel,
+                      {
+                        color: isActive ? p.active.fg : p.textSecondary,
+                        fontWeight: isActive ? '700' : '500',
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {c.name}
                   </Text>
                 </PressableFeedback>
               );

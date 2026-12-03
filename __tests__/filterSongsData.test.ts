@@ -7,7 +7,11 @@
  * - Que devuelva null si recibe null
  * - Que las categorías se mantengan aunque queden sin canciones
  */
-import { filterSongsData, SongsData } from '@/utils/filterSongsData';
+import {
+  filterSongsData,
+  preferMarkup,
+  SongsData,
+} from '@/utils/filterSongsData';
 
 describe('filterSongsData', () => {
   it('devuelve null si recibe null', () => {
@@ -94,5 +98,42 @@ describe('filterSongsData', () => {
     const result = filterSongsData(input);
     expect(result?.cat1.songs).toHaveLength(1);
     expect(result?.cat2.songs).toHaveLength(2);
+  });
+});
+
+describe('preferMarkup', () => {
+  // El cantoral manda `content` sin marcado (lo lee también MCM App, que aún
+  // no lo pinta) y `contentMarkup` con él en las canciones que lo tienen.
+  const data: SongsData = {
+    navidad: {
+      categoryTitle: 'N. Navidad',
+      songs: [
+        {
+          title: '67. Himno',
+          content: 'Hoy es Navidad',
+          contentMarkup: 'Hoy <i>es</i> Navidad',
+        },
+        { title: '22. Burrito', content: 'Con mi burrito' },
+      ],
+    },
+    entrada: {
+      categoryTitle: 'A. Entrada',
+      songs: [{ title: '01. X', content: 'x' }],
+    },
+  };
+
+  it('usa contentMarkup como content donde viene', () => {
+    const out = preferMarkup(data)!;
+    expect(out.navidad.songs[0].content).toBe('Hoy <i>es</i> Navidad');
+    expect(out.navidad.songs[1].content).toBe('Con mi burrito');
+    // lo que no cambia es el mismo objeto
+    expect(out.entrada).toBe(data.entrada);
+    expect(out.navidad.songs[1]).toBe(data.navidad.songs[1]);
+  });
+
+  it('sin ninguna canción con marcado devuelve el mismo objeto', () => {
+    const plain: SongsData = { entrada: data.entrada };
+    expect(preferMarkup(plain)).toBe(plain);
+    expect(preferMarkup(null)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { Palette } from '@/constants/theme';
+import { Palette, TouchTarget } from '@/constants/theme';
 import React from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
@@ -143,9 +143,16 @@ export default function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
+  // Sin `flex: 1` (2026-12-03): dentro de una columna —una hoja, un bloque de
+  // Ajustes— `flex: 1` es `flexBasis: 0` y la pista se aplastaba a alto 0
+  // (en iOS y en Android): quedaba una raya y la píldora activa encima del
+  // texto de debajo, sin etiquetas. Ahora ocupa el ancho de su columna con
+  // `alignSelf: 'stretch'`; quien la pone en una FILA le pasa `style={{ flex: 1 }}`.
+  // Lo vigila __tests__/segmentedControlLayout.test.ts.
   track: {
-    flex: 1,
+    alignSelf: 'stretch',
     flexDirection: 'row',
+    alignItems: 'stretch',
     borderRadius: radii.md,
     padding: 2,
   },
@@ -156,10 +163,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 8,
+    paddingHorizontal: 6,
+    // Alto mínimo propio: aunque el padre se equivoque, nunca menos que un dedo.
+    minHeight: TouchTarget.min - 4,
     borderRadius: radii.sm,
   },
   segmentCompact: {
     paddingVertical: 4,
+    minHeight: 32,
     gap: 5,
   },
   label: {

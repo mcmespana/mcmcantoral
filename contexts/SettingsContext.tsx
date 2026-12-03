@@ -43,6 +43,23 @@ export interface SongSettings {
   /** Mapa de la canción («1 · E · 2 · E×2») encima de la letra. */
   songMap: boolean;
   /**
+   * Columnas de la hoja en pantallas anchas: 0 = «Auto» (las que quepan; si
+   * no cabe entera, en páginas), o 1, 2, 3 a la fuerza.
+   */
+  sheetColumns: 0 | 1 | 2 | 3;
+  /**
+   * «Solo la letra»: sin cabecera, sin barra y sin paneles; una píldora
+   * flotante los devuelve. Se queda puesto al pasar de canción.
+   */
+  readerMode: boolean;
+  /**
+   * Paneles del Atril en pantallas anchas (iPad): la lista (qué va
+   * después) y la consola de quien dirige. `null` = según el ancho
+   * (`utils/songWorkspace.ts`); `true`/`false` = lo que eligió la persona.
+   */
+  listPanel: boolean | null;
+  consolePanel: boolean | null;
+  /**
    * Tema del Atril: `auto` sigue al de la app; `stage` = Escenario (negro
    * real, directo en penumbra); `sun` = Sol (contraste máximo al aire libre).
    */
@@ -111,6 +128,10 @@ const defaultSettings: SongSettings = {
   airy: false,
   pagedFullscreen: false,
   songMap: false,
+  sheetColumns: 0,
+  readerMode: false,
+  listPanel: null,
+  consolePanel: null,
   sheetTheme: 'auto',
   cantoralOnboarding: 0,
   featuredTags: [],

@@ -46,6 +46,12 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 
 ### Norma de ritmo (decisión del usuario, 2026-11-07)
 
+> **Mientras estemos en pruebas (decisión del usuario, 2026-12-03)**: lo que
+> se sube a `preview` se pasa también a `production` en el mismo momento
+> (`git checkout production && git merge preview && git push`), sin esperar
+> tandas. Cuando el usuario diga que se acaban las pruebas, vuelve la norma
+> de abajo.
+
 - **Se trabaja en `main`.** Lo terminado se sube a `main` directamente.
 - **Si hay que probarlo, va a `preview`** y se deja ahí reposando. `preview`
   puede acumular varias cosas.

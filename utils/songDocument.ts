@@ -54,6 +54,16 @@ export interface SongStyleState {
   paged: boolean;
   /** Mapa de la canción («1 · E · 2 · E×2») encima de la letra. De serie, no. */
   songMap?: boolean;
+  /**
+   * Columnas (MCM Cantoral): 1, 2 o 3 a la fuerza; 0/ausente = «Auto» (a
+   * columnas solo si así cabe entera).
+   */
+  columns?: 0 | 1 | 2 | 3;
+  /**
+   * Páginas solas (MCM Cantoral, el Atril en iPad): si no cabe ni a
+   * columnas, columnas en páginas en vez de una columna con scroll.
+   */
+  flow?: boolean;
   topPadding: number;
   bottomPadding: number;
 }
@@ -512,6 +522,8 @@ export const bodyClasses = (s: SongStyleState): string =>
     s.airy && 'airy',
     s.paged && 'paged',
     s.songMap && 'show-map',
+    s.columns && `cols-${s.columns}`,
+    s.flow && 'flow',
   ]
     .filter(Boolean)
     .join(' ');
@@ -747,6 +759,14 @@ export function buildSongDocument(
         if (typeof s.songMap === 'boolean') {
           document.body.classList.toggle('show-map', s.songMap);
         }
+        if ('columns' in s) {
+          [1, 2, 3].forEach(function (n) {
+            document.body.classList.toggle('cols-' + n, s.columns === n);
+          });
+        }
+        if (typeof s.flow === 'boolean') {
+          document.body.classList.toggle('flow', s.flow);
+        }
         // Tamaño, letra, acordes o vista cambian el ancho de las palabras:
         // hay que volver a elegir dónde se parte cada línea.
         if (window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
@@ -799,6 +819,7 @@ export function buildSongDocument(
           target = row; startX = x; startY = y; fired = false;
           timer = setTimeout(function(){
             fired = true;
+            window.__SONG_LONGPRESS_AT__ = Date.now();
             var line = parseInt(target.getAttribute('data-line'), 10);
             if (!isNaN(line)) { flash(target); post({ type: ${JSON.stringify(
               adminMode ? 'arr-longpress' : 'line-longpress',

@@ -1,4 +1,7 @@
-import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import BottomBar, {
+  BOTTOM_BAR_SPACE,
+  type BottomBarItem,
+} from '@/components/ui/BottomBar';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -99,6 +102,22 @@ interface SongControlsProps {
    * mientras tanto.
    */
   onOverlayChange?: (open: boolean) => void;
+  /**
+   * Botones de la pantalla delante y detrás de los de la canción (en el
+   * Atril: «Lista», ‹ «Siguiente · …» ›, «Consola», «Solo la letra»).
+   */
+  leadingItems?: BottomBarItem[];
+  trailingItems?: BottomBarItem[];
+  /** Ancho máximo de la barra (en iPad caben más botones con texto). */
+  barMaxWidth?: number;
+  /** Sin barra ni menú («Solo la letra»); las hojas siguen montadas. */
+  hidden?: boolean;
+  /** Distancia del menú «⋯» al borde derecho de su contenedor. */
+  menuRight?: number;
+  /** Quita los menús de en medio (en el menú «⋯»). */
+  onReaderMode?: () => void;
+  /** El afinador va en «⋯» y no en la barra (móvil con más botones). */
+  tunerInMenu?: boolean;
 }
 
 /**
@@ -194,6 +213,13 @@ const SongControls: React.FC<SongControlsProps> = ({
   currentCapoOverride,
   onSetCapoOverride,
   onOverlayChange,
+  leadingItems = [],
+  trailingItems = [],
+  barMaxWidth,
+  hidden = false,
+  menuRight,
+  onReaderMode,
+  tunerInMenu = false,
 }) => {
   const [showActionButtons, setShowActionButtons] = useState(false);
   const [showTransposeBottomSheet, setShowTransposeBottomSheet] =
@@ -228,9 +254,10 @@ const SongControls: React.FC<SongControlsProps> = ({
   // contenedor centrado en vez de pegarlo al borde de la pantalla para
   // que visualmente "pertenezca" a la card de la canción.
   const fabRightOffset =
-    layout.isWide && layout.width > layout.contentMaxWidth
+    menuRight ??
+    (layout.isWide && layout.width > layout.contentMaxWidth
       ? (layout.width - layout.contentMaxWidth) / 2 + 16
-      : 16;
+      : 16);
 
   // Lo que dice el botón cerrado. Antes eran dos puntitos sin explicar: uno
   // rojo de «hay algo cambiado» que se encendía también con la notación
@@ -337,250 +364,278 @@ const SongControls: React.FC<SongControlsProps> = ({
   return (
     <>
       {/* Velo: siempre montado, solo atrapa toques con el menú abierto. */}
-      <Animated.View
-        style={[styles.scrim, scrimStyle]}
-        pointerEvents={showActionButtons ? 'auto' : 'none'}
-      >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setMenuOpen(false)}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        />
-      </Animated.View>
+      {hidden ? null : (
+        <Animated.View
+          style={[styles.scrim, scrimStyle]}
+          pointerEvents={showActionButtons ? 'auto' : 'none'}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setMenuOpen(false)}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        </Animated.View>
+      )}
 
       {/* FAB & Action Menu */}
-      <View
-        style={[
-          styles.fabContainer,
-          {
-            bottom: tabBarClearance + BOTTOM_BAR_SPACE + 4,
-            right: fabRightOffset,
-          },
-        ]}
-        pointerEvents="box-none"
-      >
-        {/* Siempre montado (ver `menuAnim`): cerrado no ocupa toques ni se
+      {hidden ? null : (
+        <View
+          style={[
+            styles.fabContainer,
+            {
+              bottom: tabBarClearance + BOTTOM_BAR_SPACE + 4,
+              right: fabRightOffset,
+            },
+          ]}
+          pointerEvents="box-none"
+        >
+          {/* Siempre montado (ver `menuAnim`): cerrado no ocupa toques ni se
             lee con el lector de pantalla, pero tampoco cambia la altura del
             contenedor, que es lo que descolocaba la animación de cierre. */}
-        <Animated.View
-          style={[
-            styles.menuContainer,
-            isDark && styles.menuContainerDark,
-            menuStyle,
-          ]}
-          pointerEvents={showActionButtons ? 'auto' : 'none'}
-          accessibilityElementsHidden={!showActionButtons}
-          importantForAccessibility={
-            showActionButtons ? 'auto' : 'no-hide-descendants'
-          }
-          aria-hidden={!showActionButtons}
-        >
-          {/* Con la letra del sistema grande las 8-10 opciones no caben
+          <Animated.View
+            style={[
+              styles.menuContainer,
+              isDark && styles.menuContainerDark,
+              menuStyle,
+            ]}
+            pointerEvents={showActionButtons ? 'auto' : 'none'}
+            accessibilityElementsHidden={!showActionButtons}
+            importantForAccessibility={
+              showActionButtons ? 'auto' : 'no-hide-descendants'
+            }
+            aria-hidden={!showActionButtons}
+          >
+            {/* Con la letra del sistema grande las 8-10 opciones no caben
               encima del botón y las de arriba se salían de la pantalla: el
               menú pasa a hacer scroll dentro de la altura que queda. */}
-          <ScrollView
-            scrollEnabled={largeText}
-            style={largeText ? { maxHeight: menuMaxHeight } : undefined}
-            showsVerticalScrollIndicator={largeText}
-          >
-            <ActionButton
-              isDark={isDark}
-              icon={chordsVisible ? 'music-off' : 'music-note'}
-              label={chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes'}
-              onPress={onToggleChords}
-              isActive={!chordsVisible}
-            />
-            {hasRepeats && onToggleCompact && (
+            <ScrollView
+              scrollEnabled={largeText}
+              style={largeText ? { maxHeight: menuMaxHeight } : undefined}
+              showsVerticalScrollIndicator={largeText}
+            >
               <ActionButton
                 isDark={isDark}
-                icon={compactView ? 'unfold-more' : 'unfold-less'}
-                label={
-                  compactView
-                    ? 'Desplegar estribillos'
-                    : 'Plegar estribillos repetidos'
-                }
-                onPress={onToggleCompact}
-                isActive={compactView}
+                icon={chordsVisible ? 'music-off' : 'music-note'}
+                label={chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes'}
+                onPress={onToggleChords}
+                isActive={!chordsVisible}
               />
-            )}
-            {hasArrangements && onToggleArrangements && (
-              <ActionButton
-                isDark={isDark}
-                icon="auto-awesome"
-                label={
-                  arrangementsVisible ? 'Ocultar arreglos' : 'Mostrar arreglos'
-                }
-                onPress={onToggleArrangements}
-                isActive={!arrangementsVisible}
-              />
-            )}
-            <ActionButton
-              isDark={isDark}
-              icon="translate"
-              label={
-                notation === 'ES' ? 'Acordes en inglés' : 'Acordes en español'
-              }
-              onPress={onToggleNotation}
-              isActive={notation !== 'ES'}
-            />
-            <ActionButton
-              isDark={isDark}
-              icon="swap-vert"
-              label={
-                songBadge ? `Tono y cejilla · ${songBadge}` : 'Tono y cejilla'
-              }
-              onPress={handleOpenTransposeBottomSheet}
-              isActive={!!songBadge}
-            />
-            <ActionButton
-              isDark={isDark}
-              icon="text-fields"
-              label="Letra y vista"
-              onPress={handleOpenFontPanel}
-              isActive={
-                currentFontSizeEm !== DEFAULT_FONT_SIZE_EM ||
-                (availableFonts.length > 0 &&
-                  currentFontFamily !== availableFonts[0].cssValue)
-              }
-            />
-
-            {/* El afinador, en hoja encima de la canción. */}
-            <ActionButton
-              isDark={isDark}
-              icon="graphic-eq"
-              label="Afinar la guitarra"
-              onPress={() => {
-                setMenuOpen(false);
-                openCantoral('Tuner');
-              }}
-            />
-
-            <View
-              style={[styles.menuDivider, isDark && styles.menuDividerDark]}
-            />
-
-            <ActionButton
-              isDark={isDark}
-              icon="content-copy"
-              label="Copiar letra"
-              onPress={() => {
-                onCopyLyrics();
-                toast.show({ label: 'Letra copiada al portapapeles' });
-              }}
-            />
-            <ActionButton
-              isDark={isDark}
-              icon="fullscreen"
-              label="Pantalla completa"
-              onPress={onNavigateToFullscreen}
-            />
-            {Platform.OS === 'web' && !!songContent && (
-              <ActionButton
-                isDark={isDark}
-                icon="print"
-                label="Imprimir"
-                onPress={() => {
-                  // La hoja en papel, como el PDF de la playlist: con el
-                  // tono, la cejilla y la vista que se tienen ahora.
-                  const html = buildSongPrintHtml(
-                    {
-                      title: songTitle ?? '',
-                      author: songAuthor,
-                      key: songKey,
-                      capo: songCapo,
-                      capoOverride: currentCapoOverride,
-                      content: songContent,
-                      transpose: currentTranspose,
-                    },
-                    {
-                      notation,
-                      showChords: chordsVisible,
-                      compact: compactView,
-                      chorusStyle: view?.chorusStyle,
-                      chorusLabel: view?.chorusLabel,
-                      verseNumbers: view?.verseNumbers,
-                    },
-                  );
-                  if (!printHtmlInNewWindow(html)) {
-                    toast.show({
-                      label: 'Permite las ventanas emergentes para imprimir',
-                    });
+              {hasRepeats && onToggleCompact && (
+                <ActionButton
+                  isDark={isDark}
+                  icon={compactView ? 'unfold-more' : 'unfold-less'}
+                  label={
+                    compactView
+                      ? 'Desplegar estribillos'
+                      : 'Plegar estribillos repetidos'
                   }
-                }}
-              />
-            )}
-            {isAdmin && !!songFilename && !!firebaseCategory && (
+                  onPress={onToggleCompact}
+                  isActive={compactView}
+                />
+              )}
+              {hasArrangements && onToggleArrangements && (
+                <ActionButton
+                  isDark={isDark}
+                  icon="auto-awesome"
+                  label={
+                    arrangementsVisible
+                      ? 'Ocultar arreglos'
+                      : 'Mostrar arreglos'
+                  }
+                  onPress={onToggleArrangements}
+                  isActive={!arrangementsVisible}
+                />
+              )}
               <ActionButton
                 isDark={isDark}
-                icon="edit"
-                label="Editar canción"
-                onPress={() => {
-                  setMenuOpen(false);
-                  openCantoral('SongEditor', {
-                    filename: songFilename,
-                    firebaseCategory,
-                  });
-                }}
+                icon="translate"
+                label={
+                  notation === 'ES' ? 'Acordes en inglés' : 'Acordes en español'
+                }
+                onPress={onToggleNotation}
+                isActive={notation !== 'ES'}
               />
-            )}
-            {onOpenNotes ? (
               <ActionButton
                 isDark={isDark}
-                icon="edit-note"
-                label={notesCount ? `Apuntes (${notesCount})` : 'Apuntes'}
+                icon="swap-vert"
+                label={
+                  songBadge ? `Tono y cejilla · ${songBadge}` : 'Tono y cejilla'
+                }
+                onPress={handleOpenTransposeBottomSheet}
+                isActive={!!songBadge}
+              />
+              <ActionButton
+                isDark={isDark}
+                icon="text-fields"
+                label="Letra y vista"
+                onPress={handleOpenFontPanel}
+                isActive={
+                  currentFontSizeEm !== DEFAULT_FONT_SIZE_EM ||
+                  (availableFonts.length > 0 &&
+                    currentFontFamily !== availableFonts[0].cssValue)
+                }
+              />
+
+              {/* El afinador, en hoja encima de la canción. */}
+              {tunerInMenu ? (
+                <ActionButton
+                  isDark={isDark}
+                  icon="graphic-eq"
+                  label="Afinar la guitarra"
+                  onPress={() => {
+                    setMenuOpen(false);
+                    openCantoral('Tuner');
+                  }}
+                />
+              ) : null}
+
+              <View
+                style={[styles.menuDivider, isDark && styles.menuDividerDark]}
+              />
+
+              <ActionButton
+                isDark={isDark}
+                icon="content-copy"
+                label="Copiar letra"
                 onPress={() => {
-                  setMenuOpen(false);
-                  onOpenNotes();
+                  onCopyLyrics();
+                  toast.show({ label: 'Letra copiada al portapapeles' });
                 }}
               />
-            ) : null}
-            <ActionButton
-              isDark={isDark}
-              icon="bug-report"
-              label="Reportar error"
-              onPress={() => setShowReportBugsModal(true)}
-            />
-          </ScrollView>
-        </Animated.View>
-      </View>
+              {onReaderMode ? (
+                <ActionButton
+                  isDark={isDark}
+                  icon="fit-screen"
+                  label="Solo la letra (quitar menús)"
+                  onPress={() => {
+                    setMenuOpen(false);
+                    onReaderMode();
+                  }}
+                />
+              ) : null}
+              <ActionButton
+                isDark={isDark}
+                icon="fullscreen"
+                label="Pantalla completa (atril)"
+                onPress={onNavigateToFullscreen}
+              />
+              {Platform.OS === 'web' && !!songContent && (
+                <ActionButton
+                  isDark={isDark}
+                  icon="print"
+                  label="Imprimir"
+                  onPress={() => {
+                    // La hoja en papel, como el PDF de la playlist: con el
+                    // tono, la cejilla y la vista que se tienen ahora.
+                    const html = buildSongPrintHtml(
+                      {
+                        title: songTitle ?? '',
+                        author: songAuthor,
+                        key: songKey,
+                        capo: songCapo,
+                        capoOverride: currentCapoOverride,
+                        content: songContent,
+                        transpose: currentTranspose,
+                      },
+                      {
+                        notation,
+                        showChords: chordsVisible,
+                        compact: compactView,
+                        chorusStyle: view?.chorusStyle,
+                        chorusLabel: view?.chorusLabel,
+                        verseNumbers: view?.verseNumbers,
+                      },
+                    );
+                    if (!printHtmlInNewWindow(html)) {
+                      toast.show({
+                        label: 'Permite las ventanas emergentes para imprimir',
+                      });
+                    }
+                  }}
+                />
+              )}
+              {isAdmin && !!songFilename && !!firebaseCategory && (
+                <ActionButton
+                  isDark={isDark}
+                  icon="edit"
+                  label="Editar canción"
+                  onPress={() => {
+                    setMenuOpen(false);
+                    openCantoral('SongEditor', {
+                      filename: songFilename,
+                      firebaseCategory,
+                    });
+                  }}
+                />
+              )}
+              {onOpenNotes ? (
+                <ActionButton
+                  isDark={isDark}
+                  icon="edit-note"
+                  label={notesCount ? `Apuntes (${notesCount})` : 'Apuntes'}
+                  onPress={() => {
+                    setMenuOpen(false);
+                    onOpenNotes();
+                  }}
+                />
+              ) : null}
+              <ActionButton
+                isDark={isDark}
+                icon="bug-report"
+                label="Reportar error"
+                onPress={() => setShowReportBugsModal(true)}
+              />
+            </ScrollView>
+          </Animated.View>
+        </View>
+      )}
 
       {/* Barra inferior (T-05: sin FAB). Lo frecuente, a un toque: tono,
-          letra y vista y afinador; la pantalla completa está en la cabecera
-          y el resto en «⋯». */}
-      <BottomBar
-        items={[
-          {
-            key: 'transpose',
-            icon: 'swap-vert',
-            label: songBadge
-              ? `Tono y cejilla · ${songBadge}`
-              : 'Tono y cejilla',
-            showLabel: !!songBadge,
-            onPress: handleOpenTransposeBottomSheet,
-          },
-          {
-            key: 'font',
-            icon: 'text-fields',
-            label: 'Letra y vista',
-            onPress: handleOpenFontPanel,
-          },
-          {
-            key: 'tuner',
-            icon: 'graphic-eq',
-            label: 'Afinador',
-            onPress: () => openCantoral('Tuner'),
-          },
-          {
-            key: 'more',
-            icon: showActionButtons ? 'close' : 'more-horiz',
-            label: showActionButtons
-              ? 'Cerrar opciones de la canción'
-              : 'Más opciones de la canción',
-            onPress: toggleMenu,
-          },
-        ]}
-      />
+          letra y vista y afinador; lo de la pantalla (lista, siguiente,
+          consola, solo la letra) delante y detrás, y el resto en «⋯». */}
+      {hidden ? null : (
+        <BottomBar
+          maxWidth={barMaxWidth}
+          items={[
+            ...leadingItems,
+            {
+              key: 'transpose',
+              icon: 'swap-vert',
+              label: songBadge
+                ? `Tono y cejilla · ${songBadge}`
+                : 'Tono y cejilla',
+              showLabel: !!songBadge,
+              onPress: handleOpenTransposeBottomSheet,
+            },
+            {
+              key: 'font',
+              icon: 'text-fields',
+              label: 'Letra y vista',
+              onPress: handleOpenFontPanel,
+            },
+            ...(tunerInMenu
+              ? []
+              : [
+                  {
+                    key: 'tuner',
+                    icon: 'graphic-eq' as const,
+                    label: 'Afinador',
+                    onPress: () => openCantoral('Tuner'),
+                  },
+                ]),
+            {
+              key: 'more',
+              icon: showActionButtons ? 'close' : 'more-horiz',
+              label: showActionButtons
+                ? 'Cerrar opciones de la canción'
+                : 'Más opciones de la canción',
+              onPress: toggleMenu,
+            },
+            ...trailingItems,
+          ]}
+        />
+      )}
 
       <SongFontBottomSheet
         visible={showFontPanel}

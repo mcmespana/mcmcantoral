@@ -213,8 +213,10 @@ it(
     // El detalle ha encontrado la canción (si no, diría que no está).
     expect(screen.queryByText('No encontramos esta canción')).toBeNull();
 
-    // 3. Pantalla completa, con el tono con el que se veía.
-    await tocar(await screen.findByLabelText('Pantalla completa'));
+    // 3. Pantalla completa (en «⋯»: la cabecera lleva «Solo la letra»),
+    //    con el tono con el que se veía.
+    await tocar(await screen.findByLabelText('Más opciones de la canción'));
+    await tocar(await screen.findByText('Pantalla completa (atril)'));
     await waitFor(() =>
       expect(screen).toHavePathname('/cancionero/pantalla-completa'),
     );
@@ -252,14 +254,15 @@ it('una canción abierta en frío por su ruta se lee del catálogo', async () =>
     } as never,
     { initialUrl: '/cancionero/cancion?filename=vienen.cho' },
   );
-  expect(await screen.findByLabelText('Pantalla completa')).toBeTruthy();
+  expect(
+    await screen.findByLabelText('Solo la letra: quitar los menús'),
+  ).toBeTruthy();
   expect(screen.queryByText('No encontramos esta canción')).toBeNull();
   // Debajo, las categorías (`unstable_settings.anchor`): atrás vuelve a ellas.
   await act(async () => router.back());
   await waitFor(() => expect(screen).toHavePathname('/cancionero'));
 });
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 it('desde fuera del cantoral (⌘K, enlace) la canción entra con las categorías debajo', async () => {
   const { Text } = require('react-native');
   const { openCantoral } = require('@/utils/cantoralNavigation');
