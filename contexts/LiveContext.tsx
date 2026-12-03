@@ -71,6 +71,7 @@ import {
   type PresenceEntry,
   type SungEntry,
 } from '@/services/live/protocol';
+import { editList, type ListEdit } from '@/utils/atrilList';
 import { isSong, toSelection, type Repertorio } from '@/services/repertorios';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
@@ -205,6 +206,11 @@ interface LiveContextValue {
   start: (opts: StartLiveOptions) => Promise<void>;
   joinWithPin: (code: string, pin: string) => Promise<JoinMasterResult>;
   publishSong: (current: Omit<ChoirCurrentSong, 'updatedAt'>) => void;
+  /**
+   * Cambia el repertorio del directo en marcha (orden, quitar, añadir) sin
+   * mover la canción que suena (`utils/atrilList.ts`). Lo ven todos.
+   */
+  editRepertorio: (edit: ListEdit<LiveRepertorioItem>) => void;
   sendAviso: (a: {
     kind: AvisoKind;
     text: string;
@@ -639,6 +645,36 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [role, ensureMasterState, commit, choir],
   );
 
+  const editRepertorio = useCallback<LiveContextValue['editRepertorio']>(
+    (edit) => {
+      if (role !== 'master') return;
+      const prev = ensureMasterState();
+      if (!prev) return;
+      const { list: items, pos } = editList(
+        prev.repertorio.items,
+        { current: prev.index, anchor: -1 },
+        edit,
+      );
+      if (items === prev.repertorio.items) return;
+      commit({ repertorio: { ...prev.repertorio, items }, index: pos.current });
+      // MCM App (y los seguidores viejos) leen la playlist del coro.
+      if (transportsRef.current.includes('cloud') && choir.mode === 'master') {
+        const now = Date.now();
+        void choir.publishPlaylist(
+          items.map((it, order) => ({
+            filename: it.filename,
+            transpose: it.transpose ?? 0,
+            capoOverride: it.capo ?? null,
+            order,
+            categoryHint: it.category || undefined,
+            addedAt: now + order,
+          })),
+        );
+      }
+    },
+    [role, ensureMasterState, commit, choir],
+  );
+
   const sendAviso = useCallback<LiveContextValue['sendAviso']>(
     ({ kind, text, to, preset }) => {
       if (role !== 'master' || !code) return;
@@ -894,6 +930,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       start,
       joinWithPin,
       publishSong,
+      editRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -935,6 +972,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       start,
       joinWithPin,
       publishSong,
+      editRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -982,6 +1020,7 @@ const OFF: LiveContextValue = {
   start: noopAsync,
   joinWithPin: async () => 'no-live',
   publishSong: noop,
+  editRepertorio: noop,
   sendAviso: noop,
   cueSection: noop,
   startCountdown: noop,

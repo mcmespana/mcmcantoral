@@ -30,6 +30,8 @@ export interface RouteSong {
   list: SongNavItem[] | null;
   /** Posición de la canción en `list`. */
   index: number | undefined;
+  /** Suelta (no está en `list`): dónde se dejó la lista. */
+  anchor: number | undefined;
   /** Categoría del catálogo (la de la ruta o donde se encontró). */
   firebaseCategory: string | undefined;
   loading: boolean;
@@ -44,6 +46,10 @@ export function useRouteSong(params: Partial<SongRouteParams>): RouteSong {
     const list = getSongNavList(params.list);
     const wanted = routeIndex(params.currentIndex);
     const inList = songFromList(list, filename, wanted);
+    // Una suelta conserva la lista con la que se tocaba (y su sitio).
+    const anchorAt = routeIndex(params.anchor);
+    const keepList =
+      !inList && list && anchorAt !== undefined && anchorAt < list.length;
     const catalog = inList
       ? null
       : findCatalogSong(data, filename, params.firebaseCategory);
@@ -61,8 +67,9 @@ export function useRouteSong(params: Partial<SongRouteParams>): RouteSong {
     }
     return {
       song,
-      list: inList ? list : null,
+      list: inList || keepList ? list : null,
       index: inList?.index,
+      anchor: keepList ? anchorAt : undefined,
       firebaseCategory:
         params.firebaseCategory ??
         catalog?.category ??
@@ -75,6 +82,7 @@ export function useRouteSong(params: Partial<SongRouteParams>): RouteSong {
     filename,
     params.list,
     params.currentIndex,
+    params.anchor,
     params.firebaseCategory,
     remote,
   ]);

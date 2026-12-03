@@ -7,6 +7,14 @@
  *   pantalla porque la cabecera lo usa.
  * - `useAtril`: la Lista, la Consola, las páginas de la hoja, los botones de
  *   la barra y la disposición (acoplada o flotando, más la píldora).
+ *
+ * La lista se edita en marcha (`utils/atrilList.ts`): saltar (tocar una
+ * fila), ordenar (↑ ↓ ✕), meter una nueva y tocar una **suelta** sin salir
+ * de la lista. Se guarda en la ruta (`list` + `currentIndex`/`anchor`), así
+ * que «Siguiente» la sigue; si diriges y es la lista del directo, cada cambio
+ * va también al directo (`LiveContext.editRepertorio`) y lo ven todos. No
+ * toca el repertorio guardado: al acabar, el resumen permite guardar lo que
+ * se tocó.
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
@@ -20,6 +28,7 @@ import AtrilWorkspace, {
 } from '@/components/song-detail/AtrilWorkspace';
 import LiveConsolePanel from '@/components/live/LiveConsolePanel';
 import { useLive } from '@/contexts/LiveContext';
+import { useToast } from '@/contexts/AppToastContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useListVocab } from '@/hooks/useListVocab';
 import type { ResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -29,7 +38,23 @@ import {
   songWorkspace,
   togglePanel,
 } from '@/utils/songWorkspace';
-import type { SongNavItem } from '@/utils/songNavList';
+import {
+  putSongNavList,
+  songNavItemFromEntry,
+  type SongNavItem,
+  type SongRouteParams,
+} from '@/utils/songNavList';
+import {
+  editList,
+  listNeighbors,
+  nextSlot,
+  type ListEdit,
+} from '@/utils/atrilList';
+import type { IndexedSong } from '@/utils/songIndex';
+import type { LiveRepertorioItem } from '@/services/live/protocol';
+import SongPickerSheet, {
+  type AddWhere,
+} from '@/components/song-detail/SongPickerSheet';
 import spacing from '@/constants/spacing';
 
 export type OverlayPanel = 'list' | 'console' | null;
@@ -56,49 +81,82 @@ export function useAtrilState() {
 
 export type AtrilState = ReturnType<typeof useAtrilState>;
 
+type OpenParams = Partial<SongRouteParams> & { filename: string };
+
+/** Las dos listas son la misma (mismos ficheros en el mismo orden). */
+const sameFiles = (a: { filename: string }[], b?: { filename: string }[]) =>
+  !!b &&
+  a.length === b.length &&
+  a.every((x, i) => x.filename === b[i].filename);
+
 export function useAtril({
   state,
   layout,
   navigationList,
   currentIndex,
+  anchor,
+  listCategory,
+  currentSong,
   fromSelection,
   onPrev,
   onNext,
-  onGoTo,
+  onOpen,
+  onRouteParams,
   onOtherMessage,
 }: {
   state: AtrilState;
   layout: ResponsiveLayout;
   navigationList?: SongNavItem[];
   currentIndex?: number;
+  /** Suena una suelta: dónde se dejó la lista. */
+  anchor?: number;
+  /** La categoría de la lista (para volver a ella tras una suelta). */
+  listCategory?: string;
+  /** La que suena, por si hay que empezar una lista con ella. */
+  currentSong: SongNavItem;
   fromSelection: boolean;
   onPrev: () => void;
   onNext: () => void;
-  /** Ir a la canción `i` de la lista (con la animación de pasar). */
-  onGoTo: (i: number, dir: 'next' | 'prev') => void;
+  /** Abrir otra canción (con la animación de pasar). */
+  onOpen: (params: OpenParams, dir: 'next' | 'prev') => void;
+  /** Cambiar la ruta sin moverse (la lista editada). */
+  onRouteParams: (params: Partial<SongRouteParams>) => void;
   /** Lo que la hoja manda y no es del Atril (los apuntes). */
   onOtherMessage: (data: unknown) => boolean | void;
 }) {
   const { readerMode, overlayPanel, setOverlayPanel, enterReaderMode } = state;
   const { settings, setSettings } = useSettings();
   const live = useLive();
+  const { toast } = useToast();
   const v = useListVocab();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // ── La Lista ──
   const liveState = live.view.state;
   const isMaster = live.role === 'master';
   const following = live.role === 'follower' && !live.free;
+  const list = navigationList ?? null;
+  // Quien dirige toca el repertorio del directo: sus cambios van a todos.
+  const listIsLive =
+    isMaster && !!list && sameFiles(list, liveState?.repertorio?.items);
+  const pos = { current: currentIndex ?? -1, anchor: anchor ?? -1 };
+  const nb = listNeighbors(list?.length ?? 0, pos);
   const setlist = useMemo(
     () =>
       setlistFor({
         followed: following ? liveState?.repertorio : null,
         followedIndex: liveState?.index,
+        followedSongTitle: liveState?.song?.title,
         navigationList,
         currentIndex,
+        anchor,
+        looseTitle: currentSong.title,
         masterRepertorioName: isMaster
-          ? (liveState?.repertorio?.name ?? '')
+          ? listIsLive
+            ? (liveState?.repertorio?.name ?? '')
+            : ''
           : null,
         selectionName: v.One,
         fromSelection,
@@ -107,9 +165,13 @@ export function useAtril({
       following,
       liveState?.repertorio,
       liveState?.index,
+      liveState?.song?.title,
       navigationList,
       currentIndex,
+      anchor,
+      currentSong.title,
       isMaster,
+      listIsLive,
       v.One,
       fromSelection,
     ],
@@ -132,11 +194,80 @@ export function useAtril({
   };
   // Si diriges, cambiar de canción ya la manda a todos (`publishToChoir`).
   const goToIndex = (i: number) => {
-    const n = navigationList?.length ?? 0;
-    if (typeof currentIndex !== 'number' || i === currentIndex) return;
-    if (i < 0 || i >= n) return;
+    if (!list || i < 0 || i >= list.length || i === pos.current) return;
     setOverlayPanel(null);
-    onGoTo(i, i > currentIndex ? 'next' : 'prev');
+    const from = pos.current >= 0 ? pos.current : pos.anchor;
+    onOpen(
+      { filename: list[i].filename, currentIndex: String(i) },
+      i > from ? 'next' : 'prev',
+    );
+  };
+
+  // ── Editar la lista en marcha ──
+  // Sin lista (una canción sola), la primera edición la empieza con ella.
+  const editable = !following;
+  const applyEdit = (
+    edit: ListEdit<SongNavItem>,
+    liveItem?: LiveRepertorioItem,
+  ) => {
+    const base = list ?? [currentSong];
+    const basePos = list ? pos : { current: 0, anchor: -1 };
+    const r = editList(base, basePos, edit);
+    if (r.list === base) return false;
+    onRouteParams({
+      list: putSongNavList(r.list),
+      currentIndex: r.pos.current >= 0 ? String(r.pos.current) : undefined,
+      anchor: r.pos.anchor >= 0 ? String(r.pos.anchor) : undefined,
+    });
+    if (listIsLive) {
+      if (edit.t !== 'insert') live.editRepertorio(edit);
+      else if (liveItem) live.editRepertorio({ ...edit, item: liveItem });
+    }
+    return true;
+  };
+  const addSong = (song: IndexedSong, where: AddWhere) => {
+    const base = list ?? [currentSong];
+    const basePos = list ? pos : { current: 0, anchor: -1 };
+    const at = where === 'next' ? nextSlot(basePos, base.length) : base.length;
+    const item = songNavItemFromEntry({
+      ...song.entry,
+      filename: song.filename,
+    });
+    const ok = applyEdit(
+      { t: 'insert', item, at },
+      {
+        category: song.categoryKey,
+        filename: song.filename,
+        title: song.title,
+      },
+    );
+    if (ok) {
+      toast.show({
+        label:
+          where === 'next'
+            ? `«${song.title}» va la siguiente`
+            : `«${song.title}» al final de la lista`,
+        variant: 'success',
+      });
+    }
+  };
+  // Tocarla ya, sin meterla: suelta, con la lista y su sitio guardados.
+  const playSong = (song: IndexedSong) => {
+    const at = list ? list.findIndex((s) => s.filename === song.filename) : -1;
+    if (at >= 0) return goToIndex(at);
+    if (song.filename === currentSong.filename) return;
+    setOverlayPanel(null);
+    const from = pos.current >= 0 ? pos.current : pos.anchor;
+    onOpen(
+      {
+        filename: song.filename,
+        firebaseCategory: song.categoryKey,
+        currentIndex: undefined,
+        anchor: list && from >= 0 ? String(from) : undefined,
+        listCategory,
+      },
+      'next',
+    );
   };
 
   // ── La hoja en páginas (iPad, si no cabe ni a columnas) ──
@@ -168,14 +299,11 @@ export function useAtril({
   // ── La barra de abajo, según el sitio ──
   // Ancha: Lista · ‹ · «Siguiente · …» delante y Consola · Solo la letra
   // detrás. En el móvil, la lista (si la hay) y lo de siempre.
-  const navCount = navigationList?.length ?? 0;
-  const at = typeof currentIndex === 'number' ? currentIndex : -1;
-  const canNav = navCount > 1 && at >= 0;
-  const hasPrevSong = canNav && at > 0;
-  const hasNextSong = canNav && at < navCount - 1;
-  const nextSongTitle = hasNextSong
-    ? bareTitle(navigationList?.[at + 1]?.title ?? '')
-    : '';
+  const canNav = !!list && (nb.prev !== null || nb.next !== null);
+  const hasPrevSong = nb.prev !== null;
+  const hasNextSong = nb.next !== null;
+  const nextSongTitle =
+    nb.next !== null ? bareTitle(list?.[nb.next]?.title ?? '') : '';
   const barLeading: BottomBarItem[] = [];
   const barTrailing: BottomBarItem[] = [];
   if (setlist) {
@@ -256,7 +384,20 @@ export function useAtril({
               caption={setlist.caption}
               rows={setlist.rows}
               currentIndex={setlist.current}
+              anchorIndex={setlist.anchor}
+              looseTitle={setlist.loose}
               onSelect={setlist.selectable ? goToIndex : undefined}
+              onMove={
+                editable && list
+                  ? (from, to) => applyEdit({ t: 'move', from, to })
+                  : undefined
+              }
+              onRemove={
+                editable && list
+                  ? (at) => applyEdit({ t: 'remove', at })
+                  : undefined
+              }
+              onAdd={editable ? () => setPickerOpen(true) : undefined}
               onClose={() => togglePanelOpen('list')}
               width={ws.listWidth}
               {...panelInsets}
@@ -300,12 +441,21 @@ export function useAtril({
           pageLabel={paged ? `${pages.page + 1} / ${pages.count}` : undefined}
         />
       ) : null}
+      <SongPickerSheet
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        onPlay={playSong}
+        onAdd={editable ? addSong : undefined}
+        inList={(f) => !!list?.some((s) => s.filename === f)}
+      />
     </>
   );
 
   return {
     isMaster,
     consoleOpen,
+    /** El buscador está abierto (el teclado y el pedal, quietos). */
+    pickerOpen,
     paged,
     onSheetMessage,
     barLeading,

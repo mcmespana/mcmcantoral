@@ -40,6 +40,14 @@ export interface SongRouteParams {
   /** Id de la lista en este almacén. */
   list?: string;
   currentIndex?: string;
+  /**
+   * Una canción **suelta** tocada sin salir de la lista: la posición de la
+   * lista en la que se estaba (`utils/atrilList.ts`). La lista se conserva
+   * aunque la canción no esté en ella.
+   */
+  anchor?: string;
+  /** Con una suelta: la categoría de la lista, para volver a ella. */
+  listCategory?: string;
   source?: SongSource;
   firebaseCategory?: string;
 }

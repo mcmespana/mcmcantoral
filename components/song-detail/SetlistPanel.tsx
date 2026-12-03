@@ -6,8 +6,13 @@
  *
  * Acoplado (iPad en horizontal) es una columna al lado de la letra; flotando
  * (iPad en vertical, móvil) es un cajón encima que se cierra al elegir.
+ *
+ * Lo que pasa en marcha (`utils/atrilList.ts`): **Ordenar** (↑ ↓ ✕, sin
+ * arrastrar: se hace con un dedo y la guitarra colgada) y **Otra canción**
+ * (tocarla suelta o meterla). Una **suelta** sale arriba, fuera de la lista,
+ * y la siguiente de la lista sigue marcada.
  */
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -27,13 +32,20 @@ export interface SetlistRow {
 
 /** Alto fijo de una fila (para saltar a la de ahora sin medir). */
 const ROW_H = TouchTarget.live;
+/** Ancho mínimo mientras se ordena (↑ ↓ ✕ al lado de cada título). */
+const EDIT_WIDTH = 340;
 
 export default function SetlistPanel({
   title,
   caption,
   rows,
   currentIndex,
+  anchorIndex = -1,
+  looseTitle,
   onSelect,
+  onMove,
+  onRemove,
+  onAdd,
   onClose,
   width,
   topInset = 0,
@@ -45,8 +57,17 @@ export default function SetlistPanel({
   caption?: string;
   rows: SetlistRow[];
   currentIndex: number;
+  /** Suena una suelta: dónde se dejó la lista (−1 si no se sabe). */
+  anchorIndex?: number;
+  /** Título de la suelta que suena (fuera de la lista). */
+  looseTitle?: string;
   /** Sin él, la lista es solo para mirar. */
   onSelect?: (index: number) => void;
+  /** Ordenar en marcha (quien lleva la lista). */
+  onMove?: (from: number, to: number) => void;
+  onRemove?: (index: number) => void;
+  /** «Otra canción» (buscar y tocar o añadir). */
+  onAdd?: () => void;
   onClose: () => void;
   width: number;
   topInset?: number;
@@ -56,21 +77,29 @@ export default function SetlistPanel({
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const listRef = useRef<FlatList<SetlistRow>>(null);
+  const [editing, setEditing] = useState(false);
+  const canEdit = !!onMove && rows.length > 1;
+  // Con una suelta, la referencia es donde se dejó la lista.
+  const ref = currentIndex >= 0 ? currentIndex : anchorIndex;
 
   // La de ahora, siempre a la vista (con una por encima de contexto).
   useEffect(() => {
-    if (currentIndex < 0 || currentIndex >= rows.length) return;
+    if (ref < 0 || ref >= rows.length) return;
     listRef.current?.scrollToIndex({
-      index: Math.max(0, currentIndex - 1),
+      index: Math.max(0, ref - 1),
       animated: true,
     });
-  }, [currentIndex, rows.length]);
+  }, [ref, rows.length]);
 
   return (
     <View
       style={[
         styles.panel,
-        { width, paddingTop: topInset + spacing.sm },
+        // Ordenando, un poco más ancho: que se lean los títulos.
+        {
+          width: editing ? Math.max(width, EDIT_WIDTH) : width,
+          paddingTop: topInset + spacing.sm,
+        },
         floating && styles.floating,
       ]}
       accessibilityLabel={title}
@@ -78,9 +107,11 @@ export default function SetlistPanel({
       <View style={styles.header}>
         <View style={styles.flex}>
           <Text style={styles.kicker} numberOfLines={1}>
-            {rows.length > 0 && currentIndex >= 0
-              ? `${currentIndex + 1} de ${rows.length}`
-              : `${rows.length} canciones`}
+            {looseTitle
+              ? 'Fuera de la lista'
+              : rows.length > 0 && currentIndex >= 0
+                ? `${currentIndex + 1} de ${rows.length}`
+                : `${rows.length} canciones`}
           </Text>
           <Text style={styles.title} numberOfLines={1}>
             {title}
@@ -91,6 +122,26 @@ export default function SetlistPanel({
             </Text>
           ) : null}
         </View>
+        {canEdit ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              setEditing((e) => !e);
+            }}
+            style={[styles.close, editing && styles.editOn]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: editing }}
+            accessibilityLabel={editing ? 'Listo' : 'Ordenar la lista'}
+            hitSlop={8}
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons
+              name={editing ? 'check' : 'swap-vert'}
+              size={22}
+              color={editing ? t.onAccent : t.textSecondary}
+            />
+          </PressableFeedback>
+        ) : null}
         <PressableFeedback
           onPress={() => {
             h.tap();
@@ -105,6 +156,25 @@ export default function SetlistPanel({
           <MaterialIcons name="close" size={22} color={t.textSecondary} />
         </PressableFeedback>
       </View>
+      {looseTitle ? (
+        <View
+          style={[styles.row, styles.rowNow, styles.loose]}
+          accessibilityLabel={`Ahora, fuera de la lista: ${looseTitle}`}
+        >
+          <MaterialIcons name="music-note" size={18} color={t.onAccent} />
+          <View style={styles.flex}>
+            <Text
+              style={[styles.rowTitle, styles.rowTitleStrong, styles.onAccent]}
+              numberOfLines={1}
+            >
+              {looseTitle}
+            </Text>
+            <Text style={[styles.rowSub, styles.onAccentSoft]}>
+              ahora · suelta
+            </Text>
+          </View>
+        </View>
+      ) : null}
       <FlatList
         ref={listRef}
         data={rows}
@@ -118,8 +188,53 @@ export default function SetlistPanel({
         contentContainerStyle={{ paddingBottom: bottomInset + spacing.md }}
         renderItem={({ item, index }) => {
           const now = index === currentIndex;
-          const next = index === currentIndex + 1;
-          const done = currentIndex >= 0 && index < currentIndex;
+          const next = ref >= 0 && index === ref + 1;
+          const done = ref >= 0 && (index < ref || (index === ref && !now));
+          if (editing && onMove) {
+            return (
+              <View style={[styles.row, styles.rowEdit]}>
+                <Text style={[styles.num, now && styles.numNext]}>
+                  {index + 1}
+                </Text>
+                <Text
+                  style={[
+                    styles.rowTitle,
+                    styles.flex,
+                    now && styles.rowTitleStrong,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.title}
+                </Text>
+                <EditButton
+                  icon="arrow-upward"
+                  label={`Subir ${item.title}`}
+                  disabled={index === 0}
+                  onPress={() => onMove(index, index - 1)}
+                  color={t.text}
+                  styles={styles}
+                />
+                <EditButton
+                  icon="arrow-downward"
+                  label={`Bajar ${item.title}`}
+                  disabled={index === rows.length - 1}
+                  onPress={() => onMove(index, index + 1)}
+                  color={t.text}
+                  styles={styles}
+                />
+                {onRemove ? (
+                  <EditButton
+                    icon="close"
+                    label={`Quitar ${item.title} de la lista`}
+                    disabled={now}
+                    onPress={() => onRemove(index)}
+                    color={t.danger}
+                    styles={styles}
+                  />
+                ) : null}
+              </View>
+            );
+          }
           return (
             <PressableFeedback
               onPress={
@@ -175,8 +290,57 @@ export default function SetlistPanel({
             </PressableFeedback>
           );
         }}
+        ListFooterComponent={
+          onAdd ? (
+            <PressableFeedback
+              onPress={() => {
+                h.tap();
+                onAdd();
+              }}
+              style={styles.add}
+              accessibilityRole="button"
+              accessibilityLabel="Otra canción: tocarla ya o añadirla"
+            >
+              <PressableFeedback.Highlight />
+              <MaterialIcons name="add" size={22} color={t.accentText} />
+              <Text style={styles.addText}>Otra canción</Text>
+            </PressableFeedback>
+          ) : undefined
+        }
       />
     </View>
+  );
+}
+
+function EditButton({
+  icon,
+  label,
+  disabled,
+  onPress,
+  color,
+  styles,
+}: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+  color: string;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  return (
+    <PressableFeedback
+      onPress={() => {
+        h.tap();
+        onPress();
+      }}
+      isDisabled={disabled}
+      style={[styles.editButton, disabled && styles.disabled]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <PressableFeedback.Highlight />
+      <MaterialIcons name={icon} size={20} color={color} />
+    </PressableFeedback>
   );
 }
 
@@ -238,5 +402,30 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     rowSub: { ...typography.footnote, color: t.textSecondary },
     muted: { color: t.textMuted },
     onAccent: { color: t.onAccent },
+    loose: { marginBottom: spacing.sm },
+    rowEdit: { gap: spacing.xs, paddingRight: 0 },
+    editOn: { backgroundColor: t.accent },
+    editButton: {
+      width: TouchTarget.min - spacing.xs,
+      height: ROW_H,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    disabled: { opacity: 0.3 },
+    add: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      height: ROW_H,
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.pillFull,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.separator,
+      overflow: 'hidden',
+    },
+    addText: { ...typography.button, color: t.text },
     onAccentSoft: { color: t.onAccent, opacity: 0.75 },
   });

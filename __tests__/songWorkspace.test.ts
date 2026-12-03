@@ -156,4 +156,32 @@ describe('setlistFor: qué enseña la Lista', () => {
     expect(l.selectable).toBe(false);
     expect(l.rows.map((r) => r.sub)).toEqual([expect.any(String), 'cejilla 1']);
   });
+
+  it('una suelta: la lista se queda, con su sitio y la suelta arriba', () => {
+    const l = setlistFor({
+      ...base,
+      navigationList: nav,
+      anchor: 0,
+      looseTitle: '7. Adeste fideles',
+    })!;
+    expect(l.current).toBe(-1);
+    expect(l.anchor).toBe(0);
+    expect(l.loose).toBe('Adeste fideles');
+  });
+
+  it('siguiendo: si suena una fuera del repertorio, se dice', () => {
+    const l = setlistFor({
+      ...base,
+      followed: {
+        name: 'Tarde',
+        items: [
+          { category: 'n', filename: 'a.cho', title: 'A' },
+          { category: 'n', filename: 'b.cho', title: 'B' },
+        ],
+      },
+      followedIndex: -1,
+      followedSongTitle: 'Adeste',
+    })!;
+    expect(l.loose).toBe('Adeste');
+  });
 });

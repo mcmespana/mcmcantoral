@@ -34,7 +34,9 @@ describe('SetlistPanel', () => {
     expect(screen.getByText('2 de 3')).toBeTruthy();
     expect(screen.getByLabelText('2. Noche de paz, ahora')).toBeTruthy();
     expect(screen.getByText('siguiente')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('3. Feliz Navidad, la siguiente'));
+    await fireEvent.press(
+      screen.getByLabelText('3. Feliz Navidad, la siguiente'),
+    );
     expect(onSelect).toHaveBeenCalledWith(2);
   });
 
@@ -53,6 +55,65 @@ describe('SetlistPanel', () => {
     );
     expect(screen.getByText('La lleva quien dirige')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Feliz Navidad/ })).toBeNull();
+  });
+});
+
+describe('SetlistPanel en marcha', () => {
+  const wrap = (ui: React.ReactElement) =>
+    render(<HeroUINativeProvider>{ui}</HeroUINativeProvider>);
+
+  it('ordenar: ↑ ↓ ✕, y la que suena no se quita', async () => {
+    const onMove = jest.fn();
+    const onRemove = jest.fn();
+    await wrap(
+      <SetlistPanel
+        title="Lista"
+        rows={rows}
+        currentIndex={1}
+        onSelect={() => {}}
+        onMove={onMove}
+        onRemove={onRemove}
+        onClose={() => {}}
+        width={280}
+      />,
+    );
+    await fireEvent.press(screen.getByLabelText('Ordenar la lista'));
+    await fireEvent.press(screen.getByLabelText('Bajar Ande la Marimorena'));
+    expect(onMove).toHaveBeenCalledWith(0, 1);
+    await fireEvent.press(screen.getByLabelText('Subir Feliz Navidad'));
+    expect(onMove).toHaveBeenCalledWith(2, 1);
+    await fireEvent.press(
+      screen.getByLabelText('Quitar Noche de paz de la lista'),
+    );
+    expect(onRemove).not.toHaveBeenCalled();
+    await fireEvent.press(
+      screen.getByLabelText('Quitar Feliz Navidad de la lista'),
+    );
+    expect(onRemove).toHaveBeenCalledWith(2);
+  });
+
+  it('una suelta sale arriba y la siguiente de la lista sigue marcada', async () => {
+    await wrap(
+      <SetlistPanel
+        title="Lista"
+        rows={rows}
+        currentIndex={-1}
+        anchorIndex={0}
+        looseTitle="Adeste fideles"
+        onSelect={() => {}}
+        onAdd={() => {}}
+        onClose={() => {}}
+        width={280}
+      />,
+    );
+    expect(screen.getByText('Fuera de la lista')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Ahora, fuera de la lista: Adeste fideles'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('2. Noche de paz, la siguiente')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Otra canción: tocarla ya o añadirla'),
+    ).toBeTruthy();
   });
 });
 

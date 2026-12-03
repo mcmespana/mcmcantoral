@@ -126,6 +126,10 @@ export interface Setlist {
   rows: SetlistRowData[];
   /** La de ahora (−1 = ninguna). */
   current: number;
+  /** Suena una suelta: dónde se dejó la lista (−1 = no se sabe). */
+  anchor: number;
+  /** Título de la suelta que suena (fuera de la lista). */
+  loose?: string;
   /** Tocar una lleva a ella (no, si sigues un directo). */
   selectable: boolean;
 }
@@ -146,8 +150,13 @@ export function setlistFor(input: {
   /** El repertorio del directo, si sigues (y no vas por libre). */
   followed?: { name?: string; items: LiveRepertorioItem[] } | null;
   followedIndex?: number;
+  /** Lo que suena en el directo (si no está en el repertorio, es suelta). */
+  followedSongTitle?: string;
   navigationList?: SongNavItem[] | null;
   currentIndex?: number;
+  /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
+  anchor?: number;
+  looseTitle?: string;
   /** Quien dirige: la lista lleva el nombre del repertorio que manda. */
   masterRepertorioName?: string | null;
   /** «Repertorio» / «Playlist» según la temporada (`useListVocab`). */
@@ -156,10 +165,16 @@ export function setlistFor(input: {
 }): Setlist | null {
   const { followed } = input;
   if (followed && followed.items.length > 1) {
+    const at = input.followedIndex ?? -1;
     return {
       title: followed.name || 'Directo',
       caption: 'La lleva quien dirige',
-      current: input.followedIndex ?? -1,
+      current: at,
+      anchor: -1,
+      loose:
+        at < 0 && input.followedSongTitle
+          ? bareTitle(input.followedSongTitle)
+          : undefined,
       selectable: false,
       rows: followed.items.map((it) => ({
         key: it.filename,
@@ -180,6 +195,11 @@ export function setlistFor(input: {
       (input.fromSelection ? input.selectionName : 'Lista'),
     caption: master ? 'Tocar una la manda a todos' : undefined,
     current: typeof input.currentIndex === 'number' ? input.currentIndex : -1,
+    anchor: input.anchor ?? -1,
+    loose:
+      input.anchor !== undefined && input.looseTitle
+        ? bareTitle(input.looseTitle)
+        : undefined,
     selectable: true,
     rows: list.map((it) => ({
       key: it.filename,

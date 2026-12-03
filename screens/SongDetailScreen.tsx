@@ -2,6 +2,7 @@ import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { READER_PILL_SPACE } from '@/components/song-detail/ReaderPill';
 import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
+import { listNeighbors } from '@/utils/atrilList';
 import { useSongDuration } from '@/hooks/useSongDuration';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { logger } from '@/utils/logger';
@@ -119,6 +120,9 @@ interface SongDetailParams {
   /** Lista por la que se pasa de canción y su id en `utils/songNavList`. */
   navigationList?: SongNavItem[];
   currentIndex?: number;
+  /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
+  anchor?: number;
+  listCategory?: string;
   source?: SongSource;
   firebaseCategory?: string;
 }
@@ -132,7 +136,8 @@ interface SongDetailParams {
 export default function SongDetailScreen() {
   const params = useLocalSearchParams<SongRouteParams>();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const { song, list, index, firebaseCategory, loading } = useRouteSong(params);
+  const { song, list, index, anchor, firebaseCategory, loading } =
+    useRouteSong(params);
   const isDark = useColorScheme() === 'dark';
   if (!song) {
     return (
@@ -173,6 +178,8 @@ export default function SongDetailScreen() {
           media: song.media,
           navigationList: list ?? undefined,
           currentIndex: index,
+          anchor,
+          listCategory: params.listCategory,
           source: params.source,
           firebaseCategory,
         },
@@ -203,9 +210,16 @@ function SongDetailBody({
     media: routeMedia,
     navigationList,
     currentIndex,
+    anchor,
+    listCategory,
     source,
     firebaseCategory,
   } = route.params;
+  // Anterior / siguiente en la lista (también con una suelta sonando).
+  const nb = listNeighbors(navigationList?.length ?? 0, {
+    current: currentIndex ?? -1,
+    anchor: anchor ?? -1,
+  });
 
   // Web: título de la pestaña y URL `/cancion?f=…` de la canción abierta.
   useSongWebLocation(filename, _navScreenTitle);
@@ -731,7 +745,7 @@ function SongDetailBody({
   });
 
   const animateAndSet = (
-    params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
+    params: Partial<SongRouteParams> & { filename: string },
     direction: 'next' | 'prev',
     velocity = 0,
   ) => {
@@ -741,7 +755,17 @@ function SongDetailBody({
     // lado contrario con un muelle que hereda la velocidad del dedo, en vez
     // de una curva que la reiniciaba.
     const swapAndSlideIn = () => {
-      navigation.setParams(params);
+      // Una suelta lleva `anchor` (y guarda la categoría de la lista); al
+      // volver a la lista se quita y la categoría vuelve a ser la suya.
+      const back = anchor !== undefined && params.anchor === undefined;
+      navigation.setParams({
+        anchor: undefined,
+        ...(back && {
+          firebaseCategory: listCategory,
+          listCategory: undefined,
+        }),
+        ...params,
+      });
       slideAnim.set(-toValue);
       slideAnim.set(withSpring(0, { ...springs.snap, velocity }));
     };
@@ -767,43 +791,20 @@ function SongDetailBody({
     );
   };
 
-  const handleSwipeLeft = (velocity = 0) => {
-    if (
-      navigationList &&
-      typeof currentIndex === 'number' &&
-      currentIndex > 0
-    ) {
-      h.navigate();
-      const prevSong = navigationList[currentIndex - 1];
-      animateAndSet(
-        {
-          filename: prevSong.filename,
-          currentIndex: String(currentIndex - 1),
-        },
-        'prev',
-        velocity,
-      );
-    }
+  const goToListIndex = (
+    i: number | null,
+    dir: 'next' | 'prev',
+    velocity = 0,
+  ) => {
+    if (i === null || !navigationList?.[i]) return;
+    h.navigate();
+    const params = { filename: navigationList[i].filename };
+    animateAndSet({ ...params, currentIndex: String(i) }, dir, velocity);
   };
-
-  const handleSwipeRight = (velocity = 0) => {
-    if (
-      navigationList &&
-      typeof currentIndex === 'number' &&
-      currentIndex < navigationList.length - 1
-    ) {
-      h.navigate();
-      const nextSong = navigationList[currentIndex + 1];
-      animateAndSet(
-        {
-          filename: nextSong.filename,
-          currentIndex: String(currentIndex + 1),
-        },
-        'next',
-        velocity,
-      );
-    }
-  };
+  const handleSwipeLeft = (velocity = 0) =>
+    goToListIndex(nb.prev, 'prev', velocity);
+  const handleSwipeRight = (velocity = 0) =>
+    goToListIndex(nb.next, 'next', velocity);
 
   // Lista, consola, páginas y barra (`components/song-detail/useAtril.tsx`).
   const atril = useAtril({
@@ -814,12 +815,11 @@ function SongDetailBody({
     fromSelection: source === 'selection',
     onPrev: () => handleSwipeLeft(),
     onNext: () => handleSwipeRight(),
-    onGoTo: (i, dir) =>
-      navigationList &&
-      animateAndSet(
-        { filename: navigationList[i].filename, currentIndex: String(i) },
-        dir,
-      ),
+    anchor,
+    listCategory: anchor !== undefined ? listCategory : firebaseCategory,
+    currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
+    onOpen: (params, dir) => animateAndSet(params, dir),
+    onRouteParams: (params) => navigation.setParams(params),
     onOtherMessage: apuntes.onMessage,
   });
   const { paged, isMaster } = atril;
@@ -836,6 +836,7 @@ function SongDetailBody({
     Platform.OS !== 'web' ||
     !isFocused ||
     controlsOverlayOpen ||
+    atril.pickerOpen ||
     showMediaSheet ||
     arrEditor.visible ||
     linkSource !== null;
@@ -843,6 +844,7 @@ function SongDetailBody({
     enabled:
       isFocused &&
       !controlsOverlayOpen &&
+      !atril.pickerOpen &&
       !showMediaSheet &&
       !arrEditor.visible &&
       linkSource === null,
@@ -921,12 +923,8 @@ function SongDetailBody({
         compact={readerMode || (isMaster && atril.consoleOpen)}
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
-        hasPrev={!!navigationList && (currentIndex ?? 0) > 0}
-        hasNext={
-          !!navigationList &&
-          typeof currentIndex === 'number' &&
-          currentIndex < navigationList.length - 1
-        }
+        hasPrev={nb.prev !== null}
+        hasNext={nb.next !== null}
       />
       <SongControls
         chordsVisible={chordsVisible}
@@ -979,15 +977,13 @@ function SongDetailBody({
   //     (la primera o la última) cede elástica: se nota el tope.
   //   · SOLTAR: distancia o velocidad; si no, vuelve rápida con la velocidad.
   const canSwipe =
-    !!navigationList &&
-    typeof currentIndex === 'number' &&
+    (nb.prev !== null || nb.next !== null) &&
     Platform.OS !== 'web' &&
     // En páginas, deslizar pasa página (lo hace la hoja; en el borde pide
     // otra canción con «sheet-nav»).
     !paged;
-  const hasPrev = canSwipe && (currentIndex as number) > 0;
-  const hasNext =
-    canSwipe && (currentIndex as number) < (navigationList?.length ?? 0) - 1;
+  const hasPrev = canSwipe && nb.prev !== null;
+  const hasNext = canSwipe && nb.next !== null;
 
   // ── Pista de gesto: «desliza para pasar de canción» ──
   // Mucha gente no descubre que en una lista (su selección, una categoría) se
@@ -1027,10 +1023,10 @@ function SongDetailBody({
   });
 
   const prevTitle = hasPrev
-    ? peekTitle(navigationList?.[(currentIndex as number) - 1]?.title)
+    ? peekTitle(navigationList?.[nb.prev as number]?.title)
     : '';
   const nextTitle = hasNext
-    ? peekTitle(navigationList?.[(currentIndex as number) + 1]?.title)
+    ? peekTitle(navigationList?.[nb.next as number]?.title)
     : '';
 
   const gestureContent = canSwipe ? (

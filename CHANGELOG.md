@@ -4,6 +4,28 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 00:58 — Atril: la lista se cambia en marcha (saltar, ordenar, añadir, tocar una suelta)
+
+Lo que pasa de verdad en un ensayo o en directo, sin salir de la canción:
+
+- **Saltar**: tocar cualquier canción de la Lista va a ella (y, si diriges,
+  la manda a todos).
+- **Tocar una suelta, sin meterla**: «Otra canción» (al final de la Lista)
+  busca en todo el cantoral, sin red. Tocar una la abre **fuera de la
+  lista**: sale arriba en ámbar, la lista se queda con su sitio y
+  «Siguiente» vuelve por donde se iba (`utils/atrilList.ts`, parámetro
+  `anchor` de la ruta).
+- **Añadir**: en el mismo buscador, «Siguiente» (justo detrás de la de
+  ahora) o «Al final».
+- **Ordenar**: botón ⇅ de la Lista → ↑ ↓ ✕ en cada canción (con un dedo y
+  la guitarra colgada; sin arrastrar). La que suena no se quita; mientras se
+  ordena, el panel se ensancha para leer los títulos.
+- **En directo**: si diriges y la lista es la del directo, cada cambio va a
+  todos (`LiveContext.editRepertorio`, y la playlist del coro para MCM App).
+  Quien sigue ve el orden nuevo y, si suena una suelta, «Fuera de la lista».
+- El repertorio guardado **no** cambia: al acabar el directo, el resumen
+  deja guardar lo que se tocó.
+
 ## 2026-12-04 00:30 — El Atril para tocar: lista, consola del directo, columnas y «Solo la letra»
 
 Pensado para quien toca (teclado o guitarra) con un iPad o un iPad Pro en el
