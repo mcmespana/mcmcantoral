@@ -8,6 +8,12 @@ export interface SongEntry {
   capo?: number;
   info?: string;
   content?: string;
+  /**
+   * El cuerpo CON el marcado del cantoral (`<i>` 2ª voz, `<u>`, `<b>`). Solo
+   * viene en las canciones que lo tienen y mientras MCM App no lo pinte: allí
+   * `content` va sin él. Ver `preferMarkup`.
+   */
+  contentMarkup?: string;
   status?: string;
   /**
    * Etiquetas libres de la canción, en slug. Nacen como `{tags: ...}` en el
@@ -46,4 +52,32 @@ export function filterSongsData(data: SongsData | null): SongsData | null {
     result[catKey] = { ...category, songs };
   });
   return result;
+}
+
+/**
+ * MCM Cantoral pinta el marcado (`utils/songSheet.ts`, `applyMarkup`), así que
+ * usa `contentMarkup` como `content` cuando la canción lo trae. MCM App lee el
+ * mismo `songs/data` y sigue con el `content` sin marcado. Devuelve el MISMO
+ * objeto si ninguna canción lo trae (no rompe memos).
+ */
+export function preferMarkup(data: SongsData | null): SongsData | null {
+  if (!data) return data;
+  let changed = false;
+  const result: SongsData = {};
+  Object.keys(data).forEach((catKey) => {
+    const category = data[catKey];
+    if (!category || !Array.isArray(category.songs)) {
+      result[catKey] = category;
+      return;
+    }
+    let catChanged = false;
+    const songs = category.songs.map((s) => {
+      if (typeof s.contentMarkup !== 'string' || !s.contentMarkup) return s;
+      catChanged = true;
+      return { ...s, content: s.contentMarkup };
+    });
+    if (catChanged) changed = true;
+    result[catKey] = catChanged ? { ...category, songs } : category;
+  });
+  return changed ? result : data;
 }

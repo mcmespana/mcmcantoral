@@ -39,6 +39,27 @@ quitarle sitio a la letra (`08-pendiente-vs-maqueta.md` §1).
   automático (`flow`), aviso `sheet-pages` y la pulsación larga ya no pasa
   página (`DIVERGENCIAS.md` DIV-023).
 
+## 2026-12-04 00:10 — La 2ª voz del cantoral llega a la hoja (`contentMarkup`)
+
+- El repo del cantoral publica ahora, en las canciones con marcado
+  (`<i>` 2ª voz, `<u>`, `<b>`, `[*CLAP]`), un campo `contentMarkup` con la
+  letra sin limpiar; `content` sigue limpio para MCM App.
+- El fork usa `contentMarkup` cuando existe (`preferMarkup` en
+  `utils/filterSongsData.ts`, aplicado en `useCatalogSongs`), así que la hoja
+  ya pinta la cursiva/subrayado/negrita que `applyMarkup` sabía dibujar.
+- Tests: `filterSongsData.test` (`preferMarkup`).
+
+## 2026-12-03 21:00 — El conmutador ya no se aplasta en iOS ni Android
+
+- **Tema (Ajustes), «Por dónde va» (Dirigir) y los demás conmutadores**: en
+  el iPhone salían como una raya con la píldora ámbar encima del texto de
+  debajo y sin etiquetas. La pista llevaba `flex: 1`, que dentro de una
+  columna (una hoja, un bloque con su etiqueta) es `flexBasis: 0` y la
+  aplastaba a alto 0; en web no se notaba y en Android habría pasado igual.
+  Ahora ocupa el ancho con `alignSelf: 'stretch'` y cada segmento tiene alto
+  mínimo propio. Afinador y editor ya no lo meten en una fila
+  (`segmentedControlLayout.test`).
+
 ## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
 
 - **Barra inferior en iOS y Android**: salía pegada al borde, recortada y

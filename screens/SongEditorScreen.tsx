@@ -886,7 +886,6 @@ const styles = StyleSheet.create({
   headerSave: { ...typography.title, fontWeight: '700' },
   disabled: { opacity: 0.35 },
   tabs: {
-    flexDirection: 'row',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
