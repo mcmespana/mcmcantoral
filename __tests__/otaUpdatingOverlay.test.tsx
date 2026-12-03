@@ -9,6 +9,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import OTAUpdatingOverlay, {
   LATER_AFTER_MS,
 } from '@/components/OTAUpdatingOverlay';
+import { OTA_PHRASES } from '@/utils/otaPhrases';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -19,11 +20,24 @@ const advance = (ms: number) =>
   });
 
 describe('OTAUpdatingOverlay', () => {
-  it('enseña el «un momentín» con una frase', async () => {
+  it('enseña una frasecita musical (y nada técnico)', async () => {
     const screen = await render(
       <OTAUpdatingOverlay visible onDismiss={jest.fn()} />,
     );
-    expect(screen.getByText('Un momentín…')).toBeTruthy();
+    const shown = OTA_PHRASES.filter((p) =>
+      screen.queryByText(p, { includeHiddenElements: true }),
+    );
+    expect(shown).toHaveLength(1);
+  });
+
+  it('pinta las notas que bailan, fuera del árbol de accesibilidad', async () => {
+    const screen = await render(
+      <OTAUpdatingOverlay visible onDismiss={jest.fn()} />,
+    );
+    expect(
+      screen.getAllByText(/^[♪♫♬♩]$/, { includeHiddenElements: true }).length,
+    ).toBeGreaterThanOrEqual(8);
+    expect(screen.queryAllByText(/^[♪♫♬♩]$/)).toHaveLength(0);
   });
 
   it('antes de los 5 s el botón no se puede tocar', async () => {

@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-03 19:19 — Pantalla de actualizar: frasecitas y notas que bailan
+
+- **Rediseño de la pantalla de la OTA** (`OTAUpdatingOverlay`): fuera el
+  icono, los puntos en órbita, la barra y los textos de siempre. Solo una
+  frasecita musical en grande («Afinando las cuerdas…», «Un compás de
+  espera…») que rota cada pocos segundos, y doce notas (♪ ♫ ♬ ♩) que suben
+  bailando por detrás, de distinto tamaño, color y velocidad.
+- Las frases (`utils/otaPhrases.ts`) son 12, y en modo Navidad se alternan con
+  7 villancicos («Afinando la zambomba…»). Sustituyen a las ~160 anteriores
+  (`constants/updatePhrases.ts`, borrado).
+- Las notas (`components/OTADancingNotes.tsx`, `utils/otaNotes.ts`) van con
+  Reanimated en el hilo de UI (solo `transform` y `opacity`). Con «reducir
+  movimiento» se quedan quietas y más tenues, y la frase cambia con un fundido.
+- La salida «Cerrar y hacer más tarde» (a los 5 s) no cambia.
+
 ## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
 
 - **Barra inferior en iOS y Android**: salía pegada al borde, recortada y

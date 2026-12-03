@@ -66,7 +66,8 @@ lint y tests): si está en rojo, **no se publica nada**. Los pushes se encolan
 Desde noviembre de 2026 **no hay modal de «¿te actualizas?»**: la app
 comprueba, descarga en segundo plano y aplica sola (`contexts/OTAContext.tsx`,
 reglas puras en `utils/otaAutoApply.ts`), enseñando la pantalla de «un
-momentín» (`OTAUpdatingOverlay`, ~160 frases en `constants/updatePhrases.ts`).
+momentín» (`OTAUpdatingOverlay`: frasecitas musicales de `utils/otaPhrases.ts`, con villancicos
+en modo Navidad, y notas que bailan por detrás, `components/OTADancingNotes.tsx`).
 
 - **Update listo en los primeros 45 s de abrir la app** → se aplica ya.
 - **Update que llega con la app en uso** (la comprobación de cada 15 min) → NO

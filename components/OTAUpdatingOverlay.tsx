@@ -2,22 +2,20 @@ import React, { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
-  Easing,
-  Image,
   Modal,
   StyleSheet,
   Text,
-  View,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import PressableScale from '@/components/ui/PressableScale';
-import brand, { themeColors } from '@/constants/colors';
+import OTADancingNotes from '@/components/OTADancingNotes';
+import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
-import { radii, shadows } from '@/constants/uiStyles';
 import { durations, easings } from '@/constants/animations';
 import useAnimatedValue from '@/hooks/useAnimatedValue';
+import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import useUpdatePhrases from '@/hooks/useUpdatePhrases';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
@@ -37,57 +35,32 @@ interface Props {
 export const PHRASE_MS = 2600;
 /** A los cuántos segundos aparece «cerrar y hacer más tarde». */
 export const LATER_AFTER_MS = 5000;
-const ORBIT_MS = 3600;
-const PULSE_MS = 1400;
-const SLIDE_MS = 1300;
-const STAGE_SIZE = 176;
-const ICON_SIZE = 88;
-const ORBIT_RADIUS = 76;
-const DOT_SIZE = 12;
-const BAR_WIDTH = 200;
-const BAR_HEIGHT = 6;
-const SEGMENT_WIDTH = 80;
+/** Lo que sube la frase al entrar (pt). */
+const PHRASE_RISE = spacing.sm;
 
 /**
- * Tres puntos de los colores del logo que dan vueltas alrededor del icono,
- * separados 120°. Es decoración (vale en claro y oscuro), no información.
- */
-const ORBIT_DOTS = [
-  { angle: -90, color: brand.yellow },
-  { angle: 30, color: brand.green },
-  { angle: 150, color: brand.info },
-].map(({ angle, color }) => {
-  const rad = (angle * Math.PI) / 180;
-  return {
-    color,
-    left: STAGE_SIZE / 2 + ORBIT_RADIUS * Math.cos(rad) - DOT_SIZE / 2,
-    top: STAGE_SIZE / 2 + ORBIT_RADIUS * Math.sin(rad) - DOT_SIZE / 2,
-  };
-});
-
-/**
- * Pantalla que tapa la app mientras se aplica una actualización OTA: «un
- * momentín» y una frase de las de casa. Sustituye al modal de «¿te
- * actualizas?» (`OTAUpdatePrompt`): ahora la app se actualiza sola, y esto es
- * lo que se ve durante los pocos segundos que dura la recarga.
+ * Pantalla que tapa la app mientras se aplica una actualización OTA: una
+ * frasecita musical en grande y notas que bailan por detrás. Sustituye al
+ * modal de «¿te actualizas?» (`OTAUpdatePrompt`): ahora la app se actualiza
+ * sola, y esto es lo que se ve durante los pocos segundos que dura la recarga.
  *
  * Es opaca a propósito (la recarga deja la UI congelada un instante y así no
- * se nota) y va con el `Animated` de core dentro de un `Modal`, que es donde
- * las animaciones de Reanimated no corren (ver `components/BottomSheet.tsx`).
+ * se nota). El texto va con el `Animated` de core, que es lo que funciona
+ * dentro de un `Modal` (ver `components/BottomSheet.tsx`); las notas
+ * (`OTADancingNotes`) van con Reanimated, que en un Modal opaco como este sí
+ * se aplica y, si no lo hiciera, se quedarían quietas: son decoración.
  */
 export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
   // El `Animated` de core no hereda «reducir movimiento»: se lee a mano.
   const reducedMotion = useReducedMotion();
+  const { effectiveMode } = useCantoralConfig();
 
-  const phrase = useUpdatePhrases(visible, PHRASE_MS);
+  const phrase = useUpdatePhrases(visible, PHRASE_MS, effectiveMode);
 
   const fade = useAnimatedValue(0);
   const phraseOpacity = useAnimatedValue(1);
-  const spin = useAnimatedValue(0);
-  const pulse = useAnimatedValue(0);
-  const slide = useAnimatedValue(0);
   const laterOpacity = useAnimatedValue(0);
 
   // «Cerrar y hacer más tarde» sale a los 5 s de estar la pantalla puesta.
@@ -134,52 +107,12 @@ export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
       easing: easings.standard,
       useNativeDriver: true,
     }).start();
+  }, [visible, fade]);
 
-    if (reducedMotion) {
-      pulse.setValue(0.5);
-      return;
-    }
-    const loops = [
-      Animated.loop(
-        Animated.timing(spin, {
-          toValue: 1,
-          duration: ORBIT_MS,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, {
-            toValue: 1,
-            duration: PULSE_MS,
-            easing: easings.standard,
-            useNativeDriver: true,
-          }),
-          Animated.timing(pulse, {
-            toValue: 0,
-            duration: PULSE_MS,
-            easing: easings.standard,
-            useNativeDriver: true,
-          }),
-        ]),
-      ),
-      Animated.loop(
-        Animated.timing(slide, {
-          toValue: 1,
-          duration: SLIDE_MS,
-          easing: easings.standard,
-          useNativeDriver: true,
-        }),
-      ),
-    ];
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [visible, reducedMotion, fade, spin, pulse, slide]);
-
-  // Cada frase nueva entra con un fundido corto.
+  // Cada frase nueva entra con un fundido corto (y, sin «reducir movimiento»,
+  // subiendo un poquito).
   useEffect(() => {
-    if (!visible || reducedMotion) return;
+    if (!visible) return;
     phraseOpacity.setValue(0);
     Animated.timing(phraseOpacity, {
       toValue: 1,
@@ -187,52 +120,20 @@ export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
       easing: easings.standard,
       useNativeDriver: true,
     }).start();
-  }, [phrase, visible, reducedMotion, phraseOpacity]);
+  }, [phrase, visible, phraseOpacity]);
 
-  const spinStyle = {
-    transform: [
-      {
-        rotate: spin.interpolate({
-          inputRange: [0, 1],
-          outputRange: ['0deg', '360deg'],
-        }),
-      },
-    ],
-  };
-  const haloStyle = {
-    opacity: pulse.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0.25, 0.55],
-    }),
-    transform: [
-      {
-        scale: pulse.interpolate({
-          inputRange: [0, 1],
-          outputRange: [0.9, 1.12],
-        }),
-      },
-    ],
-  };
-  // El icono respira al compás del halo.
-  const iconStyle = {
-    transform: [
-      {
-        scale: pulse.interpolate({
-          inputRange: [0, 1],
-          outputRange: [1, 1.04],
-        }),
-      },
-    ],
-  };
-  const segmentStyle = {
-    transform: [
-      {
-        translateX: slide.interpolate({
-          inputRange: [0, 1],
-          outputRange: [-SEGMENT_WIDTH, BAR_WIDTH],
-        }),
-      },
-    ],
+  const phraseStyle = {
+    opacity: phraseOpacity,
+    transform: reducedMotion
+      ? []
+      : [
+          {
+            translateY: phraseOpacity.interpolate({
+              inputRange: [0, 1],
+              outputRange: [PHRASE_RISE, 0],
+            }),
+          },
+        ],
   };
 
   return (
@@ -254,62 +155,17 @@ export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
           { backgroundColor: theme.background, opacity: fade },
         ]}
       >
-        <View
-          style={styles.hero}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Animated.View style={[styles.halo, haloStyle]} />
-          <Animated.View style={[styles.orbit, spinStyle]}>
-            {ORBIT_DOTS.map((d) => (
-              <View
-                key={d.color}
-                style={[
-                  styles.dot,
-                  { left: d.left, top: d.top, backgroundColor: d.color },
-                ]}
-              />
-            ))}
-          </Animated.View>
-          <Animated.View style={iconStyle}>
-            <Image
-              source={require('@/assets/images/icon.png')}
-              style={styles.icon}
-            />
-          </Animated.View>
-        </View>
-
-        <Text
-          accessibilityRole="header"
-          style={[styles.title, { color: theme.text }]}
-        >
-          Un momentín…
-        </Text>
+        <OTADancingNotes />
 
         {/* Las frases rotan: a un lector de pantalla se le avisa una vez arriba
             y no se le recita cada una. */}
         <Animated.Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[
-            styles.phrase,
-            { color: theme.textSecondary, opacity: phraseOpacity },
-          ]}
+          style={[styles.phrase, { color: theme.text }, phraseStyle]}
         >
           {phrase}
         </Animated.Text>
-
-        <View
-          style={[styles.barTrack, { backgroundColor: theme.separator }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Animated.View style={[styles.barSegment, segmentStyle]} />
-        </View>
-
-        <Text style={[styles.note, { color: theme.textMuted }]}>
-          No pierdes nada: la app se actualiza sola.
-        </Text>
 
         {/* El hueco está siempre reservado: al aparecer el botón no se mueve
             nada. Hasta entonces no se puede tocar ni lo lee el lector. */}
@@ -334,7 +190,7 @@ export default function OTAUpdatingOverlay({ visible, onDismiss }: Props) {
             </Text>
           </PressableScale>
           <Text style={[styles.laterHint, { color: theme.textMuted }]}>
-            La actualización sigue en segundo plano
+            Sigue sonando en segundo plano
           </Text>
         </Animated.View>
       </Animated.View>
@@ -350,73 +206,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     gap: spacing.md,
   },
-  hero: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: STAGE_SIZE,
-    height: STAGE_SIZE,
-    marginBottom: spacing.sm,
-  },
-  halo: {
-    position: 'absolute',
-    width: 136,
-    height: 136,
-    borderRadius: radii.pillFull,
-    backgroundColor: brand.secondary,
-  },
-  orbit: {
-    position: 'absolute',
-    width: STAGE_SIZE,
-    height: STAGE_SIZE,
-  },
-  dot: {
-    position: 'absolute',
-    width: DOT_SIZE,
-    height: DOT_SIZE,
-    borderRadius: radii.pillFull,
-  },
-  icon: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    borderRadius: radii.xl,
-    ...shadows.raised,
-  },
-  title: {
+  phrase: {
     ...typography.h1,
     textAlign: 'center',
-  },
-  phrase: {
-    ...typography.body,
-    textAlign: 'center',
-    lineHeight: 23,
-    maxWidth: 360,
+    maxWidth: 340,
     // Dos líneas de alto reservadas: al cambiar de frase el resto no salta.
-    minHeight: 46,
-  },
-  barTrack: {
-    width: BAR_WIDTH,
-    height: BAR_HEIGHT,
-    borderRadius: radii.pillFull,
-    overflow: 'hidden',
-    marginTop: spacing.sm,
-  },
-  barSegment: {
-    width: SEGMENT_WIDTH,
-    height: BAR_HEIGHT,
-    borderRadius: radii.pillFull,
-    backgroundColor: brand.info,
-  },
-  note: {
-    ...typography.footnote,
-    textAlign: 'center',
-    marginTop: spacing.sm,
+    minHeight: 72,
   },
   later: {
     alignItems: 'center',
     gap: spacing.xs,
     // Alto del botón (44) + la ayuda, reservado desde el principio.
     minHeight: 72,
-    marginTop: spacing.md,
+    marginTop: spacing.lg,
   },
   laterButton: {
     minHeight: 44,
