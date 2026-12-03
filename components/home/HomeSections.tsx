@@ -19,6 +19,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useListVocab } from '@/hooks/useListVocab';
+import { displayListName } from '@/utils/vocab';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
@@ -210,11 +211,11 @@ export default function HomeSections() {
               onPress={() => openCantoral('Repertorio', { id: rep.id })}
               style={[styles.repCard, active && styles.repCardActive]}
               accessibilityRole="button"
-              accessibilityLabel={`${rep.name}${active ? ', el que estás usando' : ''}`}
+              accessibilityLabel={`${displayListName(rep.name, v)}${active ? ', el que estás usando' : ''}`}
             >
               <PressableFeedback.Highlight />
               <Text style={styles.repName} numberOfLines={2}>
-                {rep.name}
+                {displayListName(rep.name, v)}
               </Text>
               <Text style={styles.cardMeta} numberOfLines={1}>
                 {rep.date ? `${shortDate(rep.date)} · ` : ''}

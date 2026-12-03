@@ -25,7 +25,7 @@ import { h } from '@/utils/haptics';
 const ICON = require('@/assets/images/icon.png');
 
 /** Tamaño del icono de la app en la bienvenida. */
-const ICON_SIZE = 96;
+const ICON_SIZE = 80;
 /** Cada línea entra un poco después de la anterior. */
 const STAGGER_MS = 70;
 
@@ -182,21 +182,21 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.lg,
     paddingBottom: spacing.md,
     alignItems: 'center',
   },
   iconWrap: {
-    width: ICON_SIZE * 1.6,
-    height: ICON_SIZE * 1.6,
+    width: ICON_SIZE * 1.5,
+    height: ICON_SIZE * 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,
   },
   glow: {
     position: 'absolute',
-    width: ICON_SIZE * 1.6,
-    height: ICON_SIZE * 1.6,
+    width: ICON_SIZE * 1.5,
+    height: ICON_SIZE * 1.5,
     borderRadius: radii.pillFull,
   },
   icon: {
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   title: {
-    ...typography.h0,
+    ...typography.h1,
     textAlign: 'center',
   },
   subtitle: {
@@ -220,13 +220,14 @@ const styles = StyleSheet.create({
   features: {
     alignSelf: 'stretch',
     gap: spacing.sm,
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
   },
   feature: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    padding: spacing.md,
+    paddingVertical: spacing.sm + spacing.xs,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.lg,
   },
   featureIcon: {

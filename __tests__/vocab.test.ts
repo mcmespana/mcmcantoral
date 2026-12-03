@@ -1,4 +1,4 @@
-import { listVocab } from '@/utils/vocab';
+import { displayListName, listVocab } from '@/utils/vocab';
 import { describeMismatch } from '@/utils/qrScan';
 
 describe('listVocab: playlist o repertorio según el modo', () => {
@@ -30,5 +30,21 @@ describe('listVocab: playlist o repertorio según el modo', () => {
     }
     const off = { kind: 'offline', payload: '1~D5' } as const;
     expect(describeMismatch(off, 'choir')).not.toMatch(/repertorio/i);
+  });
+});
+
+describe('displayListName', () => {
+  it('la lista que crea la app se lee en la palabra del modo', () => {
+    expect(displayListName('Mi repertorio', listVocab('normal'))).toBe(
+      'Mi playlist',
+    );
+    expect(displayListName('Mi playlist', listVocab('navidad'))).toBe(
+      'Mi repertorio',
+    );
+  });
+  it('las que ha nombrado alguien, tal cual', () => {
+    expect(displayListName('Misa del domingo', listVocab('normal'))).toBe(
+      'Misa del domingo',
+    );
   });
 });

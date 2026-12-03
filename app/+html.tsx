@@ -163,8 +163,11 @@ export default function Root({ children }: { children: React.ReactNode }) {
               outline: ${focusRing.borderWidth}px solid ${focusRing.borderColor};
               outline-offset: 2px;
             }
-            /* Contenedores que reciben el foco por código, no por teclado. */
-            [tabindex="-1"]:focus-visible { outline: none; }
+            /* Contenedores que reciben el foco por código, no por teclado
+               (el Modal de react-native-web enfoca su primer bloque al
+               abrirse: salía una raya ámbar a lo ancho de la bienvenida). */
+            [tabindex="-1"]:focus-visible,
+            div:not([tabindex]):focus-visible { outline: none; }
           `,
           }}
         />

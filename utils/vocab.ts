@@ -47,6 +47,8 @@ export interface ListVocab {
   theLast: string;
   /** «Ver todas» / «Ver todos». */
   seeAll: string;
+  /** El nombre de la lista que la app crea sola: «Mi playlist» / «Mi repertorio». */
+  myDefault: string;
 }
 
 const PLAYLIST: ListVocab = {
@@ -65,6 +67,7 @@ const PLAYLIST: ListVocab = {
   received: 'recibida',
   imported: 'importada',
   seeAll: 'Ver todas',
+  myDefault: 'Mi playlist',
   theLast: 'la última playlist',
   toTheOne: 'a la playlist',
   emptied: 'vaciada',
@@ -86,6 +89,7 @@ const REPERTORIO: ListVocab = {
   received: 'recibido',
   imported: 'importado',
   seeAll: 'Ver todos',
+  myDefault: 'Mi repertorio',
   theLast: 'el último repertorio',
   toTheOne: 'al repertorio',
   emptied: 'vaciado',
@@ -93,4 +97,15 @@ const REPERTORIO: ListVocab = {
 
 export function listVocab(mode: CantoralMode): ListVocab {
   return mode === 'navidad' ? REPERTORIO : PLAYLIST;
+}
+
+/**
+ * El nombre que se enseña de una lista. La que crea la app sola se guarda
+ * como «Mi repertorio» (así viene de MCM App y así está en los móviles): se
+ * lee en la palabra del modo. Las que ha nombrado alguien, tal cual.
+ */
+export function displayListName(name: string, v: ListVocab): string {
+  return name === 'Mi repertorio' || name === 'Mi playlist'
+    ? v.myDefault
+    : name;
 }

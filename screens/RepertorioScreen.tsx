@@ -27,6 +27,7 @@ import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
 import { useListVocab } from '@/hooks/useListVocab';
+import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useLive } from '@/contexts/LiveContext';
@@ -191,7 +192,7 @@ export default function RepertorioScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: rep.name }} />
+      <Stack.Screen options={{ title: displayListName(rep.name, v) }} />
       <FlatList
         data={rep.items}
         keyExtractor={(it, i) => (isBreak(it) ? `b${i}` : `${it.filename}${i}`)}
@@ -218,7 +219,7 @@ export default function RepertorioScreen() {
               />
             ) : (
               <Text style={styles.title} accessibilityRole="header">
-                {rep.name}
+                {displayListName(rep.name, v)}
               </Text>
             )}
             <Text style={styles.meta}>{meta.join(' · ')}</Text>
@@ -333,7 +334,7 @@ export default function RepertorioScreen() {
       <ContextMenuSheet
         visible={menu}
         onClose={() => setMenu(false)}
-        title={rep.name}
+        title={displayListName(rep.name, v)}
         actions={menuActions}
       />
     </View>

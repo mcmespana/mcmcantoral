@@ -12,6 +12,7 @@ import { MaterialIcons } from '@/components/ui/icons';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
 import { useListVocab } from '@/hooks/useListVocab';
+import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -114,7 +115,7 @@ export default function RepertoriosScreen() {
                 last && styles.last,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`${item.name}${active ? ', el que estás usando' : ''}`}
+              accessibilityLabel={`${displayListName(item.name, v)}${active ? ', el que estás usando' : ''}`}
             >
               <PressableFeedback.Highlight />
               <MaterialIcons
@@ -125,7 +126,7 @@ export default function RepertoriosScreen() {
               <View style={[styles.rowBody, !last && styles.divider]}>
                 <View style={styles.flex}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
-                    {item.name}
+                    {displayListName(item.name, v)}
                   </Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>
                     {item.date ? `${shortDate(item.date)} · ` : ''}
