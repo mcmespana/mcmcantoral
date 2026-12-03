@@ -3,8 +3,9 @@
 > **Estado (3/12/2026):** plan cerrado el 21/11/2026 con **todas las
 > decisiones contestadas** (§4). Este es `mcmespana/mcmcantoral`, copia con
 > toda la historia de `mcmapp` (`main` @ `d4338986`). **Las fases 0-5 están en
-> el código** (estado y lo que falta de cada una en §5 y en
-> [`TODO.md`](../../../TODO.md)) y hay **build probada en dispositivo**.
+> el código** (estado de cada una en §5; lo que falta frente a la maqueta —
+> **empezando por la consola del maestro en iPad**— en
+> [`08`](08-pendiente-vs-maqueta.md), y el resto en [`TODO.md`](../../../TODO.md)) y hay **build probada en dispositivo**.
 > **Ahora: pulir lo que salió de la prueba y encender el modo «Villancicos
 > Solidarios»** (hoy la app lo soporta pero **no se enciende hasta que
 > `songs/cantoralConfig` lo pida y haya bloques en `songs/packs`**: `02` §7,
@@ -123,7 +124,7 @@ Comprobado en el código de `mcmapp` (`main`, `257f5f4`) y del repo
 | D-16 | IA para partituras                                     | Tararear primero, IA después. **Más importante: poder escribir el riff en la web del admin del cantoral** de forma sencilla                                                                                                 | `05` §5: editor ABC en el admin del cantoral primero                                                                      |
 | D-17 | Botones de volumen                                     | **En las dos plataformas**, con un interruptor remoto por si Apple se queja                                                                                                                                                 | `04` §8                                                                                                                   |
 | D-18 | Reacciones                                             | Para todos; **lo importante son los avisos de los maestros**                                                                                                                                                                | `04` §6-§7                                                                                                                |
-| D-19 | Configuración del modo Navidad                         | **Fichero en el repo del cantoral** (por ahora)                                                                                                                                                                             | `02` §7                                                                                                                   |
+| D-19 | Configuración del modo Navidad                         | **Revisada 3/12/2026: se edita desde MCM Panel** (antes, fichero en el repo del cantoral)                                                                                                                                   | `02` §7; `08` §5                                                                                                          |
 | D-20 | Seguir por sección                                     | **Sí, «muy bueno»**, para el evento. Y que el maestro pueda decir **«ahora hacemos esta estrofa / este puente»**                                                                                                            | Fase 3, después de lo básico (`04` §10)                                                                                   |
 | D-21 | Congelar el cantoral en directo                        | **No**: se actualiza en cuanto hay algo nuevo                                                                                                                                                                               | `02` §3.3: se aplica al momento, sin saltar de canción ni de posición                                                     |
 | D-22 | Cantoral de MCM App                                    | **Se queda** (y solo crece)                                                                                                                                                                                                 | —                                                                                                                         |
@@ -164,14 +165,14 @@ proyección para la misa. **No**: I-03 pulso compartido, I-05 comprar router
 **Estado en el fork (22/11/2026)** — lo pendiente de cada fase está en
 [`TODO.md`](../../../TODO.md):
 
-| Fase | Código                                                                                                         | Falta (fuera del código o en dispositivo)                                                                                     |
-| ---- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 0    | ✅                                                                                                             | `EAS_PROJECT_ID`, App Store Connect / Play, spike de wifi en dos móviles, icono                                               |
-| 1    | ✅                                                                                                             | Semilla real del catálogo (`npm run snapshot:cantoral` con la base de datos)                                                  |
-| 2    | ✅ (dirección A «Escenario», estilo cerrado)                                                                   | Alinear con la maqueta lo que salió distinto en la build (Inicio de Navidad, consola del maestro en iPad)                     |
-| 3    | ✅ (protocolo, nube, wifi local, relevo, avisos, reacciones, presencia, pedal, sección, cuenta atrás, resumen) | Pedal real, ensayo con el router, QR con `ip:puerto`, pantalla previa al permiso de red local                                 |
-| 4    | ✅ admin por código                                                                                            | Activar Auth anónimo, huella del código, reglas en `mcmapp` y desplegar `functions:cantoral`; tiendas                         |
-| 5    | ✅ apuntes por capas (5.1-5.4, 5.7) y partituras ABC (5.5)                                                     | ▶ escuchar ABC, teclado de piano y tararear → ABC (5.6, 5.8), IA (5.9), bloque ABC en el admin del cantoral (5.5b, otro repo) |
+| Fase | Código                                                                                                                                            | Falta (fuera del código o en dispositivo)                                                                                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 0    | ✅                                                                                                                                                | `EAS_PROJECT_ID`, App Store Connect / Play, spike de wifi en dos móviles, icono                                               |
+| 1    | ✅                                                                                                                                                | Semilla real del catálogo (`npm run snapshot:cantoral` con la base de datos)                                                  |
+| 2    | ✅ (dirección A «Escenario», estilo cerrado) · **iPad (consola del maestro) sin hacer**                                                           | `08` §1-§2: consola del maestro en iPad ★ e Inicio de Navidad como la maqueta                                                 |
+| 3    | ✅ (protocolo, nube, wifi local, relevo, avisos, reacciones, presencia, pedal, sección, cuenta atrás, resumen); **la consola iPad (4.7) no está** | Pedal real, ensayo con el router, QR con `ip:puerto`, pantalla previa al permiso de red local                                 |
+| 4    | ✅ admin por código                                                                                                                               | Activar Auth anónimo, huella del código, reglas en `mcmapp` y desplegar `functions:cantoral`; tiendas                         |
+| 5    | ✅ apuntes por capas (5.1-5.4, 5.7) y partituras ABC (5.5)                                                                                        | ▶ escuchar ABC, teclado de piano y tararear → ABC (5.6, 5.8), IA (5.9), bloque ABC en el admin del cantoral (5.5b, otro repo) |
 
 **En paralelo y fuera del código**: villancicos en el repo del cantoral
 (usuario) e icono y fichas de tienda
@@ -228,13 +229,14 @@ build nativo…`).
 
 ## 9. Documentos de este plan
 
-| Documento                                                    | Qué                                                                                                                        |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| [`01-arranque-y-poda.md`](01-arranque-y-poda.md)             | Fase 0: repo, identidad, qué se borra, app en la raíz, shell sin pestañas, tests, CI, spike                                |
-| [`02-datos-offline.md`](02-datos-offline.md)                 | Catálogo offline, nodos que se leen, subcategorías, repertorios, bloques, modo Navidad, bugs de MCM App                    |
-| [`03-diseno-y-flujos.md`](03-diseno-y-flujos.md)             | Situaciones de uso, principios, arquitectura, pantallas, flujos con toques, identidad visual, nativo, skills               |
-| [`04-directo.md`](04-directo.md)                             | Protocolo, nube, wifi local con equipo base, maestros, avisos, reacciones, pedal y volumen, sección, cuenta atrás, resumen |
-| [`05-apuntes-y-partituras.md`](05-apuntes-y-partituras.md)   | Capas de apuntes, anclaje, ABC en el admin y en la app, teclado de piano, tararear, IA                                     |
-| [`06-administracion.md`](06-administracion.md)               | Admin por código sin usuarios (explicado en sencillo); maestro ≠ admin                                                     |
-| [`07-tiendas-y-villancicos.md`](07-tiendas-y-villancicos.md) | Calendario, tiendas, contenido, router, guion del día                                                                      |
-| [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                   | El documento de trazabilidad del fork (vive en `docs/`)                                                                    |
+| Documento                                                    | Qué                                                                                                                                     |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [`01-arranque-y-poda.md`](01-arranque-y-poda.md)             | Fase 0: repo, identidad, qué se borra, app en la raíz, shell sin pestañas, tests, CI, spike                                             |
+| [`02-datos-offline.md`](02-datos-offline.md)                 | Catálogo offline, nodos que se leen, subcategorías, repertorios, bloques, modo Navidad, bugs de MCM App                                 |
+| [`03-diseno-y-flujos.md`](03-diseno-y-flujos.md)             | Situaciones de uso, principios, arquitectura, pantallas, flujos con toques, identidad visual, nativo, skills                            |
+| [`04-directo.md`](04-directo.md)                             | Protocolo, nube, wifi local con equipo base, maestros, avisos, reacciones, pedal y volumen, sección, cuenta atrás, resumen              |
+| [`05-apuntes-y-partituras.md`](05-apuntes-y-partituras.md)   | Capas de apuntes, anclaje, ABC en el admin y en la app, teclado de piano, tararear, IA                                                  |
+| [`06-administracion.md`](06-administracion.md)               | Admin por código sin usuarios (explicado en sencillo); maestro ≠ admin                                                                  |
+| [`08-pendiente-vs-maqueta.md`](08-pendiente-vs-maqueta.md)   | **Lo que falta frente a la maqueta** (consola del maestro en iPad ★, Inicio de Navidad, Atril, avisos) y dónde está cada plan pendiente |
+| [`07-tiendas-y-villancicos.md`](07-tiendas-y-villancicos.md) | Calendario, tiendas, contenido, router, guion del día                                                                                   |
+| [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                   | El documento de trazabilidad del fork (vive en `docs/`)                                                                                 |

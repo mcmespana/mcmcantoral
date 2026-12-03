@@ -90,7 +90,8 @@ de organización y con MCM App fue bien). Lo que hay que preparar:
 - [ ] Subcategoría de cada una.
 - [ ] Listado de bloques 2026 (`packs.py importar-listado`) y enlazar.
 - [ ] `packs.py publish` + workflow → `songs/packs` (`02` §6).
-- [ ] `config/cantoral.json` con el evento (19/12, Cuatro Esquinas, bloques,
+- [ ] ~~`config/cantoral.json`~~ → el evento se configura en **MCM Panel**
+      («Cantoral · Navidad», 3/12/2026) con el evento (19/12, Cuatro Esquinas, bloques,
       `liveKey`), los avisos predefinidos y `volumeButtons` →
       `songs/cantoralConfig`.
 - [ ] `APP_MARKUP = True` cuando MCM App (por OTA, Paquete MCM App) y el fork pinten

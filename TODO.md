@@ -2,6 +2,9 @@
 
 > Tareas sueltas. El plan y su orden están en
 > `docs/planes/fork-cantoral/README.md` §5; aquí solo lo que no cabe allí.
+>
+> **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
+> iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
 ## Fuera del código (usuario)
 
