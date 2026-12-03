@@ -1,0 +1,156 @@
+/**
+ * «Solo la letra»: sin cabecera, sin barra y sin paneles, la canción ocupa
+ * toda la pantalla. Queda esta píldora pequeña en una esquina —por encima
+ * del hueco del final de la hoja, sin tapar la letra— para pasar de canción
+ * (o de página) y devolver los menús de un toque.
+ */
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import GlassSurface from '@/components/ui/GlassSurface';
+import { MaterialIcons } from '@/components/ui/icons';
+import { useTheme } from '@/hooks/useTheme';
+import { TouchTarget } from '@/constants/theme';
+import { radii } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import { h } from '@/utils/haptics';
+
+/** Lo que la píldora ocupa abajo (la hoja deja ese hueco al final). */
+export const READER_PILL_SPACE = TouchTarget.min + spacing.sm * 2;
+
+export default function ReaderPill({
+  onShowMenus,
+  onPrev,
+  onNext,
+  nextTitle,
+  pageLabel,
+}: {
+  onShowMenus: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  /** En pantallas anchas, el título de la siguiente al lado de ›. */
+  nextTitle?: string;
+  /** «1 / 2» si la hoja va en páginas. */
+  pageLabel?: string;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.wrap,
+        {
+          bottom: Math.max(insets.bottom, spacing.sm),
+          right: Math.max(insets.right, spacing.md),
+        },
+      ]}
+    >
+      <View style={styles.pill}>
+        <GlassSurface variant="regular" style={styles.glass} />
+        {pageLabel ? <Text style={styles.page}>{pageLabel}</Text> : null}
+        <Button
+          icon="chevron-left"
+          label="Canción anterior"
+          onPress={onPrev}
+          styles={styles}
+          color={t.text}
+        />
+        <Button
+          icon="menu-open"
+          label="Mostrar los menús"
+          onPress={onShowMenus}
+          styles={styles}
+          color={t.text}
+        />
+        <Button
+          icon="chevron-right"
+          label={nextTitle ? `Siguiente: ${nextTitle}` : 'Canción siguiente'}
+          text={nextTitle}
+          onPress={onNext}
+          styles={styles}
+          color={t.text}
+        />
+      </View>
+    </View>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+function Button({
+  icon,
+  label,
+  text,
+  onPress,
+  styles,
+  color,
+}: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  label: string;
+  text?: string;
+  onPress?: () => void;
+  styles: Styles;
+  color: string;
+}) {
+  return (
+    <PressableFeedback
+      onPress={() => {
+        h.tap();
+        onPress?.();
+      }}
+      isDisabled={!onPress}
+      style={[styles.button, text && styles.withText, !onPress && styles.off]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <PressableFeedback.Highlight />
+      {text ? (
+        <Text style={[styles.text, { color }]} numberOfLines={1}>
+          {text}
+        </Text>
+      ) : null}
+      <MaterialIcons name={icon} size={24} color={color} />
+    </PressableFeedback>
+  );
+}
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    wrap: { position: 'absolute', zIndex: 20 },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 2,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+    },
+    glass: { borderRadius: radii.pillFull },
+    page: {
+      ...typography.caption,
+      fontWeight: '700',
+      color: t.textSecondary,
+      paddingHorizontal: spacing.sm,
+      fontVariant: ['tabular-nums'],
+    },
+    button: {
+      minWidth: TouchTarget.min,
+      minHeight: TouchTarget.min,
+      borderRadius: radii.pillFull,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexDirection: 'row',
+      overflow: 'hidden',
+    },
+    withText: {
+      gap: 2,
+      paddingLeft: spacing.md,
+      paddingRight: spacing.xs,
+      maxWidth: 220,
+    },
+    text: { ...typography.subhead, fontWeight: '600', flexShrink: 1 },
+    off: { opacity: 0.35 },
+  });

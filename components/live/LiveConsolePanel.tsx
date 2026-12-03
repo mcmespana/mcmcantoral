@@ -1,0 +1,382 @@
+/**
+ * La consola de quien dirige, en columna (`08-pendiente-vs-maqueta.md` §1, la
+ * derecha de la maqueta del iPad): todo a un toque y sin hojas encima de la
+ * letra. Avisos a todos, «Ahora hacemos…» con las secciones de la canción
+ * que suena, cuenta atrás de bloque, quién está conectado (wifi del coro /
+ * nube) y las reacciones. Lo de menos uso —aviso libre, a un instrumento,
+ * compartir, dejar de dirigir— sigue en «Más» (`LiveAvisosSheet`).
+ *
+ * Acoplada (iPad en horizontal) es una columna a la derecha de la letra;
+ * flotando (iPad en vertical, móvil) es un cajón encima. Los controles son
+ * de directo: 56 pt los que se tocan con prisa, 44 los chips.
+ */
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
+import { MaterialIcons } from '@/components/ui/icons';
+import { useTheme } from '@/hooks/useTheme';
+import { useNow } from '@/hooks/useNow';
+import { useLive } from '@/contexts/LiveContext';
+import { useChoirSession } from '@/contexts/ChoirSessionContext';
+import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { agregarReacciones, presenceSummary } from '@/services/live/protocol';
+import LiveAvisosSheet, {
+  SECTION_CUES,
+} from '@/components/live/LiveAvisosSheet';
+import { countdownLabel } from '@/components/live/LiveLayer';
+import { sectionsForCue } from '@/utils/liveSections';
+import { TouchTarget } from '@/constants/theme';
+import { radii, shadows } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import { h } from '@/utils/haptics';
+
+/** Las reacciones que se suman en la consola (las de la cinta, 8 s). */
+const REACTIONS_WINDOW_MS = 60_000;
+const COUNTDOWNS_MIN = [1, 2, 5];
+const COUNTDOWN_LABEL = 'Cambio de bloque';
+
+export default function LiveConsolePanel({
+  onClose,
+  width,
+  topInset = 0,
+  bottomInset = 0,
+  floating = false,
+}: {
+  onClose: () => void;
+  width: number;
+  topInset?: number;
+  bottomInset?: number;
+  floating?: boolean;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const live = useLive();
+  const choir = useChoirSession();
+  const config = useCantoralConfig();
+  const [more, setMore] = useState(false);
+  const now = useNow(live.role === 'master');
+
+  const state = live.view.state;
+  const content = state?.song?.content;
+  const cues = useMemo(() => {
+    const own = sectionsForCue(content);
+    return own.length
+      ? own
+      : SECTION_CUES.map((label) => ({ index: -1, label }));
+  }, [content]);
+
+  if (live.role !== 'master') return null;
+
+  const presence = presenceSummary(live.presence, now);
+  const reactions = agregarReacciones(
+    live.view.reacciones,
+    now,
+    REACTIONS_WINDOW_MS,
+  );
+  const countdown = state?.countdown ?? null;
+  const code = choir.code ?? live.localSession?.key ?? '';
+  const via = [
+    presence.byVia.local ? `${presence.byVia.local} por la wifi del coro` : '',
+    presence.byVia.cloud ? `${presence.byVia.cloud} por la nube` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <View
+      style={[
+        styles.panel,
+        { width, paddingTop: topInset + spacing.sm },
+        floating && styles.floating,
+      ]}
+    >
+      <View style={styles.header}>
+        <View style={styles.pill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.pillText} numberOfLines={1}>
+            Diriges{live.masterPin ? ` · PIN ${live.masterPin}` : ''}
+          </Text>
+        </View>
+        <View style={styles.flex} />
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            onClose();
+          }}
+          style={styles.iconButton}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar la consola"
+          hitSlop={8}
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name="close" size={22} color={t.textSecondary} />
+        </PressableFeedback>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: bottomInset + spacing.md },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.label}>Avisos a todos</Text>
+        <View style={styles.grid}>
+          {config.livePresets.map((p) => (
+            <PressableFeedback
+              key={p.id}
+              onPress={() => {
+                h.tap();
+                live.sendAviso({ kind: p.kind, text: p.text, preset: p.id });
+              }}
+              style={styles.tile}
+              accessibilityRole="button"
+              accessibilityLabel={`Mandar a todos: ${p.text}`}
+            >
+              <PressableFeedback.Highlight />
+              {p.kind === 'destello' ? (
+                <MaterialIcons name="flash-on" size={16} color={t.accentText} />
+              ) : null}
+              <Text style={styles.tileText} numberOfLines={2}>
+                {p.text}
+              </Text>
+            </PressableFeedback>
+          ))}
+        </View>
+
+        <Text style={styles.label}>Ahora hacemos</Text>
+        <View style={styles.chips}>
+          {cues.map((c) => {
+            const active =
+              state?.sectionCue?.label === c.label &&
+              state.sectionCue.section === c.index;
+            return (
+              <Chip
+                key={`${c.index}-${c.label}`}
+                label={c.label}
+                active={active}
+                onPress={() => live.cueSection(c.index, c.label)}
+                styles={styles}
+              />
+            );
+          })}
+          {state?.section != null && state.section >= 0 ? (
+            <Chip
+              label="Quitar"
+              onPress={() => live.cueSection(null)}
+              styles={styles}
+            />
+          ) : null}
+        </View>
+
+        <Text style={styles.label}>
+          {countdown
+            ? `${countdown.label} · ${countdownLabel(countdown.endsAt - now)}`
+            : 'Cuenta atrás de bloque'}
+        </Text>
+        <View style={styles.chips}>
+          {COUNTDOWNS_MIN.map((m) => (
+            <Chip
+              key={m}
+              label={`${m} min`}
+              onPress={() => live.startCountdown(COUNTDOWN_LABEL, m * 60_000)}
+              styles={styles}
+            />
+          ))}
+          {countdown ? (
+            <Chip
+              label="Quitar"
+              onPress={() => live.clearCountdown()}
+              styles={styles}
+            />
+          ) : null}
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.stat}>
+          <Text style={styles.statLabel}>Conectados</Text>
+          <Text style={styles.statValue}>{presence.total}</Text>
+          {via ? <Text style={styles.statMeta}>{via}</Text> : null}
+          {live.masterCount > 1 ? (
+            <Text style={styles.statMeta}>
+              {live.masterCount} dirigís a la vez
+            </Text>
+          ) : null}
+        </View>
+
+        {reactions.length ? (
+          <Text style={styles.reactions} accessibilityLabel="Reacciones">
+            {reactions.map((r) => `${r.e} ${r.n}`).join('  ·  ')}
+          </Text>
+        ) : null}
+
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            setMore(true);
+          }}
+          style={styles.more}
+          accessibilityRole="button"
+          accessibilityLabel="Más: aviso libre, a un instrumento, compartir y terminar"
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name="campaign" size={22} color={t.text} />
+          <Text style={styles.moreText} numberOfLines={1}>
+            Aviso libre, compartir{code ? ` (${code})` : ''}…
+          </Text>
+        </PressableFeedback>
+      </ScrollView>
+
+      <LiveAvisosSheet visible={more} onClose={() => setMore(false)} />
+    </View>
+  );
+}
+
+type Styles = ReturnType<typeof createStyles>;
+
+function Chip({
+  label,
+  active,
+  onPress,
+  styles,
+}: {
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+  styles: Styles;
+}) {
+  return (
+    <PressableFeedback
+      onPress={() => {
+        h.tap();
+        onPress();
+      }}
+      style={[styles.chip, active && styles.chipActive]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      accessibilityLabel={label}
+    >
+      <PressableFeedback.Highlight />
+      <Text
+        style={[styles.chipText, active && styles.chipTextActive]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+    </PressableFeedback>
+  );
+}
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    panel: {
+      height: '100%',
+      backgroundColor: t.card,
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderLeftColor: t.separator,
+      paddingHorizontal: spacing.md,
+    },
+    floating: {
+      borderTopLeftRadius: radii.xl,
+      borderBottomLeftRadius: radii.xl,
+      borderLeftWidth: 0,
+      ...shadows.overlay,
+    },
+    flex: { flex: 1 },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min - spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+      flexShrink: 1,
+    },
+    pillText: { ...typography.subhead, fontWeight: '600', color: t.text },
+    liveDot: {
+      width: 8,
+      height: 8,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.live,
+    },
+    iconButton: {
+      width: TouchTarget.min,
+      height: TouchTarget.min,
+      borderRadius: radii.pillFull,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    content: { gap: spacing.xs },
+    label: {
+      ...typography.sectionLabel,
+      color: t.textSecondary,
+      marginTop: spacing.md,
+      marginBottom: spacing.xs,
+    },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    tile: {
+      flexBasis: '46%',
+      flexGrow: 1,
+      minHeight: TouchTarget.live,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radii.md,
+      backgroundColor: t.cardRaised,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs,
+      overflow: 'hidden',
+    },
+    tileText: {
+      ...typography.button,
+      color: t.text,
+      textAlign: 'center',
+      flexShrink: 1,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    chip: {
+      minHeight: TouchTarget.min,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+    },
+    chipActive: { backgroundColor: t.accent },
+    chipText: { ...typography.subhead, color: t.text, fontWeight: '600' },
+    chipTextActive: { color: t.onAccent, fontWeight: '700' },
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: t.separator,
+      marginTop: spacing.lg,
+    },
+    stat: { marginTop: spacing.md, gap: 2 },
+    statLabel: { ...typography.sectionLabel, color: t.textSecondary },
+    statValue: { ...typography.h1, color: t.text },
+    statMeta: { ...typography.caption, color: t.textSecondary },
+    reactions: { ...typography.title, color: t.text, marginTop: spacing.md },
+    more: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.live,
+      marginTop: spacing.lg,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+      overflow: 'hidden',
+    },
+    moreText: { ...typography.button, color: t.text, flex: 1 },
+  });

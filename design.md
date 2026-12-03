@@ -45,6 +45,17 @@ tocar pantallas.
 - Marcado del cantoral: `<i>` 2ª voz (cursiva tenue), `<u>` altas/bajas
   (subrayado), `<b>` énfasis; `[*CLAP]` anotación (cursiva pequeña, no se
   transporta).
+- **El sitio es de la letra.** Alrededor pueden ir la **Lista** (izquierda)
+  y la **Consola del directo** (derecha, quien dirige), que se abren y
+  cierran de un toque desde la barra. Con ≥ 1000 pt se acoplan; con menos
+  flotan encima y se cierran al elegir (`utils/songWorkspace.ts`). La letra
+  nunca baja de `MIN_SHEET_WIDTH`.
+- **Columnas** Auto/1/2/3 en «Aa → Pantalla»; en Auto y ancho, si no cabe,
+  columnas y luego páginas. **«Solo la letra»** quita cabecera, barra y
+  paneles y deja una píldora flotante (‹ · menús · ›): todo se puede quitar,
+  nada se pierde.
+- En iPad la barra lleva **«Siguiente · Título»**: quien toca ve qué viene y
+  pasa sin soltar el instrumento más de un instante.
 - La hoja (`utils/songSheet*.ts`, `songDocument.ts`) es **zona espejo** con
   MCM App: cambios pensando en las dos (`docs/DIVERGENCIAS.md`).
 

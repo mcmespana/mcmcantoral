@@ -27,13 +27,17 @@ export function useSongPedal({
   } | null>(null);
   const nRef = useRef(0);
 
+  // Una página más (o el borde: entonces la hoja pide otra canción). Lo usa
+  // el pedal y, en el Atril en páginas, también el teclado.
+  const requestPage = useCallback((dir: 1 | -1) => {
+    nRef.current += 1;
+    setPageRequest({ dir, n: nRef.current });
+  }, []);
+
   const onAction = (a: PedalAction) => {
     if (a === 'nextSong') onNextSong();
     else if (a === 'prevSong') onPrevSong();
-    else {
-      nRef.current += 1;
-      setPageRequest({ dir: a === 'next' ? 1 : -1, n: nRef.current });
-    }
+    else requestPage(a === 'next' ? 1 : -1);
   };
 
   const { relisten } = usePedal({
@@ -53,5 +57,5 @@ export function useSongPedal({
     else prevRef.current();
   }, []);
 
-  return { pageRequest, onPageEdge, relisten };
+  return { pageRequest, onPageEdge, relisten, requestPage };
 }

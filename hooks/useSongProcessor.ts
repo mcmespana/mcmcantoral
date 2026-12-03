@@ -40,6 +40,10 @@ export interface UseSongProcessorParams {
    * con un toque en el borde o con un pedal. Default false.
    */
   paged?: boolean;
+  /** Columnas: 1, 2, 3 o 0 = «Auto» (ver `SongStyleState.columns`). */
+  columns?: 0 | 1 | 2 | 3;
+  /** Páginas solas si no cabe ni a columnas (el Atril en iPad). */
+  flow?: boolean;
   /** Mapa de la canción («1 · E · 2 · E×2») encima de la letra. Default false. */
   songMap?: boolean;
   currentFontSizeEm: number;
@@ -128,6 +132,8 @@ export const useSongProcessor = ({
   chorusLabel = true,
   airy = false,
   paged = false,
+  columns = 0,
+  flow = false,
   songMap = false,
   currentFontSizeEm,
   currentFontFamily,
@@ -176,6 +182,8 @@ export const useSongProcessor = ({
       airy,
       paged,
       songMap,
+      columns,
+      flow,
       topPadding,
       bottomPadding,
     }),
@@ -193,6 +201,8 @@ export const useSongProcessor = ({
       airy,
       paged,
       songMap,
+      columns,
+      flow,
       topPadding,
       bottomPadding,
     ],

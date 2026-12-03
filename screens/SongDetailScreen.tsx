@@ -1,4 +1,7 @@
 import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { READER_PILL_SPACE } from '@/components/song-detail/ReaderPill';
+import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
 import { useSongDuration } from '@/hooks/useSongDuration';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { logger } from '@/utils/logger';
@@ -51,7 +54,9 @@ import {
   type ParamListBase,
 } from 'expo-router/react-navigation';
 import { useLocalSearchParams } from 'expo-router';
-import { useKeyboardShortcut } from '@/hooks/useKeyboardShortcut';
+import { useSongKeyboard } from '@/hooks/useSongKeyboard';
+import { useReportFallito } from '@/hooks/useReportFallito';
+import { useArrangementEditor } from '@/hooks/useArrangementEditor';
 import { useRouteSong } from '@/hooks/useRouteSong';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import {
@@ -68,13 +73,12 @@ import { useLive } from '@/contexts/LiveContext';
 import { choirCurrentForSong } from '@/services/choirSessionService';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
-import { hasArrangements, insertArrangementAtLine } from '@/utils/arrangements';
+import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
-import { linePreview } from '@/components/apuntes/ApunteSheet';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
@@ -82,7 +86,6 @@ import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { durations, reaEasings, springs } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
-import { pushWithRetry } from '@/services/firebaseWrites';
 import { songMediaWorthOpening } from '@/types/songMedia';
 import { useSongTags } from '@/hooks/useSongTags';
 import { resolveTag, tagCategoryId, type ResolvedTag } from '@/utils/songTags';
@@ -91,6 +94,7 @@ import FloatingMediaPlayer, {
   type FloatingMediaSource,
 } from '@/components/song-media/FloatingMediaPlayer';
 import { radii } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import SongLinkViewer, {
   type SongLinkSource,
@@ -102,12 +106,6 @@ import SongLinkViewer, {
 const APPLE_SYSTEM_GREEN = SwipeColors.add;
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
-
-// Atajos de teclado del detalle (web). Fuera del componente: un array nuevo en
-// cada render haría que el atajo se volviera a registrar cada vez.
-
-const KEYS_TRANSPOSE_UP = ['+', '='];
-const KEYS_TRANSPOSE_DOWN = ['-'];
 
 /** La canción que se pinta, ya resuelta (ver `hooks/useRouteSong.ts`). */
 interface SongDetailParams {
@@ -259,15 +257,14 @@ function SongDetailBody({
     chorusLabel,
     airy,
     songMap,
+    sheetColumns,
   } = settings;
-
-  // Edición de arreglos por long-press (solo admin). El índice apunta a una
-  // línea del ChordPro vivo (`originalChordPro`); el texto de preview es la
-  // línea sobre la que se insertará.
-  const [arrModalVisible, setArrModalVisible] = useState(false);
-  const [arrLineIndex, setArrLineIndex] = useState<number | null>(null);
-  const [arrSaving, setArrSaving] = useState(false);
-  const [arrError, setArrError] = useState<string | null>(null);
+  // El sitio que hay (iPad, Split View, móvil): decide columnas y paneles.
+  const layout = useResponsiveLayout();
+  // «Solo la letra» y el panel que flota (la cabecera lo usa).
+  const atrilState = useAtrilState();
+  const { readerMode, overlayPanel, setOverlayPanel } = atrilState;
+  const { enterReaderMode, exitReaderMode } = atrilState;
 
   // El ChordPro VIVO: el que llega con la canción, salvo que se haya editado
   // aquí mismo (arreglos del admin). La edición se guarda JUNTO al fichero al
@@ -282,6 +279,13 @@ function SongDetailBody({
       ? edited.text
       : (content ?? null);
   const setOriginalChordPro = (text: string) => setEdited({ filename, text });
+  // Arreglos por toque largo (solo admin), sobre el ChordPro vivo.
+  const arrEditor = useArrangementEditor({
+    chordPro: originalChordPro,
+    setChordPro: setOriginalChordPro,
+    filename,
+    category: firebaseCategory,
+  });
   // Si la canción está en la selección, su `transpose` vive en el contexto
   // (single source of truth). Si no, usamos este estado local efímero.
   const selectedMeta = getSelectedSong(filename);
@@ -362,8 +366,15 @@ function SongDetailBody({
     capo: effectiveCapo,
     duration: songDuration,
     sheetTheme: settings.sheetTheme,
-    // La barra inferior flota encima: el final de la letra queda por encima.
-    bottomInset: BOTTOM_BAR_SPACE + insets.bottom + 24,
+    // Columnas a elección y, en pantallas anchas, páginas solas si no cabe:
+    // el ancho del iPad no se tira en una columna con scroll.
+    columns: sheetColumns,
+    flow: layout.isWide,
+    // La barra inferior (o la píldora de «Solo la letra») flota encima: el
+    // final de la letra queda por encima.
+    bottomInset: readerMode
+      ? READER_PILL_SPACE + insets.bottom + 8
+      : BOTTOM_BAR_SPACE + insets.bottom + 24,
     isDark,
     adminMode: isAdmin,
     lineNotes: true,
@@ -371,37 +382,13 @@ function SongDetailBody({
 
   const isSelected = isSongSelected(filename);
 
-  // ── Reporte de canciones con error de sintaxis (cola `songs/fallitos`) ──
-  // Si una canción no se puede parsear, avisamos a quien mantiene el cantoral
-  // dejando el fallo en Firebase. Solo una vez por canción+línea para no
-  // inundar la cola en cada re-render.
-  const reportedFallitoRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!songError || !filename) return;
-    const reportKey = `${filename}::${songError.line ?? '?'}::${songError.column ?? '?'}`;
-    if (reportedFallitoRef.current === reportKey) return;
-    reportedFallitoRef.current = reportKey;
-    (async () => {
-      try {
-        await pushWithRetry('songs/fallitos', {
-          filename,
-          category: firebaseCategory ?? null,
-          title: _navScreenTitle ?? null,
-          author: author ?? null,
-          message: songError.message,
-          line: songError.line,
-          column: songError.column,
-          lineText: songError.lineText,
-          reportedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'syntax-error',
-        });
-      } catch (err) {
-        logger.error('Error reportando canción con fallo a Firebase:', err);
-      }
-    })();
-  }, [songError, filename, firebaseCategory, _navScreenTitle, author]);
+  // Si la canción no se puede leer, se avisa a la cola `songs/fallitos`.
+  useReportFallito(songError, {
+    filename,
+    category: firebaseCategory,
+    title: _navScreenTitle,
+    author,
+  });
 
   // ── Multimedia ──
   const media = useMemo(() => routeMedia ?? null, [routeMedia]);
@@ -515,23 +502,24 @@ function SongDetailBody({
     // barra amarilla sólida y el amarillo/azul de iOS no se leía sobre ella.
     const headerIconColor = cantoralHeaderTint(isDark);
     navigation.setOptions({
-      headerShown: true,
+      // «Solo la letra»: fuera la cabecera (vuelve con la píldora).
+      headerShown: !readerMode,
       headerTitle: '',
       headerRight: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
           <PressableFeedback
             onPress={() => {
               h.tap();
-              openFullscreen();
+              enterReaderMode();
             }}
             hitSlop={10}
             style={{ paddingHorizontal: 6, paddingVertical: 4 }}
             accessibilityRole="button"
-            accessibilityLabel="Pantalla completa"
+            accessibilityLabel="Solo la letra: quitar los menús"
           >
             <MaterialIcons
-              name="fullscreen"
-              size={26}
+              name="fit-screen"
+              size={24}
               color={headerIconColor}
             />
           </PressableFeedback>
@@ -599,7 +587,8 @@ function SongDetailBody({
     filename,
     addSong,
     removeSong,
-    openFullscreen,
+    enterReaderMode,
+    readerMode,
     toast,
   ]);
 
@@ -672,6 +661,8 @@ function SongDetailBody({
     airy,
     songMap: { available: sheetInfo.hasSongMap, on: songMap },
     sheetTheme: settings.sheetTheme,
+    // En el móvil no caben dos columnas: allí no se ofrece.
+    columns: layout.isWide ? sheetColumns : undefined,
     onChange: (patch) => setSettings(patch),
   };
   const handleSetTranspose = (semitones: number) => {
@@ -736,60 +727,8 @@ function SongDetailBody({
     song: filename ? { category: firebaseCategory ?? '', filename } : null,
     content: originalChordPro,
     isAdmin,
-    onArrangement: (line) => {
-      h.select();
-      setArrLineIndex(line);
-      setArrError(null);
-      setArrModalVisible(true);
-    },
+    onArrangement: arrEditor.open,
   });
-
-  // La línea (sin acordes) sobre la que irá el arreglo.
-  const arrPreviewLine =
-    arrLineIndex === null || !originalChordPro
-      ? undefined
-      : linePreview(originalChordPro, arrLineIndex) || undefined;
-
-  const handleSaveArrangement = async (text: string) => {
-    if (arrLineIndex === null || !originalChordPro) {
-      setArrModalVisible(false);
-      return;
-    }
-    setArrSaving(true);
-    setArrError(null);
-    const before = originalChordPro;
-    const after = insertArrangementAtLine(before, arrLineIndex, text);
-    try {
-      // 1) Render en vivo inmediato en el dispositivo.
-      setOriginalChordPro(after);
-
-      // 2) Proponer la edición a Firebase (songs/ediciones). Solo si tenemos
-      //    los identificadores necesarios; si no, el cambio local ya está hecho.
-      if (firebaseCategory && filename) {
-        await pushWithRetry('songs/ediciones', {
-          filename,
-          category: firebaseCategory,
-          contentOld: before,
-          contentNew: after,
-          editedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'arrangement',
-        });
-      }
-      h.formSuccess();
-      setArrModalVisible(false);
-      setArrLineIndex(null);
-    } catch (err) {
-      logger.error('Error guardando arreglo:', err);
-      // El render local ya se aplicó; avisamos de que no se pudo sincronizar.
-      setArrError(
-        'Se añadió en el dispositivo, pero no se pudo sincronizar. Reintenta.',
-      );
-    } finally {
-      setArrSaving(false);
-    }
-  };
 
   const animateAndSet = (
     params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
@@ -866,9 +805,27 @@ function SongDetailBody({
     }
   };
 
-  // ── Teclado (web) ──
-  // ←/→ cambian de canción (en web no hay swipe), +/− transponen, C muestra u
-  // oculta los acordes, F abre la pantalla completa y Esc vuelve. Solo con la
+  // Lista, consola, páginas y barra (`components/song-detail/useAtril.tsx`).
+  const atril = useAtril({
+    state: atrilState,
+    layout,
+    navigationList,
+    currentIndex,
+    fromSelection: source === 'selection',
+    onPrev: () => handleSwipeLeft(),
+    onNext: () => handleSwipeRight(),
+    onGoTo: (i, dir) =>
+      navigationList &&
+      animateAndSet(
+        { filename: navigationList[i].filename, currentIndex: String(i) },
+        dir,
+      ),
+    onOtherMessage: apuntes.onMessage,
+  });
+  const { paged, isMaster } = atril;
+
+  // ── Teclado (web, `hooks/useSongKeyboard.ts`) y pedal ──
+  // Solo con la
   // pantalla delante (la pantalla completa se apila ENCIMA y este detalle
   // sigue montado) y sin nada abierto por encima: el menú del FAB, sus hojas
   // y modales, la ficha de multimedia, el visor de enlaces o el de arreglos.
@@ -880,42 +837,35 @@ function SongDetailBody({
     !isFocused ||
     controlsOverlayOpen ||
     showMediaSheet ||
-    arrModalVisible ||
+    arrEditor.visible ||
     linkSource !== null;
-  const keyOpts = { disabled: keysOff };
   const pedal = useSongPedal({
     enabled:
       isFocused &&
       !controlsOverlayOpen &&
       !showMediaSheet &&
-      !arrModalVisible &&
+      !arrEditor.visible &&
       linkSource === null,
     onNextSong: () => handleSwipeRight(),
     onPrevSong: () => handleSwipeLeft(),
   });
-  useKeyboardShortcut('arrowright', () => handleSwipeRight(), keyOpts);
-  useKeyboardShortcut('arrowleft', () => handleSwipeLeft(), keyOpts);
-  // Con Shift o sin él: «+» es Shift+= en un teclado inglés y una tecla
-  // propia en el español.
-  useKeyboardShortcut(
-    KEYS_TRANSPOSE_UP,
-    () => handleSetTranspose(currentTranspose + 1),
-    { ...keyOpts, shift: 'any' },
-  );
-  useKeyboardShortcut(
-    KEYS_TRANSPOSE_DOWN,
-    () => handleSetTranspose(currentTranspose - 1),
-    { ...keyOpts, shift: 'any' },
-  );
-  useKeyboardShortcut('c', handleToggleChords, keyOpts);
-  useKeyboardShortcut('f', openFullscreen, keyOpts);
-  useKeyboardShortcut(
-    'escape',
-    () => {
-      if (navigation.canGoBack()) navigation.goBack();
+  useSongKeyboard({
+    disabled: keysOff,
+    paged,
+    requestPage: pedal.requestPage,
+    onPrev: () => handleSwipeLeft(),
+    onNext: () => handleSwipeRight(),
+    onTranspose: (d) => handleSetTranspose(currentTranspose + d),
+    onToggleChords: handleToggleChords,
+    onFullscreen: openFullscreen,
+    onToggleMenus: () => (readerMode ? exitReaderMode() : enterReaderMode()),
+    onEscape: () => {
+      // Primero se cierra lo abierto y vuelven los menús; luego, atrás.
+      if (overlayPanel) setOverlayPanel(null);
+      else if (readerMode) exitReaderMode();
+      else if (navigation.canGoBack()) navigation.goBack();
     },
-    { ...keyOpts, preventDefault: false },
-  );
+  });
 
   // Mismo color que el fondo del HTML de la letra (`bodyBg` en useSongProcessor)
   // para que el header transparente y la letra full-bleed se vean como un único
@@ -936,13 +886,19 @@ function SongDetailBody({
         songHtml={songHtml}
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
-        onMessage={apuntes.onMessage}
+        onMessage={atril.onSheetMessage}
         overlayScript={apuntes.script}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
         fullBleed
-        topInset={headerHeight > 0 ? headerHeight : insets.top + 44}
+        topInset={
+          readerMode
+            ? insets.top
+            : headerHeight > 0
+              ? headerHeight
+              : insets.top + 44
+        }
         pageRequest={pedal.pageRequest}
         liveSection={
           live.role !== 'off' &&
@@ -955,7 +911,14 @@ function SongDetailBody({
       />
       {/* Directo: va en el flujo, así que sus cintas EMPUJAN la letra. */}
       <LiveLayer
-        bottomOffset={BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)}
+        bottomOffset={
+          readerMode
+            ? READER_PILL_SPACE + Math.max(insets.bottom, 8)
+            : BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)
+        }
+        // Con la consola abierta (o sin menús), aquí solo las cintas: los
+        // controles de quien dirige ya están en la consola y en la barra.
+        compact={readerMode || (isMaster && atril.consoleOpen)}
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
         hasPrev={!!navigationList && (currentIndex ?? 0) > 0}
@@ -999,6 +962,12 @@ function SongDetailBody({
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={handleSetCapoOverride}
         onOverlayChange={setControlsOverlayOpen}
+        hidden={readerMode}
+        onReaderMode={enterReaderMode}
+        leadingItems={atril.barLeading}
+        trailingItems={atril.barTrailing}
+        barMaxWidth={layout.isWide ? 900 : undefined}
+        menuRight={layout.isWide ? spacing.md : undefined}
       />
     </Animated.View>
   );
@@ -1012,7 +981,10 @@ function SongDetailBody({
   const canSwipe =
     !!navigationList &&
     typeof currentIndex === 'number' &&
-    Platform.OS !== 'web';
+    Platform.OS !== 'web' &&
+    // En páginas, deslizar pasa página (lo hace la hoja; en el borde pide
+    // otra canción con «sheet-nav»).
+    !paged;
   const hasPrev = canSwipe && (currentIndex as number) > 0;
   const hasNext =
     canSwipe && (currentIndex as number) < (navigationList?.length ?? 0) - 1;
@@ -1069,7 +1041,7 @@ function SongDetailBody({
 
   return (
     <View style={{ flex: 1, backgroundColor: screenBg }}>
-      {gestureContent}
+      {atril.renderWorkspace(gestureContent, pedal.requestPage)}
       <LiveFlash />
       {apuntes.sheets}
       {hasPrev && (
@@ -1146,20 +1118,7 @@ function SongDetailBody({
         onClose={() => setFloatingMedia(null)}
       />
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
-      {isAdmin && (
-        <ArrangementInputModal
-          visible={arrModalVisible}
-          previewLine={arrPreviewLine}
-          saving={arrSaving}
-          error={arrError}
-          onCancel={() => {
-            setArrModalVisible(false);
-            setArrLineIndex(null);
-            setArrError(null);
-          }}
-          onSave={handleSaveArrangement}
-        />
-      )}
+      {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
     </View>
   );
 }

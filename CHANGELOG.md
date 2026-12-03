@@ -4,6 +4,41 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 00:30 — El Atril para tocar: lista, consola del directo, columnas y «Solo la letra»
+
+Pensado para quien toca (teclado o guitarra) con un iPad o un iPad Pro en el
+atril: ver qué viene, pasar uno mismo y abrir y cerrar todo de un toque sin
+quitarle sitio a la letra (`08-pendiente-vs-maqueta.md` §1).
+
+- **Paneles según el ancho** (`utils/songWorkspace.ts`): con ≥ 1000 pt
+  (iPad en horizontal) la **Lista** va a la izquierda y la **Consola del
+  directo** a la derecha, acopladas, y la letra se reparte en el resto; con
+  menos (iPad en vertical, Split View, móvil) **flotan** encima y se cierran
+  al elegir. Lo que se abre o cierra a mano se recuerda. Si no caben los dos,
+  manda la consola. La letra nunca baja de 480 pt.
+- **Lista** (`SetlistPanel`): la playlist, el repertorio o el bloque con la
+  de **ahora** en ámbar y la **siguiente** marcada; tocar una va a ella (y,
+  si diriges, la manda a todos). Quien sigue la ve, pero la lleva quien
+  dirige. Filas de 56 pt.
+- **Consola del directo** (`LiveConsolePanel`, solo quien dirige): «● Diriges
+  · PIN», avisos a todos en rejilla de 56 pt, «Ahora hacemos…» con las
+  secciones de la canción, cuenta atrás de bloque (1/2/5 min), conectados
+  («N por la wifi del coro · M por la nube») y reacciones. Lo de menos uso
+  sigue en «Aviso libre, compartir…».
+- **Barra de abajo en iPad**: ‹ y **«Siguiente · Título»** grande (56 pt si
+  diriges), Lista y Consola como interruptores, y «Solo la letra».
+- **Columnas**: en «Aa → Pantalla», **Auto / Una / Dos / Tres**. En Auto, en
+  pantallas anchas, si la canción no cabe se reparte en columnas y, si aun
+  así no cabe, **se pagina** («1 / 2»; tocar la hoja, las flechas o el pedal
+  pasan de página).
+- **«Solo la letra»** (botón de arriba, tecla `m`, o desde «Más»): sin
+  cabecera, barra ni paneles; queda una píldora pequeña con ‹, «mostrar
+  menús» y › (con el título de la siguiente). La pantalla completa sigue en
+  «Más → Pantalla completa (atril)».
+- Hoja (zona espejo, aditivo): preferencia de columnas (`cols-N`), reparto
+  automático (`flow`), aviso `sheet-pages` y la pulsación larga ya no pasa
+  página (`DIVERGENCIAS.md` DIV-023).
+
 ## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
 
 - **Barra inferior en iOS y Android**: salía pegada al borde, recortada y
