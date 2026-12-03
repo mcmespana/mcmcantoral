@@ -219,9 +219,10 @@ Trabajo en el repo del cantoral (no en la app):
 } }
 ```
 
-- Sale de un fichero versionado en el repo del cantoral
-  (`config/cantoral.json`), publicado por el mismo workflow: todo lo del
-  cantoral vive en el mismo sitio y con historia.
+- **Revisado el 3/12/2026**: se edita desde **MCM Panel** (sección «Cantoral ·
+  Navidad», `mcmespana/mcmpanel`); el repo del cantoral **no** debe publicar
+  este nodo (pisaría lo del Panel). Antes iba a salir de un fichero
+  versionado (`config/cantoral.json`) con el mismo workflow que el catálogo.
 - La app lo trata igual que el catálogo (semilla, fichero, comparación
   numérica). Fuera de `from`–`to` vuelve sola a `normal`.
 - **El modo Navidad es funcional**: Navidad primero con subcategorías,

@@ -18,9 +18,11 @@ La app vive en la **raíz** del repo (en MCM App está en `mcm-app/`).
 1. **El plan**: [`docs/planes/fork-cantoral/README.md`](docs/planes/fork-cantoral/README.md)
    — decisiones D-01…D-23 ya contestadas: no se re-preguntan. Estado de cada
    fase en su §5.
-2. **Interfaz**: lee [`design.md`](design.md) (prescriptivo). Los tokens de
+2. **Lo que falta frente a la maqueta** (consola del maestro en iPad ★, Inicio
+   de Navidad…): [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).
+3. **Interfaz**: lee [`design.md`](design.md) (prescriptivo). Los tokens de
    `constants/theme.ts` mandan sobre todo lo demás.
-3. **Zona espejo** (la hoja de canción y la lógica compartida con MCM App):
+4. **Zona espejo** (la hoja de canción y la lógica compartida con MCM App):
    lista en [`docs/DIVERGENCIAS.md`](docs/DIVERGENCIAS.md) §2. Ahí se cambia
    pensando en las dos apps; cualquier novedad que valga para MCM App se
    apunta como fila 🟢 en §3.

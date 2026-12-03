@@ -5,8 +5,8 @@
  * también («papel»). Ni azul MCM ni colores por sección.
  *
  * **Fuente única de verdad del color.** Las pantallas usan ROLES (`text`,
- * `accent`…), nunca hex: así el estilo final (D-05, lo cierra Izan) entra
- * cambiando valores aquí, sin tocar pantallas. `constants/colors.ts` se
+ * `accent`…), nunca hex: así afinar el estilo (D-05, ya decidido)
+ * es cambiar valores aquí, sin tocar pantallas. `constants/colors.ts` se
  * alimenta de este fichero.
  *
  * Cuatro temas:

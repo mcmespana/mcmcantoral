@@ -9,9 +9,9 @@
 
 El atril de noche: **tinta casi negra y la luz cálida de una vela** (ámbar).
 Oscuro primero; el claro («papel») bien hecho también. No es MCM App: **ni
-azul MCM, ni colores por sección, ni territorios**. El estilo final lo
-cierra Izan (D-05) cambiando valores en `constants/theme.ts`, sin tocar
-pantallas.
+azul MCM, ni colores por sección, ni territorios**. Estilo
+decidido (D-05); afinarlo es cambiar valores en `constants/theme.ts`, sin
+tocar pantallas.
 
 ## 2. Orden de prioridad (cuando dos cosas chocan)
 
