@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="58%" r="70%">
+    <stop offset="0" stop-color="#2B1F0B"/>
+    <stop offset="0.55" stop-color="#161209"/>
+    <stop offset="1" stop-color="#0D0C0A"/>
+  </radialGradient>
+  <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#FF7A18"/>
+    <stop offset="0.45" stop-color="#FFBE2E"/>
+    <stop offset="1" stop-color="#FFE9A8"/>
+  </linearGradient>
+  <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFD66B"/>
+    <stop offset="1" stop-color="#F2A21B"/>
+  </linearGradient>
+  <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFF8EA"/>
+    <stop offset="1" stop-color="#E9DFCB"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#FFBE2E" stop-opacity="0.55"/>
+    <stop offset="0.5" stop-color="#FFBE2E" stop-opacity="0.16"/>
+    <stop offset="1" stop-color="#FFBE2E" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <ellipse cx="512" cy="600" rx="330" ry="360" fill="url(#glow)"/>
+  <path d="M512 168 C566 300 712 378 712 566 C712 724 620 832 512 832 C404 832 312 724 312 566 C312 450 382 396 414 318 C434 392 462 424 488 438 C476 352 486 258 512 168 Z" fill="#FFBE2E" opacity="0.6" filter="url(#blur)"/>
+  <path d="M512 168 C566 300 712 378 712 566 C712 724 620 832 512 832 C404 832 312 724 312 566 C312 450 382 396 414 318 C434 392 462 424 488 438 C476 352 486 258 512 168 Z" fill="url(#flame)"/>
+  
+  <g fill="#0D0C0A">
+    <ellipse cx="478" cy="700" rx="64" ry="47" transform="rotate(-22 478 700)"/>
+    <rect x="519" y="470" width="24" height="232" rx="10"/>
+    <path d="M543 470 C598 496 650 548 618 626 C628 566 598 530 543 524 Z"/>
+  </g>
+</svg>
