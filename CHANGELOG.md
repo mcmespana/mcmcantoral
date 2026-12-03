@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 00:10 — La 2ª voz del cantoral llega a la hoja (`contentMarkup`)
+
+- El repo del cantoral publica ahora, en las canciones con marcado
+  (`<i>` 2ª voz, `<u>`, `<b>`, `[*CLAP]`), un campo `contentMarkup` con la
+  letra sin limpiar; `content` sigue limpio para MCM App.
+- El fork usa `contentMarkup` cuando existe (`preferMarkup` en
+  `utils/filterSongsData.ts`, aplicado en `useCatalogSongs`), así que la hoja
+  ya pinta la cursiva/subrayado/negrita que `applyMarkup` sabía dibujar.
+- Tests: `filterSongsData.test` (`preferMarkup`).
+
 ## 2026-12-03 21:00 — El conmutador ya no se aplasta en iOS ni Android
 
 - **Tema (Ajustes), «Por dónde va» (Dirigir) y los demás conmutadores**: en

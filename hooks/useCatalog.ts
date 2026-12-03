@@ -8,7 +8,11 @@
  */
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { catalogStore, type CatalogState } from '@/services/catalog';
-import { filterSongsData, type SongsData } from '@/utils/filterSongsData';
+import {
+  filterSongsData,
+  preferMarkup,
+  type SongsData,
+} from '@/utils/filterSongsData';
 import {
   DEFAULT_CANTORAL_CONFIG,
   effectiveMode,
@@ -52,7 +56,9 @@ export function useCatalogSongs(
 ): NodeResult<SongsData> {
   const state = useCatalogState();
   const refresh = useRefresh();
-  const raw = state.catalog?.songs?.data ?? null;
+  const stored = state.catalog?.songs?.data ?? null;
+  // La versión CON marcado (2ª voz…) donde la haya: esta app sí lo pinta.
+  const raw = useMemo(() => preferMarkup(stored), [stored]);
   const data = useMemo(
     () => (opts.raw ? raw : filterSongsData(raw)),
     [raw, opts.raw],
