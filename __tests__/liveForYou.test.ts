@@ -280,6 +280,10 @@ describe('el código para dirigir del evento', () => {
       'b',
       'c',
     ]);
+    // Una lista sin canciones no sirve para abrir un directo.
+    expect(
+      ownListsForLead(list, 'b', (r) => r.id !== 'b').map((r) => r.id),
+    ).toEqual(['a', 'c']);
     expect(otherOwnLabel({ aOne: 'una playlist', many: 'playlists' })).toBe(
       'Otra de tus playlists',
     );

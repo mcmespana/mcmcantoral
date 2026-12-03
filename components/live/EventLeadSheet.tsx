@@ -42,7 +42,7 @@ import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import { eventTransports } from '@/components/live/LiveStartSheet';
 import { repertorioMeta } from '@/utils/repertorioMeta';
-import type { Repertorio } from '@/services/repertorios';
+import { isSong, type Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -75,7 +75,8 @@ export default function EventLeadSheet({
   const [showOwn, setShowOwn] = useState(false);
   const v = useListVocab();
   const own = useMemo(
-    () => ownListsForLead(reps.list, reps.activeId),
+    () =>
+      ownListsForLead(reps.list, reps.activeId, (r) => r.items.some(isSong)),
     [reps.list, reps.activeId],
   );
   const nearbyRef = useRef<FoundLive | null>(null);
@@ -184,7 +185,7 @@ export default function EventLeadSheet({
     } else if (step === 'start') {
       await startWith(blocks[0]);
     } else {
-      setError(`No tienes ${v.many} con las que empezar el directo.`);
+      setError(`Para dirigir, prepara antes ${v.aOne} con canciones.`);
     }
   };
 

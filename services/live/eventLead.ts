@@ -68,11 +68,16 @@ export function eventLeadStep(o: {
   return 'pick-block';
 }
 
-/** Las listas propias para elegir, la activa primero. */
+/**
+ * Las listas propias para elegir, la activa primero. Con `usable`, fuera las
+ * que no sirven (una lista sin canciones abriría un directo vacío).
+ */
 export function ownListsForLead<T extends { id: string }>(
   list: T[],
   activeId: string | null | undefined,
+  usable: (r: T) => boolean = () => true,
 ): T[] {
-  const active = list.find((r) => r.id === activeId);
-  return active ? [active, ...list.filter((r) => r !== active)] : list;
+  const ok = list.filter(usable);
+  const active = ok.find((r) => r.id === activeId);
+  return active ? [active, ...ok.filter((r) => r !== active)] : ok;
 }
