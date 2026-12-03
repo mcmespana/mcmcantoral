@@ -1,105 +1,183 @@
-import React, { useState, useEffect } from 'react';
-import { Platform, View, Text, StyleSheet } from 'react-native';
+/**
+ * «Instala el cantoral» (solo web). Una tarjeta pequeña con el icono de la
+ * app, para qué sirve instalarla y un botón:
+ *
+ * - Chrome/Edge/Android: el aviso nativo de instalación (`beforeinstallprompt`).
+ * - Safari de iPhone/iPad: no hay aviso que lanzar, así que se explica el
+ *   gesto (Compartir → «Añadir a pantalla de inicio»).
+ *
+ * En el móvil va abajo, por encima de la barra inferior; en escritorio, en la
+ * esquina de abajo a la derecha, con ancho de tarjeta (antes era una franja
+ * centrada con el texto montado sobre la ✕). Se cierra para siempre con la ✕
+ * o al instalar (`localStorage`).
+ */
+import React, { useEffect, useState } from 'react';
+import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { Colors } from '@/constants/colors';
-import { IconSymbol } from './ui/IconSymbol';
+import { MaterialIcons } from '@/components/ui/icons';
+import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import { useTheme } from '@/hooks/useTheme';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import { durations } from '@/constants/animations';
+import { TouchTarget } from '@/constants/theme';
+import { radii, shadows } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
+
+const ICON = require('@/assets/images/icon-192.png');
+const DISMISS_KEY = 'addToHomeDismissed';
+/** Lado del icono de la app en la tarjeta. */
+const ICON_SIZE = 48;
+/** Espera antes de enseñar la ayuda de Safari. */
+const SHOW_AFTER_MS = 2500;
+/** Ancho de la tarjeta en escritorio / tablet. */
+const CARD_WIDTH = 380;
+
+interface InstallPromptEvent extends Event {
+  prompt: () => void;
+  userChoice: Promise<unknown>;
+}
+
+function readDismissed(): boolean {
+  try {
+    return window.localStorage.getItem(DISMISS_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function saveDismissed() {
+  try {
+    window.localStorage.setItem(DISMISS_KEY, 'true');
+  } catch {
+    // Navegación privada: se volverá a ver la próxima vez, sin más.
+  }
+}
 
 export default function AddToHomeScreenPrompt() {
   const [visible, setVisible] = useState(false);
-  const [installEvent, setInstallEvent] = useState<any>(null);
-  const scheme = useColorScheme() || 'light';
+  const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(
+    null,
+  );
+  const t = useTheme();
+  const { isWide } = useResponsiveLayout();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const ua = window.navigator.userAgent;
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isIOS =
+      /iPhone|iPad|iPod/i.test(ua) ||
+      // iPadOS se presenta como Mac: se reconoce por la pantalla táctil.
+      (/Macintosh/.test(ua) && window.navigator.maxTouchPoints > 1);
     const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
     const inStandalone =
-      (window.navigator as any).standalone === true ||
+      (window.navigator as { standalone?: boolean }).standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches;
-    const dismissed = window.localStorage.getItem('addToHomeDismissed');
+    if (inStandalone || readDismissed()) return;
 
-    const promptHandler = (e: any) => {
-      e.preventDefault();
-      setInstallEvent(e);
-      if (!dismissed) setVisible(true);
-    };
-
-    if (isIOS && isSafari && !inStandalone && !dismissed) {
-      setVisible(true);
-    } else {
-      window.addEventListener('beforeinstallprompt', promptHandler);
+    if (isIOS && isSafari) {
+      // Un momento después de abrir, no encima de lo primero que se ve (y,
+      // con el render estático, después de hidratar).
+      const timer = setTimeout(() => setVisible(true), SHOW_AFTER_MS);
+      return () => clearTimeout(timer);
     }
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', promptHandler);
+    const promptHandler = (e: Event) => {
+      e.preventDefault();
+      setInstallEvent(e as InstallPromptEvent);
+      setVisible(true);
     };
+    window.addEventListener('beforeinstallprompt', promptHandler);
+    return () =>
+      window.removeEventListener('beforeinstallprompt', promptHandler);
   }, []);
 
   if (!visible) return null;
-  const theme = Colors[scheme ?? 'light'];
 
-  const handleInstall = () => {
-    if (installEvent) {
-      installEvent.prompt();
-      installEvent.userChoice.finally(() => {
-        setInstallEvent(null);
-        window.localStorage.setItem('addToHomeDismissed', 'true');
-        setVisible(false);
-      });
-    } else {
-      window.localStorage.setItem('addToHomeDismissed', 'true');
-      setVisible(false);
-    }
-  };
-
-  const handleClose = () => {
-    window.localStorage.setItem('addToHomeDismissed', 'true');
+  const close = () => {
+    saveDismissed();
     setVisible(false);
   };
 
-  const isAndroidPrompt = !!installEvent;
+  const install = () => {
+    if (!installEvent) return close();
+    installEvent.prompt();
+    installEvent.userChoice.finally(() => {
+      setInstallEvent(null);
+      close();
+    });
+  };
+
+  const isIOSHelp = !installEvent;
 
   return (
-    <View style={styles.overlay} pointerEvents="box-none">
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
-        {isAndroidPrompt ? (
-          <>
-            <Text style={[styles.text, { color: theme.text }]}>
-              Añade esta app para un acceso directo.
+    <View
+      pointerEvents="box-none"
+      style={[
+        styles.overlay,
+        isWide
+          ? styles.overlayWide
+          : {
+              bottom:
+                BOTTOM_BAR_SPACE +
+                Math.max(insets.bottom, spacing.sm) +
+                spacing.sm,
+            },
+      ]}
+    >
+      <Animated.View
+        entering={FadeInDown.duration(durations.slow)}
+        exiting={FadeOutDown.duration(durations.base)}
+        accessibilityRole="alert"
+        style={[
+          styles.card,
+          shadows.raised,
+          isWide && styles.cardWide,
+          { backgroundColor: t.cardRaised, borderColor: t.separator },
+        ]}
+      >
+        <Image source={ICON} style={styles.icon} accessible={false} />
+        <View style={styles.text}>
+          <Text style={[styles.title, { color: t.text }]} numberOfLines={1}>
+            Instala MCM Cantoral
+          </Text>
+          {isIOSHelp ? (
+            <Text style={[styles.desc, { color: t.textSecondary }]}>
+              Toca{' '}
+              <MaterialIcons name="ios-share" size={14} color={t.accentText} />{' '}
+              Compartir y luego «Añadir a pantalla de inicio».
             </Text>
-            <PressableFeedback
-              onPress={handleInstall}
-              style={styles.installButton}
-            >
-              <PressableFeedback.Highlight />
-              <Text style={{ color: theme.text, fontWeight: 'bold' }}>
-                Instalar
-              </Text>
-            </PressableFeedback>
-          </>
-        ) : (
-          <>
-            <Text style={[styles.text, { color: theme.text }]}>
-              <IconSymbol name="square.and.arrow.up" color={theme.text} /> Añade
-              esta app a tu pantalla de inicio
+          ) : (
+            <Text style={[styles.desc, { color: t.textSecondary }]}>
+              Se abre como una app y funciona sin internet.
             </Text>
-            <Text style={[styles.subtext, { color: theme.text }]}>
-              Pulsa Compartir y luego Añadir a pantalla de inicio
+          )}
+        </View>
+        {isIOSHelp ? null : (
+          <PressableFeedback
+            onPress={install}
+            style={[styles.installBtn, { backgroundColor: t.accent }]}
+            accessibilityRole="button"
+            accessibilityLabel="Instalar MCM Cantoral"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={[styles.installText, { color: t.onAccent }]}>
+              Instalar
             </Text>
-            <View
-              style={[styles.arrowDown, { borderTopColor: theme.background }]}
-            />
-          </>
+          </PressableFeedback>
         )}
-        <PressableFeedback onPress={handleClose} style={styles.close}>
+        <PressableFeedback
+          onPress={close}
+          style={styles.close}
+          accessibilityRole="button"
+          accessibilityLabel="No, gracias"
+        >
           <PressableFeedback.Highlight />
-          <IconSymbol name="close" color={theme.text} size={20} />
+          <MaterialIcons name="close" size={20} color={t.textMuted} />
         </PressableFeedback>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -107,56 +185,52 @@ export default function AddToHomeScreenPrompt() {
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
-    bottom: 20,
     left: 0,
     right: 0,
+    paddingHorizontal: spacing.md,
     alignItems: 'center',
     zIndex: 1000,
   },
-  container: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: radii.sm,
-    flexDirection: 'column',
+  overlayWide: {
+    left: undefined,
+    bottom: spacing.lg,
+    right: spacing.lg,
+    paddingHorizontal: 0,
+  },
+  card: {
+    flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 5,
+    gap: spacing.md,
+    width: '100%',
+    maxWidth: CARD_WIDTH + spacing.xl,
+    paddingVertical: spacing.sm,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.xs,
+    borderRadius: radii.xl,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  text: {
-    ...typography.subhead,
-    marginBottom: 4,
+  cardWide: { width: CARD_WIDTH },
+  icon: {
+    width: ICON_SIZE,
+    height: ICON_SIZE,
+    borderRadius: radii.md,
   },
-  subtext: {
-    ...typography.footnote,
+  text: { flex: 1, minWidth: 0 },
+  title: { ...typography.title },
+  desc: { ...typography.footnote, marginTop: 2 },
+  installBtn: {
+    minHeight: TouchTarget.min - spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  installText: { ...typography.button, fontWeight: '700' },
   close: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    padding: 4,
-  },
-  installButton: {
-    marginTop: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    borderColor: '#ccc',
-  },
-  arrowDown: {
-    position: 'absolute',
-    bottom: -10,
-    left: '50%',
-    marginLeft: -10,
-    width: 0,
-    height: 0,
-    borderLeftWidth: 10,
-    borderRightWidth: 10,
-    borderTopWidth: 10,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
+    width: TouchTarget.min,
+    height: TouchTarget.min,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

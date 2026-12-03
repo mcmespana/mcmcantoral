@@ -183,3 +183,35 @@ el que [D]canta todo el [Em]mundo,
 [D]vez al terminar.
 {eoc}
 `;
+
+/**
+ * El saludo de la bienvenida (la primera pantalla del onboarding, antes de
+ * las preguntas): según la hora del día y, en Navidad, con guiño a los
+ * Villancicos Solidarios.
+ */
+export function welcomeGreeting(
+  now: Date,
+  mode: 'normal' | 'navidad',
+): { hello: string; title: string; subtitle: string } {
+  const hour = now.getHours();
+  const hello =
+    hour >= 6 && hour < 14
+      ? 'Buenos días'
+      : hour >= 14 && hour < 21
+        ? 'Buenas tardes'
+        : 'Buenas noches';
+  if (mode === 'navidad') {
+    return {
+      hello: `${hello} ✨`,
+      title: 'Te damos la bienvenida al Cantoral',
+      subtitle:
+        'Los villancicos, los ensayos y el directo de los Villancicos Solidarios, en tu bolsillo. También sin internet.',
+    };
+  }
+  return {
+    hello: `${hello} 👋`,
+    title: 'Te damos la bienvenida al Cantoral',
+    subtitle:
+      'Las canciones de MCM para estudiar, preparar la misa, ensayar y cantar en directo. También sin internet.',
+  };
+}

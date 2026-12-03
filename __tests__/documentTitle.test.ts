@@ -21,7 +21,7 @@ describe('titleForPath', () => {
   it('el cantoral es la app; las rutas sueltas, con su etiqueta', () => {
     expect(titleForPath('/cancionero')).toBe(APP_TITLE);
     expect(titleForPath('/cancionero/categoria?x=1')).toBe(APP_TITLE);
-    expect(titleForPath('/playlist')).toBe('Repertorio · MCM Cantoral');
+    expect(titleForPath('/playlist')).toBe('Playlist · MCM Cantoral');
     expect(titleForPath('/coro')).toBe('Directo · MCM Cantoral');
     expect(titleForPath('/no-existe')).toBe(APP_TITLE);
   });

@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Stack, router, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { MetronomeProvider } from '@/contexts/MetronomeContext';
 import MetronomeFloating from '@/components/tuner/MetronomeFloating';
@@ -41,6 +42,7 @@ export default function CancioneroLayout() {
   const webStatusBarHeight = isWeb ? insets.top : undefined;
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
+  const v = useListVocab();
 
   useChoirFollower();
 
@@ -110,15 +112,15 @@ export default function CancioneroLayout() {
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.SelectedSongs}
-              options={{ title: 'Editar repertorio' }}
+              options={{ title: `Editar ${v.one}` }}
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.Repertorios}
-              options={{ title: 'Repertorios' }}
+              options={{ title: v.Many }}
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.Repertorio}
-              options={{ title: 'Repertorio' }}
+              options={{ title: v.One }}
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.EquipoBase}

@@ -7,6 +7,7 @@ import {
   pickPreviewSong,
   previewScore,
   shouldAutoOpenOnboarding,
+  welcomeGreeting,
 } from '@/utils/cantoralOnboarding';
 
 const CHORUS = `{soc}
@@ -157,5 +158,23 @@ describe('pickPreviewSong', () => {
   });
   it('sin datos, nada', () => {
     expect(pickPreviewSong(null)).toBeNull();
+  });
+});
+
+describe('welcomeGreeting', () => {
+  const at = (h: number) => new Date(2026, 11, 3, h, 0);
+  it('saluda según la hora', () => {
+    expect(welcomeGreeting(at(9), 'normal').hello).toMatch(/^Buenos días/);
+    expect(welcomeGreeting(at(17), 'normal').hello).toMatch(/^Buenas tardes/);
+    expect(welcomeGreeting(at(23), 'normal').hello).toMatch(/^Buenas noches/);
+    expect(welcomeGreeting(at(3), 'normal').hello).toMatch(/^Buenas noches/);
+  });
+  it('en Navidad habla de los Villancicos Solidarios', () => {
+    expect(welcomeGreeting(at(9), 'navidad').subtitle).toMatch(
+      /Villancicos Solidarios/,
+    );
+    expect(welcomeGreeting(at(9), 'normal').subtitle).not.toMatch(
+      /Villancicos/,
+    );
   });
 });

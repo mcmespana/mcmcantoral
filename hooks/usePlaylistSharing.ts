@@ -26,6 +26,7 @@ import {
   type Repertorio,
 } from '@/services/repertorios';
 import { useCallback, useMemo, useState } from 'react';
+import { useListVocab } from '@/hooks/useListVocab';
 import { logger } from '@/utils/logger';
 import { trackEvent } from '@/utils/analytics';
 import { tramoTamano } from '@/constants/analyticsEvents';
@@ -76,6 +77,7 @@ export function usePlaylistSharing(opts: {
   const { settings } = useAppSettings();
   const choirSession = useChoirSession();
   const { toast } = useToast();
+  const v = useListVocab();
   const { choir: myChoir, setChoir: setMyChoir } = useMyChoir();
   const { link, setLink } = usePlaylistLink();
 
@@ -134,8 +136,8 @@ export function usePlaylistSharing(opts: {
           id: newId(now),
           now,
           source: meta?.source,
-          name: meta?.name ?? nextLink?.name ?? 'Repertorio importado',
-        }) ?? newRepertorio(meta?.name ?? 'Repertorio importado', now);
+          name: meta?.name ?? nextLink?.name ?? `${v.One} ${v.imported}`,
+        }) ?? newRepertorio(meta?.name ?? `${v.One} ${v.imported}`, now);
       const created = repertoriosStore.create({ ...rep, link: nextLink });
       // Los apuntes que traiga (de Todos y de instrumento) se quedan aunque se
       // deshaga: son de las canciones, no del repertorio.
@@ -149,11 +151,11 @@ export function usePlaylistSharing(opts: {
           repertoriosStore.remove(created.id);
           if (prevActive) repertoriosStore.setActive(prevActive);
           hide();
-          toast.show({ label: 'Vuelves a tu repertorio anterior' });
+          toast.show({ label: `Vuelves ${v.toTheOne} anterior` });
         },
       });
     },
-    [toast],
+    [toast, v],
   );
 
   /** Vaciar la lista sin ceremonias: un toque y 10 s para arrepentirse. */
@@ -162,7 +164,7 @@ export function usePlaylistSharing(opts: {
     const prevSongs = selectedSongs;
     clearSelection();
     toast.show({
-      label: 'Playlist vaciada',
+      label: `${v.One} ${v.emptied}`,
       duration: UNDO_MS,
       actionLabel: 'Deshacer',
       onActionPress: ({ hide }) => {
@@ -170,7 +172,7 @@ export function usePlaylistSharing(opts: {
         hide();
       },
     });
-  }, [selectedSongs, clearSelection, replaceAll, toast]);
+  }, [selectedSongs, clearSelection, replaceAll, toast, v]);
 
   /* --------------------------------------------------------------- */
   /*  Importar                                                        */
@@ -181,7 +183,7 @@ export function usePlaylistSharing(opts: {
     async (code: string, hint?: { name?: string; choir?: MyChoir }) => {
       const data = await fetchCloudPlaylist(code);
       if (!data) {
-        throw new Error('No existe ninguna playlist con ese código');
+        throw new Error('No existe ese código. ¿Está bien escrito?');
       }
       const songs = data.songs ?? [];
       const name = hint?.name ?? data.name;
@@ -193,7 +195,7 @@ export function usePlaylistSharing(opts: {
       });
       replaceWithUndo(
         songs,
-        name ? `«${name}» importada` : `Repertorio ${code} importado`,
+        name ? `«${name}» ${v.imported}` : `${v.One} ${code} ${v.imported}`,
         {
           code,
           name,
@@ -212,7 +214,7 @@ export function usePlaylistSharing(opts: {
         setMyChoir({ id: choirId, name: choirName });
       }
     },
-    [replaceWithUndo, identity.deviceId, myChoir, setMyChoir],
+    [replaceWithUndo, identity.deviceId, myChoir, setMyChoir, v],
   );
 
   /** Importa una entrada concreta del histórico de un coro. */

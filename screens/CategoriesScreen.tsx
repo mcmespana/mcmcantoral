@@ -4,6 +4,7 @@ import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import HomeSections from '@/components/home/HomeSections';
 import { songsForCategory, sortCategoryKeys } from '@/utils/songCategories';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import {
   FlatList,
@@ -105,6 +106,7 @@ export default function CategoriesScreen() {
     setRefreshing(false);
   }, [refresh]);
   const config = useCantoralConfig();
+  const v = useListVocab();
   const { sortedCategories, baseCategoryItems } = useMemo(() => {
     // Orden: `order` del generador si lo trae, si no la letra del título; en
     // modo Navidad la categoría destacada va la primera (`02` §7).
@@ -620,6 +622,10 @@ export default function CategoriesScreen() {
         onClose={closeOnboarding}
         songsData={songsData}
         tags={tagIndex.tags}
+        // La primera vez (se abre solo) saluda y pregunta si personalizar;
+        // desde el menú va directo a las preguntas.
+        welcome={autoOpen}
+        mode={config.effectiveMode}
       />
 
       {nativeMenu}
@@ -647,7 +653,7 @@ export default function CategoriesScreen() {
           {
             key: 'add',
             icon: 'add',
-            label: 'Nuevo repertorio, unirse a un directo o escanear',
+            label: `${v.newOne}, unirse a un directo o escanear`,
             primary: true,
             onPress: () => setShowAdd(true),
           },
@@ -660,7 +666,7 @@ export default function CategoriesScreen() {
         actions={[
           {
             key: 'new',
-            label: 'Nuevo repertorio',
+            label: v.newOne,
             icon: 'queue-music',
             onPress: () => openCantoral('Repertorios'),
           },
@@ -672,7 +678,7 @@ export default function CategoriesScreen() {
           },
           {
             key: 'scan',
-            label: 'Importar un repertorio (código o QR)',
+            label: `Importar ${v.aOne} (código o QR)`,
             icon: 'qr-code-scanner',
             onPress: () => openCantoral('SelectedSongs', { hoja: 'importar' }),
           },

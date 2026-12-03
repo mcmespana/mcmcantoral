@@ -31,6 +31,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { MaterialIcons } from '@/components/ui/icons';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CelebrationBurst from '@/components/ui/CelebrationBurst';
 import QrScanFrame from '@/components/playlist/QrScanFrame';
@@ -110,6 +111,7 @@ const QrScannerModal: React.FC<Props> = ({
   onChoir,
 }) => {
   const insets = useSafeAreaInsets();
+  const v = useListVocab();
   const camera = getCamera();
 
   const [granted, setGranted] = useState<boolean | null>(null);
@@ -129,11 +131,15 @@ const QrScannerModal: React.FC<Props> = ({
   if (visible !== lastVisible) {
     setLastVisible(visible);
     if (visible) {
-      lockedRef.current = false;
       setFound(false);
       setHint(null);
     }
   }
+  // El cerrojo es un ref (solo lo leen los manejadores del escáner, nunca el
+  // render): se suelta en un efecto, que llega antes que cualquier lectura.
+  useEffect(() => {
+    if (visible) lockedRef.current = false;
+  }, [visible]);
 
   // Aviso de "ya no estoy en pantalla". En iOS lo da UIKit por el `onDismiss`
   // del Modal, que es el único momento en que de verdad se ha ido; en el resto
@@ -219,7 +225,7 @@ const QrScannerModal: React.FC<Props> = ({
         showHint('Ese QR no es de la app');
         return;
       }
-      const mismatch = describeMismatch(result, expected);
+      const mismatch = describeMismatch(result, expected, v);
       if (mismatch) {
         showHint(mismatch);
         return;
@@ -234,7 +240,7 @@ const QrScannerModal: React.FC<Props> = ({
       }
       resolve(result);
     },
-    [expected, onOffline, onChoir, resolve, showHint],
+    [expected, onOffline, onChoir, resolve, showHint, v],
   );
 
   if (!camera) return null;
@@ -295,7 +301,7 @@ const QrScannerModal: React.FC<Props> = ({
               <Text style={styles.title}>
                 {expected === 'choir'
                   ? 'Escanea el QR del directo'
-                  : 'Escanea el QR del repertorio'}
+                  : `Escanea el QR ${v.ofTheOne}`}
               </Text>
               <TouchableOpacity
                 onPress={() => {

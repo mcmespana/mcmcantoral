@@ -199,8 +199,8 @@ export const ChordProColors = {
 // Estados visuales compartidos (selección, hover, pressed)
 // Usado en SongListItem y futuros componentes con estado seleccionado.
 export const StateColors = {
-  selectedBgLight: L.accentSoft, // Fondo de item seleccionado en claro
-  selectedBgDark: D.accentSoft, // Fondo de item seleccionado en oscuro
+  selectedBgLight: L.accentSoftSolid, // Fondo de item seleccionado en claro
+  selectedBgDark: D.accentSoftSolid, // Fondo de item seleccionado en oscuro
   hoverOverlay: 'rgba(0, 0, 0, 0.04)',
   hoverOverlayDark: 'rgba(255, 255, 255, 0.06)',
   pressedOverlay: 'rgba(0, 0, 0, 0.08)',

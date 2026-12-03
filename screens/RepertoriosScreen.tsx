@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@/components/ui/icons';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -32,6 +33,7 @@ export default function RepertoriosScreen() {
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const reps = useRepertorios();
+  const v = useListVocab();
   const [naming, setNaming] = useState<string | null>(null);
 
   const sections = useMemo<Section[]>(() => {
@@ -39,7 +41,7 @@ export default function RepertoriosScreen() {
     const mine = active
       ? [active, ...reps.list.filter((r) => r.id !== active.id)]
       : reps.list;
-    const out: Section[] = [{ title: 'Tus repertorios', data: mine }];
+    const out: Section[] = [{ title: v.yours, data: mine }];
     const byEvent = new Map<string, Repertorio[]>();
     for (const p of reps.packs) {
       const key = p.event ?? 'Bloques del cantoral';
@@ -47,10 +49,10 @@ export default function RepertoriosScreen() {
     }
     for (const [title, data] of byEvent) out.push({ title, data });
     return out;
-  }, [reps.list, reps.activeId, reps.packs]);
+  }, [reps.list, reps.activeId, reps.packs, v.yours]);
 
   const createNow = () => {
-    const name = (naming ?? '').trim() || 'Nuevo repertorio';
+    const name = (naming ?? '').trim() || v.newOne;
     const rep = reps.create(name);
     setNaming(null);
     openCantoral('Repertorio', { id: rep.id });
@@ -58,7 +60,7 @@ export default function RepertoriosScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: 'Repertorios' }} />
+      <Stack.Screen options={{ title: v.Many }} />
       <SectionList
         sections={sections}
         keyExtractor={(r) => r.id}
@@ -80,13 +82,13 @@ export default function RepertoriosScreen() {
                 style={styles.input}
                 returnKeyType="done"
                 onSubmitEditing={createNow}
-                accessibilityLabel="Nombre del repertorio"
+                accessibilityLabel={`Nombre ${v.ofTheOne}`}
               />
               <PressableFeedback
                 onPress={createNow}
                 style={styles.createButton}
                 accessibilityRole="button"
-                accessibilityLabel="Crear repertorio"
+                accessibilityLabel={`Crear ${v.one}`}
               >
                 <PressableFeedback.Highlight />
                 <Text style={styles.createText}>Crear</Text>
@@ -143,7 +145,7 @@ export default function RepertoriosScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="queue-music"
-            title="Sin repertorios"
+            title={`Sin ${v.many}`}
             subtitle="Crea uno para la misa, el ensayo o el directo."
           />
         }
@@ -153,7 +155,7 @@ export default function RepertoriosScreen() {
           {
             key: 'new',
             icon: 'add',
-            label: 'Nuevo repertorio',
+            label: v.newOne,
             primary: true,
             grow: false,
             showLabel: true,

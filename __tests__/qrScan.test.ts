@@ -1,3 +1,4 @@
+import { listVocab } from '@/utils/vocab';
 import { describeMismatch, parseScannedQr } from '@/utils/qrScan';
 
 describe('parseScannedQr', () => {
@@ -80,6 +81,16 @@ describe('parseScannedQr', () => {
 });
 
 describe('describeMismatch', () => {
+  it('en Navidad habla de repertorios', () => {
+    const live = { kind: 'code', target: 'choir', code: '1234' } as const;
+    expect(describeMismatch(live, 'playlist', listVocab('navidad'))).toBe(
+      'Ese QR es de un directo, no de un repertorio',
+    );
+    expect(describeMismatch(live, 'playlist')).toBe(
+      'Ese QR es de un directo, no de una playlist',
+    );
+  });
+
   const playlistCode = {
     kind: 'code',
     target: 'playlist',
@@ -114,13 +125,13 @@ describe('describeMismatch', () => {
     expect(describeMismatch(choirLink, 'playlist')).toBeNull();
     expect(describeMismatch(choirLive, 'choir')).toBeNull();
     expect(describeMismatch(choirLive, 'playlist')).toMatch(/directo/i);
-    expect(describeMismatch(choirLink, 'choir')).toMatch(/repertorio/i);
+    expect(describeMismatch(choirLink, 'choir')).toMatch(/playlist/i);
   });
 
   it('avisa cuando el QR es del otro flujo', () => {
     expect(describeMismatch(choirCode, 'playlist')).toMatch(/directo/i);
-    expect(describeMismatch(playlistCode, 'choir')).toMatch(/repertorio/i);
-    expect(describeMismatch(offline, 'choir')).toMatch(/repertorio/i);
+    expect(describeMismatch(playlistCode, 'choir')).toMatch(/playlist/i);
+    expect(describeMismatch(offline, 'choir')).toMatch(/playlist/i);
   });
 });
 

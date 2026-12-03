@@ -38,7 +38,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: 'seleccion',
-    title: 'Tu repertorio',
+    title: 'Tu playlist',
     subtitle: 'Las canciones que has elegido',
     icon: 'queue-music',
     path: '/cancionero/seleccion',

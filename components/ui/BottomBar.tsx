@@ -7,7 +7,7 @@
  * `BOTTOM_BAR_SPACE` + el área segura.
  */
 import React from 'react';
-import { Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
 import GlassSurface from '@/components/ui/GlassSurface';
@@ -57,7 +57,13 @@ export default function BottomBar({
         style,
       ]}
     >
-      <GlassSurface variant="regular" style={styles.bar}>
+      <View style={styles.bar}>
+        {/* El vidrio es el FONDO de la cápsula (`GlassSurface` pinta con
+            `absoluteFill`), no su contenedor: usado como contenedor, en iOS y
+            Android la barra se estiraba al hueco del área segura y salía
+            pegada abajo, recortada y desde el borde izquierdo (03/12/2026).
+            `bottomBar.test` lo vigila. */}
+        <GlassSurface variant="regular" style={styles.glass} />
         {items.map((item) => {
           const size = item.live ? TouchTarget.live : TouchTarget.min;
           const fg = item.primary ? t.onAccent : t.text;
@@ -102,7 +108,7 @@ export default function BottomBar({
             </PressableFeedback>
           );
         })}
-      </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -126,7 +132,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     overflow: 'hidden',
-    ...(Platform.OS === 'web' ? { position: 'relative' as const } : null),
+  },
+  glass: {
+    borderRadius: radii.pillFull,
   },
   item: {
     flexDirection: 'row',

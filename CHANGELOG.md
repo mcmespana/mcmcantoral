@@ -4,6 +4,27 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-03 19:45 — Arreglos de iPhone, bienvenida y «Playlist»
+
+- **Barra inferior en iOS y Android**: salía pegada al borde, recortada y
+  desde la izquierda. El vidrio (`GlassSurface`, que pinta con
+  `absoluteFill`) hacía de contenedor de los botones; ahora es el fondo de la
+  cápsula (`bottomBar.test`).
+- **Fila seleccionada de la lista**: su fondo ámbar era translúcido y dejaba
+  ver el rojo de «Quitar» que hay debajo. Nuevo rol opaco `accentSoftSolid`.
+- **Bienvenida** antes del onboarding (la primera vez): saludo según la hora
+  (y guiño a los Villancicos Solidarios en Navidad), tres cosas que hace la
+  app y dos caminos: «Personalizar mi cantoral» o «Así me vale, ¡vamos
+  allá!». Desde el menú se va directo a las preguntas.
+- **Playlist / Repertorio**: fuera de Navidad, la interfaz dice «Playlist»;
+  en Navidad, «Repertorio» (`utils/vocab.ts`, `useListVocab`). Título web de
+  `/playlist`: «Playlist · MCM Cantoral».
+- **«Multimedia y ficha»** solo aparece si hay algo que ver o leer (vídeo,
+  audio, enlaces, comentario, ritmo, tiempo litúrgico o una fuente que se
+  abre); un álbum o unas etiquetas solas ya no lo sacan.
+- **Instalar (web)**: tarjeta con el icono, para qué sirve y botón ámbar;
+  abajo a la derecha en escritorio y por encima de la barra en el móvil.
+
 ## 2026-11-25 00:45 — Build de iOS: sin subida a Sentry
 
 - La build de iOS fallaba en «Bundle React Native code and images»: el paso

@@ -9,6 +9,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useNow } from '@/hooks/useNow';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
 import { useLive } from '@/contexts/LiveContext';
@@ -27,6 +28,7 @@ export default function EquipoBaseScreen() {
   useKeepAwakeWhileFocused('equipo-base');
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
+  const v = useListVocab();
   const insets = useSafeAreaInsets();
   const live = useLive();
   const choir = useChoirSession();
@@ -46,7 +48,7 @@ export default function EquipoBaseScreen() {
       <View style={[styles.screen, styles.center]}>
         <Text style={styles.title}>No hay ningún directo abierto</Text>
         <Text style={styles.meta}>
-          Abre un directo desde un repertorio («Dirigir») en este dispositivo y
+          Abre un directo desde {v.aOne} («Dirigir») en este dispositivo y
           vuelve aquí: lo servirá por la wifi del coro.
         </Text>
       </View>

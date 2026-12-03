@@ -71,9 +71,16 @@ pantallas.
 
 ## 7. Vocabulario (D-12)
 
-**Cantoral · Repertorio · Directo · Dirige / Maestro · Sigue · Aviso ·
-Apunte · Arreglo.** «Bloque» solo dentro de un evento (los de villancicos).
-Todo tiene que tener sentido en el modo normal: Navidad es una capa encima.
+**Cantoral · Playlist (Repertorio en Navidad) · Directo · Dirige / Maestro ·
+Sigue · Aviso · Apunte · Arreglo.** «Bloque» solo dentro de un evento (los de
+villancicos). Todo tiene que tener sentido en el modo normal: Navidad es una
+capa encima.
+
+- Las listas que uno se arma se leen **«Playlist»** en el modo normal y
+  **«Repertorio»** en Navidad (usuario, 03/12/2026). Nunca a mano: las frases
+  salen de `useListVocab()` (`utils/vocab.ts`), con su género («la
+  playlist», «el repertorio»). Por dentro (rutas, servicios, Firebase) sigue
+  siendo `repertorio`.
 
 ## 8. Antipatrones (no se envían)
 

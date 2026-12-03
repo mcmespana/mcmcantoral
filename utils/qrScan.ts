@@ -20,6 +20,7 @@
  * parcial (y en Hermes `searchParams` no existe), así que troceamos a mano.
  * Todo esto es lógica pura y sin dependencias para poder testearla.
  */
+import { listVocab, type ListVocab } from '@/utils/vocab';
 import { isValidCode } from '@/utils/playlistCodes';
 import { isChoirId } from '@/utils/choirIds';
 
@@ -116,20 +117,23 @@ export function parseScannedQr(raw: string): QrScanResult | null {
 export function describeMismatch(
   result: QrScanResult,
   expected: QrTarget,
+  /** «Playlist» o «Repertorio» según el modo (`utils/vocab.ts`). */
+  v: ListVocab = listVocab('normal'),
 ): string | null {
+  const notList = `Ese QR es de un directo, no de ${v.aOne}`;
   if (result.kind === 'offline') {
     return expected === 'playlist'
       ? null
-      : 'Ese QR es un repertorio, no un directo';
+      : `Ese QR es ${v.aOne}, no un directo`;
   }
   if (result.kind === 'choir') {
     if (result.target === expected) return null;
     return result.target === 'choir'
-      ? 'Ese QR es de un directo, no de un repertorio'
-      : 'Ese QR trae el último repertorio de un coro, no un directo';
+      ? notList
+      : `Ese QR trae ${v.theLast} de un coro, no un directo`;
   }
   if (result.target === null || result.target === expected) return null;
   return result.target === 'choir'
-    ? 'Ese QR es de un directo, no de un repertorio'
-    : 'Ese QR es de un repertorio, no de un directo';
+    ? notList
+    : `Ese QR es de ${v.aOne}, no de un directo`;
 }

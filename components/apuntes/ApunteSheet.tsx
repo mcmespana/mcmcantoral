@@ -10,6 +10,7 @@ import BottomSheet from '@/components/BottomSheet';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useLive } from '@/contexts/LiveContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
@@ -57,6 +58,7 @@ export default function ApunteSheet({
   onMove?: (id: string) => void;
 }) {
   const t = useTheme();
+  const v = useListVocab();
   const styles = useMemo(() => createStyles(t), [t]);
   const live = useLive();
   const choir = useChoirSession();
@@ -186,7 +188,7 @@ export default function ApunteSheet({
         </View>
         <Text style={styles.help}>
           «Solo yo» no sale de este móvil. «Todos» y los de instrumento viajan
-          con el repertorio cuando lo compartes.
+          con {v.theOne} cuando se comparte.
         </Text>
 
         {canSend ? (

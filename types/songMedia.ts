@@ -169,3 +169,34 @@ export function mediaKinds(media: SongMedia | null | undefined): {
     links: songExtraLinks(media).length > 0,
   };
 }
+
+/** ¿Es un enlace (http… o un dominio) y no un nombre a secas? */
+function looksLikeUrl(s: string): boolean {
+  return /^(https?:\/\/|www\.)|\.[a-z]{2,}(\/|$)/i.test(s.trim());
+}
+
+/**
+ * ¿Merece la pena el botón de «Multimedia y ficha» en la canción?
+ *
+ * Solo si hay algo que **hacer o leer** de verdad: vídeos, audios, enlaces,
+ * un comentario, el ritmo, el tiempo litúrgico o una fuente que se abre. Un
+ * álbum, una fuente que es solo un nombre o las etiquetas, **por sí solos**,
+ * no: era abrir una hoja para leer «Cantoral Villancicos Solidarios ·
+ * Canciones nuevas» (decisión del usuario, 03/12/2026). Si la hoja se abre
+ * por otra cosa, eso también sale en ella.
+ */
+export function songMediaWorthOpening(
+  media: SongMedia | null | undefined,
+): boolean {
+  if (!media) return false;
+  return Boolean(
+    media.videoEmbed ||
+    (media.youtubeLinks && media.youtubeLinks.length > 0) ||
+    (media.audioLinks && media.audioLinks.length > 0) ||
+    songExtraLinks(media).length > 0 ||
+    media.info?.trim() ||
+    media.rhythm?.trim() ||
+    media.liturgicalTime?.trim() ||
+    (media.source && looksLikeUrl(media.source)),
+  );
+}

@@ -23,6 +23,7 @@ import { useRegisterServiceWorker } from '@/hooks/useRegisterServiceWorker';
 import { useScreenTracking } from '@/hooks/useScreenTracking';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { useListVocab } from '@/hooks/useListVocab';
 import { trackEvent } from '@/utils/analytics';
 import { tramoTamano } from '@/constants/analyticsEvents';
 import AddToHomeBanner from '@/components/AddToHomeBanner';
@@ -86,6 +87,7 @@ function InnerLayout() {
   const pathname = usePathname();
   const [firebaseConfigError] = useState(readFirebaseConfigError);
   const config = useCantoralConfig();
+  const v = useListVocab();
   const {
     updateRequired,
     updateSkipped,
@@ -114,7 +116,7 @@ function InnerLayout() {
           id: newId(now),
           now,
           source: { kind: 'file', ref: 'mcm' },
-          name: 'Repertorio recibido',
+          name: `${v.One} ${v.received}`,
         },
       );
       if (rep) repertoriosStore.create(rep);
@@ -124,12 +126,12 @@ function InnerLayout() {
         tamano: tramoTamano(songs.length),
       });
       toast.show({
-        label: `«${rep?.name ?? 'Repertorio'}» importado (${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'})`,
+        label: `«${rep?.name ?? v.One}» ${v.imported} (${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'})`,
         actionLabel: 'OK',
         onActionPress: ({ hide }) => hide(),
       });
     },
-    [toast],
+    [toast, v],
   );
   useIncomingPlaylist(handleIncomingPlaylist);
 

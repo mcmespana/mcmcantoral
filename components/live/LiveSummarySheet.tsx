@@ -9,6 +9,7 @@ import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useLive, type LiveSummary } from '@/contexts/LiveContext';
 import { useToast } from '@/contexts/AppToastContext';
 import {
@@ -53,6 +54,7 @@ export default function LiveSummarySheet() {
   const live = useLive();
   const { toast } = useToast();
   const sum = live.lastSummary;
+  const v = useListVocab();
 
   const save = () => {
     if (!sum) return;
@@ -60,7 +62,7 @@ export default function LiveSummarySheet() {
       activate: false,
     });
     h.success();
-    toast.show({ label: 'Guardado en Repertorios' });
+    toast.show({ label: `${v.saved} en ${v.Many}` });
     live.clearSummary();
     openCantoral('Repertorio', { id: rep.id });
   };
@@ -92,11 +94,11 @@ export default function LiveSummarySheet() {
             onPress={save}
             style={styles.primary}
             accessibilityRole="button"
-            accessibilityLabel="Guardar como repertorio"
+            accessibilityLabel={`Guardar como ${v.one}`}
           >
             <PressableFeedback.Highlight />
             <MaterialIcons name="library-add" size={22} color={t.onAccent} />
-            <Text style={styles.primaryText}>Guardar como repertorio</Text>
+            <Text style={styles.primaryText}>Guardar como {v.one}</Text>
           </PressableFeedback>
         </ScrollView>
       ) : null}

@@ -26,6 +26,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useLive } from '@/contexts/LiveContext';
@@ -57,6 +58,7 @@ export default function RepertorioScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const reps = useRepertorios();
+  const v = useListVocab();
   const rep = reps.byId(typeof id === 'string' ? id : undefined);
   const { settings } = useSettings();
   const [menu, setMenu] = useState(false);
@@ -124,11 +126,11 @@ export default function RepertorioScreen() {
   if (!rep) {
     return (
       <View style={[styles.container, styles.centered]}>
-        <Stack.Screen options={{ title: 'Repertorio' }} />
+        <Stack.Screen options={{ title: v.One }} />
         <EmptyState
           icon="queue-music"
-          title="No encontramos este repertorio"
-          subtitle="Puede que se haya borrado. Vuelve a Repertorios."
+          title={`No encontramos ${v.thisOne}`}
+          subtitle={`Puede que se haya borrado. Vuelve a ${v.Many}.`}
         />
       </View>
     );
@@ -275,7 +277,7 @@ export default function RepertorioScreen() {
         ListEmptyComponent={
           <EmptyState
             icon="library-add"
-            title="Repertorio vacío"
+            title={v.empty}
             subtitle="Pulsa «Editar» y añade canciones desde el cantoral."
           />
         }

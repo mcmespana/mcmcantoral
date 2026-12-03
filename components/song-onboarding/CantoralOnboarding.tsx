@@ -31,6 +31,7 @@ import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import OptionRow from '@/components/song-onboarding/OptionRow';
 import ChoirStep from '@/components/song-onboarding/ChoirStep';
+import WelcomeStep from '@/components/song-onboarding/WelcomeStep';
 import TagChip from '@/components/song-tags/TagChip';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
 import { ChorusPreview } from '@/components/SongFontBottomSheet';
@@ -65,6 +66,14 @@ interface Props {
   songsData: Parameters<typeof pickPreviewSong>[0];
   /** Etiquetas que existen (si no hay, no se pregunta por ellas). */
   tags: ResolvedTag[];
+  /**
+   * Empieza por la bienvenida (saludo + «¿personalizar o seguir?»). La
+   * primera vez que se abre la app; desde el menú se va directo a las
+   * preguntas.
+   */
+  welcome?: boolean;
+  /** Modo del cantoral, para el saludo de la bienvenida. */
+  mode?: 'normal' | 'navidad';
 }
 
 /** Qué parte de la canción enseñar en cada paso (la que cambia). */
@@ -109,6 +118,8 @@ export default function CantoralOnboarding({
   onClose,
   songsData,
   tags,
+  welcome = false,
+  mode = 'normal',
 }: Props) {
   const isDark = useColorScheme() === 'dark';
   const p = sheetPalette(isDark);
@@ -121,19 +132,26 @@ export default function CantoralOnboarding({
     [tags.length],
   );
   const [index, setIndex] = useState(0);
+  const [showWelcome, setShowWelcome] = useState(welcome);
   // Cada vez que se abre, desde el principio (ajuste durante el render, el
   // patrón de React para «cambiar estado cuando cambia una prop»).
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
     setWasVisible(visible);
-    if (visible) setIndex(0);
+    if (visible) {
+      setIndex(0);
+      setShowWelcome(welcome);
+    }
   }
   const step = steps[Math.min(index, steps.length - 1)];
   const isLast = index >= steps.length - 1;
 
   const preview = useMemo(() => pickPreviewSong(songsData), [songsData]);
   const { songHtml, isLoadingSong, styleState } = useSongProcessor({
-    originalChordPro: visible ? (preview?.content ?? null) : null,
+    // En la bienvenida no se ve la canción: se procesa al pasar a las
+    // preguntas (y mientras tanto no compite con el arranque de la app).
+    originalChordPro:
+      visible && !showWelcome ? (preview?.content ?? null) : null,
     currentTranspose: 0,
     chordsVisible: settings.chordsVisible,
     arrangementsVisible: false,
@@ -214,101 +232,114 @@ export default function CantoralOnboarding({
         style={[styles.root, { backgroundColor: t.background }]}
         edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
       >
-        <KeyboardAvoidingView
-          style={styles.root}
-          behavior={Platform.OS === 'android' ? 'padding' : undefined}
-        >
-          {/* Cabecera: título, salida y progreso, siempre a mano. */}
-          <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <Text
-                style={[styles.headerTitle, { color: t.text }]}
-                accessibilityRole="header"
-                numberOfLines={1}
-              >
-                Personaliza tu cantoral
-              </Text>
-              <PressableFeedback
-                onPress={onClose}
-                style={styles.skip}
-                hitSlop={spacing.sm}
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar y empezar a usar el cantoral"
-              >
-                <PressableFeedback.Highlight />
-                <Text style={[styles.skipText, { color: t.link }]}>
-                  {isLast ? 'Cerrar' : 'Saltar'}
+        {showWelcome ? (
+          <WelcomeStep
+            mode={mode}
+            questions={steps.length}
+            onCustomize={() => setShowWelcome(false)}
+            onSkip={onClose}
+          />
+        ) : (
+          <KeyboardAvoidingView
+            style={styles.root}
+            behavior={Platform.OS === 'android' ? 'padding' : undefined}
+          >
+            {/* Cabecera: título, salida y progreso, siempre a mano. */}
+            <View style={styles.header}>
+              <View style={styles.headerRow}>
+                <Text
+                  style={[styles.headerTitle, { color: t.text }]}
+                  accessibilityRole="header"
+                  numberOfLines={1}
+                >
+                  Personaliza tu cantoral
                 </Text>
-              </PressableFeedback>
-            </View>
-            <View
-              style={styles.dots}
-              accessibilityLabel={`Paso ${index + 1} de ${steps.length}`}
-            >
-              {steps.map((s, i) => (
-                <View
-                  key={s}
-                  style={[
-                    styles.dot,
-                    {
-                      backgroundColor:
-                        i <= index ? UIColors.accentYellow : t.separator,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-          </View>
-
-          <View style={[styles.body, layout.isWide && styles.bodyWide]}>
-            <View
-              style={[
-                styles.preview,
-                layout.isWide && styles.previewWide,
-                soloPanel && styles.hidden,
-                { borderColor: t.separator },
-              ]}
-              accessibilityLabel="Vista previa de una canción"
-            >
-              <SongDisplay
-                songHtml={songHtml}
-                isLoading={isLoadingSong}
-                styleState={styleState}
-                fullBleed
-                scrollTo={STEP_SCROLL[step]}
-              />
-            </View>
-            <View
-              style={[
-                styles.panel,
-                layout.isWide && styles.panelWide,
-                soloPanel && styles.panelFull,
-              ]}
-            >
-              {panel}
-              <View style={styles.nav}>
-                {index > 0 ? (
-                  <PressableFeedback
-                    onPress={back}
-                    style={styles.backBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel="Paso anterior"
-                  >
-                    <PressableFeedback.Highlight />
-                    <MaterialIcons name="arrow-back" size={22} color={t.link} />
-                  </PressableFeedback>
-                ) : null}
-                <AppPrimaryButton
-                  label={isLast ? 'Listo' : 'Siguiente'}
-                  icon={isLast ? 'check' : 'arrow-forward'}
-                  iconPosition={isLast ? 'left' : 'right'}
-                  onPress={next}
-                  style={styles.nextBtn}
-                />
+                <PressableFeedback
+                  onPress={onClose}
+                  style={styles.skip}
+                  hitSlop={spacing.sm}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar y empezar a usar el cantoral"
+                >
+                  <PressableFeedback.Highlight />
+                  <Text style={[styles.skipText, { color: t.link }]}>
+                    {isLast ? 'Cerrar' : 'Saltar'}
+                  </Text>
+                </PressableFeedback>
+              </View>
+              <View
+                style={styles.dots}
+                accessibilityLabel={`Paso ${index + 1} de ${steps.length}`}
+              >
+                {steps.map((s, i) => (
+                  <View
+                    key={s}
+                    style={[
+                      styles.dot,
+                      {
+                        backgroundColor:
+                          i <= index ? UIColors.accentYellow : t.separator,
+                      },
+                    ]}
+                  />
+                ))}
               </View>
             </View>
-          </View>
-        </KeyboardAvoidingView>
+
+            <View style={[styles.body, layout.isWide && styles.bodyWide]}>
+              <View
+                style={[
+                  styles.preview,
+                  layout.isWide && styles.previewWide,
+                  soloPanel && styles.hidden,
+                  { borderColor: t.separator },
+                ]}
+                accessibilityLabel="Vista previa de una canción"
+              >
+                <SongDisplay
+                  songHtml={songHtml}
+                  isLoading={isLoadingSong}
+                  styleState={styleState}
+                  fullBleed
+                  scrollTo={STEP_SCROLL[step]}
+                />
+              </View>
+              <View
+                style={[
+                  styles.panel,
+                  layout.isWide && styles.panelWide,
+                  soloPanel && styles.panelFull,
+                ]}
+              >
+                {panel}
+                <View style={styles.nav}>
+                  {index > 0 ? (
+                    <PressableFeedback
+                      onPress={back}
+                      style={styles.backBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Paso anterior"
+                    >
+                      <PressableFeedback.Highlight />
+                      <MaterialIcons
+                        name="arrow-back"
+                        size={22}
+                        color={t.link}
+                      />
+                    </PressableFeedback>
+                  ) : null}
+                  <AppPrimaryButton
+                    label={isLast ? 'Listo' : 'Siguiente'}
+                    icon={isLast ? 'check' : 'arrow-forward'}
+                    iconPosition={isLast ? 'left' : 'right'}
+                    onPress={next}
+                    style={styles.nextBtn}
+                  />
+                </View>
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        )}
       </SafeAreaView>
     </Modal>
   );

@@ -83,7 +83,7 @@ import { durations, reaEasings, springs } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
 import { pushWithRetry } from '@/services/firebaseWrites';
-import { hasSongMedia } from '@/types/songMedia';
+import { songMediaWorthOpening } from '@/types/songMedia';
 import { useSongTags } from '@/hooks/useSongTags';
 import { resolveTag, tagCategoryId, type ResolvedTag } from '@/utils/songTags';
 import SongMediaSheet from '@/components/song-media/SongMediaSheet';
@@ -405,7 +405,8 @@ function SongDetailBody({
 
   // ── Multimedia ──
   const media = useMemo(() => routeMedia ?? null, [routeMedia]);
-  const songHasMedia = hasSongMedia(media);
+  // Solo si hay algo que ver o leer (no un álbum o unas etiquetas sueltas).
+  const songHasMedia = songMediaWorthOpening(media);
   const [showMediaSheet, setShowMediaSheet] = useState(false);
 
   // Etiquetas de la canción, resueltas contra el catálogo para pintarlas con

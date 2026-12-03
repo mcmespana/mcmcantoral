@@ -99,9 +99,9 @@ describe('contraste de la interfaz (≥ 4,5:1)', () => {
   }
 
   it('el ámbar como relleno NO vale como texto sobre claro (por eso accentText)', () => {
-    expect(contrast(Palette.light.accent, Palette.light.background)).toBeLessThan(
-      4.5,
-    );
+    expect(
+      contrast(Palette.light.accent, Palette.light.background),
+    ).toBeLessThan(4.5);
   });
 
   it('onColor elige una tinta legible sobre el ámbar', () => {
@@ -168,5 +168,16 @@ describe('escalas ordenadas', () => {
       shadows.overlay,
     ].map(elevation);
     expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+});
+
+describe('fondo de la fila seleccionada', () => {
+  // Debajo de la fila están las acciones de deslizar (rojo «Quitar», verde
+  // «Añadir»): con un fondo translúcido se veían a través (03/12/2026).
+  it('es opaco en claro y en oscuro', () => {
+    const { StateColors } = jest.requireActual('@/constants/colors');
+    for (const c of [StateColors.selectedBgLight, StateColors.selectedBgDark]) {
+      expect(c).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    }
   });
 });

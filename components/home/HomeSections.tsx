@@ -18,6 +18,7 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
@@ -72,6 +73,7 @@ export default function HomeSections() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const config = useCantoralConfig();
+  const v = useListVocab();
   const choir = useChoirSession();
   const reps = useRepertorios();
   const live = useLive();
@@ -183,15 +185,15 @@ export default function HomeSections() {
 
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
-          Repertorios
+          {v.Many}
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Repertorios')}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel="Ver todos los repertorios"
+          accessibilityLabel={`${v.seeAll} ${v.many === 'playlists' ? 'las' : 'los'} ${v.many}`}
         >
-          <Text style={styles.seeAll}>Ver todos</Text>
+          <Text style={styles.seeAll}>{v.seeAll}</Text>
         </PressableFeedback>
       </View>
       <ScrollView

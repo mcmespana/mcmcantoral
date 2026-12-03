@@ -49,6 +49,12 @@ export const Palette = {
     onAccent: '#1A1404',
     /** Relleno ámbar muy suave (insignias, seleccionado). */
     accentSoft: 'rgba(255, 190, 46, 0.14)',
+    /**
+     * `accentSoft` ya mezclado con el fondo, OPACO. Para filas que tienen algo
+     * debajo (las acciones de deslizar): el translúcido dejaba ver el rojo de
+     * «Quitar» a través de la fila seleccionada.
+     */
+    accentSoftSolid: '#2F250F',
     /** «En directo» (punto rojo de grabación). */
     live: '#FF5A4F',
     danger: '#FF6B5E',
@@ -71,6 +77,7 @@ export const Palette = {
     accentText: '#8A5800',
     onAccent: '#1A1404',
     accentSoft: 'rgba(255, 190, 46, 0.22)',
+    accentSoftSolid: '#FBEAC5',
     live: '#D63A2F',
     danger: '#C62E23',
     success: '#1E8A4C',

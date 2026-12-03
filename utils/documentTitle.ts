@@ -20,7 +20,7 @@ export const APP_TITLE = 'MCM Cantoral';
 /** Rutas de primer nivel con su nombre legible. */
 const ROUTES: Record<string, string> = {
   cancionero: 'Cantoral',
-  playlist: 'Repertorio',
+  playlist: 'Playlist',
   coro: 'Directo',
   cancion: 'Cantoral',
 };
