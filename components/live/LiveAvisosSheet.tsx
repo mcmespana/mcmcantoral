@@ -2,7 +2,8 @@
  * «Avisos» de quien dirige (`04-directo.md` §6, §10): los de 1 toque están
  * ya en la barra del directo; aquí, dirigirlos a un instrumento, escribir uno
  * libre, «Ahora: Puente», la cuenta atrás de bloque, apagar las reacciones,
- * compartir el directo y dejar de dirigir.
+ * compartir el directo y dejar de dirigir. Y siempre a mano la clave, el QR
+ * y el «código para dirigir», para dárselo a quien vaya a co-dirigir (`09` §2).
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -15,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import QRCode from 'react-native-qrcode-svg';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -37,6 +39,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import { isChoirId } from '@/utils/choirIds';
 import { sectionsForCue } from '@/utils/liveSections';
 
 /** Lo que se anuncia con «Ahora:» (el orden lo decide quien dirige). */
@@ -51,6 +54,8 @@ export const SECTION_CUES = [
 ];
 
 const COUNTDOWNS_MIN = [1, 2, 5];
+/** Lado del QR para seguir (se escanea desde otro móvil a un brazo). */
+const QR_SIZE = 200;
 
 function hhmm(at: number): string {
   const d = new Date(at);
@@ -74,6 +79,7 @@ export default function LiveAvisosSheet({
   const [kind, setKind] = useState<AvisoKind>('cinta');
   const [text, setText] = useState('');
   const [cdLabel, setCdLabel] = useState('Cambio de bloque');
+  const [showQr, setShowQr] = useState(false);
 
   const state = live.view.state;
   const code = choir.code ?? live.localSession?.key ?? '';
@@ -93,8 +99,11 @@ export default function LiveAvisosSheet({
     live.sendAviso({ ...a, to });
   };
 
+  const followUrl = isChoirId(code)
+    ? `${WEB_BASE_URL}/coro?coro=${code}`
+    : `${WEB_BASE_URL}/coro?c=${code}`;
   const share = () => {
-    const url = `${WEB_BASE_URL}/coro?c=${code}`;
+    const url = followUrl;
     if (Platform.OS === 'web') {
       void Clipboard.setStringAsync(url);
       toast.show({ label: 'Enlace copiado' });
@@ -268,6 +277,52 @@ export default function LiveAvisosSheet({
           </>
         ) : null}
 
+        {code ? (
+          <>
+            <Text style={styles.label}>Para dirigir con alguien</Text>
+            <View style={styles.keys}>
+              <View style={styles.keyBox}>
+                <Text style={styles.keyLabel}>Clave</Text>
+                <Text style={styles.keyValue} selectable>
+                  {code}
+                </Text>
+              </View>
+              <View style={styles.keyBox}>
+                <Text style={styles.keyLabel}>Código para dirigir</Text>
+                <Text style={styles.keyValue} selectable>
+                  {live.masterPin ?? '—'}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.help}>
+              {live.masterPin
+                ? 'Para seguir basta la clave o el QR. El código dáselo solo a quien vaya a dirigir contigo.'
+                : 'Para seguir basta la clave o el QR. El código lo tiene quien abrió el directo.'}
+            </Text>
+            <Chip
+              label={showQr ? 'Ocultar el QR' : 'Ver el QR para seguir'}
+              active={showQr}
+              onPress={() => {
+                h.select();
+                setShowQr((v) => !v);
+              }}
+              styles={styles}
+            />
+            {showQr ? (
+              <View style={styles.qr}>
+                {/* Negro sobre blanco siempre: un QR invertido no lo lee
+                    cualquier cámara. */}
+                <QRCode
+                  value={followUrl}
+                  size={QR_SIZE}
+                  color="#000"
+                  backgroundColor="#fff"
+                />
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
         <View style={styles.actions}>
           {code ? (
             <Action
@@ -434,6 +489,27 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.subhead,
       color: t.textSecondary,
       paddingVertical: 2,
+    },
+    help: {
+      ...typography.caption,
+      color: t.textMuted,
+      marginBottom: spacing.sm,
+    },
+    keys: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
+    keyBox: {
+      flex: 1,
+      backgroundColor: t.cardRaised,
+      borderRadius: radii.md,
+      padding: spacing.md,
+    },
+    keyLabel: { ...typography.caption, color: t.textSecondary },
+    keyValue: { ...typography.h2, color: t.text, letterSpacing: 4 },
+    qr: {
+      alignSelf: 'center',
+      padding: spacing.md,
+      marginTop: spacing.md,
+      backgroundColor: '#fff',
+      borderRadius: radii.lg,
     },
     actions: { marginTop: spacing.lg, gap: spacing.xs },
     action: {

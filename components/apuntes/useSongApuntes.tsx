@@ -11,8 +11,7 @@ import ApunteSheet, {
 import ApuntesSheet from '@/components/apuntes/ApuntesSheet';
 import ContextMenuSheet from '@/components/ContextMenuSheet';
 import { useApuntes } from '@/hooks/useApuntes';
-import { useLive } from '@/contexts/LiveContext';
-import { anchorFor, type Apunte, type ApunteSong } from '@/services/apuntes';
+import { anchorFor, type ApunteSong } from '@/services/apuntes';
 import { apuntesScript, toPainted } from '@/utils/apuntesScript';
 import { h } from '@/utils/haptics';
 
@@ -28,7 +27,6 @@ export function useSongApuntes({
   /** Admin: insertar un arreglo oficial `{arr:}` en esa línea. */
   onArrangement: (line: number) => void;
 }) {
-  const live = useLive();
   const { notes, visible, hidden, setHidden, save, remove } = useApuntes(
     song,
     content,
@@ -80,11 +78,6 @@ export function useSongApuntes({
     return false;
   };
 
-  const onSave = (a: Apunte, sendLive: boolean) => {
-    save(a);
-    if (sendLive) live.sendApunte(a);
-  };
-
   const sheets =
     song && content ? (
       <>
@@ -93,7 +86,7 @@ export function useSongApuntes({
           onClose={() => setDraft(null)}
           song={song}
           content={content}
-          onSave={onSave}
+          onSave={save}
           onDelete={(id) => remove(id)}
           onMove={(id) => setMoving(id)}
         />

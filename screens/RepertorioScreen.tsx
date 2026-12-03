@@ -30,11 +30,11 @@ import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
+import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
 import { useLive } from '@/contexts/LiveContext';
 import LiveStartSheet from '@/components/live/LiveStartSheet';
 import { useSettings } from '@/contexts/SettingsContext';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import { songNavItemFromEntry, songRouteParams } from '@/utils/songNavList';
 import { transposeKey } from '@/utils/transposeKey';
 import { convertChord } from '@/utils/chordNotation';
 import {
@@ -51,7 +51,6 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
-import { h } from '@/utils/haptics';
 
 export default function RepertorioScreen() {
   const t = useTheme();
@@ -91,31 +90,9 @@ export default function RepertorioScreen() {
   };
 
   /** Abre la canción `index` (de las canciones) con el repertorio activo. */
+  const openRep = useOpenRepertorio();
   const start = (fromSong = 0) => {
-    if (!rep) return;
-    const active = reps.activate(rep);
-    const songs = active.items.filter(isSong);
-    const list = songs
-      .map((it) => {
-        const entry = reps.findSong(it);
-        return entry?.filename
-          ? songNavItemFromEntry({ ...entry, filename: entry.filename })
-          : null;
-      })
-      .filter((x): x is NonNullable<typeof x> => !!x);
-    const first = songs[fromSong];
-    if (!first || !list.length) return;
-    h.tap();
-    openCantoral(
-      'SongDetail',
-      songRouteParams({
-        filename: first.filename,
-        list,
-        currentIndex: Math.min(fromSong, list.length - 1),
-        source: 'selection',
-        firebaseCategory: first.category || undefined,
-      }),
-    );
+    if (rep) openRep(rep, fromSong);
   };
 
   const edit = () => {

@@ -352,6 +352,43 @@ describe('hub + cliente (net, localhost)', () => {
     expect(f.getView().avisos).toHaveLength(1);
   });
 
+  test('apuntes (`09` §6): quien entra tarde los recibe en la foto inicial, y las bajas viajan', async () => {
+    const rig = await startRig();
+    const apunte = (id: string, text: string) => ({
+      t: 'apunte' as const,
+      id,
+      apunte: { id, text },
+      from: 'base',
+      at: 10,
+    });
+    rig.hub.ownerCommand({ type: 'event', event: apunte('a', 'respira') });
+    rig.hub.ownerCommand({
+      type: 'event',
+      event: apunte('b', 'entra el bajo'),
+    });
+    rig.hub.ownerCommand({
+      type: 'event',
+      event: { t: 'apunte', id: 'b', deleted: true, from: 'base', at: 20 },
+    });
+    const late = makeClient(rig, 'tarde');
+    await until(() => late.getView().apuntes.length === 2);
+    expect(late.getView().apuntes.map((a) => [a.id, !!a.deleted])).toEqual([
+      ['a', false],
+      ['b', true],
+    ]);
+    // Un co-maestro borra uno y le llega a quien ya estaba.
+    const master = makeClient(rig, 'm', { role: 'master', pin: PIN });
+    await until(() => master.getStatus() === 'online');
+    master.sendEvent({
+      t: 'apunte',
+      id: 'a',
+      deleted: true,
+      from: 'm',
+      at: 30,
+    });
+    await until(() => late.getView().apuntes.every((a) => a.deleted));
+  });
+
   describe('cantoral por trozos', () => {
     /** Catálogo de ~200 KB con acentos y emojis (los trozos parten en cualquier sitio). */
     function bigCatalog(): { json: string; obj: unknown } {

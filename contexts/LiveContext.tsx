@@ -46,9 +46,23 @@ import {
   removePresence,
   sendAviso as cloudSendAviso,
   sendReaccion as cloudSendReaccion,
-  sendApunteLive,
+  syncApuntesLive,
   unregisterMaster,
 } from '@/services/live/cloud';
+import {
+  apunteBaja,
+  apunteEvento,
+  liveSongs,
+  planApuntesPublish,
+  planFollowerApuntes,
+  remoteApuntes,
+  type ImportedApuntes,
+} from '@/services/live/apuntesSync';
+import {
+  announceChoirLive,
+  clearChoirLive,
+} from '@/services/choirDirectoryService';
+import { useMyChoir } from '@/hooks/useMyChoir';
 import {
   EMPTY_VIEW,
   contentHash,
@@ -58,7 +72,6 @@ import {
   nextState,
   pinHash,
   summarize,
-  type ApunteEvento,
   type Aviso,
   type AvisoKind,
   type Instrumento,
@@ -74,7 +87,7 @@ import {
 import { isSong, toSelection, type Repertorio } from '@/services/repertorios';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
-import { apuntesStore, parseApunte, type Apunte } from '@/services/apuntes';
+import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
 
 export type LiveRole = 'off' | 'master' | 'follower';
@@ -99,6 +112,19 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';
+/**
+ * El «código para dirigir» en claro de quien dirige (`09` §2: lo tiene a
+ * mano en su menú de directo para dárselo a quien vaya a co-dirigir). Solo en
+ * este aparato, junto a su clave; se borra al terminar.
+ */
+const LEAD_CODE_KEY = '@cantoral_live_lead_code_v1';
+
+function rememberLeadCode(key: string, pin: string | null) {
+  const op = pin
+    ? AsyncStorage.setItem(LEAD_CODE_KEY, JSON.stringify({ key, pin }))
+    : AsyncStorage.removeItem(LEAD_CODE_KEY);
+  op.catch(() => {});
+}
 /** Latido de la presencia en la nube (`04` §4). */
 export const PRESENCE_HEARTBEAT_MS = 30_000;
 /** Lo que dura una cinta si nadie la toca (`04` §6). */
@@ -220,8 +246,6 @@ interface LiveContextValue {
 
   // ── Quien sigue ──
   react: (emoji: string) => void;
-  /** Quien dirige: un apunte (de Todos o de un instrumento) al directo. */
-  sendApunte: (apunte: Apunte) => void;
 
   /** Unirse a un directo encontrado por la wifi (con PIN: para dirigir). */
   joinLocal: (found: NearbyLive, pin?: string) => void;
@@ -235,7 +259,10 @@ interface LiveContextValue {
   becomeServer: () => void;
   /** Huella del PIN de maestro (para el servidor local). */
   masterPinHash: string | null;
-  /** PIN en claro de quien dirige sin servir (solo en memoria). */
+  /**
+   * El «código para dirigir» en claro (`09` §2): quien abrió el directo o
+   * entró con él. Lo enseña su menú de directo y lo usa el puente local.
+   */
   masterPin: string | null;
   getMasterState: () => LiveState | null;
   attachLocal: (link: LiveLink | null) => void;
@@ -306,6 +333,7 @@ function localCatalogUpdatedAt(): number {
 
 export function LiveProvider({ children }: { children: ReactNode }) {
   const choir = useChoirSession();
+  const { choir: myChoir } = useMyChoir();
   const { settings } = useAppSettings();
   const myName = settings.choirName?.trim() || undefined;
 
@@ -336,8 +364,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   const masterStateRef = useRef<LiveState | null>(null);
   const sentAvisosRef = useRef<string[]>([]);
-  const sentApuntesRef = useRef<string[]>([]);
-  const importedApuntesRef = useRef<Set<string>>(new Set());
+  /** Quien dirige: lo publicado en este directo (`09` §6). */
+  const publishedApuntesRef = useRef<{
+    sessionId: string | null;
+    map: Record<string, string>;
+  }>({ sessionId: null, map: {} });
+  /** Quien sigue: lo guardado de este directo (para borrar solo eso). */
+  const importedApuntesRef = useRef<{
+    key: string | null;
+    map: ImportedApuntes;
+  }>({ key: null, map: {} });
   const songLogRef = useRef<SungEntry[]>([]);
   const localRef = useRef<LiveLink | null>(null);
   const transportsRef = useRef<LiveTransport[]>(['cloud']);
@@ -527,7 +563,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setLastSummary(null);
       reportLocalError(null);
       setRelayServing(false);
-      setMasterPin(null);
+      setMasterPin(pin.trim());
+      rememberLeadCode(key, pin.trim());
       const s = initialState({
         sessionId: `${key}-${now.toString(36)}`,
         repertorio: repertorioToLive(repertorio),
@@ -560,6 +597,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
           })(),
           CLOUD_START_TIMEOUT_MS,
         );
+        // «Tu coro está en directo» (`09` §4): solo si va por internet.
+        if (myChoir) {
+          announceChoirLive(myChoir.id, {
+            key,
+            title: repertorio.name,
+            by: { deviceId: by.deviceId, name: by.name },
+            at: now,
+          }).catch((e) => logger.warn('[directo] anunciar al coro', e));
+        }
       } catch (e) {
         // «Los dos» sin internet: sigue solo por la wifi y se dice.
         if (!wantsLocal) throw e;
@@ -567,7 +613,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         reportLocalError('Sin internet: el directo va solo por la wifi');
       }
     },
-    [choir, myName, by],
+    [choir, myName, by, myChoir],
   );
 
   const joinWithPin = useCallback<LiveContextValue['joinWithPin']>(
@@ -583,6 +629,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setTransportsChoice(x.state.transports);
       setOwnPinHash(x.masterPinHash);
       setMasterPin(pin.trim());
+      rememberLeadCode(key, pin.trim());
       songLogRef.current = [];
       setOwn({
         key,
@@ -603,6 +650,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     if (!key) return;
     reportLocalError(null);
     setMasterPin(pin?.trim() || null);
+    rememberLeadCode(key, pin?.trim() || null);
     setOwnPinHash(null);
     setRelayServing(false);
     setLocalSession({
@@ -721,6 +769,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (key && !owner && choir.mode !== 'off') {
         unregisterMaster(key, deviceId).catch(() => {});
       }
+      // El anuncio del coro se borra solo si sigue siendo esta clave.
+      if (key && owner && myChoir) {
+        clearChoirLive(myChoir.id, key).catch(() => {});
+      }
     } else if (key && deviceId && choir.mode !== 'off') {
       removePresence(key, deviceId).catch(() => {});
     }
@@ -732,48 +784,150 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     setLocalSession(null);
     setRelayServing(false);
     setMasterPin(null);
+    rememberLeadCode('', null);
     setOwnPinHash(null);
     songLogRef.current = [];
     if (choir.mode !== 'off') await choir.leave();
     return summary;
-  }, [role, code, choir, owner]);
+  }, [role, code, choir, owner, myChoir]);
 
-  const sendApunte = useCallback(
-    (apunte: Apunte) => {
-      if (role !== 'master' || !code || apunte.layer === 'yo') return;
-      const now = Date.now();
-      const ev: ApunteEvento = {
-        t: 'apunte',
-        id: `${apunte.id}-${apunte.updatedAt.toString(36)}`,
-        apunte: JSON.parse(JSON.stringify(apunte)) as Record<string, unknown>,
-        from: choir.deviceId,
-        at: now,
-      };
-      broadcast({ type: 'event', event: ev });
-      if (choir.mode !== 'off') {
-        sendApunteLive(code, ev, sentApuntesRef.current)
-          .then((ids) => {
-            sentApuntesRef.current = ids;
-          })
-          .catch((e) => logger.warn('[directo] apunte', e));
-      }
-    },
-    [role, code, choir.deviceId, choir.mode, broadcast],
+  // ── Apuntes del directo (`09` §6) ──
+
+  // Quien dirige: al empezar o entrar publica TODOS los compartibles de las
+  // canciones del repertorio, y luego solo lo que cambia (altas, cambios y
+  // bajas), escuchando el almacén.
+  const liveSessionId = view.state?.sessionId ?? null;
+  const songsKey = useMemo(
+    () =>
+      JSON.stringify(
+        liveSongs(
+          (view.state?.repertorio.items ?? []).map((i) => ({
+            category: i.category,
+            filename: i.filename,
+          })),
+        ),
+      ),
+    [view.state?.repertorio.items],
   );
-
-  // Quien sigue: los apuntes del directo pasan a sus apuntes (al momento).
+  const syncRef = useRef({
+    broadcast,
+    viewApuntes: view.apuntes,
+    cloud: false,
+    deviceId: choir.deviceId,
+  });
   useEffect(() => {
-    if (role !== 'follower') return;
-    const fresh = view.apuntes.filter(
-      (a) => !importedApuntesRef.current.has(a.id),
+    syncRef.current = {
+      broadcast,
+      viewApuntes: view.apuntes,
+      cloud: transportsRef.current.includes('cloud') && choir.mode !== 'off',
+      deviceId: choir.deviceId,
+    };
+  });
+  useEffect(() => {
+    if (role !== 'master' || !code || !liveSessionId) return;
+    if (publishedApuntesRef.current.sessionId !== liveSessionId) {
+      publishedApuntesRef.current = { sessionId: liveSessionId, map: {} };
+    }
+    const songs = JSON.parse(songsKey) as {
+      category: string;
+      filename: string;
+    }[];
+    let cancelled = false;
+    let running = false;
+    let dirty = false;
+    const run = async () => {
+      if (running) {
+        dirty = true;
+        return;
+      }
+      running = true;
+      try {
+        do {
+          dirty = false;
+          const current: Apunte[] = [];
+          for (const song of songs)
+            current.push(...(await apuntesStore.load(song)));
+          if (cancelled) return;
+          const ctx = syncRef.current;
+          const plan = planApuntesPublish(
+            publishedApuntesRef.current.map,
+            current,
+            remoteApuntes(ctx.viewApuntes),
+          );
+          publishedApuntesRef.current.map = plan.next;
+          if (!plan.upserts.length && !plan.deletes.length) continue;
+          const now = Date.now();
+          const ups = plan.upserts.map((a) =>
+            apunteEvento(a, ctx.deviceId, now),
+          );
+          for (const ev of ups) ctx.broadcast({ type: 'event', event: ev });
+          for (const id of plan.deletes) {
+            ctx.broadcast({
+              type: 'event',
+              event: apunteBaja(id, ctx.deviceId, now),
+            });
+          }
+          if (ctx.cloud) {
+            syncApuntesLive(code, ups, plan.deletes).catch((e) =>
+              logger.warn('[directo] apuntes', e),
+            );
+          }
+        } while (dirty && !cancelled);
+      } catch (e) {
+        logger.warn('[directo] sincronizar apuntes', e);
+      } finally {
+        running = false;
+      }
+    };
+    void run();
+    const unsub = apuntesStore.subscribe(() => void run());
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [role, code, liveSessionId, songsKey]);
+
+  // Quien sigue: lo que llega se ve al momento y se guarda en su aparato;
+  // lo que quien dirige borra desaparece (solo lo llegado por este directo).
+  const liveNow = !!view.state && !view.ended;
+  useEffect(() => {
+    if (role !== 'follower' || !sessionKey) return;
+    if (importedApuntesRef.current.key !== sessionKey) {
+      importedApuntesRef.current = { key: sessionKey, map: {} };
+    }
+    const plan = planFollowerApuntes(
+      view.apuntes,
+      importedApuntesRef.current.map,
+      liveNow,
     );
-    if (!fresh.length) return;
-    for (const a of fresh) importedApuntesRef.current.add(a.id);
-    const list = fresh
-      .map((a) => parseApunte(a.apunte))
-      .filter((a): a is Apunte => !!a);
-    if (list.length) void apuntesStore.importMany(list);
-  }, [role, view.apuntes]);
+    importedApuntesRef.current.map = plan.next;
+    if (plan.upserts.length) {
+      apuntesStore
+        .importMany(plan.upserts)
+        .catch((e) => logger.warn('[directo] guardar apuntes', e));
+    }
+    if (plan.removals.length) {
+      apuntesStore
+        .removeMany(plan.removals)
+        .catch((e) => logger.warn('[directo] borrar apuntes', e));
+    }
+  }, [role, sessionKey, view.apuntes, liveNow]);
+
+  // El código para dirigir sigue a mano tras reabrir la app.
+  useEffect(() => {
+    if (role !== 'master' || !code || masterPin) return;
+    let cancelled = false;
+    AsyncStorage.getItem(LEAD_CODE_KEY)
+      .then((raw) => {
+        if (cancelled || !raw) return;
+        const saved = JSON.parse(raw) as { key?: string; pin?: string };
+        if (saved.key === code && saved.pin) setMasterPin(saved.pin);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [role, code, masterPin]);
 
   const react = useCallback(
     (emoji: string) => {
@@ -901,7 +1055,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setReactionsOff,
       end,
       react,
-      sendApunte,
       joinLocal,
       localError,
       localSession,
@@ -942,7 +1095,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setReactionsOff,
       end,
       react,
-      sendApunte,
       joinLocal,
       localError,
       localSession,
@@ -989,7 +1141,6 @@ const OFF: LiveContextValue = {
   setReactionsOff: noop,
   end: async () => null,
   react: noop,
-  sendApunte: noop,
   joinLocal: noop,
   localError: null,
   localSession: null,

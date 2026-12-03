@@ -7,6 +7,13 @@
 > ofrece», «avisos de los maestros a los esclavos… como los mensajes de
 > ProPresenter a las pantallas de escenario», «reacciones que pueden usar
 > todos» y «pasar con pedal Bluetooth».
+>
+> **03/12/2026: [`09-directo-sencillo.md`](09-directo-sencillo.md) manda
+> sobre esto donde lo contradiga**: el PIN de maestro es el «código para
+> dirigir» (el del evento lo pone MCM Panel como `event.leadPinHash`), la
+> tarjeta del evento espera y entra sola, el directo de tu coro va primero
+> (`choirs/<id>/live`) y los apuntes del directo van por id del apunte
+> (`apuntes/<idApunte>`, con bajas).
 
 ---
 
@@ -14,14 +21,14 @@
 
 - Nodo `/choirSessions/<choirId | código de 4 cifras>` =
   `{ v, master: {deviceId, name?, lastSeen}, playlist, current, createdAt,
-  startedAt, updatedAt, lastActivity, expiresAt, choirId?, choirName? }`.
+startedAt, updatedAt, lastActivity, expiresAt, choirId?, choirName? }`.
 - El líder publica `current = {filename, transpose, capoOverride, screen,
-  title, author, songKey, capo, content, firebaseCategory, updatedAt}` al abrir
+title, author, songKey, capo, content, firebaseCategory, updatedAt}` al abrir
   una canción (detalle o pantalla completa). Los seguidores escuchan **todo el
   nodo** con `onValue` y abren la canción con el `content` del líder (así
   funciona aunque no la tengan en su catálogo).
 - 🐞 **Bug**: al cambiar tono o cejilla (`SongDetailScreen.tsx:661-666,
-  703-707`) se hace `update({current: {filename, transpose, screen}})`, que
+703-707`) se hace `update({current: {filename, transpose, screen}})`, que
   **reemplaza** `current` entero: se pierden `content`, `title` y
   `firebaseCategory`; en pantalla completa los seguidores dejan de seguir y
   quien entra después recibe la letra vacía. Arreglo en MCM App ya (ver
@@ -56,18 +63,18 @@
 
 Al abrir un directo («Dirigir»), un control segmentado con tres opciones:
 
-| Opción | Cuándo | Qué pasa |
-| ------ | ------ | -------- |
-| **Los dos** (recomendado si hay wifi con internet) | Casi siempre; Villancicos | Se publica por la wifi del coro **y** por internet. El seguidor usa el que llegue primero; si uno cae, sigue el otro sin cortes |
-| **Solo wifi del coro** | Sin internet en el sitio, o no se quieren gastar datos | Solo servidor local + Bonjour. No escribe en Firebase. Quien no esté en esa wifi no puede seguir (ni la web ni MCM App) |
-| **Solo internet** | No hay wifi común: gente repartida, seguidores con MCM App o desde la web | Solo `/choirSessions`. No abre servidor local ni pide el permiso de red local |
+| Opción                                             | Cuándo                                                                    | Qué pasa                                                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Los dos** (recomendado si hay wifi con internet) | Casi siempre; Villancicos                                                 | Se publica por la wifi del coro **y** por internet. El seguidor usa el que llegue primero; si uno cae, sigue el otro sin cortes |
+| **Solo wifi del coro**                             | Sin internet en el sitio, o no se quieren gastar datos                    | Solo servidor local + Bonjour. No escribe en Firebase. Quien no esté en esa wifi no puede seguir (ni la web ni MCM App)         |
+| **Solo internet**                                  | No hay wifi común: gente repartida, seguidores con MCM App o desde la web | Solo `/choirSessions`. No abre servidor local ni pide el permiso de red local                                                   |
 
 - **Lo marcado de serie se adapta a la conexión del móvil de quien dirige**
   (`expo-network`: tipo de red y si llega a internet): con **datos y sin
-  wifi** → *Solo internet* (p. ej. un ensayo cualquiera fuera de Navidad,
+  wifi** → _Solo internet_ (p. ej. un ensayo cualquiera fuera de Navidad,
   todos por datos: ni servidor local ni aviso de «red local»); en una **wifi
-  sin internet** (el router de la calle) → *Solo wifi del coro*; en una
-  **wifi con internet** → *Los dos*. Siempre se puede cambiar.
+  sin internet** (el router de la calle) → _Solo wifi del coro_; en una
+  **wifi con internet** → _Los dos_. Siempre se puede cambiar.
 - **Solo elige quien dirige.** Quien sigue no elige nada: se conecta por
   donde pueda y la píldora dice cómo («wifi del coro», «internet», «los
   dos»).
@@ -91,26 +98,39 @@ local) solo transportan estos mensajes. Con tests puros.
 ```ts
 // Estado autoritativo (lo último manda por `seq`)
 type LiveState = {
-  sessionId: string;             // la clave en /choirSessions
-  seq: number;                   // sube en cada cambio del maestro
+  sessionId: string; // la clave en /choirSessions
+  seq: number; // sube en cada cambio del maestro
   repertorio: { id: string; hash: string; items: RepertorioItem[] };
-  index: number;                 // canción actual en el repertorio
-  song: { category: string; filename: string; contentHash: string;
-          transpose?: number; capo?: number };
-  section?: number;              // estrofa/estribillo actual (seguir por sección, §10)
-  sectionCue?: { section: number; label: string; at: number };  // «ahora hacemos…»
+  index: number; // canción actual en el repertorio
+  song: {
+    category: string;
+    filename: string;
+    contentHash: string;
+    transpose?: number;
+    capo?: number;
+  };
+  section?: number; // estrofa/estribillo actual (seguir por sección, §10)
+  sectionCue?: { section: number; label: string; at: number }; // «ahora hacemos…»
   by: { deviceId: string; name?: string };
-  catalogUpdatedAt: number;      // versión del cantoral del maestro
-  transports: ('local' | 'cloud')[];  // por dónde va (D-23, §2 bis)
+  catalogUpdatedAt: number; // versión del cantoral del maestro
+  transports: ('local' | 'cloud')[]; // por dónde va (D-23, §2 bis)
   at: number;
 };
 
 type LiveEvent =
-  | { t: 'aviso'; id: string; kind: 'cinta' | 'destello' | 'cuenta';
-      text: string; preset?: string; to?: 'todos' | Instrumento;
-      ttlMs: number; from: string; at: number }
+  | {
+      t: 'aviso';
+      id: string;
+      kind: 'cinta' | 'destello' | 'cuenta';
+      text: string;
+      preset?: string;
+      to?: 'todos' | Instrumento;
+      ttlMs: number;
+      from: string;
+      at: number;
+    }
   | { t: 'reaccion'; e: string; from: string; at: number }
-  | { t: 'apunte'; apunte: Apunte; from: string; at: number }   // ver 05
+  | { t: 'apunte'; apunte: Apunte; from: string; at: number } // ver 05
   | { t: 'fin'; at: number };
 ```
 
@@ -163,6 +183,12 @@ Sobre el mismo nodo, **solo campos nuevos** (MCM App los ignora) — decisión D
 
 ### Maestros y PIN (D-08)
 
+> Superado en parte por [`09`](09-directo-sencillo.md) §2-§3: en pantalla se
+> dice **«código para dirigir»**; quien abre lo tiene siempre en su menú de
+> directo (clave, código y QR); el del evento se comprueba contra
+> `event.leadPinHash` y es el `pin` del directo. Por dentro, `pin` y
+> `masterPinHash` como aquí.
+
 - Quien crea el directo **pone un PIN de 4 cifras** (muy fácil, decisión del
   usuario) y ve además un **QR de maestro**. Quien escriba el PIN o escanee
   el QR entra como maestro (`masters/<deviceId>`). Seguir no pide nada.
@@ -199,7 +225,7 @@ Sobre el mismo nodo, **solo campos nuevos** (MCM App los ignora) — decisión D
   - **Plan B** (si el spike falla, desde ese mismo día): módulo Expo propio y
     pequeño (`modules/live-local/`) con `NWListener`/`NWBrowser` de
     Network.framework en iOS (Bonjour y WebSocket incluidos) y `NsdManager`
-    + `ServerSocket` en Android. Skill `expo-module`.
+    - `ServerSocket` en Android. Skill `expo-module`.
   - **Descartado**: UDP broadcast (librería sin mantener y en iOS exige un
     permiso especial de Apple), Multipeer/Nearby (**no hablan entre iOS y
     Android**), BLE (no aguanta 60 conexiones) y el punto de acceso del
@@ -251,6 +277,7 @@ El usuario tiene dos o tres routers para la mesa de sonido. Para que sirvan:
 La app ayuda: si un seguidor está en una wifi pero no encuentra el
 directo en 10 s, le dice «¿Estás en la wifi del coro (nombre)? ¿Escaneas el
 QR?» y, si tiene datos, se va por la nube.
+
 ### 5.4 Permisos
 
 - **iOS** (nota técnica TN3179 de Apple): `NSLocalNetworkUsageDescription`
@@ -301,11 +328,11 @@ QR?» y, si tiene datos, se va por la nube.
 **Es lo más importante del directo después de seguir** (decisión D-18: «sobre
 todo para que los maestros manden avisos»). Las reacciones (§7) son un extra.
 
-| Tipo | Cómo se ve en los seguidores | Ejemplo |
-| ---- | ---------------------------- | ------- |
-| **Cinta** | Franja abajo, encima de la barra, letra grande; **empuja** la hoja hacia arriba mientras está (no la tapa); se va sola a los 8 s o al tocarla | «Repetimos el estribillo» |
-| **Destello** | La cinta + el borde de la pantalla late 2 veces + vibración (con «reducir movimiento»: borde fijo) | «¡Más fuerte!» |
-| **Cuenta** | Cinta con cuenta atrás | «Empezamos en 2 min» |
+| Tipo         | Cómo se ve en los seguidores                                                                                                                  | Ejemplo                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Cinta**    | Franja abajo, encima de la barra, letra grande; **empuja** la hoja hacia arriba mientras está (no la tapa); se va sola a los 8 s o al tocarla | «Repetimos el estribillo» |
+| **Destello** | La cinta + el borde de la pantalla late 2 veces + vibración (con «reducir movimiento»: borde fijo)                                            | «¡Más fuerte!»            |
+| **Cuenta**   | Cinta con cuenta atrás                                                                                                                        | «Empezamos en 2 min»      |
 
 - **Dirigidos**: a todos o a un instrumento («Bajos: fuera»). Quien no es de
   ese instrumento no lo ve.
@@ -358,7 +385,7 @@ Plan:
    plataformas**): `react-native-volume-manager` 2.2 (Nueva Arquitectura)
    con el indicador de volumen del sistema escondido. Subir = siguiente,
    bajar = anterior. Opción en Ajustes → Pedal, apagada de serie. Matices:
-   en iOS solo se ven *cambios* de volumen (con el volumen al tope, «subir»
+   en iOS solo se ven _cambios_ de volumen (con el volumen al tope, «subir»
    no llega: la app lo deja a media escala al activar la opción), y va contra
    la norma 2.5.9 de Apple: por eso hay un **interruptor remoto**
    `cantoralConfig.volumeButtons = { ios: true, android: true }` para
@@ -397,10 +424,10 @@ En este orden; si el tiempo aprieta, caen por el final.
      todos les sale la cinta «Ahora: Puente», con ese trozo resaltado y la
      pantalla llevada hasta él. Así el orden lo decide quien dirige en el
      momento, no el papel.
-   Va en `state.section` (índice de sección de `buildSheet`, que ya sabe
-   qué es estrofa, estribillo y puente) más `state.sectionCue` para el
-   anuncio. La hoja ya hace `scrollTo`. Si el seguidor está desplazando a
-   mano, no se le mueve (solo se resalta y sale la cinta).
+     Va en `state.section` (índice de sección de `buildSheet`, que ya sabe
+     qué es estrofa, estribillo y puente) más `state.sectionCue` para el
+     anuncio. La hoja ya hace `scrollTo`. Si el seguidor está desplazando a
+     mano, no se le mueve (solo se resalta y sale la cinta).
 2. **Cuenta atrás al cambio de bloque** (idea I-06, sí): el maestro (o el
    bloque, por su hora) lanza «Cambio de bloque en 2:00» y sale como cinta
    con cuenta atrás en todas las pantallas.
@@ -424,18 +451,18 @@ En este orden; si el tiempo aprieta, caen por el final.
 
 ## 11. Tareas
 
-| # | Tarea | Fase | Modelo |
-| - | ----- | ---- | ------ |
-| 4.0 | Bug de `current` (documentado en `mcm-app/TODO.md`): en el fork se arregla con 4.2 y se lleva a MCM App con un parche | 3 | Sonnet |
-| 4.S | **Spike**: `react-native-tcp-socket` + `react-native-zeroconf` en una build de desarrollo SDK 58, dos móviles (iOS y Android) en la misma wifi: anunciar, descubrir, conectar, mandar 1.000 mensajes | 0 (día 1) | Opus |
-| 4.1 | `liveReducer` + tipos + tests (orden por `seq`, duplicados, canción sin hash, repertorio vivo, relevo) | 3 | Opus |
-| 4.2 | Camino nube: `state`, `masters`, PIN, transacción de avance, presencia con `onDisconnect`, suscripciones separadas, compatibilidad `current` | 3 | Opus |
-| 4.3 | Camino local: servidor + Bonjour + QR con IP + mismo protocolo + doble camino | 3 | Opus |
-| 4.4 | Equipo base (modo servidor/monitor) y relevo automático entre maestros | 3 | Opus |
-| 4.5 | Pasar el cantoral por la wifi local (trozos, sha256, escalonado, reanudar) | 3 | Opus |
-| 4.6 | UI seguidor: píldora de estado (wifi/nube/sin conexión), ir por libre/volver, cinta, destello, reacciones | 3 | Opus |
-| 4.7 | UI maestro: barra, rejilla de avisos, presencia, ceder mando; consola iPad | 3 | Opus |
-| 4.8 | Pedal (`expo-key-event` + hook que re-escucha) y botones de volumen con interruptor remoto | 3 | Opus |
-| 4.9 | Prueba de carga: 1 equipo base + 3 maestros + 40 seguidores simulados en una red local (script en Node que habla el protocolo) y en la nube | 3 | Sonnet |
-| 4.10 | Seguir por sección | 3 (si da tiempo) | Opus |
-| 4.11 | Cuenta atrás de bloque y resumen al acabar | 3 | Sonnet |
+| #    | Tarea                                                                                                                                                                                                | Fase             | Modelo |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------ |
+| 4.0  | Bug de `current` (documentado en `mcm-app/TODO.md`): en el fork se arregla con 4.2 y se lleva a MCM App con un parche                                                                                | 3                | Sonnet |
+| 4.S  | **Spike**: `react-native-tcp-socket` + `react-native-zeroconf` en una build de desarrollo SDK 58, dos móviles (iOS y Android) en la misma wifi: anunciar, descubrir, conectar, mandar 1.000 mensajes | 0 (día 1)        | Opus   |
+| 4.1  | `liveReducer` + tipos + tests (orden por `seq`, duplicados, canción sin hash, repertorio vivo, relevo)                                                                                               | 3                | Opus   |
+| 4.2  | Camino nube: `state`, `masters`, PIN, transacción de avance, presencia con `onDisconnect`, suscripciones separadas, compatibilidad `current`                                                         | 3                | Opus   |
+| 4.3  | Camino local: servidor + Bonjour + QR con IP + mismo protocolo + doble camino                                                                                                                        | 3                | Opus   |
+| 4.4  | Equipo base (modo servidor/monitor) y relevo automático entre maestros                                                                                                                               | 3                | Opus   |
+| 4.5  | Pasar el cantoral por la wifi local (trozos, sha256, escalonado, reanudar)                                                                                                                           | 3                | Opus   |
+| 4.6  | UI seguidor: píldora de estado (wifi/nube/sin conexión), ir por libre/volver, cinta, destello, reacciones                                                                                            | 3                | Opus   |
+| 4.7  | UI maestro: barra, rejilla de avisos, presencia, ceder mando; consola iPad                                                                                                                           | 3                | Opus   |
+| 4.8  | Pedal (`expo-key-event` + hook que re-escucha) y botones de volumen con interruptor remoto                                                                                                           | 3                | Opus   |
+| 4.9  | Prueba de carga: 1 equipo base + 3 maestros + 40 seguidores simulados en una red local (script en Node que habla el protocolo) y en la nube                                                          | 3                | Sonnet |
+| 4.10 | Seguir por sección                                                                                                                                                                                   | 3 (si da tiempo) | Opus   |
+| 4.11 | Cuenta atrás de bloque y resumen al acabar                                                                                                                                                           | 3                | Sonnet |

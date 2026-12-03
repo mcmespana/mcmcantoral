@@ -8,6 +8,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { layerLabel, type Apunte, type ApunteLayer } from '@/services/apuntes';
 import { INSTRUMENTOS } from '@/services/live/protocol';
 import { TouchTarget } from '@/constants/theme';
@@ -20,6 +21,14 @@ const ALL_LAYERS: ApunteLayer[] = [
   ...INSTRUMENTOS.map((i) => `inst:${i}` as ApunteLayer),
   'yo',
 ];
+
+/**
+ * Los apuntes no tienen cuenta (`09` §7): viven en cada aparato. Para pasarlos
+ * de la web al móvil (o a otro) hay que compartir la lista o abrir un directo.
+ */
+export function apuntesDeviceHelp(theList: string): string {
+  return `Los apuntes se guardan en este aparato. Para tenerlos en otro (la web, tu móvil…), comparte ${theList} o abre un directo: «Todos» y los de instrumento viajan solos. «Solo yo» no sale de aquí.`;
+}
 
 export default function ApuntesSheet({
   visible,
@@ -37,6 +46,7 @@ export default function ApuntesSheet({
   onEdit: (a: Apunte) => void;
 }) {
   const t = useTheme();
+  const v = useListVocab();
   const styles = useMemo(() => createStyles(t), [t]);
   const sorted = useMemo(
     () =>
@@ -97,6 +107,9 @@ export default function ApuntesSheet({
             </PressableFeedback>
           ))
         )}
+        <Text style={[styles.help, styles.footnote]}>
+          {apuntesDeviceHelp(v.theOne)}
+        </Text>
       </ScrollView>
     </BottomSheet>
   );
@@ -111,6 +124,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginBottom: spacing.sm,
     },
     help: { ...typography.subhead, color: t.textMuted },
+    footnote: { ...typography.caption, marginTop: spacing.md },
     row: {
       flexDirection: 'row',
       alignItems: 'center',

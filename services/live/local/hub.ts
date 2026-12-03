@@ -356,6 +356,11 @@ export class LocalHub {
     if (hello.role === 'master' && !authorized) {
       this.send(conn, { op: 'error', code: 'pin' });
     }
+    // Quien entra tarde recibe los apuntes del directo en la foto inicial
+    // (con las bajas, por si vuelve tras un corte con alguno ya borrado).
+    for (const event of this.view.apuntes) {
+      this.send(conn, { type: 'event', event });
+    }
     this.offerCatalog(conn);
     this.opts.onPresence?.(this.presence());
     logger.debug(

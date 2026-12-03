@@ -36,6 +36,11 @@ export interface CantoralEvent {
   /** Clave fija del directo del evento en `/choirSessions`. */
   liveKey?: string;
   liveTransport?: LiveTransportChoice;
+  /**
+   * Huella del «código para dirigir» el directo del evento (`09` §2, la pone
+   * MCM Panel): `contentHash('evento:' + liveKey + ':' + código)`.
+   */
+  leadPinHash?: string;
 }
 
 export interface CantoralConfig {
@@ -146,6 +151,7 @@ function parseEvent(v: unknown): CantoralEvent | undefined {
     packs,
     liveKey: str(r.liveKey),
     liveTransport: parseTransport(r.liveTransport),
+    leadPinHash: str(r.leadPinHash),
   };
 }
 

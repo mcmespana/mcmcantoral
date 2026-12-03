@@ -37,7 +37,7 @@
   nunca «PIN de maestro». Por dentro sigue siendo `pin` y `masterPinHash`.
 - **Evento** (lo pone MCM Panel, `/cantoral-navidad`):
   `songs/cantoralConfig/data/event.leadPinHash =
-  contentHash('evento:' + liveKey + ':' + código)` (`contentHash` es el FNV-1a
+contentHash('evento:' + liveKey + ':' + código)` (`contentHash` es el FNV-1a
   de `services/live/protocol.ts`; el panel lo espeja). El código **no se
   guarda nunca en claro**. Es una huella de 4 cifras: no es seguridad fuerte,
   es que no pueda ponerse a dirigir cualquiera por despiste.
@@ -138,3 +138,48 @@ Los apuntes no tienen cuenta: viven en cada aparato. Para pasarlos de uno a
 otro hay que compartir el repertorio (enlace, QR o coro) o abrir un directo.
 Lo explica la ayuda de la hoja de apuntes. La sincronización por cuenta queda
 para cuando haya `uid` (`06-administracion.md`).
+
+## 8. Hecho (03-04/12/2026) y dónde está
+
+- **Lógica pura con tests**: `services/live/eventLead.ts` (fórmula del
+  código, `checkEventLeadCode`, qué hace «Dirigir»), `services/live/forYou.ts`
+  (anuncio del coro, frescura, orden de Inicio y «Para ti»),
+  `services/live/apuntesSync.ts` (qué publica quien dirige y qué guarda o
+  borra quien sigue) y el reductor de `protocol.ts` (un apunte por id).
+  Tests: `liveApuntes`, `liveForYou`, `liveLocal` (foto inicial por la wifi)
+  y `liveUi` (en pantalla nunca «PIN»).
+- **Pantallas**: `HomeSections` (tarjetas en el orden de §4; «Dirigir»
+  discreto en la del evento), `LiveJoinSheet` (orden de §5 y la espera de
+  §3), `EventLeadSheet` (el código del evento), `LiveStartSheet` (textos y
+  código del evento) y `LiveAvisosSheet` (clave, código para dirigir y QR en
+  el menú de directo de quien dirige).
+- **Precisiones al implementar**:
+  - Los bloques no tienen hora en `songs/packs`: la lista para elegir bloque
+    enseña su nombre, canciones y duración.
+  - Evento **sin bloques** (los ensayos, `packs` vacío): «Dirigir» deja
+    elegir una lista propia (la activa primero, con el vocabulario de
+    `useListVocab`). Con un bloque se abre con él; con varios se listan y
+    debajo «Otra de tus playlists» despliega las propias.
+  - La clave del evento se acepta tal cual aunque no sea de 4 cifras
+    (`ensayos-2026` pasa por el patrón de clave de coro): la regla de las
+    4 cifras es solo del código para dirigir. Vector de la fórmula con MCM
+    Panel: `contentHash('evento:villancicos-2026:1234') === '1exekay'`.
+  - Solo anuncia en `choirs/<id>/live` quien **abre** el directo, y solo si va
+    por internet (sin nube no hay sesión que comprobar). `by` es
+    `{ deviceId, name }`. Para la frescura se leen solo `expiresAt` y
+    `state/at` (el nodo entero puede traer 300 apuntes).
+  - El reductor guarda también las **bajas** (hasta 100) para que una copia
+    vieja que llega tarde por el otro camino no resucite un apunte borrado.
+  - Un co-maestro **no pisa** un apunte que en el directo esté igual o más
+    nuevo que el suyo (lo de antes de reabrir la app, o el de otro maestro).
+  - Quien sigue recuerda en memoria qué llegó por este directo (para borrar
+    solo eso); si cierra la app a mitad, al volver se vuelve a apuntar todo
+    lo que hay en el directo.
+  - Fuera el chip «Mandarlo también al directo» de la hoja de apunte: ya no
+    hace falta.
+  - El código para dirigir de quien abrió se guarda en el aparato (junto a
+    su clave) para enseñarlo en el menú tras reabrir la app; se borra al
+    terminar.
+- **Sin probar con aparatos de verdad**: dos móviles en la wifi del coro
+  (foto inicial, bajas, co-maestro que se reconecta) y el anuncio del coro
+  entre dos cuentas.

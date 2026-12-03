@@ -124,13 +124,17 @@ export interface Fin {
 }
 
 /**
- * Un apunte que quien dirige manda al directo (`05` §2: «bajo: aquí
- * entras»). Su contenido lo valida quien lo recibe (`parseApunte`).
+ * Un apunte del directo (`09-directo-sencillo.md` §6): `id` es el **id del
+ * apunte** (editar lo sustituye) y `deleted` dice que quien dirige lo ha
+ * borrado. Su contenido lo valida quien lo recibe (`parseApunte`). Las
+ * versiones viejas (id de evento, sin `deleted`) siguen entrando.
  */
 export interface ApunteEvento {
   t: 'apunte';
   id: string;
-  apunte: Record<string, unknown>;
+  /** El apunte (falta si `deleted`). */
+  apunte?: Record<string, unknown>;
+  deleted?: true;
   from: string;
   at: number;
 }
@@ -165,7 +169,7 @@ export interface LiveView {
   avisos: Aviso[];
   /** Reacciones del último minuto (agregadas en la UI). */
   reacciones: Reaccion[];
-  /** Apuntes mandados al directo (los últimos `MAX_APUNTES`). */
+  /** Apuntes del directo, uno por id (con las bajas, para que no vuelvan). */
   apuntes: ApunteEvento[];
   ended: boolean;
 }
@@ -178,8 +182,40 @@ export const EMPTY_VIEW: LiveView = {
   ended: false,
 };
 
-/** Cuántos apuntes de directo se recuerdan. */
-export const MAX_APUNTES = 50;
+/**
+ * Cuántos apuntes viajan con un directo: los mismos que con un repertorio
+ * compartido (`MAX_SHARED_APUNTES`, lo vigila `liveApuntes.test.ts`).
+ */
+export const MAX_APUNTES = 300;
+/** Cuántas bajas se recuerdan (para que una copia vieja no resucite nada). */
+export const MAX_APUNTE_BAJAS = 100;
+
+/**
+ * Upsert de un apunte del directo por su id: entra si es nuevo o más
+ * reciente (`at`); el mismo por los dos caminos no cambia nada (devuelve la
+ * misma lista). Tope: `MAX_APUNTES` vivos y `MAX_APUNTE_BAJAS` bajas.
+ */
+export function upsertApunteEvento(
+  list: ApunteEvento[],
+  ev: ApunteEvento,
+): ApunteEvento[] {
+  const cur = list.find((a) => a.id === ev.id);
+  if (cur) {
+    if (ev.at < cur.at) return list;
+    if (ev.at === cur.at && !!ev.deleted === !!cur.deleted) return list;
+  }
+  const next = [...list.filter((a) => a.id !== ev.id), ev];
+  const alive = next.filter((a) => !a.deleted);
+  const gone = next.filter((a) => a.deleted);
+  if (alive.length <= MAX_APUNTES && gone.length <= MAX_APUNTE_BAJAS) {
+    return next;
+  }
+  const keep = new Set([
+    ...alive.slice(-MAX_APUNTES),
+    ...gone.slice(-MAX_APUNTE_BAJAS),
+  ]);
+  return next.filter((a) => keep.has(a));
+}
 
 /** Cuántos avisos se recuerdan (historial corto del seguidor). */
 export const MAX_AVISOS = 20;
@@ -208,8 +244,8 @@ export function liveReducer(
   const ev = msg.event;
   if (ev.t === 'fin') return { ...view, ended: true };
   if (ev.t === 'apunte') {
-    if (view.apuntes.some((a) => a.id === ev.id)) return view;
-    return { ...view, apuntes: [...view.apuntes, ev].slice(-MAX_APUNTES) };
+    const apuntes = upsertApunteEvento(view.apuntes, ev);
+    return apuntes === view.apuntes ? view : { ...view, apuntes };
   }
   if (ev.t === 'aviso') {
     if (view.avisos.some((a) => a.id === ev.id)) return view;
@@ -329,7 +365,8 @@ export function defaultTransports(net: {
 }
 
 /**
- * Huella del PIN de maestro (4 cifras, D-08). La comprueba quien recibe la
+ * Huella del «código para dirigir» (4 cifras; antes «PIN de maestro», D-08 y
+ * `09` §2). Por dentro sigue llamándose `pin`. La comprueba quien recibe la
  * orden (el equipo base, cualquier seguidor), por la nube o por la wifi. No
  * protege de un ataque (son 10.000 PIN): evita que alguien dirija sin querer.
  */

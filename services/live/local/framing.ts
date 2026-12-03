@@ -50,7 +50,9 @@ function isLiveEvent(v: unknown): v is LiveEvent {
     (v.t === 'aviso' ||
       v.t === 'reaccion' ||
       v.t === 'fin' ||
-      (v.t === 'apunte' && typeof v.id === 'string' && isObj(v.apunte))) &&
+      (v.t === 'apunte' &&
+        typeof v.id === 'string' &&
+        (isObj(v.apunte) || v.deleted === true))) &&
     typeof v.at === 'number'
   );
 }

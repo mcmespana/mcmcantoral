@@ -87,10 +87,12 @@ export default function LocalLiveBridge() {
   const titleRef = useRef(title);
   const instRef = useRef(live.prefs.inst);
   const autoRef = useRef(live.prefs.autoCatalog);
+  const apuntesRef = useRef(live.view.apuntes);
   useEffect(() => {
     titleRef.current = title;
     instRef.current = live.prefs.inst;
     autoRef.current = live.prefs.autoCatalog;
+    apuntesRef.current = live.view.apuntes;
   });
 
   // ── Servir ──
@@ -132,6 +134,11 @@ export default function LocalLiveBridge() {
           },
           stop: () => {},
         });
+        // Los apuntes que ya había (los publicados antes de abrir el
+        // servidor, o los que hereda un relevo) entran en la foto inicial.
+        for (const event of apuntesRef.current) {
+          hub.ownerCommand({ type: 'event', event });
+        }
         setLocalAlive(true);
       })
       .catch((e) => {
@@ -211,6 +218,14 @@ export default function LocalLiveBridge() {
       autoAcceptCatalog: autoRef.current,
       onView: (v) => receiveLocal(viewToMessages(v)),
       onStatus: (s) => setLocalAlive(s === 'online'),
+      // Un co-maestro publica sus apuntes en cuanto el servidor le reconoce
+      // (lo de antes de conectar no pudo salir, `09` §6).
+      onWelcome: (info) => {
+        if (!info.master) return;
+        for (const event of apuntesRef.current) {
+          if (event.from === deviceId) client.sendEvent(event);
+        }
+      },
       onCatalogOffer: () => setLocalOffer(true),
       onCatalog: (catalog) => {
         setLocalOffer(false);
@@ -233,7 +248,7 @@ export default function LocalLiveBridge() {
         }
       },
       onError: (code) => {
-        if (code === 'pin') reportLocalError('PIN de maestro incorrecto');
+        if (code === 'pin') reportLocalError('Código para dirigir incorrecto');
       },
     });
     connectLocal(target.host, target.port, client);
