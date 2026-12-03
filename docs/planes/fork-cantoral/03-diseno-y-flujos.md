@@ -247,24 +247,24 @@ justificarlo en `DIVERGENCIAS.md`.
 
 ---
 
-## 6. Identidad visual — maqueta con A y B; el estilo lo cierra Izan
+## 6. Identidad visual — decidida: dirección A «Escenario»
 
-**Decisión D-05**: se hace la maqueta con las direcciones **A y B** y se
-decide sobre ella. **Izan acabará de decidir el estilo**; lo que se haga
-aquí es la base. Y **aprovechar lo nativo** (Liquid Glass, materiales,
-controles y menús del sistema): cuanto más nativo, menos estilo propio hay
-que mantener.
+**Decisión D-05 (cerrada)**: se hizo la maqueta con las direcciones **A y
+B** y se eligió la **A · Escenario**. B y C se quedan abajo como histórico.
+Y **aprovechar lo nativo** (Liquid Glass, materiales, controles y menús del
+sistema): cuanto más nativo, menos estilo propio hay que mantener.
 
 Consecuencia técnica: el tema vive **entero en tokens**
 (`constants/theme.ts`: colores por rol en claro, oscuro, Escenario y Sol;
-radios; tipografía de la hoja), y las pantallas solo usan roles. Así el
-estilo final de Izan entra cambiando tokens, sin tocar pantallas.
+radios; tipografía de la hoja), y las pantallas solo usan roles. Así afinar
+el estilo (acento, radios, tipografía) es cambiar tokens, sin tocar
+pantallas.
 
 Ninguna usa el azul MCM ni la paleta por secciones. Las tres comparten
 tipografía del sistema para la interfaz (nativo) y la hoja de canción con su
 letra elegible.
 
-|                  | **A · Escenario** (en la maqueta)                            | **B · Rúbrica** (en la maqueta)                                      | **C · Nativo puro** (descartada como dirección; sus piezas nativas se usan en las dos) |
+|                  | **A · Escenario** (elegida)                                  | **B · Rúbrica** (descartada)                                         | **C · Nativo puro** (descartada como dirección; sus piezas nativas se usan en las dos) |
 | ---------------- | ------------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Idea             | El atril de noche: tinta casi negra y una luz cálida de vela | El libro de cantos: papel, tinta y el rojo de las rúbricas del misal | Colores del sistema con un solo acento                                                 |
 | Modo por defecto | Oscuro primero (claro bien hecho también)                    | Claro primero                                                        | El del sistema                                                                         |
@@ -272,12 +272,11 @@ letra elegible.
 | Fuerte en        | Directo en penumbra, calle de noche, batería OLED            | Estudiar, imprimir, aire «de cantoral»                               | Coste cero, se ve «de Apple/Google»                                                    |
 | Débil en         | Al sol necesita el tema «Sol»                                | El rojo recuerda al acento de MCM App                                | Poca personalidad: «otra app más»                                                      |
 
-Recomendación de partida para la maqueta: **A**, porque el caso crítico
-(directo) es de penumbra y de calle. En directo el Atril pasa a
-«Escenario» solo (negro real), y «Sol» queda a un toque — eso se mantiene
-gane la dirección que gane.
+Se eligió **A** porque el caso crítico (directo) es de penumbra y de
+calle. En directo el Atril pasa a «Escenario» solo (negro real), y «Sol»
+queda a un toque.
 
-Reglas que se mantienen con cualquier dirección:
+Reglas del estilo (las vigila `__tests__/designTokens`):
 
 - Acordes distinguibles **también sin color** (peso/estilo), por daltonismo.
 - Contraste de la letra ≥ 7:1 en el Atril (AAA), no solo 4,5.
@@ -285,7 +284,7 @@ Reglas que se mantienen con cualquier dirección:
   trinquete de números mágicos heredado (se reescriben los valores, se
   conserva el mecanismo).
 - **Icono** (D-06): Claude propone opciones **en Canva** (hay conector) con
-  la dirección elegida, y se termina allí con Izan; se exporta a 1024 px y
+  la dirección elegida, y se termina allí; se exporta a 1024 px y
   se generan los tamaños con el script de iconos. Nombre en tienda:
   **MCM Cantoral**.
 
@@ -315,13 +314,13 @@ acciones se reparten entre la barra inferior y el menú ⋯.
 1. **Maqueta** de 6 pantallas en móvil y iPad —Inicio (normal y modo
    Navidad), Atril, Atril en directo (seguidor con aviso), Consola del
    maestro, Repertorio, Equipo base— en las direcciones A y B, como artefacto
-   de diseño compartible con **Izan**, que cierra el estilo (D-05).
-   **Hecha el 21/11/2026**: <https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>
+   de diseño (D-05, ya cerrado en la A). **Hecha el 21/11/2026**: <https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>
    (lienzo con las dos filas, A arriba y B abajo: Inicio en modo Navidad,
    Atril siguiendo al maestro, maestro en el móvil —avisos en A, «ahora
    hacemos…» en B— y consola del maestro en iPad; cada pantalla tiene un
-   ajuste de color de acento para probar variantes). Para que la vea Izan,
-   hay que compartirla desde su menú «Compartir».
+   ajuste de color de acento para probar variantes). Es la **referencia
+   visual**: si la build se aparta de ella (Inicio de Navidad, consola del
+   maestro en iPad), se corrige la build, no la maqueta.
 2. Se escribe el **`design.md` del fork** (prescriptivo, corto, como el del
    monorepo pero con sus propias reglas) y `constants/theme.ts`.
 3. Guardarraíles: contraste de tokens, trinquete de números mágicos, sin

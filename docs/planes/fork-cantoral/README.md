@@ -1,19 +1,19 @@
 # Plan — MCM Cantoral (fork de MCM App solo con el cantoral)
 
-> **Estado:** 📝 plan cerrado el 21/11/2026 con **todas las decisiones
-> contestadas** (§4). **Repo creado el 21/11/2026:** este es
-> `mcmespana/mcmcantoral`, copia con toda la historia de `mcmapp`
-> (`main` @ `d4338986`); `01` §0 hecho salvo dar acceso a Izan
-> (ver abajo). **Siguiente: Fase 0** (`01`), empezando por el spike de wifi
-> local. **Maqueta A/B hecha** (21/11):
-> <https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa> — elegir dirección e
-> Izan cierra el estilo (`03` §8). Los bugs del cantoral de MCM App (§3, 4-5,
-> y los dos menores) **ya están arreglados en `main`** (21/11); la Fase 1 de
-> Navidad sigue sin hacer (`mcm-app/TODO.md`).
->
-> **Pendiente del usuario antes de la Fase 0** (`01` §0.3-§0.4): añadir a
-> Izan como colaborador del repo (la app de GitHub de Claude ya llega a
-> `mcmcantoral`); tener a mano Expo, Apple Developer y Play Console.
+> **Estado (3/12/2026):** plan cerrado el 21/11/2026 con **todas las
+> decisiones contestadas** (§4). Este es `mcmespana/mcmcantoral`, copia con
+> toda la historia de `mcmapp` (`main` @ `d4338986`). **Las fases 0-5 están en
+> el código** (estado y lo que falta de cada una en §5 y en
+> [`TODO.md`](../../../TODO.md)) y hay **build probada en dispositivo**.
+> **Ahora: pulir lo que salió de la prueba y encender el modo «Villancicos
+> Solidarios»** (hoy la app lo soporta pero **no se enciende hasta que
+> `songs/cantoralConfig` lo pida y haya bloques en `songs/packs`**: `02` §7,
+> `07` §4.2). **Estilo cerrado: dirección A «Escenario»** (D-05). La maqueta
+> A/B del 21/11 queda como histórico:
+> <https://claude.ai/artifact/TBGfc98GLHTma1vhY1wqHa>. Los bugs del cantoral
+> de MCM App (§3, 4-5 y los dos menores) **ya están arreglados en `main`**
+> (21/11); la Fase 1 de Navidad se hizo **en el fork**, y llevarla a MCM App
+> es el Paquete MCM App (§5).
 >
 > **Respuestas originales:** página
 > <https://claude.ai/artifact/KDnnYJnwrYgxQB5zSPcakn> (colección `decisiones`).
@@ -109,7 +109,7 @@ Comprobado en el código de `mcmapp` (`main`, `257f5f4`) y del repo
 | D-02 | Arreglos y Fase 1 de Navidad en MCM App primero        | **Sí, pero después**: el 21/11 el usuario pidió **solo documentarlos** y no esperar a ellos para el fork                                                                                                                    | Documentados en `mcm-app/TODO.md`; se hacen donde llegue antes (MCM App o el fork) y se llevan al otro con un parche (§5) |
 | D-03 | Identificadores                                        | **Los propuestos** (`com.familiaconsolacion.mcmcantoral`, `com.mcmespana.mcmcantoral`, `mcmcantoral`)                                                                                                                       | `01` §2.1                                                                                                                 |
 | D-04 | Carpeta `mcm-app/`                                     | **No: la app en la raíz del repo, y limpiar** («hay mucha mierda»)                                                                                                                                                          | `01` §2.8; portar con `--relative`/`--directory` (`DIVERGENCIAS.md` §4)                                                   |
-| D-05 | Dirección visual                                       | **Maqueta con A y B y se decide allí.** Aprovechar lo nativo. **Izan acabará de decidir el estilo**                                                                                                                         | `03` §6 y §8: maqueta para Izan; tema por tokens para que su estilo entre sin tocar pantallas                             |
+| D-05 | Dirección visual                                       | **Maqueta con A y B y se decide allí.** Aprovechar lo nativo. **Decidida: dirección A «Escenario»** (la de la maqueta; el estilo está cerrado)                                                                              | `03` §6; `design.md`; el tema vive en tokens (`constants/theme.ts`), así que afinar el estilo no toca pantallas           |
 | D-06 | Icono                                                  | **Claude propone; se empieza y se acaba en Canva**                                                                                                                                                                          | `03` §6                                                                                                                   |
 | D-07 | Wifi local para el evento                              | **Sí, tiene que entrar.** Hay router (dos o tres) para la mesa de sonido                                                                                                                                                    | Fase 3 del evento; equipo base + relevo; lista del router (`04` §5, `07` §4)                                              |
 | D-08 | Maestros                                               | **PIN de 4 dígitos** muy fácil                                                                                                                                                                                              | `04` §4                                                                                                                   |
@@ -150,16 +150,16 @@ proyección para la misa. **No**: I-03 pulso compartido, I-05 comprar router
 
 ## 5. Fases y orden
 
-| Fase                | Qué                                                                                                                                                                                                                                                                                        | Dónde             | Documento                                                         | Antes del 19/12                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------- | ------------------------------------ |
-| **Paquete MCM App** | Bugs 4 y 5 de §3 + comparación numérica de `updatedAt` + textos «24 h» del coro + **Fase 1 de Navidad**. **Bugs y textos: ✅ hechos en `main` (21/11).** Fase 1 de Navidad: sin hacer (`mcm-app/TODO.md`). Se hace donde llegue antes —MCM App o el fork— y se lleva al otro con un parche | `mcmapp` y/o fork | [`02`](02-datos-offline.md) §8-§9                                 | ✅ (Navidad en MCM App es el plan B) |
-| **0**               | Repo, identidad, poda, **app en la raíz y limpieza**, shell sin pestañas, CI, **spike de wifi local**, TestFlight/Play interna                                                                                                                                                             | fork              | [`01`](01-arranque-y-poda.md)                                     | ✅                                   |
-| **1**               | Catálogo offline (semilla, ficheros, atómico, nunca re-bajar), repertorios múltiples, bloques, modo Navidad                                                                                                                                                                                | fork + cantoral   | [`02`](02-datos-offline.md)                                       | ✅                                   |
-| **2**               | Diseño: estilo elegido sobre la maqueta (Izan) → `design.md` → tokens → Inicio, Atril, Repertorio, iPad                                                                                                                                                                                    | fork              | [`03`](03-diseno-y-flujos.md)                                     | ✅                                   |
-| **3**               | **Directo**: protocolo → nube → **wifi local** (equipo base, relevo, pasar el cantoral) → avisos, reacciones, presencia → pedal y volumen → seguir por sección, cuenta atrás de bloque, resumen                                                                                            | fork              | [`04`](04-directo.md)                                             | ✅                                   |
-| **4**               | Tiendas, ensayo con el router, evento. Si da tiempo: admin por código + editor                                                                                                                                                                                                             | fork + usuario    | [`07`](07-tiendas-y-villancicos.md), [`06`](06-administracion.md) | ✅ (admin, si da tiempo)             |
-| **5**               | Apuntes por capas, partituras (editor ABC en el admin del cantoral primero), analítica encendida, ideas «luego»                                                                                                                                                                            | fork + cantoral   | [`05`](05-apuntes-y-partituras.md)                                | ❌ (enero)                           |
-| **6**               | Llevar a MCM App lo importable, sin prisa                                                                                                                                                                                                                                                  | `mcmapp`          | [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                        | ❌                                   |
+| Fase                | Qué                                                                                                                                                                                                                                                                                                                         | Dónde             | Documento                                                         | Antes del 19/12                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------- | ------------------------------------ |
+| **Paquete MCM App** | Bugs 4 y 5 de §3 + comparación numérica de `updatedAt` + textos «24 h» del coro + **Fase 1 de Navidad**. **Bugs y textos: ✅ hechos en `main` (21/11).** Fase 1 de Navidad: ✅ hecha en el fork; en MCM App, sin hacer (`mcm-app/TODO.md`). Se hace donde llegue antes —MCM App o el fork— y se lleva al otro con un parche | `mcmapp` y/o fork | [`02`](02-datos-offline.md) §8-§9                                 | ✅ (Navidad en MCM App es el plan B) |
+| **0**               | Repo, identidad, poda, **app en la raíz y limpieza**, shell sin pestañas, CI, **spike de wifi local**, TestFlight/Play interna                                                                                                                                                                                              | fork              | [`01`](01-arranque-y-poda.md)                                     | ✅                                   |
+| **1**               | Catálogo offline (semilla, ficheros, atómico, nunca re-bajar), repertorios múltiples, bloques, modo Navidad                                                                                                                                                                                                                 | fork + cantoral   | [`02`](02-datos-offline.md)                                       | ✅                                   |
+| **2**               | Diseño: estilo (dirección A de la maqueta) → `design.md` → tokens → Inicio, Atril, Repertorio, iPad                                                                                                                                                                                                                         | fork              | [`03`](03-diseno-y-flujos.md)                                     | ✅                                   |
+| **3**               | **Directo**: protocolo → nube → **wifi local** (equipo base, relevo, pasar el cantoral) → avisos, reacciones, presencia → pedal y volumen → seguir por sección, cuenta atrás de bloque, resumen                                                                                                                             | fork              | [`04`](04-directo.md)                                             | ✅                                   |
+| **4**               | Tiendas, ensayo con el router, evento. Si da tiempo: admin por código + editor                                                                                                                                                                                                                                              | fork + usuario    | [`07`](07-tiendas-y-villancicos.md), [`06`](06-administracion.md) | ✅ (admin, si da tiempo)             |
+| **5**               | Apuntes por capas, partituras (editor ABC en el admin del cantoral primero), analítica encendida, ideas «luego»                                                                                                                                                                                                             | fork + cantoral   | [`05`](05-apuntes-y-partituras.md)                                | ❌ (enero)                           |
+| **6**               | Llevar a MCM App lo importable, sin prisa                                                                                                                                                                                                                                                                                   | `mcmapp`          | [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                        | ❌                                   |
 
 **Estado en el fork (22/11/2026)** — lo pendiente de cada fase está en
 [`TODO.md`](../../../TODO.md):
@@ -168,13 +168,13 @@ proyección para la misa. **No**: I-03 pulso compartido, I-05 comprar router
 | ---- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | 0    | ✅                                                                                                             | `EAS_PROJECT_ID`, App Store Connect / Play, spike de wifi en dos móviles, icono                                               |
 | 1    | ✅                                                                                                             | Semilla real del catálogo (`npm run snapshot:cantoral` con la base de datos)                                                  |
-| 2    | ✅ (dirección A «Escenario», provisional hasta que Izan cierre el estilo)                                      | Revisión de Izan sobre la maqueta                                                                                             |
+| 2    | ✅ (dirección A «Escenario», estilo cerrado)                                                                   | Alinear con la maqueta lo que salió distinto en la build (Inicio de Navidad, consola del maestro en iPad)                     |
 | 3    | ✅ (protocolo, nube, wifi local, relevo, avisos, reacciones, presencia, pedal, sección, cuenta atrás, resumen) | Pedal real, ensayo con el router, QR con `ip:puerto`, pantalla previa al permiso de red local                                 |
 | 4    | ✅ admin por código                                                                                            | Activar Auth anónimo, huella del código, reglas en `mcmapp` y desplegar `functions:cantoral`; tiendas                         |
 | 5    | ✅ apuntes por capas (5.1-5.4, 5.7) y partituras ABC (5.5)                                                     | ▶ escuchar ABC, teclado de piano y tararear → ABC (5.6, 5.8), IA (5.9), bloque ABC en el admin del cantoral (5.5b, otro repo) |
 
 **En paralelo y fuera del código**: villancicos en el repo del cantoral
-(usuario), estilo final (Izan, sobre la maqueta) e icono y fichas de tienda
+(usuario) e icono y fichas de tienda
 (Canva + Claude). El **Paquete MCM App** se hace cuando el usuario lo pida.
 
 **Calendario**
@@ -182,8 +182,8 @@ proyección para la misa. **No**: I-03 pulso compartido, I-05 comprar router
 | Semana         | Qué                                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | S0 · 21-23 nov | Plan mergeado en `main` · **maqueta A/B** · repo `mcmespana/mcmcantoral` · Fase 0 (con el spike de wifi local el primer día)               |
-| S1 · 24-30 nov | Fase 0 cerrada → TestFlight + Play interna · Fase 1 · Izan cierra el estilo sobre la maqueta · icono en Canva                              |
-| S2 · 1-7 dic   | Fase 2 (con el estilo de Izan) · Fase 3: protocolo, nube y **wifi local**                                                                  |
+| S1 · 24-30 nov | Fase 0 cerrada → TestFlight + Play interna · Fase 1 · estilo cerrado (dirección A) · icono en Canva                                        |
+| S2 · 1-7 dic   | Fase 2 (dirección A) · Fase 3: protocolo, nube y **wifi local**                                                                            |
 | S3 · 8-13 dic  | Fase 3: avisos, reacciones, pedal/volumen, sección, cuenta atrás, resumen · **enviar a revisión ~9 dic** · ensayo con el router del evento |
 | S4 · 14-18 dic | Arreglos del ensayo por OTA · publicar · modo Navidad encendido · admin si da tiempo                                                       |
 | 19 dic         | 🎄 Cuatro Esquinas                                                                                                                         |
