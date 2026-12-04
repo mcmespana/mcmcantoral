@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 10:20 — Canal alpha, páginas que vuelven al principio y OTA solo a production
+
+- **Canal alpha** (como el Laboratorio Alpha de MCM App): Ajustes → mantener
+  pulsada la versión del pie → «Recibir las versiones de prueba». Suscribe
+  el dispositivo al canal `preview` de EAS Update en caliente
+  (`setUpdateRequestHeadersOverride`), descarga lo último y ofrece
+  «Reiniciar». Sin build nueva si el binario declara `expo-channel-name`.
+  `services/previewChannel.ts`, `contexts/PreviewChannelContext.tsx`,
+  `components/PreviewChannelSettings.tsx`.
+- **Páginas en el Atril**: en la última página, tocar la insignia «6 / 6»
+  vuelve a la primera (antes solo avanzaba).
+- **OTA hasta la v1.0: solo a `production`** (`docs/desarrollo/OTA.md`).
+
 ## 2026-12-04 10:10 — Atril: cada uno ve su tono, segunda línea de la Lista y navegación en el móvil
 
 - **Cada uno ve lo suyo** (`utils/songVoicing.ts`). Manda «para todos» (el

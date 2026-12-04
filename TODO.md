@@ -32,8 +32,8 @@
       piano/violín ve el tono real y que «¿Para quién?» se entiende a la
       primera. Pendiente: que quien dirige vea en la consola qué instrumentos
       tienen parte propia en la canción de ahora.
-- [ ] Páginas en iPad: hoy la insignia «1 / 6» solo avanza; pensar volver a
-      la primera desde la última sin deslizar.
+- [x] ~~Páginas en iPad: volver a la primera sin deslizar~~ (4/12): en la
+      última, tocar la insignia «6 / 6» vuelve a la 1.
 
 ## Fuera del código (usuario)
 

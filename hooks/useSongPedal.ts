@@ -22,14 +22,14 @@ export function useSongPedal({
   onPrevSong: () => void;
 }) {
   const [pageRequest, setPageRequest] = useState<{
-    dir: 1 | -1;
+    dir: number;
     n: number;
   } | null>(null);
   const nRef = useRef(0);
 
   // Una página más (o el borde: entonces la hoja pide otra canción). Lo usa
   // el pedal y, en el Atril en páginas, también el teclado.
-  const requestPage = useCallback((dir: 1 | -1) => {
+  const requestPage = useCallback((dir: number) => {
     nRef.current += 1;
     setPageRequest({ dir, n: nRef.current });
   }, []);

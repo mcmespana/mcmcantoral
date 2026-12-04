@@ -7,6 +7,7 @@ import { ChoirSessionProvider } from '@/contexts/ChoirSessionContext';
 import { LiveProvider } from '@/contexts/LiveContext';
 import LocalLiveBridge from '@/components/live/LocalLiveBridge';
 import { OTAProvider } from '@/contexts/OTAContext';
+import { PreviewChannelProvider } from '@/contexts/PreviewChannelContext';
 import { OverlayStackProvider } from '@/contexts/OverlayStackContext';
 import { SelectedSongsProvider } from '@/contexts/SelectedSongsContext';
 import { VersionGateProvider } from '@/contexts/VersionGateContext';
@@ -44,9 +45,11 @@ export default function AppProviders({
               <ChoirSessionProvider>
                 <LiveProvider>
                   <LocalLiveBridge />
-                  <OTAProvider>
-                    <VersionGateProvider>{children}</VersionGateProvider>
-                  </OTAProvider>
+                  <PreviewChannelProvider>
+                    <OTAProvider>
+                      <VersionGateProvider>{children}</VersionGateProvider>
+                    </OTAProvider>
+                  </PreviewChannelProvider>
                 </LiveProvider>
               </ChoirSessionProvider>
             </SelectedSongsProvider>

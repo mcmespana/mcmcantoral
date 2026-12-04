@@ -28,7 +28,7 @@ export function useSongKeyboard({
 }: {
   disabled: boolean;
   paged: boolean;
-  requestPage: (dir: 1 | -1) => void;
+  requestPage: (dir: number) => void;
   onPrev: () => void;
   onNext: () => void;
   onTranspose: (delta: 1 | -1) => void;

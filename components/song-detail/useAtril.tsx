@@ -475,7 +475,7 @@ export function useAtril({
 
   const renderWorkspace = (
     sheet: React.ReactNode,
-    requestPage: (dir: 1 | -1) => void,
+    requestPage: (dir: number) => void,
   ) => (
     <>
       <AtrilWorkspace
@@ -533,7 +533,12 @@ export function useAtril({
             page={pages.page}
             count={pages.count}
             top={panelTop + spacing.sm}
-            onPress={() => requestPage(1)}
+            // Hacia delante; en la última, vuelve a la primera.
+            onPress={() =>
+              requestPage(
+                pages.page >= pages.count - 1 ? -(pages.count - 1) : 1,
+              )
+            }
           />
         ) : null}
       </AtrilWorkspace>

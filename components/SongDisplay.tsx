@@ -61,7 +61,7 @@ interface SongDisplayProps {
    * desplaza una pantalla en `dir`. Si ya estaba en el borde, avisa con
    * `onPageEdge` (la pantalla pasa entonces de canción).
    */
-  pageRequest?: { dir: 1 | -1; n: number } | null;
+  pageRequest?: { dir: number; n: number } | null;
   onPageEdge?: (dir: 1 | -1) => void;
   /**
    * Directo: la sección (índice de `buildSheet`) que se está cantando; se

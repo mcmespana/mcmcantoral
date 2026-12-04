@@ -4,7 +4,7 @@
  * la versión. Lo de la hoja de canción (letra, acordes, notación) vive
  * en «Aa» dentro del Atril.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
@@ -23,6 +23,9 @@ import { APP_NAME } from '@/constants/appLinks';
 import LivePrefsSettings from '@/components/live/LivePrefsSettings';
 import PedalSettings from '@/components/PedalSettings';
 import AdminCodeSettings from '@/components/AdminCodeSettings';
+import PreviewChannelSettings from '@/components/PreviewChannelSettings';
+import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
+import { h } from '@/utils/haptics';
 
 export default function AjustesSheet({
   visible,
@@ -39,6 +42,10 @@ export default function AjustesSheet({
   const { settings, setSettings } = useAppSettings();
   const version = String(Constants.expoConfig?.version ?? '');
   const update = Updates.updateId ? ` · ${Updates.updateId.slice(0, 7)}` : '';
+  // «Canal alpha»: escondido tras una pulsación larga en la versión (como el
+  // Laboratorio Alpha de MCM App); siempre a la vista si ya está activo.
+  const alpha = usePreviewChannel();
+  const [alphaShown, setAlphaShown] = useState(false);
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Ajustes">
@@ -82,9 +89,19 @@ export default function AjustesSheet({
 
       {children}
 
-      <Text style={styles.version}>
+      {alphaShown || alpha.enabled ? <PreviewChannelSettings /> : null}
+
+      <Text
+        style={styles.version}
+        onLongPress={() => {
+          h.success();
+          setAlphaShown(true);
+        }}
+        accessibilityHint="Mantén pulsado para ver el canal alpha"
+      >
         {APP_NAME} {version}
         {update}
+        {alpha.enabled ? ' · alpha' : ''}
       </Text>
     </BottomSheet>
   );

@@ -20,8 +20,9 @@ tu cambio. Lo recibe **todo binario instalado con la misma `runtimeVersion`**
 
 ## El flujo
 
-**MCM Cantoral no tiene Laboratorio Alpha**: el canal `preview` lo reciben
-las builds de prueba. Hay tres ramas git y cada una publica a su canal de EAS Update al hacer push:
+El canal `preview` lo reciben las builds de prueba **y cualquier
+instalación de tienda con el «Canal alpha» encendido** (ver abajo). Hay tres
+ramas git y cada una publica a su canal de EAS Update al hacer push:
 
 | Rama git     | Workflow             | Canal EAS    | Quién lo recibe                                            |
 | ------------ | -------------------- | ------------ | ---------------------------------------------------------- |
@@ -46,11 +47,13 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 
 ### Norma de ritmo (decisión del usuario, 2026-11-07)
 
-> **Mientras estemos en pruebas (decisión del usuario, 2026-12-03)**: lo que
-> se sube a `preview` se pasa también a `production` en el mismo momento
-> (`git checkout production && git merge preview && git push`), sin esperar
-> tandas. Cuando el usuario diga que se acaban las pruebas, vuelve la norma
-> de abajo.
+> **Hasta la v1.0 (decisión del usuario, 2026-12-04)**: las OTA salen
+> **solo a `production`**: `main` → `production` directamente
+> (`git push origin HEAD:main && git push origin HEAD:production`), **sin
+> tocar `preview`**. `preview` (y con él el canal alpha) solo se usa si el
+> usuario pide probar algo antes que nadie. Al sacar la v1.0 se decide si
+> vuelve la norma de abajo. (Sustituye a la del 2026-12-03, que publicaba en
+> los dos a la vez.)
 
 - **Se trabaja en `main`.** Lo terminado se sube a `main` directamente.
 - **Si hay que probarlo, va a `preview`** y se deja ahí reposando. `preview`
@@ -190,3 +193,26 @@ embebido), así que no confíes en ellas: revierte rápido.
 - Por qué el login, Sentry y Aptabase viajan en cada OTA (variables
   `EXPO_PUBLIC_*` horneadas en el bundle): comentarios de los dos workflows y
   [`BUILD_AGOSTO_2026.md`](BUILD_AGOSTO_2026.md).
+
+## Canal alpha (probar las OTA de `preview` en una app de tienda)
+
+Traído del «Laboratorio Alpha» de MCM App (`services/previewChannel.ts`,
+`contexts/PreviewChannelContext.tsx`, `components/PreviewChannelSettings.tsx`).
+
+- **Dónde**: Ajustes → mantener pulsada la versión del pie → «Canal alpha».
+  Mientras está encendido el bloque se ve siempre y el pie dice «· alpha».
+- **Cómo**: `Updates.setUpdateRequestHeadersOverride({'expo-channel-name':
+'preview'})`. Cambia la cabecera de la petición de updates en caliente y
+  queda guardado en nativo, así que el chequeo del arranque ya va a
+  `preview`. **No** necesita `disableAntiBrickingMeasures`; solo que la
+  build declare `expo-channel-name` (EAS lo pone a partir del `channel` de
+  `eas.json`, que lo tienen todos los perfiles). Si no, sale «Hace falta una
+  build nueva».
+- **Al encenderlo** busca y descarga lo último de `preview` y ofrece
+  «Reiniciar». Al apagarlo vuelve al canal con el que se construyó el
+  binario (tienda → `production`).
+- En cada arranque se reconcilia el flag guardado con el override nativo
+  (`syncChannelOverride`): un override colgado nunca deja a nadie atrapado
+  en `preview`.
+- **Ojo con la `runtimeVersion`**: el canal alpha solo recibe OTAs de
+  `preview` con la misma `runtimeVersion` que el binario.
