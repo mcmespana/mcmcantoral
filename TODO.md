@@ -33,7 +33,8 @@ development`, desde `.env.local`) para las builds en la nube, y en los
 - [ ] App en Play Console (`com.mcmespana.mcmcantoral`) y la huella SHA-256 de
       firma en `public/.well-known/assetlinks.json`.
 - [ ] Spike de wifi local en dos móviles reales (`01` §2.10).
-- [ ] Icono definitivo en Canva (D-06); hoy va el provisional.
+- [x] Icono definitivo (D-06): C «Seis cuerdas» en Azul 3, en la build
+      nativa del 04/12 (`docs/icono/README.md`).
 - [ ] Izan como colaborador del repo.
 - [ ] Probar un **pedal real** en iPad y en Android (`04` §8.6) y los
       botones de volumen como pedal (iOS: norma 2.5.9; si Apple se queja,

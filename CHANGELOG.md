@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 16:36 — Icono definitivo: la C de seis cuerdas en azul Consolación
+
+- **Icono nuevo** (D-06): una C de Cantoral hecha de seis cuerdas, sobre el
+  marino de Consolación (`#1E317E`) en degradado de cielo a blanco. Versiones
+  iOS clara, oscura y tintada (`ios.icon`), adaptativo de Android con fondo,
+  primer plano y monocromo, iconos web y PWA (con `maskable`) y favicon con un
+  corte de tres cuerdas para tamaños pequeños.
+- **Splash** con el símbolo sobre el mismo marino, igual en claro y oscuro
+  (fuera `splash-icon-light.png` y `splash-icon-dark.png`).
+- Maestros, generadores y lámina de pruebas en `docs/icono/final/`; las otras
+  ideas (A Coro, B Fogata, D Pájaro y todas las paletas) en `docs/icono/libre/`
+  con cómo recuperarlas (`docs/icono/README.md`).
+- **Nativo**: necesita build (el icono y el splash no viajan por OTA).
+
 ## 2026-12-04 00:41 — Directo sencillo: un código para dirigir y apuntes que llegan solos
 
 Implementa `docs/planes/fork-cantoral/09-directo-sencillo.md`.

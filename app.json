@@ -58,13 +58,19 @@
         ]
       },
       "appleTeamId": "5P53S6QB23",
-      "associatedDomains": ["applinks:mcmcantoral.expo.app"]
+      "associatedDomains": ["applinks:mcmcantoral.expo.app"],
+      "icon": {
+        "light": "./assets/images/icon.png",
+        "dark": "./assets/images/icon-dark.png",
+        "tinted": "./assets/images/icon-tinted.png"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/monochrome-icon.png",
-        "backgroundColor": "#0B0B0C"
+        "backgroundColor": "#1E317E",
+        "backgroundImage": "./assets/images/adaptive-bg.png"
       },
       "package": "com.mcmespana.mcmcantoral",
       "intentFilters": [
@@ -127,14 +133,14 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon-light.png",
-          "dark": {
-            "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#000000"
-          },
+          "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0B0C"
+          "backgroundColor": "#1E317E",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#1E317E"
+          }
         }
       ],
       "expo-asset",
