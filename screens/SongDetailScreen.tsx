@@ -891,6 +891,7 @@ function SongDetailBody({
       linkSource === null,
     onNextSong: () => handleSwipeRight(),
     onPrevSong: () => handleSwipeLeft(),
+    onStep: extras.pedalStep,
   });
   useSongKeyboard({
     disabled: keysOff,

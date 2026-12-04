@@ -45,11 +45,13 @@ Propuesta (sin chocar con los apuntes, que van con **toque largo**):
       salido) la sección **parpadea dos veces** y se queda con una barra
       fina de color a la izquierda; si no está a la vista, la hoja se
       desplaza sola hasta ella. Doble toque en la misma sección la quita.
-- [ ] También con el pedal (siguiente/anterior sección) y lo de hoy en
-      «Avisos → Ahora hacemos…» se queda (`04` §10.1). El protocolo ya
-      tiene `section` (`services/live/protocol.ts`). **Hecho (4/12)** el
+- [x] También con el pedal (siguiente/anterior sección) y lo de hoy en
+      «Avisos → Ahora hacemos…» se queda (`04` §10.1). **Hecho (4/12)** el
       gesto y el parpadeo (`hooks/useLiveCueTap.ts`); el resalte se queda
-      como recuadro (no barra). Falta: pasar de sección con el pedal.
+      como recuadro (no barra). Pedal (4/12): Ajustes → Pedal → «Si diriges,
+      pasa de sección» (apagado de serie); en la última sección vuelve a
+      pasar página. Falta probarlo con un pedal real y con la hoja en
+      páginas (el resalte lleva la sección a la vista con `scrollIntoView`).
 
 ### 4. Partituras por instrumento (riffs, intros, puentes… o la parte entera)
 

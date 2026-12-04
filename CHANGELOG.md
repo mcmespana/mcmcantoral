@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 14:30 — Directo: pasar de sección con el pedal
+
+- Ajustes → Pedal → **«Si diriges, pasa de sección»** (apagado de serie):
+  en directo, quien dirige marca «estamos aquí» en la sección siguiente o
+  anterior con el pedal, igual que con el doble toque. Sin ninguna marcada,
+  «siguiente» marca la primera; en la última, el pedal vuelve a pasar página
+  (y de canción). `stepCue` en `utils/liveSections.ts`, `onStep` en
+  `hooks/useSongPedal.ts`.
+
 ## 2026-12-04 14:05 — Partituras en el PDF
 
 - El PDF de la playlist (y el de imprimir una canción) lleva las partituras

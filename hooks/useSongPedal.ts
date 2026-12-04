@@ -4,6 +4,9 @@
  * pulsación larga cambia de canción directamente. Si quien lo pisa dirige,
  * cambiar de canción ya publica en el directo (lo hace la pantalla).
  *
+ * `onStep` se adelanta a «siguiente/anterior» (quien dirige con «el pedal
+ * pasa de sección»): si devuelve `true`, no se pasa página.
+ *
  * En la web no: allí las flechas ya son atajos de la pantalla y la hoja pasa
  * página con su propio `keydown`.
  */
@@ -16,10 +19,12 @@ export function useSongPedal({
   enabled,
   onNextSong,
   onPrevSong,
+  onStep,
 }: {
   enabled: boolean;
   onNextSong: () => void;
   onPrevSong: () => void;
+  onStep?: (dir: 1 | -1) => boolean;
 }) {
   const [pageRequest, setPageRequest] = useState<{
     dir: number;
@@ -37,7 +42,8 @@ export function useSongPedal({
   const onAction = (a: PedalAction) => {
     if (a === 'nextSong') onNextSong();
     else if (a === 'prevSong') onPrevSong();
-    else requestPage(a === 'next' ? 1 : -1);
+    else if (!onStep?.(a === 'next' ? 1 : -1))
+      requestPage(a === 'next' ? 1 : -1);
   };
 
   const { relisten } = usePedal({

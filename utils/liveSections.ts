@@ -98,3 +98,24 @@ export function cueForTap(
   if (current === index) return null;
   return cues.find((c) => c.index === index) ?? { index, label: 'Aquí' };
 }
+
+/**
+ * El pedal de quien dirige, con «el pedal pasa de sección» (Ajustes →
+ * Pedal): la sección siguiente (`dir = 1`) o la anterior (`-1`) a la marcada
+ * para «estamos aquí». Sin ninguna marcada, «siguiente» marca la primera.
+ * `null` en el borde (o sin secciones): entonces el pedal hace lo de siempre
+ * (pasar página y, al final, de canción).
+ */
+export function stepCue(
+  current: number | null | undefined,
+  cues: readonly LiveSectionCue[],
+  dir: 1 | -1,
+): LiveSectionCue | null {
+  if (!cues.length) return null;
+  if (current == null || current < 0) return dir > 0 ? cues[0] : null;
+  if (dir > 0) return cues.find((c) => c.index > current) ?? null;
+  for (let i = cues.length - 1; i >= 0; i--) {
+    if (cues[i].index < current) return cues[i];
+  }
+  return null;
+}

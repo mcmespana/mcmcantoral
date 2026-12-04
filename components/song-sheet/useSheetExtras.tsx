@@ -21,6 +21,7 @@ export function useSheetExtras(
     onMessage: firstHandler(cueTap.onMessage, abc.onMessage, apuntes.onMessage),
     overlayScript: abc.withScript(apuntes.script),
     liveCueTap: cueTap.on,
+    pedalStep: cueTap.pedalStep,
     viewer: abc.viewer,
   };
 }
