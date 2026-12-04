@@ -37,6 +37,17 @@ describe('abcFoldScript', () => {
     expect(abcs()[1].classList.contains('abc-folded')).toBe(false);
   });
 
+  it('lo elegido a mano va con su partitura aunque se meta otra delante', () => {
+    run(abcFoldScript([1]));
+    click(abcs()[1].querySelector('.abc-lbl')!); // abre la de trompeta
+    // Alguien añade una partitura de flauta delante (plegada por defecto).
+    document.body.innerHTML =
+      abcEl('Flauta') + abcEl('Violín') + abcEl('Trompeta');
+    run(abcFoldScript([0, 2]));
+    expect(abcs()[0].classList.contains('abc-folded')).toBe(true);
+    expect(abcs()[2].classList.contains('abc-folded')).toBe(false);
+  });
+
   it('tocar el pentagrama pide verlo en grande, sin pasar página', () => {
     document.body.classList.add('paged');
     const page = jest.fn();
