@@ -4,6 +4,24 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 12:45 — Partituras por instrumento: la tuya abierta, las demás plegadas y en grande
+
+- Las partituras ABC de la canción (`{start_of_abc: Violín · Intro}`, que ya
+  se pintaban) se ven **por instrumento**: con «¿Qué tocas?» dicho, la de tu
+  instrumento sale desplegada y las de los demás **plegadas** en una línea
+  («🎻 Violín · Intro ▸»); un toque en la etiqueta las abre o cierra (y se
+  respeta al transportar). Sin instrumento dicho, todas abiertas, como antes.
+- **Tocar el pentagrama** lo abre **en grande** a pantalla entera (gira a
+  horizontal), con **transportar ±** en la cabecera. Sin red (abcjs en
+  línea). `components/song-sheet/AbcViewer.tsx`.
+- La etiqueta de una partitura cuenta como marca de la canción («Violín ·
+  Intro» antes de la letra = 🎻 empieza) y la consola de quien dirige dice
+  «partitura» en ese instrumento.
+- Las partituras llegan del cantoral en `contentMarkup` (`mcmapp-cantoral`,
+  pestaña 🎼 Partitura del admin) sin esperar a MCM App.
+- Todo fuera de la zona espejo: `utils/abcParts.ts`,
+  `components/song-sheet/useAbcParts.tsx`, `useSheetExtras.tsx`.
+
 ## 2026-12-04 12:00 — Directo: «estamos aquí» con doble toque y parpadeo
 
 - Quien **dirige**, en la canción que suena: **doble toque** en una sección

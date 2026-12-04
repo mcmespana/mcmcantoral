@@ -5,7 +5,8 @@
  * sale de lo que la canción ya dice.
  *
  *  1. Los `{arr: …}` y comentarios del `.cho` (lo oficial, para todos):
- *     `{arr: Intro: solo guitarra}` → 🎸 empieza.
+ *     `{arr: Intro: solo guitarra}` → 🎸 empieza. También la etiqueta de
+ *     una partitura: `{start_of_abc: Violín · Intro}` → 🎻 empieza.
  *  2. Los apuntes de la canción (`services/apuntes`): la marca «intro» o
  *     «solo» u «outro» para un instrumento, o un texto como «solo de trompeta».
  *
@@ -72,9 +73,9 @@ const INTRO_WORDS =
 const OUTRO_WORDS = /\b(outro|coda|cierre|cierra|cierran|termina|terminan)\b/;
 const SOLO_WORDS = /\b(solo|solos|punteo|instrumental|interludio)\b/;
 
-/** Las directivas de texto que se leen (`{arr:}` y comentarios). */
+/** Las directivas de texto que se leen (`{arr:}`, comentarios y partituras). */
 const NOTE_DIRECTIVE =
-  /^\{\s*(arr|c|comment|ci|comment_italic)\s*:\s*(.*?)\s*\}\s*$/i;
+  /^\{\s*(arr|c|comment|ci|comment_italic|start_of_abc|soa)\s*:\s*(.*?)\s*\}\s*$/i;
 
 const plain = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

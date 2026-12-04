@@ -60,25 +60,30 @@ puede escribirlos (el admin no tiene nada de ABC) y el generador no deja
 pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 (el «ChordPro de las partituras»; `05` §5).
 
-- [ ] **4a. Que se vea en las dos apps.** Llevar la hoja con ABC a MCM App
-      (zona espejo, DIV-011 → MCM App) o, como mínimo, que MCM App **oculte**
-      el bloque en vez de enseñarlo en crudo. Hasta entonces no se activa
-      `APP_ABC`.
-- [ ] **4b. Admin del cantoral** (`mcmapp-cantoral/scripts/admin`): **una
-      pestaña «Partitura»** en el editor de la canción, no botones sueltos
-      (se usará poco). Dentro: instrumento, **dónde va** (intro, puente,
-      outro, «aquí» en una línea, o la canción entera), el texto ABC con
-      **vista previa abcjs al lado** y un **mini tutorial** plegado (chuleta
-      de ABC con 3-4 ejemplos: una intro de violín, un riff de trompeta).
-      Guarda `{start_of_abc: Violín · Intro}` en su sitio del `.cho`.
-      Generador con `APP_ABC = True` cuando esté 4a.
-- [ ] **4c. En la app, bien integrado.** Por defecto cada uno ve
-      **desplegada la de su instrumento** («¿Qué tocas?») y las demás
-      plegadas en una línea («🎻 Violín · intro ▸»). Tocar el pentagrama →
-      **en grande** (pantalla entera, horizontal). Transporte ya va; ▶
-      **escucharlo** con el sintetizador de abcjs y una soundfont
-      empaquetada (sin red). Nombres de acordes en notación ES y tamaño con
-      la letra. Que salga también en el **PDF** de la playlist.
+- [ ] **4a. Que se vea en MCM App.** Prompt dado al usuario (4/12) para
+      portar la hoja con ABC (DIV-011). Mientras tanto **no bloquea**: con
+      `APP_ABC = False` las partituras viajan en `contentMarkup`, que solo
+      lee MCM Cantoral (como la 2ª voz). Cuando MCM App las pinte: `APP_ABC
+  = True` en `mcmapp-cantoral/scripts/chordpro.py` y regenerar
+      `mcm-sheet.js` del admin. Ojo hasta entonces: una edición hecha desde
+      MCM App borra las partituras de esa canción.
+- [x] **4b. Admin del cantoral** (4/12, mcmespana/mcmapp-cantoral#39):
+      pestaña **🎼 Partitura** en el editor (instrumento, dónde va, ABC con
+      vista previa y mini tutorial plegado); guarda
+      `{start_of_abc: Violín · Intro}` en su sitio. El generador la manda en
+      `contentMarkup`.
+- [x] **4c. En la app** (4/12): cada uno ve **desplegada la de su
+      instrumento** y las demás plegadas («🎻 Violín · Intro ▸», un toque
+      las abre); tocar el pentagrama → **en grande** con transportar ±. La
+      etiqueta cuenta como marca («Violín · Intro» = 🎻 empieza) y la consola
+      dice «partitura». `utils/abcParts.ts`,
+      `components/song-sheet/AbcViewer.tsx`.
+- [ ] **4c+. Lo que falta de 4c**: ▶ **escucharlo** (el abcjs en línea es
+      solo `renderAbc`: hace falta el sintetizador y una soundfont
+      empaquetada para que vaya sin red); en la **pantalla completa**
+      (`SongFullscreenScreen`) aún no se pliegan ni se abren en grande;
+      nombres de acordes en notación ES; y el ABC en el **PDF** de la
+      playlist.
 - [ ] **4d. Escribir sin saber ABC**: teclado de piano → ABC (en el admin
       primero, luego en la app para riffs personales en los apuntes) y
       tararear/tocar → ABC con el seguidor de tono del afinador (`05` 5.6,

@@ -8,6 +8,7 @@
  *    que lo toca («🎹 Teclados · DO»), con ⚠ si suena distinto que «todos»;
  *  - sus **marcas** de la canción (`utils/songLeads.ts`): empieza, solo,
  *    cierra;
+ *  - si tiene **partitura** en la canción (`utils/abcParts.ts`);
  *  - cuántos siguen ahora con ese instrumento (`presenceSummary`).
  *
  * Solo salen los instrumentos con parte o con marca. Lógica PURA
@@ -36,7 +37,7 @@ export interface ConsolePart {
   label: string;
   /** «DO · C/2» si tiene parte; si no, vacío. */
   voicing: string;
-  /** «empieza», «solo», «cierra». */
+  /** «empieza», «solo», «cierra», «partitura». */
   roles: string[];
   /** Cuántos siguen ahora con ese instrumento. */
   followers: number;
@@ -52,6 +53,8 @@ export interface ConsolePartsInput {
   capoOverride?: number | null;
   parts?: Parts | null;
   leads?: SongLeads | null;
+  /** Instrumentos con partitura ABC en la canción. */
+  scores?: readonly Instrumento[];
   byInstrument?: Partial<Record<Instrumento, number>>;
   notation?: Notation;
 }
@@ -74,6 +77,7 @@ export function consoleParts(i: ConsolePartsInput): ConsolePart[] {
     const roles = ROLE.filter(([k]) => i.leads?.[k]?.includes(inst)).map(
       ([, r]) => r,
     );
+    if (i.scores?.includes(inst)) roles.push('partitura');
     if (!part && !roles.length) continue;
     const voicing = part
       ? [keyName(i.key, part.transpose, i.notation), capoLabel(part.capo)]

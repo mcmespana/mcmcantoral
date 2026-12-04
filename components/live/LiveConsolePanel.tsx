@@ -28,6 +28,7 @@ import { countdownLabel } from '@/components/live/LiveLayer';
 import { sectionsForCue } from '@/utils/liveSections';
 import { consolePartText, consoleParts } from '@/utils/liveConsoleParts';
 import { useSongLeads } from '@/hooks/useSongLeads';
+import { abcInstruments } from '@/utils/abcParts';
 import { useSettings } from '@/contexts/SettingsContext';
 import { TouchTarget } from '@/constants/theme';
 import { radii, shadows } from '@/constants/uiStyles';
@@ -91,6 +92,7 @@ export default function LiveConsolePanel({
         capoOverride: song.capoOverride,
         parts: song.parts,
         leads: leads.get(song.filename),
+        scores: abcInstruments(content),
         byInstrument: presence.byInstrument,
         notation,
       })

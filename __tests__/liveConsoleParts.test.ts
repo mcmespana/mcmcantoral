@@ -47,4 +47,11 @@ describe('consoleParts', () => {
     expect(rows[0].voicing).toBe('D');
     expect(rows[0].mismatch).toBe(false);
   });
+
+  it('la partitura de un instrumento también sale', () => {
+    const rows = consoleParts({ key: 'G', scores: ['cuerda'] });
+    expect(rows.map((r) => [r.inst, consolePartText(r)])).toEqual([
+      ['cuerda', 'partitura'],
+    ]);
+  });
 });

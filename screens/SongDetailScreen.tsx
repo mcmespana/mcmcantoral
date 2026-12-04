@@ -99,7 +99,7 @@ import FloatingMediaPlayer, {
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
-import { useLiveCueTap } from '@/hooks/useLiveCueTap';
+import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -776,14 +776,14 @@ function SongDetailBody({
   // Mensaje desde el WebView/iframe: el usuario mantuvo pulsada una línea.
   // Toques largos y apuntes de la hoja (`05`); el admin elige entre un
   // apunte y un arreglo oficial `{arr:}`.
-  // Directo, quien dirige: doble toque en una sección = «estamos aquí».
-  const cueTap = useLiveCueTap(filename, content);
   const apuntes = useSongApuntes({
     song: filename ? { category: firebaseCategory ?? '', filename } : null,
     content: originalChordPro,
     isAdmin,
     onArrangement: arrEditor.open,
   });
+  // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
+  const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
 
   const animateAndSet = (
     params: Partial<SongRouteParams> & { filename: string },
@@ -861,7 +861,7 @@ function SongDetailBody({
     currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
     onOpen: (params, dir) => animateAndSet(params, dir),
     onRouteParams: (params) => navigation.setParams(params),
-    onOtherMessage: (data) => cueTap.onMessage(data) || apuntes.onMessage(data),
+    onOtherMessage: extras.onMessage,
   });
   const { paged, isMaster } = atril;
 
@@ -930,7 +930,7 @@ function SongDetailBody({
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
         onMessage={atril.onSheetMessage}
-        overlayScript={apuntes.script}
+        overlayScript={extras.overlayScript}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
@@ -943,7 +943,7 @@ function SongDetailBody({
               : insets.top + 44
         }
         pageRequest={pedal.pageRequest}
-        liveCueTap={cueTap.on}
+        liveCueTap={extras.liveCueTap}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
@@ -1157,6 +1157,7 @@ function SongDetailBody({
         onClose={() => setFloatingMedia(null)}
       />
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
+      {extras.viewer}
       {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
     </View>
   );

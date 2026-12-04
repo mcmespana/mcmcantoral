@@ -1,0 +1,102 @@
+/**
+ * Las partituras ABC de una canción (`{start_of_abc: Violín · Intro}`, `05`
+ * §5) vistas por instrumento: **cada uno ve desplegada la suya** y las de
+ * los demás, plegadas en una línea («🎻 Violín · Intro ▸»), que se abre con
+ * un toque. Tocar el pentagrama lo abre **en grande** (`AbcViewer`).
+ *
+ * La hoja (zona espejo, `utils/songSheetAbc.ts`) pinta todas igual; esto es
+ * de MCM Cantoral y va encima con `abcFoldScript`, como los apuntes.
+ * Lógica PURA salvo el script (`__tests__/abcParts.test.ts`).
+ */
+import type { Instrumento } from '@/services/live/protocol';
+import { readLeadText } from '@/utils/songLeads';
+
+export interface AbcBlock {
+  /** «Violín · Intro» (puede ir vacía). */
+  label: string;
+  /** El ABC tal cual. */
+  abc: string;
+  /** El instrumento que se reconoce en la etiqueta. */
+  inst: Instrumento | null;
+}
+
+const START = /^\s*\{\s*(?:start_of_abc|soa)\b\s*(?::\s*(.*?))?\s*\}\s*$/i;
+const END = /^\s*\{\s*(?:end_of_abc|eoa)\s*\}\s*$/i;
+const VOZ = /\b(voz|voces|canto|soprano|contralto|tenor)\b/;
+
+/** «Violín · Intro» → cuerda; «Piano» → teclado; «Voz» → voz. */
+export function abcInstrument(label: string): Instrumento | null {
+  const r = readLeadText(label);
+  if (r.inst.length) return r.inst[0];
+  const plain = label.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  return VOZ.test(plain) ? 'voz' : null;
+}
+
+/** Los bloques ABC de un `.cho`, en orden (el mismo que en la hoja). */
+export function abcBlocks(content: string | null | undefined): AbcBlock[] {
+  const out: AbcBlock[] = [];
+  let open: { label: string; body: string[] } | null = null;
+  for (const line of (content ?? '').split(/\r?\n/)) {
+    if (!open) {
+      const m = START.exec(line);
+      if (m) open = { label: (m[1] ?? '').trim(), body: [] };
+      continue;
+    }
+    if (END.test(line)) {
+      out.push({
+        label: open.label,
+        abc: open.body.join('\n'),
+        inst: abcInstrument(open.label),
+      });
+      open = null;
+      continue;
+    }
+    open.body.push(line);
+  }
+  return out;
+}
+
+/**
+ * Cuáles van plegadas (por su posición) para quien toca `mine`: las de un
+ * instrumento reconocido que no es suyo. Sin instrumento dicho, ninguna (como
+ * siempre); las que no dicen de quién son, tampoco.
+ */
+export function abcFolded(
+  blocks: readonly AbcBlock[],
+  mine: readonly Instrumento[],
+): number[] {
+  if (!mine.length) return [];
+  return blocks
+    .map((b, i) => (b.inst && !mine.includes(b.inst) ? i : -1))
+    .filter((i) => i >= 0);
+}
+
+/** Los instrumentos con partitura en la canción (para la consola). */
+export function abcInstruments(
+  content: string | null | undefined,
+): Instrumento[] {
+  const set = new Set<Instrumento>();
+  for (const b of abcBlocks(content)) if (b.inst) set.add(b.inst);
+  return [...set];
+}
+
+/**
+ * JS para la hoja: pliega las partituras `folded` (por posición) y deja que
+ * un toque en la etiqueta las abra o cierre; un toque en el pentagrama manda
+ * `{type:'abc-open', index, tr}` para verlo en grande. Lo que la persona
+ * abre o cierra a mano se respeta al volver a pintar (transportar, etc.).
+ */
+export function abcFoldScript(folded: readonly number[]): string {
+  return `(function(){var F=${JSON.stringify(folded)};var d=document;if(!d.querySelector('.abc[data-abc]'))return true;if(!d.getElementById('abc-fold-style')){var st=d.createElement('style');st.id='abc-fold-style';st.textContent='.abc .abc-lbl{cursor:pointer}.abc .abc-lbl::after{content:" \\\\25BE";opacity:.6}.abc.abc-folded .abc-lbl::after{content:" \\\\25B8"}.abc.abc-folded>.abc-box{display:none}.abc .abc-box{cursor:zoom-in}';d.head.appendChild(st);}window.__abcFold=F;window.__abcUser=window.__abcUser||{};var els=d.querySelectorAll('.abc[data-abc]');for(var i=0;i<els.length;i++){var u=window.__abcUser[i];var fold=u===undefined?F.indexOf(i)>=0:u;els[i].classList.toggle('abc-folded',fold);}if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();if(window.__abcFoldInstalled)return true;window.__abcFoldInstalled=true;function idx(el){var all=d.querySelectorAll('.abc[data-abc]');for(var k=0;k<all.length;k++)if(all[k]===el)return k;return -1;}function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}window.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var abc=t.closest('.abc[data-abc]');if(!abc)return;var i=idx(abc);if(t.closest('.abc-lbl')){e.stopImmediatePropagation();var f=!abc.classList.contains('abc-folded');abc.classList.toggle('abc-folded',f);window.__abcUser[i]=f;if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();return;}if(t.closest('.abc-box')&&!abc.classList.contains('abc-folded')){e.stopImmediatePropagation();post({type:'abc-open',index:i,tr:parseInt(abc.getAttribute('data-tr')||'0',10)||0});}},true);true;})();`;
+}
+
+/** HTML de la partitura en grande: solo el pentagrama, a todo el ancho. */
+export function abcViewerHtml(i: {
+  abc: string;
+  tr: number;
+  colors: { bg: string; text: string; chord: string };
+  abcjs: string;
+}): string {
+  const src = /^\s*X:/m.test(i.abc) ? i.abc : `X:1\n${i.abc}`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>html,body{margin:0;background:${i.colors.bg};color:${i.colors.text}}#a{padding:12px 16px 32px}#a svg{display:block}#a path,#a text{fill:currentColor}#a .abcjs-chord{fill:${i.colors.chord};font-weight:700}pre{white-space:pre-wrap;font:14px monospace;padding:16px}</style></head><body><div id="a"></div><script>${i.abcjs}</script><script>(function(){var src=${JSON.stringify(src)};var el=document.getElementById('a');try{window.ABCJS.renderAbc(el,src,{responsive:'resize',visualTranspose:${Math.trunc(i.tr)},add_classes:true,scale:1.6,wrap:{minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:4},staffwidth:Math.max(300,window.innerWidth-40)});if(!el.querySelector('svg'))throw 0;}catch(e){el.innerHTML='';var p=document.createElement('pre');p.textContent=src;el.appendChild(p);}})();</script></body></html>`;
+}
