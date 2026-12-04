@@ -25,11 +25,15 @@ export default function CatalogUpdater() {
 
   useEffect(() => {
     void catalogStore.init();
-    // Tras el primer pintado: la nube nunca retrasa ver el cantoral.
-    const timer = setTimeout(() => void catalogStore.refresh(), 800);
-    // En segundo plano no se escucha (el sistema congela la app igual).
-    let unwatch: (() => void) | null =
-      AppState.currentState === 'background' ? null : watchRemoteSongs();
+    // Tras el primer pintado: la nube nunca retrasa ver el cantoral. Y
+    // entonces se empieza a escuchar (en segundo plano no: el sistema
+    // congela la app igual).
+    let unwatch: (() => void) | null = null;
+    const timer = setTimeout(() => {
+      void catalogStore.refresh();
+      if (AppState.currentState !== 'background')
+        unwatch ??= watchRemoteSongs();
+    }, 800);
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         void catalogStore.refresh();
