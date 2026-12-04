@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useMemo,
 } from 'react';
+import { useAbcParts } from '@/components/song-sheet/useAbcParts';
 import { View, Text, StyleSheet, Platform, Pressable } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -583,10 +584,20 @@ function SongFullscreenBody({
 
   // Mensajes de la hoja: pasar de canción (fin de página, deslizar, flechas)
   // y los del auto-scroll.
+  // Partituras: las que no son tuyas, plegadas; tocarlas → en grande.
+  const abc = useAbcParts(content);
+  const [nativeLoads, setNativeLoads] = useState(0);
+  useEffect(() => {
+    if (!abc.script) return;
+    if (isWeb) (iframeRef.current?.contentWindow as any)?.eval?.(abc.script);
+    else webViewRef.current?.injectJavaScript(abc.script);
+  }, [abc.script, webDocKey, nativeLoads]);
+  const onAbcMessage = abc.onMessage;
   const handleMessage = useCallback(
     (event: { nativeEvent: { data: string } }) => {
       try {
         const msg = JSON.parse(event.nativeEvent.data);
+        if (onAbcMessage(msg)) return;
         if (msg && msg.type === 'sheet-touch') {
           poke();
           return;
@@ -601,7 +612,7 @@ function SongFullscreenBody({
       }
       autoScroll.handleWebViewMessage(event);
     },
-    [go, autoScroll, poke],
+    [go, autoScroll, poke, onAbcMessage],
   );
   useEffect(() => {
     if (!isWeb) return;
@@ -742,7 +753,10 @@ function SongFullscreenBody({
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             injectedJavaScript={AUTO_SCROLL_CONTROLLER_JS}
-            onLoadEnd={autoScroll.handleWebViewLoad}
+            onLoadEnd={() => {
+              autoScroll.handleWebViewLoad();
+              setNativeLoads((n) => n + 1);
+            }}
             onMessage={handleMessage}
           />
         )}
@@ -750,6 +764,7 @@ function SongFullscreenBody({
       {/* Directo: cintas y reacciones (empujan la hoja, no la tapan). */}
       <LiveLayer compact bottomOffset={controlsBottom + TouchTarget.live} />
       <LiveFlash />
+      {abc.viewer}
 
       {/* Cerrar — esquina superior derecha. Con los controles escondidos
           solo se atenúa: la salida siempre está a la vista. */}
