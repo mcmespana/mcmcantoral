@@ -229,15 +229,17 @@ build nativo…`).
 
 ## 9. Documentos de este plan
 
-| Documento                                                    | Qué                                                                                                                                      |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| [`01-arranque-y-poda.md`](01-arranque-y-poda.md)             | Fase 0: repo, identidad, qué se borra, app en la raíz, shell sin pestañas, tests, CI, spike                                              |
-| [`02-datos-offline.md`](02-datos-offline.md)                 | Catálogo offline, nodos que se leen, subcategorías, repertorios, bloques, modo Navidad, bugs de MCM App                                  |
-| [`03-diseno-y-flujos.md`](03-diseno-y-flujos.md)             | Situaciones de uso, principios, arquitectura, pantallas, flujos con toques, identidad visual, nativo, skills                             |
-| [`04-directo.md`](04-directo.md)                             | Protocolo, nube, wifi local con equipo base, maestros, avisos, reacciones, pedal y volumen, sección, cuenta atrás, resumen               |
-| [`05-apuntes-y-partituras.md`](05-apuntes-y-partituras.md)   | Capas de apuntes, anclaje, ABC en el admin y en la app, teclado de piano, tararear, IA                                                   |
-| [`06-administracion.md`](06-administracion.md)               | Admin por código sin usuarios (explicado en sencillo); maestro ≠ admin                                                                   |
-| [`08-pendiente-vs-maqueta.md`](08-pendiente-vs-maqueta.md)   | **Lo que falta frente a la maqueta** (consola del maestro en iPad ★, Inicio de Navidad, Atril, avisos) y dónde está cada plan pendiente  |
-| [`07-tiendas-y-villancicos.md`](07-tiendas-y-villancicos.md) | Calendario, tiendas, contenido, router, guion del día                                                                                    |
-| [`09-directo-sencillo.md`](09-directo-sencillo.md)           | **Directo sencillo** (03/12): un solo «código para dirigir», la tarjeta del evento que espera, tu coro primero, apuntes que llegan solos |
-| [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                   | El documento de trazabilidad del fork (vive en `docs/`)                                                                                  |
+| Documento                                                                      | Qué                                                                                                                                      |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`01-arranque-y-poda.md`](01-arranque-y-poda.md)                               | Fase 0: repo, identidad, qué se borra, app en la raíz, shell sin pestañas, tests, CI, spike                                              |
+| [`02-datos-offline.md`](02-datos-offline.md)                                   | Catálogo offline, nodos que se leen, subcategorías, repertorios, bloques, modo Navidad, bugs de MCM App                                  |
+| [`03-diseno-y-flujos.md`](03-diseno-y-flujos.md)                               | Situaciones de uso, principios, arquitectura, pantallas, flujos con toques, identidad visual, nativo, skills                             |
+| [`04-directo.md`](04-directo.md)                                               | Protocolo, nube, wifi local con equipo base, maestros, avisos, reacciones, pedal y volumen, sección, cuenta atrás, resumen               |
+| [`05-apuntes-y-partituras.md`](05-apuntes-y-partituras.md)                     | Capas de apuntes, anclaje, ABC en el admin y en la app, teclado de piano, tararear, IA                                                   |
+| [`06-administracion.md`](06-administracion.md)                                 | Admin por código sin usuarios (explicado en sencillo); maestro ≠ admin                                                                   |
+| [`08-pendiente-vs-maqueta.md`](08-pendiente-vs-maqueta.md)                     | **Lo que falta frente a la maqueta** (consola del maestro en iPad ★, Inicio de Navidad, Atril, avisos) y dónde está cada plan pendiente  |
+| [`07-tiendas-y-villancicos.md`](07-tiendas-y-villancicos.md)                   | Calendario, tiendas, contenido, router, guion del día                                                                                    |
+| [`09-directo-sencillo.md`](09-directo-sencillo.md)                             | **Directo sencillo** (03/12): un solo «código para dirigir», la tarjeta del evento que espera, tu coro primero, apuntes que llegan solos |
+| [`10-material-y-montaje.md`](10-material-y-montaje.md)                         | **Idea (4/12)**: material, equipos y tareas de montaje del equipo técnico, con panel en tiempo real                                      |
+| [`11-ensayos-tiempos-y-estadisticas.md`](11-ensayos-tiempos-y-estadisticas.md) | **Ideas (4/12)**: editar un acorde en el ensayo, tiempos de las canciones, escaleta e himnos, estadísticas                               |
+| [`DIVERGENCIAS.md`](../../DIVERGENCIAS.md)                                     | El documento de trazabilidad del fork (vive en `docs/`)                                                                                  |
