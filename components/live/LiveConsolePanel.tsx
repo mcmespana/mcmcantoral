@@ -3,7 +3,8 @@
  * derecha de la maqueta del iPad): todo a un toque y sin hojas encima de la
  * letra. Avisos a todos, «Ahora hacemos…» con las secciones de la canción
  * que suena, cuenta atrás de bloque, quién está conectado (wifi del coro /
- * nube) y las reacciones. Lo de menos uso —aviso libre, a un instrumento,
+ * nube) y las reacciones. Arriba, si la canción las tiene, las **partes
+ * propias** por instrumento («🎹 Teclados · DO · 2 siguen», `consoleParts`). Lo de menos uso —aviso libre, a un instrumento,
  * compartir, dejar de dirigir— sigue en «Más» (`LiveAvisosSheet`).
  *
  * Acoplada (iPad en horizontal) es una columna a la derecha de la letra;
@@ -25,6 +26,9 @@ import LiveAvisosSheet, {
 } from '@/components/live/LiveAvisosSheet';
 import { countdownLabel } from '@/components/live/LiveLayer';
 import { sectionsForCue } from '@/utils/liveSections';
+import { consolePartText, consoleParts } from '@/utils/liveConsoleParts';
+import { useSongLeads } from '@/hooks/useSongLeads';
+import { useSettings } from '@/contexts/SettingsContext';
 import { TouchTarget } from '@/constants/theme';
 import { radii, shadows } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -56,6 +60,7 @@ export default function LiveConsolePanel({
   const config = useCantoralConfig();
   const [more, setMore] = useState(false);
   const now = useNow(live.role === 'master');
+  const { notation } = useSettings().settings;
 
   const state = live.view.state;
   const content = state?.song?.content;
@@ -65,10 +70,31 @@ export default function LiveConsolePanel({
       ? own
       : SECTION_CUES.map((label) => ({ index: -1, label }));
   }, [content]);
+  const song = state?.song ?? null;
+  const leadSongs = useMemo(
+    () =>
+      song
+        ? [{ filename: song.filename, category: song.category, content }]
+        : [],
+    [song, content],
+  );
+  const leads = useSongLeads(leadSongs);
 
   if (live.role !== 'master') return null;
 
   const presence = presenceSummary(live.presence, now);
+  const parts = song
+    ? consoleParts({
+        key: song.key,
+        songCapo: song.capo,
+        transpose: song.transpose,
+        capoOverride: song.capoOverride,
+        parts: song.parts,
+        leads: leads.get(song.filename),
+        byInstrument: presence.byInstrument,
+        notation,
+      })
+    : [];
   const reactions = agregarReacciones(
     live.view.reacciones,
     now,
@@ -122,6 +148,29 @@ export default function LiveConsolePanel({
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {parts.length ? (
+          <>
+            <Text style={styles.label}>En esta canción</Text>
+            {parts.map((p) => (
+              <View
+                key={p.inst}
+                style={styles.part}
+                accessible
+                accessibilityLabel={`${p.label}: ${consolePartText(p)}${
+                  p.mismatch ? '. Revisa: suena distinto que el resto' : ''
+                }`}
+              >
+                <Text style={styles.partMark}>{p.mark}</Text>
+                <Text style={styles.partText} numberOfLines={2}>
+                  <Text style={styles.partName}>{p.label}</Text>
+                  {consolePartText(p) ? ` · ${consolePartText(p)}` : ''}
+                  {p.mismatch ? <Text style={styles.warn}> ⚠</Text> : null}
+                </Text>
+              </View>
+            ))}
+          </>
+        ) : null}
+
         <Text style={styles.label}>Avisos a todos</Text>
         <View style={styles.grid}>
           {config.livePresets.map((p) => (
@@ -324,6 +373,21 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.md,
       marginBottom: spacing.xs,
     },
+    part: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min - spacing.sm,
+    },
+    partMark: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      minWidth: 28,
+      textAlign: 'center',
+    },
+    partText: { ...typography.subhead, color: t.textSecondary, flex: 1 },
+    partName: { color: t.text, fontWeight: '600' },
+    warn: { color: t.danger, fontWeight: '700' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
     tile: {
       flexBasis: '46%',

@@ -24,14 +24,15 @@
 
 ### 2. Consola: qué instrumentos tienen parte propia en esta canción
 
-- [ ] En la consola de quien dirige, junto a la canción de ahora, una fila
+- [x] En la consola de quien dirige, junto a la canción de ahora, una fila
       corta con las **partes propias** que trae (las `Parts` de
       `utils/songVoicing.ts`: «🎹 Piano · DO», «🎺 Trompeta · Si♭»), cruzada
       con quién sigue con ese instrumento (`byInstrument`). Si una parte
       suena en otro tono que «todos» (`mismatch`), el ⚠. Sirve para que el
       maestro sepa a quién avisar antes de arrancar. Solo lectura, sin
       botones nuevos. Cuando existan las partituras (paso 4) la misma fila
-      dirá también «🎻 Violín: intro».
+      dirá también «🎻 Violín: intro». **Hecho (4/12)**:
+      `utils/liveConsoleParts.ts`, «En esta canción» en la consola.
 
 ### 3. «Estamos aquí» tocando la sección en la hoja
 

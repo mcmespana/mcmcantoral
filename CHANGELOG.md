@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 11:35 — Consola: qué instrumentos tienen parte propia en esta canción
+
+- Arriba en la consola de quien dirige, **«En esta canción»**: una línea por
+  instrumento con parte propia o con marca en la canción que suena
+  («🎹 Teclados · DO · 2 siguen», «🎻 Cuerda · empieza · cierra»). Junta la
+  parte (tono y cejilla de ese instrumento, ⚠ si suena distinto que
+  «todos»), las marcas de empieza / solo / cierra (del `.cho` y los apuntes)
+  y cuántos siguen ahora con ese instrumento. Solo lectura, sin botones
+  nuevos; si la canción no tiene nada, no sale. Lógica pura en
+  `utils/liveConsoleParts.ts`.
+
 ## 2026-12-04 11:15 — Nota antes del permiso de «Red local» de iOS
 
 - **iOS, la primera vez**: antes de que salga el aviso de «Red local», una
