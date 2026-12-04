@@ -1,9 +1,11 @@
 /**
- * «Dirigir» un repertorio (`04-directo.md` §2 bis y §4): por dónde va el
- * directo (lo marcado de serie sale de la conexión de quien dirige, D-23),
- * la clave (la del evento si es un bloque suyo) y el PIN de 4 cifras para
- * los demás maestros (D-08). Si la clave ya tiene un directo, se ofrece
- * entrar a dirigirlo con su PIN en vez de pisarlo.
+ * «Dirigir» un repertorio (`04-directo.md` §2 bis y §4, `09` §5): por dónde
+ * va el directo (lo marcado de serie sale de la conexión de quien dirige,
+ * D-23), la clave (la del evento si es un bloque suyo) y el «código para
+ * dirigir» de 4 cifras (antes «PIN de maestro», D-08) para quien vaya a
+ * co-dirigir. Si es un bloque de un evento con código (`leadPinHash`), se pide
+ * el del evento en vez de inventar uno. Si la clave ya tiene un directo, se
+ * ofrece entrar a dirigirlo con su código en vez de pisarlo.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -29,6 +31,11 @@ import {
   type LiveTransport,
 } from '@/services/live/protocol';
 import type { Repertorio } from '@/services/repertorios';
+import {
+  BAD_EVENT_CODE,
+  checkEventLeadCode,
+  hasEventLead,
+} from '@/services/live/eventLead';
 import type { LiveTransportChoice } from '@/utils/cantoralConfig';
 import { generateRandomCode, isValidCode } from '@/utils/playlistCodes';
 import { TouchTarget } from '@/constants/theme';
@@ -45,6 +52,26 @@ export function choiceToTransports(c: LiveTransportChoice): LiveTransport[] {
 export function transportsToChoice(t: LiveTransport[]): LiveTransportChoice {
   if (t.includes('local') && t.includes('cloud')) return 'both';
   return t.includes('local') ? 'local' : 'cloud';
+}
+
+/**
+ * Por dónde va un directo que se abre sin preguntar (el del evento, `09` §3):
+ * el que diga el evento o, si no, lo de serie según la conexión (D-23). En
+ * la web, solo internet.
+ */
+export async function eventTransports(
+  choice: LiveTransportChoice | undefined,
+): Promise<LiveTransport[]> {
+  if (!LOCAL_LIVE_AVAILABLE) return ['cloud'];
+  if (choice) return choiceToTransports(choice);
+  try {
+    const s = await Network.getNetworkStateAsync();
+    const isWifi = s.type === Network.NetworkStateType.WIFI;
+    const internet = s.isInternetReachable ?? s.isConnected ?? false;
+    return defaultTransports({ isWifi, internet });
+  } catch {
+    return ['local', 'cloud'];
+  }
 }
 
 export default function LiveStartSheet({
@@ -84,7 +111,11 @@ export default function LiveStartSheet({
   const [randomCode] = useState(generateRandomCode);
   const [typedCode, setCode] = useState<string | null>(null);
   const code = eventKey ?? typedCode ?? randomCode;
-  const [pin, setPin] = useState(() => generateRandomCode());
+  // Bloque de un evento con código: se pide el del evento (`09` §2).
+  const eventLead = !!eventKey && hasEventLead(config.event);
+  const [randomPin] = useState(generateRandomCode);
+  const [typedPin, setPin] = useState<string | null>(null);
+  const pin = typedPin ?? (eventLead ? '' : randomPin);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -117,9 +148,21 @@ export default function LiveStartSheet({
     setError(null);
     try {
       const transports = choiceToTransports(choice);
-      // ¿Ya hay un directo con esa clave? Mejor entrar que pisarlo.
+      if (eventLead && !checkEventLeadCode(config.event, pin)) {
+        setError(BAD_EVENT_CODE);
+        h.error();
+        setBusy(false);
+        return;
+      }
+      // ¿Ya hay un directo con esa clave? Mejor entrar que pisarlo (el del
+      // evento, con su código, se entra a dirigir sin preguntar).
       if (!force && transports.includes('cloud')) {
         const existing = await fetchLiveChoirSession(code).catch(() => null);
+        if (existing && eventLead) {
+          setBusy(false);
+          await joinExisting();
+          return;
+        }
         if (existing) {
           setConflict(true);
           setBusy(false);
@@ -152,7 +195,7 @@ export default function LiveStartSheet({
       h.error();
       setError(
         r === 'bad-pin'
-          ? 'Ese no es el PIN de ese directo.'
+          ? 'Ese no es el código para dirigir de ese directo.'
           : 'Ese directo no admite más maestros.',
       );
     }
@@ -208,19 +251,31 @@ export default function LiveStartSheet({
           />
         </View>
         <View style={styles.field}>
-          <Text style={styles.label}>PIN de maestro</Text>
+          <Text style={styles.label}>
+            {eventLead ? 'Código del evento' : 'Código para dirigir'}
+          </Text>
           <TextInput
             value={pin}
-            onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 4))}
+            onChangeText={(v) => {
+              setError(null);
+              setPin(v.replace(/\D/g, '').slice(0, 4));
+            }}
+            placeholder={eventLead ? '4 cifras' : undefined}
+            placeholderTextColor={t.textMuted}
             keyboardType="number-pad"
             style={styles.input}
-            accessibilityLabel="PIN de maestro, 4 cifras"
+            accessibilityLabel={
+              eventLead
+                ? 'Código para dirigir el evento, 4 cifras'
+                : 'Código para dirigir, 4 cifras'
+            }
           />
         </View>
       </View>
       <Text style={styles.help}>
-        Apunta el PIN: con él entran a dirigir los demás maestros. Seguir no
-        pide nada.
+        {eventLead
+          ? 'El código para dirigir del evento: te lo da quien organiza. Para seguir no hace falta.'
+          : 'Para seguir no hace falta: basta la clave o el QR. Este código dáselo solo a quien vaya a dirigir contigo.'}
       </Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -229,10 +284,10 @@ export default function LiveStartSheet({
         <View style={styles.conflict}>
           <Text style={styles.body}>
             Ya hay un directo con la clave {code}. Si eres de ese coro, entra a
-            dirigirlo con su PIN.
+            dirigirlo con su código para dirigir.
           </Text>
           <PrimaryButton
-            label="Entrar con este PIN"
+            label="Entrar con este código"
             icon="login"
             onPress={() => void joinExisting()}
             disabled={busy || !isValidPin(pin)}

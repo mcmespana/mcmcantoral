@@ -11,28 +11,31 @@
 
 ## 1. Tres cosas distintas que hoy se llaman igual
 
-| Qué | Quién lo escribe | Dónde vive | Se ve |
-| --- | ---------------- | ---------- | ----- |
-| **Arreglo** (`{arr: …}`) | El cantoral (admin) | Dentro del `.cho`, en `songs/data` | Para todo el mundo, en las dos apps |
-| **Nota de repertorio** | Quien monta el repertorio | En el elemento del repertorio (`notes`, como los packs) | Para quien abre ese repertorio |
-| **Apunte** (lo nuevo) | Cualquiera | En el dispositivo, y si se comparte, en el coro o en el repertorio | Según su capa |
+| Qué                      | Quién lo escribe          | Dónde vive                                                         | Se ve                               |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------ | ----------------------------------- |
+| **Arreglo** (`{arr: …}`) | El cantoral (admin)       | Dentro del `.cho`, en `songs/data`                                 | Para todo el mundo, en las dos apps |
+| **Nota de repertorio**   | Quien monta el repertorio | En el elemento del repertorio (`notes`, como los packs)            | Para quien abre ese repertorio      |
+| **Apunte** (lo nuevo)    | Cualquiera                | En el dispositivo, y si se comparte, en el coro o en el repertorio | Según su capa                       |
 
 El arreglo oficial no se toca: es del cantoral. Los apuntes son una **capa
 encima** de la hoja, nunca cambian el ChordPro.
 
 ## 2. Capas de apuntes
 
-| Capa | Para | Guardado | Compartido |
-| ---- | ---- | -------- | ---------- |
-| **Solo yo** | Lo mío («respira aquí») | Dispositivo | No |
+| Capa               | Para                                                                              | Guardado    | Compartido                                                 |
+| ------------------ | --------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------- |
+| **Solo yo**        | Lo mío («respira aquí»)                                                           | Dispositivo | No                                                         |
 | **Mi instrumento** | Guitarra, bajo, batería/percusión, teclado, viento, cuerda, voz (+ personalizado) | Dispositivo | Con quien tenga ese instrumento en mi coro, si lo comparto |
-| **Todos** | Indicaciones del ensayo («el 2º estribillo a capela») | Dispositivo | Con el coro (o dentro del repertorio) |
+| **Todos**          | Indicaciones del ensayo («el 2º estribillo a capela»)                             | Dispositivo | Con el coro (o dentro del repertorio)                      |
 
 - **Mi instrumento** se elige una vez (Ajustes, y al unirse a un directo). Se
   puede tener más de uno («guitarra + voz»). El Atril pinta las capas que
   elijas en ✎ (por defecto: Todos + mis instrumentos + Solo yo).
-- En **directo** el maestro puede mandar un apunte de capa *Todos* o de un
+- En **directo** el maestro puede mandar un apunte de capa _Todos_ o de un
   instrumento («bajo: aquí entras») y aparece al momento en esa línea.
+  **Superado por [`09`](09-directo-sencillo.md) §6**: ya no se «mandan»;
+  todos los compartibles de las canciones del directo viajan solos (altas,
+  cambios y bajas) y quien sigue los guarda en su aparato.
 
 ## 3. Qué puede ser un apunte
 
@@ -117,7 +120,7 @@ d2 dB c2 cA | B4 G4 |]
      notas, se cuadra al tempo del metrónomo y sale ABC para revisar. Para
      una sola voz (una trompeta, una melodía) funciona mejor que los modelos
      polifónicos y no necesita red.
-  4. **IA** (fase posterior, opcional): audio → notas con *Basic Pitch*
+  4. **IA** (fase posterior, opcional): audio → notas con _Basic Pitch_
      (Spotify, Apache-2.0; hay modelos ONNX/TFLite/CoreML) para lo que el
      paso 3 no saque; o «descríbelo» → un modelo de lenguaje propone ABC.
      Siempre se valida con el parser de abcjs y se enseña pintado para
@@ -133,25 +136,29 @@ d2 dB c2 cA | B4 G4 |]
 ## 6. Compartir apuntes
 
 - **Dentro de un repertorio** (subido al coro o a `/playlistShares`): el
-  repertorio lleva los apuntes de capa *Todos* y de instrumento de sus
+  repertorio lleva los apuntes de capa _Todos_ y de instrumento de sus
   canciones. Es la forma más sencilla y no necesita nodos nuevos: al
   importar el repertorio, llegan los apuntes.
 - **Por coro** (más adelante): `/choirs/{id}/apuntes/{songKey}` para que los
   apuntes del coro estén en cualquier repertorio. Necesita regla nueva y
   contraseña del coro para escribir (el mismo modelo `coco` de COROS.md).
   Decidido (D-11): primero dentro del repertorio; por coro, después.
-- **En directo**: el maestro los manda por el canal de directo (`04`).
+- **En directo**: viajan solos con el directo, uno por id del apunte, con
+  bajas y foto inicial para quien entra tarde (`09-directo-sencillo.md` §6).
 
 ## 7. Datos (borrador)
 
 ```ts
 type Apunte = {
-  id: string;                 // uuid
-  song: { category: string; filename: string };   // la de casa
-  line: number; lineHash: string;
+  id: string; // uuid
+  song: { category: string; filename: string }; // la de casa
+  line: number;
+  lineHash: string;
   layer: 'yo' | 'todos' | `inst:${Instrumento}`;
   kind: 'texto' | 'marca' | 'resaltado' | 'acorde' | 'abc';
-  text?: string; abc?: string; range?: [number, number];
+  text?: string;
+  abc?: string;
+  range?: [number, number];
   author?: { deviceId: string; name?: string };
   updatedAt: number;
 };
@@ -162,15 +169,15 @@ catálogo, ver `02`), índice en memoria. Exportable dentro del `.mcm`.
 
 ## 8. Tareas (Fase 5)
 
-| # | Tarea | Modelo |
-| - | ----- | ------ |
-| 5.1 | Modelo `Apunte`, almacén, `reanchorNotes` + tests | Opus |
-| 5.2 | Capas en el Atril (pintar dentro del WebView, por encima de la hoja) y toque largo para crear | Opus |
-| 5.3 | Instrumento(s) en Ajustes y al unirse a un directo | Sonnet |
-| 5.4 | Apuntes dentro del repertorio (subir/importar) | Sonnet |
-| 5.5 | ABC: pintar con abcjs en la hoja (zona espejo: fork **y** MCM App) + ▶ escuchar con soundfont empaquetada | Opus |
+| #    | Tarea                                                                                                              | Modelo                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------- |
+| 5.1  | Modelo `Apunte`, almacén, `reanchorNotes` + tests                                                                  | Opus                          |
+| 5.2  | Capas en el Atril (pintar dentro del WebView, por encima de la hoja) y toque largo para crear                      | Opus                          |
+| 5.3  | Instrumento(s) en Ajustes y al unirse a un directo                                                                 | Sonnet                        |
+| 5.4  | Apuntes dentro del repertorio (subir/importar)                                                                     | Sonnet                        |
+| 5.5  | ABC: pintar con abcjs en la hoja (zona espejo: fork **y** MCM App) + ▶ escuchar con soundfont empaquetada          | Opus                          |
 | 5.5b | **Admin del cantoral**: bloque «Riff / melodía» con teclado de piano y vista previa abcjs; generador con `APP_ABC` | Opus (repo `mcmapp-cantoral`) |
-| 5.6 | Teclado de piano → ABC en la app (riffs personales) | Opus |
-| 5.7 | Apuntes en directo (maestro → capa) | Opus |
-| 5.8 | Tararear/tocar → ABC con el seguidor de tono del afinador | Opus |
-| 5.9 | IA (Basic Pitch y/o modelo de lenguaje vía NAS) | Opus, tras D-16 |
+| 5.6  | Teclado de piano → ABC en la app (riffs personales)                                                                | Opus                          |
+| 5.7  | Apuntes en directo (maestro → capa)                                                                                | Opus                          |
+| 5.8  | Tararear/tocar → ABC con el seguidor de tono del afinador                                                          | Opus                          |
+| 5.9  | IA (Basic Pitch y/o modelo de lenguaje vía NAS)                                                                    | Opus, tras D-16               |

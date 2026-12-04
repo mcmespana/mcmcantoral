@@ -1,15 +1,17 @@
 /**
  * Lo de arriba de Inicio (`03-diseno-y-flujos.md` §4.1), encima de las
- * categorías del cantoral:
+ * categorías del cantoral, en el orden de `09-directo-sencillo.md` §4:
  *
- *  1. **Directo**: solo si hay uno (el tuyo, o el del evento en modo Navidad).
- *     «Unirme» en 1 toque.
- *  2. **Evento** (modo Navidad, `songs/cantoralConfig`): título, sitio, fecha
- *     y sus bloques con su hora; un toque abre el bloque.
- *  3. **Repertorios**: el activo primero; «Ver todos».
+ *  1. **Tu directo**, si estás dentro.
+ *  2. **Tu coro está en directo** (`choirs/<id>/live`): «Seguir» en 1 toque.
+ *  3. **Evento** (modo Navidad, `songs/cantoralConfig`): título, sitio, fecha
+ *     y sus bloques; «Unirme al directo» (si aún no ha empezado, espera y
+ *     entra solo) y, discreto, «Dirigir» con el código del evento.
+ *  4. **Repertorios**: el activo primero; «Ver todos».
  *
- * Funcional, no decorativo (T-08): en modo normal solo salen el directo (si
- * lo hay) y los repertorios.
+ * Si el directo de tu coro ES el del evento, sale una sola tarjeta. Funcional,
+ * no decorativo (T-08): en modo normal solo salen los directos (si los hay) y
+ * los repertorios.
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -19,55 +21,46 @@ import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useListVocab } from '@/hooks/useListVocab';
+import { useChoirLive } from '@/hooks/useChoirLive';
 import { displayListName } from '@/utils/vocab';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
+import EventLeadSheet from '@/components/live/EventLeadSheet';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { formatDuration } from '@/utils/songCategories';
-import { isSong, type Repertorio } from '@/services/repertorios';
+import { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
+import { hasEventLead } from '@/services/live/eventLead';
+import { homeLiveCards, type ChoirLive } from '@/services/live/forYou';
+import type { Repertorio } from '@/services/repertorios';
+import type { CantoralEvent } from '@/utils/cantoralConfig';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
-/** «sáb 19 dic» de un `YYYY-MM-DD`. */
-export function shortDate(iso: string | undefined): string {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-').map(Number);
-  if (!y || !m || !d) return iso;
-  const date = new Date(y, m - 1, d);
-  const days = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-  const months = [
-    'ene',
-    'feb',
-    'mar',
-    'abr',
-    'may',
-    'jun',
-    'jul',
-    'ago',
-    'sep',
-    'oct',
-    'nov',
-    'dic',
-  ];
-  return `${days[date.getDay()]} ${d} ${months[m - 1]}`;
-}
+export { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 
-/** «12 · ~38 min» de un repertorio. */
-export function repertorioMeta(
-  rep: Repertorio,
-  seconds: number,
-  unknownSongs: number,
-): string {
-  const songs = rep.items.filter(isSong).length;
-  const parts = [`${songs} ${songs === 1 ? 'canción' : 'canciones'}`];
-  if (seconds > 0) {
-    parts.push(`${unknownSongs > 0 ? '~' : ''}${Math.round(seconds / 60)} min`);
-  }
-  return parts.join(' · ');
+/**
+ * Los bloques del evento en el orden del día. `shown` (la tarjeta) cae a
+ * todos los bloques si el evento no nombra ninguno que case; `own` son solo
+ * los suyos, los que se ofrecen al abrir su directo (`09` §3: un evento sin
+ * `packs`, como el de los ensayos, se dirige con una lista propia).
+ */
+export function useEventBlocks(event: CantoralEvent | undefined): {
+  shown: Repertorio[];
+  own: Repertorio[];
+} {
+  const reps = useRepertorios();
+  return useMemo(() => {
+    if (!event) return { shown: [], own: [] };
+    const byRef = new Map(reps.packs.map((p) => [p.source?.ref, p]));
+    const listed = event.packs
+      .map((id) => byRef.get(id))
+      .filter((p): p is Repertorio => !!p);
+    return { shown: listed.length ? listed : reps.packs, own: listed };
+  }, [event, reps.packs]);
 }
 
 export default function HomeSections() {
@@ -78,18 +71,13 @@ export default function HomeSections() {
   const choir = useChoirSession();
   const reps = useRepertorios();
   const live = useLive();
+  const choirLive = useChoirLive();
   const [joinKey, setJoinKey] = useState<string | null>(null);
+  const [leading, setLeading] = useState(false);
 
-  const navidad = config.effectiveMode === 'navidad' && !!config.event;
-  const eventPacks = useMemo(() => {
-    if (!config.event) return [];
-    const wanted = config.event.packs;
-    const byRef = new Map(reps.packs.map((p) => [p.source?.ref, p]));
-    const listed = wanted
-      .map((id) => byRef.get(id))
-      .filter((p): p is Repertorio => !!p);
-    return listed.length ? listed : reps.packs;
-  }, [config.event, reps.packs]);
+  const event = config.event;
+  const navidad = config.effectiveMode === 'navidad' && !!event;
+  const { shown: eventPacks, own: eventBlocks } = useEventBlocks(event);
 
   const ordered = useMemo(() => {
     const active = reps.list.find((r) => r.id === reps.activeId);
@@ -99,6 +87,15 @@ export default function HomeSections() {
   }, [reps.list, reps.activeId]);
 
   const inLive = live.role !== 'off';
+  const myKey = inLive
+    ? (choir.code ?? live.localSession?.key ?? 'local')
+    : null;
+  const cards = homeLiveCards({
+    mine: myKey,
+    choir: choirLive,
+    eventKey: event?.liveKey ?? null,
+    event: navidad,
+  });
   const liveLabel =
     live.role === 'master'
       ? 'Estás dirigiendo'
@@ -108,81 +105,152 @@ export default function HomeSections() {
     choir.session?.choirName ||
     `Directo ${choir.code ?? live.localSession?.key ?? ''}`;
 
+  const follow = async (c: ChoirLive) => {
+    h.tap();
+    // Quien sigue otro directo cambia a este (quien dirige no ve el botón).
+    if (live.role === 'follower') await live.end();
+    await choir.joinAsSlave(c.key);
+    h.success();
+  };
+
   return (
     <View>
-      {inLive ? (
-        <PressableFeedback
-          onPress={() => openCantoral('SelectedSongs')}
-          style={[styles.card, styles.liveCard]}
-          accessibilityRole="button"
-          accessibilityLabel={`En directo. ${liveLabel}`}
-        >
-          <PressableFeedback.Highlight />
-          <View style={styles.liveDot} />
-          <View style={styles.flex}>
-            <Text style={styles.kicker}>EN DIRECTO</Text>
-            <Text style={styles.cardTitle} numberOfLines={1}>
-              {liveTitle}
-            </Text>
-            <Text style={styles.cardMeta}>{liveLabel}</Text>
-          </View>
-          <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
-        </PressableFeedback>
-      ) : null}
-
-      {navidad && config.event ? (
-        <View style={[styles.card, styles.eventCard]}>
-          <Text style={styles.kicker}>
-            {[shortDate(config.event.date), config.event.place]
-              .filter(Boolean)
-              .join(' · ')
-              .toUpperCase()}
-          </Text>
-          <Text style={styles.eventTitle}>{config.event.title}</Text>
-          {config.event.liveKey && !inLive ? (
+      {cards.map((card) => {
+        if (card.kind === 'mine') {
+          return (
             <PressableFeedback
-              onPress={() => {
-                h.tap();
-                setJoinKey(config.event!.liveKey ?? null);
-              }}
-              style={styles.joinButton}
+              key="mine"
+              onPress={() => openCantoral('SelectedSongs')}
+              style={[styles.card, styles.liveCard]}
               accessibilityRole="button"
-              accessibilityLabel="Unirme al directo del evento"
+              accessibilityLabel={`En directo. ${liveLabel}`}
             >
               <PressableFeedback.Highlight />
-              <MaterialIcons name="sensors" size={22} color={t.onAccent} />
-              <Text style={styles.joinText}>Unirme al directo</Text>
+              <View style={styles.liveDot} />
+              <View style={styles.flex}>
+                <Text style={styles.kicker}>EN DIRECTO</Text>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {liveTitle}
+                </Text>
+                <Text style={styles.cardMeta}>{liveLabel}</Text>
+              </View>
+              <MaterialIcons
+                name="chevron-right"
+                size={22}
+                color={t.textMuted}
+              />
             </PressableFeedback>
-          ) : null}
-          {eventPacks.map((pack, i) => {
-            const d = reps.durationOf(pack);
-            return (
+          );
+        }
+        if (card.kind === 'choir') {
+          const c = card.live;
+          return (
+            <View key="choir" style={[styles.card, styles.liveCard]}>
+              <View style={styles.liveDot} />
+              <View style={styles.flex}>
+                <Text style={styles.kicker}>TU CORO ESTÁ EN DIRECTO</Text>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {c.title}
+                </Text>
+                {c.by?.name ? (
+                  <Text style={styles.cardMeta}>dirige {c.by.name}</Text>
+                ) : null}
+              </View>
+              {live.role !== 'master' ? (
+                <PressableFeedback
+                  onPress={() => void follow(c)}
+                  style={styles.followButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Seguir el directo de tu coro: ${c.title}`}
+                >
+                  <PressableFeedback.Highlight />
+                  <Text style={styles.followText}>Seguir</Text>
+                </PressableFeedback>
+              ) : null}
+            </View>
+          );
+        }
+        if (!event) return null;
+        const canLead = hasEventLead(event) && !inLive;
+        return (
+          <View key="event" style={[styles.card, styles.eventCard]}>
+            <Text style={styles.kicker}>
+              {[shortDate(event.date), event.place]
+                .filter(Boolean)
+                .join(' · ')
+                .toUpperCase()}
+            </Text>
+            <Text style={styles.eventTitle}>{event.title}</Text>
+            {card.choirLive ? (
+              <View style={styles.eventLive}>
+                <View style={styles.liveDot} />
+                <Text style={styles.cardMeta}>
+                  Tu coro está en directo
+                  {card.choirLive.by?.name
+                    ? ` · dirige ${card.choirLive.by.name}`
+                    : ''}
+                </Text>
+              </View>
+            ) : null}
+            {event.liveKey && !inLive ? (
               <PressableFeedback
-                key={pack.id}
-                onPress={() => openCantoral('Repertorio', { id: pack.id })}
-                style={[styles.packRow, i > 0 && styles.packDivider]}
+                onPress={() => {
+                  h.tap();
+                  setJoinKey(event.liveKey ?? null);
+                }}
+                style={styles.joinButton}
                 accessibilityRole="button"
-                accessibilityLabel={`Bloque ${pack.name}`}
+                accessibilityLabel="Unirme al directo del evento"
               >
                 <PressableFeedback.Highlight />
-                <View style={styles.flex}>
-                  <Text style={styles.packTitle} numberOfLines={1}>
-                    {pack.name}
-                  </Text>
-                  <Text style={styles.cardMeta}>
-                    {repertorioMeta(pack, d.seconds, d.unknownSongs)}
-                  </Text>
-                </View>
-                <MaterialIcons
-                  name="chevron-right"
-                  size={20}
-                  color={t.textMuted}
-                />
+                <MaterialIcons name="sensors" size={22} color={t.onAccent} />
+                <Text style={styles.joinText}>Unirme al directo</Text>
               </PressableFeedback>
-            );
-          })}
-        </View>
-      ) : null}
+            ) : null}
+            {canLead ? (
+              <PressableFeedback
+                onPress={() => {
+                  h.tap();
+                  setLeading(true);
+                }}
+                style={styles.leadButton}
+                accessibilityRole="button"
+                accessibilityLabel="Dirigir el directo del evento (pide su código)"
+              >
+                <PressableFeedback.Highlight />
+                <Text style={styles.leadText}>Dirigir</Text>
+              </PressableFeedback>
+            ) : null}
+            {eventPacks.map((pack, i) => {
+              const d = reps.durationOf(pack);
+              return (
+                <PressableFeedback
+                  key={pack.id}
+                  onPress={() => openCantoral('Repertorio', { id: pack.id })}
+                  style={[styles.packRow, i > 0 && styles.packDivider]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Bloque ${pack.name}`}
+                >
+                  <PressableFeedback.Highlight />
+                  <View style={styles.flex}>
+                    <Text style={styles.packTitle} numberOfLines={1}>
+                      {pack.name}
+                    </Text>
+                    <Text style={styles.cardMeta}>
+                      {repertorioMeta(pack, d.seconds, d.unknownSongs)}
+                    </Text>
+                  </View>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={20}
+                    color={t.textMuted}
+                  />
+                </PressableFeedback>
+              );
+            })}
+          </View>
+        );
+      })}
 
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
@@ -229,7 +297,23 @@ export default function HomeSections() {
         visible={!!joinKey}
         onClose={() => setJoinKey(null)}
         presetKey={joinKey}
+        onLead={
+          event && hasEventLead(event)
+            ? () => {
+                setJoinKey(null);
+                setLeading(true);
+              }
+            : undefined
+        }
       />
+      {event && hasEventLead(event) ? (
+        <EventLeadSheet
+          visible={leading}
+          onClose={() => setLeading(false)}
+          event={event}
+          blocks={eventBlocks}
+        />
+      ) : null}
     </View>
   );
 }
@@ -300,6 +384,38 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     joinText: {
       ...typography.title,
       color: t.onAccent,
+      fontWeight: '700',
+    },
+    leadButton: {
+      alignSelf: 'center',
+      minHeight: TouchTarget.min,
+      paddingHorizontal: spacing.lg,
+      justifyContent: 'center',
+      borderRadius: radii.pillFull,
+      marginBottom: spacing.xs,
+      overflow: 'hidden',
+    },
+    leadText: {
+      ...typography.button,
+      color: t.accentText,
+    },
+    eventLive: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    followButton: {
+      minHeight: TouchTarget.live,
+      paddingHorizontal: spacing.lg,
+      justifyContent: 'center',
+      borderRadius: radii.pillFull,
+      backgroundColor: t.accentSoft,
+      overflow: 'hidden',
+    },
+    followText: {
+      ...typography.title,
+      color: t.accentText,
       fontWeight: '700',
     },
     packRow: {

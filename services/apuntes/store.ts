@@ -150,6 +150,30 @@ export class ApuntesStore {
     return n;
   }
 
+  /**
+   * Borra apuntes de varias canciones (los que quien dirige borró en un
+   * directo, `09` §6). Carga antes cada canción: borrar sobre lo no cargado
+   * dejaría el fichero vacío.
+   */
+  async removeMany(list: { song: ApunteSong; id: string }[]): Promise<number> {
+    const bySong = new Map<string, { song: ApunteSong; ids: Set<string> }>();
+    for (const { song, id } of list) {
+      const k = songKey(song);
+      const e = bySong.get(k) ?? { song, ids: new Set<string>() };
+      e.ids.add(id);
+      bySong.set(k, e);
+    }
+    let n = 0;
+    for (const { song, ids } of bySong.values()) {
+      const current = await this.load(song);
+      const next = current.filter((a) => !ids.has(a.id));
+      if (next.length === current.length) continue;
+      n += current.length - next.length;
+      this.replace(song, next);
+    }
+    return n;
+  }
+
   // ── Capas visibles ──
   private loadLayers(): Promise<void> {
     if (!this.layersLoaded) {

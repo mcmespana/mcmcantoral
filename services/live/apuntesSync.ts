@@ -1,0 +1,162 @@
+/**
+ * Apuntes en directo que llegan solos (`09-directo-sencillo.md` §6). Lógica
+ * PURA (sin red, sin disco, sin React): `__tests__/liveApuntes.test.ts`.
+ *
+ *  - **Quien dirige** publica todos los apuntes compartibles (Todos y de
+ *    instrumento) de las canciones del directo y, a partir de ahí, solo lo
+ *    que cambia frente a lo último que publicó (`planApuntesPublish`).
+ *  - **Quien sigue** guarda en su aparato lo que llega y borra lo que quien
+ *    dirige borra, pero solo lo que llegó por ese directo
+ *    (`planFollowerApuntes`).
+ */
+import {
+  isShareable,
+  parseApunte,
+  type Apunte,
+  type ApunteSong,
+} from '@/services/apuntes/model';
+import { MAX_APUNTES, type ApunteEvento } from './protocol';
+
+/** El apunte tal y como viaja (sin lo que es solo de este aparato). */
+export function publishedApunte(a: Apunte): Record<string, unknown> {
+  const { orphan: _orphan, ...rest } = a;
+  return JSON.parse(JSON.stringify(rest)) as Record<string, unknown>;
+}
+
+/** Huella de lo que se publica de un apunte (para saber si ha cambiado). */
+export function apunteSignature(a: Apunte): string {
+  return JSON.stringify(publishedApunte(a));
+}
+
+/** ¿Sirve de clave en Firebase? (sin `. # $ [ ] /` y no vacía). */
+export function isDbKey(id: string): boolean {
+  return id.length > 0 && id.length <= 200 && !/[.#$[\]/]/.test(id);
+}
+
+export function apunteEvento(
+  a: Apunte,
+  from: string,
+  now: number,
+): ApunteEvento {
+  return { t: 'apunte', id: a.id, apunte: publishedApunte(a), from, at: now };
+}
+
+export function apunteBaja(
+  id: string,
+  from: string,
+  now: number,
+): ApunteEvento {
+  return { t: 'apunte', id, deleted: true, from, at: now };
+}
+
+/** Las canciones del directo, sin repetir (por `category/filename`). */
+export function liveSongs(songs: ApunteSong[]): ApunteSong[] {
+  const seen = new Set<string>();
+  const out: ApunteSong[] = [];
+  for (const s of songs) {
+    if (!s.filename) continue;
+    const k = `${s.category}/${s.filename}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ category: s.category, filename: s.filename });
+  }
+  return out;
+}
+
+export interface PublishPlan {
+  upserts: Apunte[];
+  deletes: string[];
+  /** Lo publicado tras aplicar el plan (id → huella). */
+  next: Record<string, string>;
+}
+
+/**
+ * Qué publicar ahora. `published` es lo que este maestro ya publicó en este
+ * directo (vacío al empezar o entrar: se publica todo). `remote` son los que
+ * ya hay en el directo con su `updatedAt`: si el de ahí es igual o más
+ * reciente (otro maestro, o lo mío de antes de reabrir la app), no se pisa.
+ * Solo los compartibles, con id que valga de clave, y como mucho
+ * `MAX_APUNTES`.
+ */
+export function planApuntesPublish(
+  published: Record<string, string>,
+  current: Apunte[],
+  remote: Map<string, number> = new Map(),
+): PublishPlan {
+  const wanted = current
+    .filter((a) => isShareable(a) && isDbKey(a.id))
+    .slice(0, MAX_APUNTES);
+  const next: Record<string, string> = {};
+  const upserts: Apunte[] = [];
+  for (const a of wanted) {
+    const sig = apunteSignature(a);
+    next[a.id] = sig;
+    if (published[a.id] === sig) continue;
+    const there = remote.get(a.id);
+    if (published[a.id] === undefined && there !== undefined) {
+      if (there >= a.updatedAt) continue;
+    }
+    upserts.push(a);
+  }
+  const deletes = Object.keys(published).filter((id) => !(id in next));
+  return { upserts, deletes, next };
+}
+
+/** `updatedAt` de los apuntes vivos que trae el directo (por id). */
+export function remoteApuntes(list: ApunteEvento[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const ev of list) {
+    if (ev.deleted) continue;
+    const a = parseApunte(ev.apunte);
+    if (a) out.set(a.id, a.updatedAt);
+  }
+  return out;
+}
+
+/** Lo que quien sigue ha guardado de este directo (id → canción y versión). */
+export type ImportedApuntes = Record<string, { song: ApunteSong; at: number }>;
+
+export interface FollowerPlan {
+  upserts: Apunte[];
+  removals: { song: ApunteSong; id: string }[];
+  next: ImportedApuntes;
+}
+
+/**
+ * Qué guardar y qué borrar en el aparato de quien sigue. Entra lo nuevo o
+ * más reciente; se borra lo que llegó por este directo y ya no está (una
+ * baja por la wifi, o el nodo borrado en la nube). Con `live = false` (aún
+ * no ha llegado el estado, o se está cerrando) no se borra nada: una vista
+ * vacía no es una orden de borrar.
+ */
+export function planFollowerApuntes(
+  view: ApunteEvento[],
+  imported: ImportedApuntes,
+  live: boolean,
+): FollowerPlan {
+  const next: ImportedApuntes = { ...imported };
+  const upserts: Apunte[] = [];
+  const present = new Set<string>();
+  const dropped = new Set<string>();
+  for (const ev of view) {
+    if (ev.deleted) {
+      dropped.add(ev.id);
+      continue;
+    }
+    const a = parseApunte(ev.apunte);
+    if (!a || !isShareable(a)) continue;
+    present.add(a.id);
+    const prev = imported[a.id];
+    if (prev && prev.at >= ev.at) continue;
+    upserts.push(a);
+    next[a.id] = { song: a.song, at: ev.at };
+  }
+  const removals: FollowerPlan['removals'] = [];
+  for (const [id, e] of Object.entries(imported)) {
+    if (present.has(id)) continue;
+    if (!dropped.has(id) && !live) continue;
+    removals.push({ song: e.song, id });
+    delete next[id];
+  }
+  return { upserts, removals, next };
+}

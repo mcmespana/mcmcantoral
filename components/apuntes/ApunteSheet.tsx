@@ -1,7 +1,8 @@
 /**
  * Crear o editar un apunte (`05` §2-§3): toque largo en una línea de la hoja
- * → esta hoja. Qué es (texto, marca o acorde), para quién (Solo yo, Todos o
- * un instrumento) y, si diriges un directo, mandarlo a quien sigue (§2).
+ * → esta hoja. Qué es (texto, marca o acorde) y para quién (Solo yo, Todos o
+ * un instrumento). En directo, los de Todos y de instrumento de quien dirige
+ * llegan solos a quien sigue (`09` §6): no hay botón de «mandar».
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -33,6 +34,22 @@ import { h } from '@/utils/haptics';
 export type ApunteDraft =
   { mode: 'new'; line: number } | { mode: 'edit'; apunte: Apunte };
 
+/**
+ * La ayuda de «Para» en directo (`09` §6): quien dirige sabe que llega solo;
+ * quien sigue, que lo suyo de «Todos» se queda en su aparato hasta que dirija
+ * o comparta. Fuera del directo (o «Solo yo»), `null`: la ayuda de siempre.
+ */
+export function liveHint(
+  role: 'off' | 'master' | 'follower',
+  shared: boolean,
+  thisList: string,
+): string | null {
+  if (!shared || role === 'off') return null;
+  return role === 'master'
+    ? 'Al guardarlo llega solo a quien sigue el directo (y si lo cambias o lo borras, también).'
+    : `Lo guardas en tu aparato. Lo verán todos cuando dirijas o compartas ${thisList}.`;
+}
+
 /** La línea del `.cho` sin acordes, para enseñar dónde va. */
 export function linePreview(content: string, line: number): string {
   const raw = content.split(/\r?\n/)[line] ?? '';
@@ -52,7 +69,7 @@ export default function ApunteSheet({
   onClose: () => void;
   song: ApunteSong;
   content: string;
-  onSave: (a: Apunte, sendLive: boolean) => void;
+  onSave: (a: Apunte) => void;
   onDelete: (id: string) => void;
   /** Llevarlo a otra línea: el siguiente toque largo dice dónde. */
   onMove?: (id: string) => void;
@@ -73,7 +90,6 @@ export default function ApunteSheet({
     text: string;
     kind: ApunteKind;
     layer: ApunteLayer;
-    sendLive: boolean;
   } | null>(null);
   const f =
     form && form.key === draftKey
@@ -83,17 +99,15 @@ export default function ApunteSheet({
           text: editing?.text ?? '',
           kind: editing?.kind ?? ('texto' as ApunteKind),
           layer: editing?.layer ?? ('yo' as ApunteLayer),
-          sendLive: false,
         };
   const patch = (p: Partial<typeof f>) => setForm({ ...f, ...p });
 
-  const isMaster = live.role === 'master';
+  const shared = f.layer !== 'yo';
   const layers: ApunteLayer[] = [
     'yo',
     'todos',
     ...INSTRUMENTOS.map((i) => `inst:${i}` as ApunteLayer),
   ];
-  const canSend = isMaster && f.layer !== 'yo';
 
   const save = () => {
     const text = f.text.trim();
@@ -116,7 +130,7 @@ export default function ApunteSheet({
       orphan: false,
     };
     h.success();
-    onSave(apunte, canSend && f.sendLive);
+    onSave(apunte);
     onClose();
   };
 
@@ -187,22 +201,9 @@ export default function ApunteSheet({
           ))}
         </View>
         <Text style={styles.help}>
-          «Solo yo» no sale de este móvil. «Todos» y los de instrumento viajan
-          con {v.theOne} cuando se comparte.
+          {liveHint(live.role, shared, v.thisOne) ??
+            `«Solo yo» no sale de este aparato. «Todos» y los de instrumento viajan con ${v.theOne} cuando se comparte.`}
         </Text>
-
-        {canSend ? (
-          <Chip
-            label={
-              f.sendLive
-                ? 'Se manda al directo al guardar'
-                : 'Mandarlo también al directo'
-            }
-            active={f.sendLive}
-            onPress={() => patch({ sendLive: !f.sendLive })}
-            styles={styles}
-          />
-        ) : null}
 
         <PressableFeedback
           onPress={save}

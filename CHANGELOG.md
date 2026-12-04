@@ -26,6 +26,32 @@ Lo que pasa de verdad en un ensayo o en directo, sin salir de la canción:
 - El repertorio guardado **no** cambia: al acabar el directo, el resumen
   deja guardar lo que se tocó.
 
+## 2026-12-04 00:41 — Directo sencillo: un código para dirigir y apuntes que llegan solos
+
+Implementa `docs/planes/fork-cantoral/09-directo-sencillo.md`.
+
+- **Un solo «código para dirigir»** (fuera la palabra PIN en pantalla). En el
+  evento es el mismo para todos los que dirigen y se comprueba contra
+  `event.leadPinHash` de MCM Panel (`services/live/eventLead.ts`).
+- **Tarjeta del evento**: «Unirme al directo» espera y entra solo en cuanto
+  quien dirige lo abre (nube y wifi del coro); «Dirigir» discreto con el
+  código del evento: entra a dirigir si ya hay directo y, si no, lo abre con
+  el bloque (o con una lista propia si el evento no tiene bloques).
+- **Directos para ti**: quien abre un directo por internet lo anuncia en
+  `choirs/<coro>/live`; Inicio y la hoja de unirse enseñan primero el tuyo,
+  luego el de tu coro y luego el del evento, sin repetir y solo si sigue vivo
+  (menos de 12 h).
+- **Hoja «Unirme a un directo»** reordenada: Para ti, Cerca de ti, Con la
+  clave, QR y, plegado, «¿Vas a dirigir con alguien?». Quien dirige ve en el
+  menú de directo la clave, el código para dirigir y el QR.
+- **Apuntes en directo, solos**: los compartibles de quien dirige se publican
+  al abrir y cada cambio o borrado se manda (por la nube y por la wifi, con
+  foto inicial para quien llega tarde). Quien sigue los guarda y borra solo
+  los que llegaron por el directo. Fuera el chip «Mandarlo también al
+  directo».
+- Texto nuevo en la hoja de apuntes: viven en cada aparato.
+- Solo JS. Nodos escritos: `choirs` y `choirSessions` (ya permitidos).
+
 ## 2026-12-04 00:30 — El Atril para tocar: lista, consola del directo, columnas y «Solo la letra»
 
 Pensado para quien toca (teclado o guitarra) con un iPad o un iPad Pro en el
@@ -102,6 +128,21 @@ quitarle sitio a la letra (`08-pendiente-vs-maqueta.md` §1).
   abre); un álbum o unas etiquetas solas ya no lo sacan.
 - **Instalar (web)**: tarjeta con el icono, para qué sirve y botón ámbar;
   abajo a la derecha en escritorio y por encima de la barra en el móvil.
+
+## 2026-12-03 19:19 — Pantalla de actualizar: frasecitas y notas que bailan
+
+- **Rediseño de la pantalla de la OTA** (`OTAUpdatingOverlay`): fuera el
+  icono, los puntos en órbita, la barra y los textos de siempre. Solo una
+  frasecita musical en grande («Afinando las cuerdas…», «Un compás de
+  espera…») que rota cada pocos segundos, y doce notas (♪ ♫ ♬ ♩) que suben
+  bailando por detrás, de distinto tamaño, color y velocidad.
+- Las frases (`utils/otaPhrases.ts`) son 12, y en modo Navidad se alternan con
+  7 villancicos («Afinando la zambomba…»). Sustituyen a las ~160 anteriores
+  (`constants/updatePhrases.ts`, borrado).
+- Las notas (`components/OTADancingNotes.tsx`, `utils/otaNotes.ts`) van con
+  Reanimated en el hilo de UI (solo `transform` y `opacity`). Con «reducir
+  movimiento» se quedan quietas y más tenues, y la frase cambia con un fundido.
+- La salida «Cerrar y hacer más tarde» (a los 5 s) no cambia.
 
 ## 2026-11-25 00:45 — Build de iOS: sin subida a Sentry
 

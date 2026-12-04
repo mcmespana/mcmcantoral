@@ -11,12 +11,13 @@
  *   avisos/<id>           ← avisos del maestro (se podan: los últimos 20)
  *   reacciones/<deviceId> ← la última reacción de cada uno (acota el tamaño
  *                            y hace de límite de ritmo: 1 por dispositivo)
- *   apuntes/<id>          ← apuntes que manda quien dirige (`05` §2)
+ *   apuntes/<idApunte>    ← apuntes del directo, uno por apunte (`09` §6)
  *
  * Las reglas de hoy ya permiten escribir en `choirSessions/<clave>` a quien
  * tenga la clave: no hace falta tocarlas (`04` §4).
  */
 import {
+  get,
   getDatabase,
   onDisconnect,
   ref,
@@ -28,7 +29,6 @@ import {
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { logger } from '@/utils/logger';
 import {
-  MAX_APUNTES,
   MAX_AVISOS,
   type ApunteEvento,
   type Aviso,
@@ -152,19 +152,35 @@ export async function sendAviso(
   return ids.slice(drop.length);
 }
 
-/** Un apunte al directo (como los avisos: se podan los más viejos). */
-export async function sendApunteLive(
+/**
+ * Apuntes del directo (`09` §6): `apuntes/<idDelApunte>` = el apunte; editar
+ * lo sobrescribe y borrar escribe `null`. Todo en una sola escritura.
+ */
+export async function syncApuntesLive(
   key: string,
-  ev: ApunteEvento,
-  sentIds: string[],
-): Promise<string[]> {
-  const patch: Record<string, unknown> = { [`apuntes/${ev.id}`]: clean(ev) };
-  const ids = [...sentIds, ev.id];
-  const drop =
-    ids.length > MAX_APUNTES ? ids.slice(0, ids.length - MAX_APUNTES) : [];
-  for (const id of drop) patch[`apuntes/${id}`] = null;
+  upserts: ApunteEvento[],
+  deletes: string[],
+): Promise<void> {
+  if (!upserts.length && !deletes.length) return;
+  const patch: Record<string, unknown> = {};
+  for (const ev of upserts) patch[`apuntes/${ev.id}`] = clean(ev);
+  for (const id of deletes) patch[`apuntes/${id}`] = null;
   await update(nodeRef(key), patch);
-  return ids.slice(drop.length);
+}
+
+/**
+ * Lo justo para saber si un directo sigue vivo (`09` §4), sin bajarse el
+ * nodo entero (puede traer 300 apuntes): cuándo caduca y su último estado.
+ */
+export async function fetchLiveness(
+  key: string,
+): Promise<{ expiresAt: number | null; stateAt: number | null }> {
+  const [exp, at] = await Promise.all([
+    get(nodeRef(key, 'expiresAt')),
+    get(nodeRef(key, 'state/at')),
+  ]);
+  const num = (v: unknown) => (typeof v === 'number' ? v : null);
+  return { expiresAt: num(exp.val()), stateAt: num(at.val()) };
 }
 
 /** La última reacción de este dispositivo (una por persona: límite de ritmo). */

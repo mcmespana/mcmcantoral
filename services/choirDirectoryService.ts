@@ -31,7 +31,16 @@
  * Sin permisos: cualquiera puede crear un coro y subirle playlists. Borrar un
  * coro se hace desde el panel de admin (por eso guardamos `createdBy`).
  */
-import { getDatabase, ref, get, set, update, remove } from 'firebase/database';
+import {
+  getDatabase,
+  onValue,
+  ref,
+  get,
+  runTransaction,
+  set,
+  update,
+  remove,
+} from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import {
   choirNameKey,
@@ -40,6 +49,7 @@ import {
   normalizeChoirName,
 } from '@/utils/choirIds';
 import { sungLogKey, type SungEntry } from '@/utils/choirHistory';
+import { parseChoirLive, type ChoirLive } from '@/services/live/forYou';
 import {
   latestChoirPlaylist,
   sortChoirPlaylists,
@@ -74,6 +84,13 @@ function choirRef(choirId: string) {
     throw new Error('Identificador de coro inválido');
   }
   return ref(getDatabase(getFirebaseApp()), `${ROOT}/${choirId}`);
+}
+
+function choirLiveRef(choirId: string) {
+  if (!isChoirId(choirId)) {
+    throw new Error('Identificador de coro inválido');
+  }
+  return ref(getDatabase(getFirebaseApp()), `${ROOT}/${choirId}/live`);
 }
 
 /** Normaliza lo que viene de Firebase (puede faltar `playlists`, venir sin id…). */
@@ -242,4 +259,42 @@ export function choirPlaylists(choir: Choir): ChoirPlaylistEntry[] {
 /** La playlist más reciente de un coro — lo que importa «importar la última». */
 export function choirLatestPlaylist(choir: Choir): ChoirPlaylistEntry | null {
   return latestChoirPlaylist(Object.values(choir.playlists));
+}
+
+// ─── «Tu coro está en directo» (`09-directo-sencillo.md` §4) ──────────────
+
+/**
+ * Quien abre un directo y tiene «mi coro» lo anuncia aquí:
+ * `choirs/<choirId>/live = { key, title, by, at }`. Es aditivo: la sesión de
+ * coro de siempre (clave = id del coro) no lo usa.
+ */
+export async function announceChoirLive(
+  choirId: string,
+  live: ChoirLive,
+): Promise<void> {
+  await set(choirLiveRef(choirId), JSON.parse(JSON.stringify(live)));
+}
+
+/** Lo borra al terminar, pero solo si sigue siendo su clave. */
+export async function clearChoirLive(
+  choirId: string,
+  key: string,
+): Promise<void> {
+  await runTransaction(choirLiveRef(choirId), (cur: unknown) => {
+    const parsed = parseChoirLive(cur);
+    if (!parsed) return cur === null ? undefined : cur;
+    return parsed.key === key ? null : undefined;
+  });
+}
+
+/** Escucha el anuncio del coro (una suscripción ligera: un nodo pequeño). */
+export function subscribeChoirLive(
+  choirId: string,
+  onChange: (live: ChoirLive | null) => void,
+): () => void {
+  return onValue(
+    choirLiveRef(choirId),
+    (snap) => onChange(parseChoirLive(snap.val())),
+    () => onChange(null),
+  );
 }

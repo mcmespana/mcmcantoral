@@ -1,10 +1,17 @@
 /**
- * «Unirme a un directo» (`04-directo.md` §5.1, `03` §5): los que hay **cerca**
- * (por la wifi del coro, Bonjour) a un toque, o con la **clave**. Con el PIN
- * de maestro se entra a dirigir en vez de a seguir (D-08).
+ * «Unirme a un directo» (`09-directo-sencillo.md` §5), en este orden:
  *
- * Con `presetKey` (la tarjeta del evento) se une solo: lo que llegue antes,
- * la wifi del coro o internet.
+ *  1. **Para ti**: el directo de tu coro y el del evento, si los hay.
+ *  2. **Cerca de ti**: la wifi del coro (Bonjour).
+ *  3. **Con la clave.**
+ *  4. **Escanear el QR.**
+ *  5. Plegado al final: «¿Vas a dirigir con alguien?» → el «código para
+ *     dirigir» (antes «PIN de maestro», D-08).
+ *
+ * Con `presetKey` (la tarjeta del evento) o tocando el evento en «Para ti»,
+ * se une solo: si el directo aún no ha empezado, espera escuchando
+ * `choirSessions/<clave>` y la wifi del coro, y entra en cuanto aparece
+ * (`09` §3). Por ese camino nunca sale «No hay ningún directo con esa clave».
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,11 +27,14 @@ import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { InstrumentPicker } from '@/components/live/LivePrefsSettings';
 import { useTheme } from '@/hooks/useTheme';
+import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { useChoirLive } from '@/hooks/useChoirLive';
 import { useLive, keyOfSessionId } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import {
   fetchLiveChoirSession,
   isSessionKey,
+  subscribeChoirSession,
 } from '@/services/choirSessionService';
 import {
   LOCAL_LIVE_AVAILABLE,
@@ -32,43 +42,94 @@ import {
   type FoundLive,
 } from '@/services/live/local/native';
 import { isValidPin } from '@/services/live/protocol';
+import { joinSheetForYou } from '@/services/live/forYou';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import { logger } from '@/utils/logger';
 
 /** Sin wifi del coro en este rato, se sugiere el QR o internet (§5.3). */
 const NEARBY_HINT_MS = 10_000;
+/** Si el directo ya está, se da un momento a la wifi del coro antes que a internet. */
+const WIFI_FIRST_MS = 2_500;
+
+export const WAITING_TEXT =
+  'Aún no ha empezado. En cuanto quien dirige lo abra, entras solo.';
+export const LEAD_CODE_HELP =
+  'Te lo da quien abrió el directo (lo tiene en su menú de directo). Para seguir no hace falta.';
 
 export default function LiveJoinSheet({
   visible,
   onClose,
   presetKey,
+  onLead,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** La clave del evento: se espera y se entra solo. */
   presetKey?: string | null;
+  /** «¿Diriges tú?» (la hoja del código del evento). */
+  onLead?: () => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const live = useLive();
   const choir = useChoirSession();
+  const config = useCantoralConfig();
+  const choirLive = useChoirLive(visible);
   const [nearby, setNearby] = useState<FoundLive[]>([]);
   const [typedCode, setCode] = useState<string | null>(null);
-  const code = typedCode ?? presetKey ?? '';
+  const code = typedCode ?? '';
   const [pin, setPin] = useState('');
+  const [leadOpen, setLeadOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
-  const joinedRef = useRef(false);
-  // Lo que usan los avisos de Bonjour y el plazo (siempre lo último).
-  const autoRef = useRef<{
-    presetKey?: string | null;
-    joinNearby: (f: FoundLive) => void;
-    joinByCode: (key: string) => Promise<void>;
+  /** El evento tocado en «Para ti» (espera como con `presetKey`). */
+  const [pickedWait, setPickedWait] = useState<string | null>(null);
+  const waitKey = presetKey ?? pickedWait;
+  /** null = mirando; false = aún no ha empezado (por clave esperada). */
+  const [waitState, setWaitState] = useState<{
+    key: string;
+    live: boolean;
   } | null>(null);
+  const waitLive =
+    waitState && waitState.key === waitKey ? waitState.live : null;
+  const joinedRef = useRef(false);
+  const openedAtRef = useRef(0);
+  // Lo que usan los avisos de Bonjour y la suscripción (siempre lo último).
+  const autoRef = useRef<{
+    waitKey?: string | null;
+    joinNearby: (f: FoundLive) => void;
+  } | null>(null);
+
+  const navidad = config.effectiveMode === 'navidad' && !!config.event;
+  const forYou = joinSheetForYou({
+    choir: choirLive,
+    eventKey: navidad ? (config.event?.liveKey ?? null) : null,
+    eventTitle: config.event?.title ?? '',
+    mine: live.role !== 'off' ? (choir.code ?? null) : null,
+  });
+
+  // Al cerrar se olvida lo de esta vez (ajuste durante el render).
+  const [lastVisible, setLastVisible] = useState(visible);
+  if (visible !== lastVisible) {
+    setLastVisible(visible);
+    if (!visible) {
+      setPickedWait(null);
+      setWaitState(null);
+      setLeadOpen(false);
+      setPin('');
+      setError(null);
+      setCode(null);
+    }
+  }
+  useEffect(() => {
+    if (visible) openedAtRef.current = Date.now();
+  }, [visible]);
 
   // Buscar por la wifi solo con la hoja abierta (el permiso de red local de
   // iOS sale aquí, cuando la persona lo ha pedido).
@@ -82,12 +143,12 @@ export default function LiveJoinSheet({
             ? prev.map((p) => (p.service === f.service ? f : p))
             : [...prev, f],
         );
-        // La tarjeta del evento: por la wifi en cuanto aparece.
+        // Esperando el del evento: por la wifi en cuanto aparece.
         const auto = autoRef.current;
         if (
-          auto?.presetKey &&
+          auto?.waitKey &&
           !joinedRef.current &&
-          keyOfSessionId(f.sessionId) === auto.presetKey
+          keyOfSessionId(f.sessionId) === auto.waitKey
         ) {
           auto.joinNearby(f);
         }
@@ -110,12 +171,15 @@ export default function LiveJoinSheet({
     onClose();
   };
 
-  const joinNearby = (f: FoundLive) => {
-    if (pin && !isValidPin(pin)) {
-      setError('El PIN son 4 cifras.');
+  /** Seguir (sin código) o, con el código para dirigir, dirigir. */
+  const leadPin = leadOpen ? pin : '';
+
+  const joinNearby = (f: FoundLive, asLead = false) => {
+    if (asLead && leadPin && !isValidPin(leadPin)) {
+      setError('El código para dirigir son 4 cifras.');
       return;
     }
-    live.joinLocal(f, pin || undefined);
+    live.joinLocal(f, asLead ? leadPin || undefined : undefined);
     finish();
   };
 
@@ -127,12 +191,12 @@ export default function LiveJoinSheet({
     setBusy(true);
     setError(null);
     try {
-      if (pin) {
-        const r = await live.joinWithPin(key, pin);
+      if (leadPin) {
+        const r = await live.joinWithPin(key, leadPin);
         if (r !== 'ok') {
           setError(
             r === 'bad-pin'
-              ? 'Ese no es el PIN de ese directo.'
+              ? 'Ese no es el código para dirigir de ese directo.'
               : 'No hay ningún directo con esa clave.',
           );
           h.error();
@@ -157,29 +221,137 @@ export default function LiveJoinSheet({
   };
 
   useEffect(() => {
-    autoRef.current = { presetKey, joinNearby, joinByCode };
+    autoRef.current = { waitKey, joinNearby: (f) => joinNearby(f) };
   });
 
-  // La tarjeta del evento: si la wifi del coro no aparece enseguida, por
-  // internet (lo que llegue antes).
+  // Esperar al directo del evento: se escucha su nodo y, en cuanto existe,
+  // se entra (dando antes un momento a la wifi del coro, que no gasta datos).
   useEffect(() => {
-    if (!visible || !presetKey) return;
-    const timer = setTimeout(
-      () => {
-        if (!joinedRef.current) void autoRef.current?.joinByCode(presetKey);
-      },
-      LOCAL_LIVE_AVAILABLE ? 2_500 : 0,
-    );
-    return () => clearTimeout(timer);
-  }, [visible, presetKey]);
+    if (!visible || !waitKey || !isSessionKey(waitKey)) return;
+    let joinTimer: ReturnType<typeof setTimeout> | null = null;
+    let unsub: (() => void) | null = null;
+    try {
+      unsub = subscribeChoirSession(
+        waitKey,
+        (session) => {
+          if (joinedRef.current) return;
+          if (!session) {
+            setWaitState({ key: waitKey, live: false });
+            return;
+          }
+          setWaitState({ key: waitKey, live: true });
+          if (joinTimer) return;
+          const elapsed = Date.now() - openedAtRef.current;
+          joinTimer = setTimeout(
+            () => {
+              if (joinedRef.current) return;
+              joinedRef.current = true;
+              void choir.joinAsSlave(waitKey).then(() => {
+                h.success();
+                onClose();
+              });
+            },
+            LOCAL_LIVE_AVAILABLE ? Math.max(0, WIFI_FIRST_MS - elapsed) : 0,
+          );
+        },
+        (e) => {
+          // Sin internet: se sigue esperando por la wifi del coro.
+          logger.warn('[directo] esperar al directo', e);
+          setWaitState({ key: waitKey, live: false });
+        },
+      );
+    } catch (e) {
+      // Clave rara o sin Firebase: se espera solo por la wifi del coro.
+      logger.warn('[directo] esperar al directo', e);
+      void Promise.resolve().then(() =>
+        setWaitState({ key: waitKey, live: false }),
+      );
+    }
+    return () => {
+      unsub?.();
+      if (joinTimer) clearTimeout(joinTimer);
+    };
+    // `choir` y `onClose` cambian de identidad a menudo: la espera es por clave.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, waitKey]);
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Unirme a un directo"
+      title={presetKey ? 'Unirme al directo' : 'Unirme a un directo'}
     >
       <ScrollView keyboardShouldPersistTaps="handled">
+        {waitKey ? (
+          <View style={styles.wait} accessibilityLiveRegion="polite">
+            <View style={styles.waitRow}>
+              <ActivityIndicator color={t.accentText} />
+              <Text style={[styles.body, styles.flex]}>
+                {waitLive === false
+                  ? WAITING_TEXT
+                  : waitLive
+                    ? 'Ya ha empezado: entrando…'
+                    : 'Buscando el directo…'}
+              </Text>
+            </View>
+            {onLead && waitLive === false ? (
+              <PressableFeedback
+                onPress={() => {
+                  h.tap();
+                  onLead();
+                }}
+                style={styles.textButton}
+                accessibilityRole="button"
+                accessibilityLabel="¿Diriges tú? Dirigir con el código del evento"
+              >
+                <PressableFeedback.Highlight />
+                <Text style={styles.textButtonText}>¿Diriges tú?</Text>
+              </PressableFeedback>
+            ) : null}
+          </View>
+        ) : null}
+
+        {forYou.length && !waitKey ? (
+          <>
+            <Text style={styles.label}>Para ti</Text>
+            {forYou.map((row) => (
+              <PressableFeedback
+                key={row.key}
+                onPress={() => {
+                  if (row.live) void joinByCode(row.key);
+                  else {
+                    h.tap();
+                    setPickedWait(row.key);
+                  }
+                }}
+                style={styles.row}
+                accessibilityRole="button"
+                accessibilityLabel={`Unirme: ${row.title}`}
+              >
+                <PressableFeedback.Highlight />
+                {row.live ? (
+                  <View style={styles.liveDot} />
+                ) : (
+                  <MaterialIcons name="event" size={24} color={t.accentText} />
+                )}
+                <View style={styles.flex}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {row.title}
+                  </Text>
+                  <Text style={styles.help} numberOfLines={1}>
+                    {row.subtitle}
+                  </Text>
+                </View>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={22}
+                  color={t.textMuted}
+                />
+              </PressableFeedback>
+            ))}
+          </>
+        ) : null}
+
         {LOCAL_LIVE_AVAILABLE ? (
           <>
             <Text style={styles.label}>Cerca de ti (wifi del coro)</Text>
@@ -196,7 +368,7 @@ export default function LiveJoinSheet({
               nearby.map((f) => (
                 <PressableFeedback
                   key={f.service}
-                  onPress={() => joinNearby(f)}
+                  onPress={() => joinNearby(f, true)}
                   style={styles.row}
                   accessibilityRole="button"
                   accessibilityLabel={`Unirme a ${f.title}`}
@@ -243,7 +415,7 @@ export default function LiveJoinSheet({
             isDisabled={busy || !code}
             style={[styles.go, (busy || !code) && styles.disabled]}
             accessibilityRole="button"
-            accessibilityLabel={pin ? 'Entrar a dirigir' : 'Unirme'}
+            accessibilityLabel={leadPin ? 'Entrar a dirigir' : 'Unirme'}
           >
             <PressableFeedback.Highlight />
             {busy ? (
@@ -258,28 +430,6 @@ export default function LiveJoinSheet({
           </PressableFeedback>
         </View>
 
-        <Text style={styles.label}>¿Qué tocas?</Text>
-        <InstrumentPicker />
-        <Text style={styles.help}>
-          Para que te lleguen los avisos y apuntes de tu instrumento.
-        </Text>
-
-        <Text style={styles.label}>¿Vas a dirigir? PIN de maestro</Text>
-        <TextInput
-          value={pin}
-          onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 4))}
-          placeholder="Opcional"
-          placeholderTextColor={t.textMuted}
-          keyboardType="number-pad"
-          style={styles.input}
-          accessibilityLabel="PIN de maestro (opcional)"
-        />
-        <Text style={styles.help}>
-          Sin PIN, sigues. Con el PIN de quien lo abrió, diriges con él.
-        </Text>
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-
         <PressableFeedback
           onPress={() => {
             onClose();
@@ -293,6 +443,53 @@ export default function LiveJoinSheet({
           <MaterialIcons name="qr-code-scanner" size={24} color={t.text} />
           <Text style={[styles.rowTitle, styles.flex]}>Escanear el QR</Text>
         </PressableFeedback>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <Text style={styles.label}>¿Qué tocas?</Text>
+        <InstrumentPicker />
+        <Text style={styles.help}>
+          Para que te lleguen los avisos y apuntes de tu instrumento.
+        </Text>
+
+        <PressableFeedback
+          onPress={() => {
+            h.select();
+            setLeadOpen((o) => !o);
+          }}
+          style={[styles.row, styles.fold]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: leadOpen }}
+          accessibilityLabel="¿Vas a dirigir con alguien?"
+        >
+          <PressableFeedback.Highlight />
+          <Text style={[styles.foldText, styles.flex]}>
+            ¿Vas a dirigir con alguien?
+          </Text>
+          <MaterialIcons
+            name={leadOpen ? 'expand-less' : 'expand-more'}
+            size={24}
+            color={t.textMuted}
+          />
+        </PressableFeedback>
+        {leadOpen ? (
+          <>
+            <Text style={styles.label}>Código para dirigir</Text>
+            <TextInput
+              value={pin}
+              onChangeText={(v) => {
+                setError(null);
+                setPin(v.replace(/\D/g, '').slice(0, 4));
+              }}
+              placeholder="4 cifras"
+              placeholderTextColor={t.textMuted}
+              keyboardType="number-pad"
+              style={styles.input}
+              accessibilityLabel="Código para dirigir, 4 cifras"
+            />
+            <Text style={styles.help}>{LEAD_CODE_HELP}</Text>
+          </>
+        ) : null}
       </ScrollView>
     </BottomSheet>
   );
@@ -307,8 +504,26 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.lg,
       marginBottom: spacing.sm,
     },
+    body: { ...typography.body, color: t.text },
     help: { ...typography.caption, color: t.textMuted },
     error: { ...typography.subhead, color: t.danger, marginTop: spacing.md },
+    wait: {
+      backgroundColor: t.cardRaised,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      marginTop: spacing.sm,
+      gap: spacing.sm,
+    },
+    waitRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    textButton: {
+      alignSelf: 'flex-start',
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+    },
+    textButtonText: { ...typography.button, color: t.accentText },
     searching: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -325,7 +540,16 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.sm,
       overflow: 'hidden',
     },
+    liveDot: {
+      width: spacing.md,
+      height: spacing.md,
+      marginHorizontal: spacing.xs,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.live,
+    },
     rowTitle: { ...typography.title, color: t.text },
+    fold: { marginTop: spacing.lg },
+    foldText: { ...typography.body, color: t.textSecondary, fontWeight: '600' },
     inputRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     input: {
       ...typography.h2,

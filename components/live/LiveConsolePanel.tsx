@@ -95,7 +95,7 @@ export default function LiveConsolePanel({
         <View style={styles.pill}>
           <View style={styles.liveDot} />
           <Text style={styles.pillText} numberOfLines={1}>
-            Diriges{live.masterPin ? ` · PIN ${live.masterPin}` : ''}
+            Diriges{live.masterPin ? ` · código ${live.masterPin}` : ''}
           </Text>
         </View>
         <View style={styles.flex} />

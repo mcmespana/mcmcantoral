@@ -147,3 +147,27 @@ it('una vista entera vuelve a dar la misma vista por el reductor', () => {
   expect(again.avisos).toHaveLength(1);
   expect(again.ended).toBe(true);
 });
+
+it('en pantalla se dice «código para dirigir», nunca «PIN de maestro» (`09` §2)', () => {
+  const root = path.join(__dirname, '..');
+  const dirs = ['components', 'screens', 'app'];
+  const offenders: string[] = [];
+  const walk = (d: string) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full);
+      else if (/\.tsx?$/.test(e.name)) {
+        const src = fs.readFileSync(full, 'utf8');
+        // Solo el texto que se ve: cadenas y JSX (los comentarios no cuentan).
+        const code = src
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^\s*\/\/.*$/gm, '');
+        if (/PIN de maestro|PIN del maestro|\bPIN\b/.test(code)) {
+          offenders.push(path.relative(root, full));
+        }
+      }
+    }
+  };
+  for (const d of dirs) walk(path.join(root, d));
+  expect(offenders).toEqual([]);
+});
