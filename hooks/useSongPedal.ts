@@ -39,11 +39,17 @@ export function useSongPedal({
     setPageRequest({ dir, n: nRef.current });
   }, []);
 
+  /** Siguiente/anterior del pedal: la sección (si diriges con «pasa de
+   *  sección») o la página. También para el teclado (los pedales de la web
+   *  mandan teclas). */
+  const stepOrPage = (dir: 1 | -1) => {
+    if (!onStep?.(dir)) requestPage(dir);
+  };
+
   const onAction = (a: PedalAction) => {
     if (a === 'nextSong') onNextSong();
     else if (a === 'prevSong') onPrevSong();
-    else if (!onStep?.(a === 'next' ? 1 : -1))
-      requestPage(a === 'next' ? 1 : -1);
+    else stepOrPage(a === 'next' ? 1 : -1);
   };
 
   const { relisten } = usePedal({
@@ -63,5 +69,5 @@ export function useSongPedal({
     else prevRef.current();
   }, []);
 
-  return { pageRequest, onPageEdge, relisten, requestPage };
+  return { pageRequest, onPageEdge, relisten, requestPage, stepOrPage };
 }

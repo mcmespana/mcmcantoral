@@ -64,6 +64,17 @@ describe('liveCueTapScript', () => {
     expect(posted).toEqual([{ type: 'live-section-dbltap', index: 0 }]);
   });
 
+  it('en páginas, tocar un apunte lo abre (no se lo come el doble toque)', () => {
+    document.body.classList.add('paged');
+    sec(0).insertAdjacentHTML('beforeend', '<span data-ap="a1">nota</span>');
+    const apunteTap = jest.fn();
+    document.addEventListener('click', apunteTap);
+    run(liveCueTapScript(true));
+    tap(document.querySelector('[data-ap]')!);
+    expect(apunteTap).toHaveBeenCalledTimes(1);
+    document.removeEventListener('click', apunteTap);
+  });
+
   it('en páginas: un toque pasa página tras esperar; el doble, no', () => {
     document.body.classList.add('paged');
     const page = jest.fn(() => true);

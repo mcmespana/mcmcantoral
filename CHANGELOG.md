@@ -18,6 +18,10 @@
   toques seguidos ni al cerrar la hoja mientras se abre (y se puede cancelar).
 - Un cantoral de la nube rechazado (vacío o a medias) no se vuelve a bajar
   en cada aviso.
+- Quien dirige con la hoja en páginas: tocar un apunte vuelve a abrirlo (el
+  doble toque de «estamos aquí» se lo comía).
+- «Si diriges, pasa de sección» también en pantalla completa y con los
+  pedales que mandan teclas (web).
 
 ## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
 

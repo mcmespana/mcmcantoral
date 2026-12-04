@@ -896,7 +896,7 @@ function SongDetailBody({
   useSongKeyboard({
     disabled: keysOff,
     paged,
-    requestPage: pedal.requestPage,
+    requestPage: (d) => pedal.stepOrPage(d > 0 ? 1 : -1),
     onPrev: () => handleSwipeLeft(),
     onNext: () => handleSwipeRight(),
     onTranspose: (d) => handleSetTranspose(currentTranspose + d),

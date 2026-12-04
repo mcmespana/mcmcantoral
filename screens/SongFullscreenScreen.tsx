@@ -34,6 +34,7 @@ import { useSongVoicing } from '@/hooks/useSongVoicing';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
 import { usePedal } from '@/hooks/usePedal';
+import { useLiveCueTap } from '@/hooks/useLiveCueTap';
 import { pedalPageScript } from '@/utils/pedalPage';
 import { TouchTarget } from '@/constants/theme';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -677,7 +678,10 @@ function SongFullscreenBody({
   useKeyboardShortcut('arrowright', () => go(1), scrollKeys);
   useKeyboardShortcut('arrowleft', () => go(-1), scrollKeys);
   // En el atril, el pedal pasa página; al acabar, de canción (como dentro).
+  // Si diriges con «pasa de sección», antes mueve «estamos aquí».
+  const cueTap = useLiveCueTap(song.filename, song.content);
   const pageOrGo = (dir: number) => {
+    if (cueTap.pedalStep(dir > 0 ? 1 : -1)) return;
     const sheet = iframeRef.current?.contentWindow as SheetWindow | null;
     if (!sheet?.__SONG_LAYOUT__?.page(dir)) go(dir);
   };
@@ -689,6 +693,7 @@ function SongFullscreenBody({
       poke();
       if (a === 'nextSong') go(1);
       else if (a === 'prevSong') go(-1);
+      else if (cueTap.pedalStep(a === 'next' ? 1 : -1)) return;
       else
         webViewRef.current?.injectJavaScript(
           pedalPageScript(a === 'next' ? 1 : -1, 'sheet-nav'),
