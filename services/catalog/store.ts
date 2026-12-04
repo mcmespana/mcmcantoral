@@ -234,6 +234,25 @@ export class CatalogStore {
     return this.refreshPromise;
   }
 
+  /**
+   * La nube avisa de que `songs/updatedAt` ha cambiado (escucha en vivo en
+   * `CatalogUpdater`): si es más nuevo que lo que hay, se baja YA, sin
+   * esperar a los 15 min (una partitura que alguien añade la ven todos al
+   * momento). Si ya se estaba mirando, se vuelve a mirar al acabar: esa
+   * vuelta pudo leer la fecha de antes.
+   */
+  async remoteSongsChanged(updatedAt: unknown): Promise<RefreshResult> {
+    await this.init();
+    const local = this.state.catalog?.songs?.updatedAt ?? 0;
+    if (!shouldDownload(local, updatedAt)) return { status: 'unchanged' };
+    if (this.refreshPromise) {
+      await this.refreshPromise;
+      const now = this.state.catalog?.songs?.updatedAt ?? 0;
+      if (!shouldDownload(now, updatedAt)) return { status: 'unchanged' };
+    }
+    return this.refresh({ force: true });
+  }
+
   private async doRefresh(): Promise<RefreshResult> {
     await this.init();
     this.set({ checking: true });

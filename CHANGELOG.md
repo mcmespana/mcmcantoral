@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
+
+- Con la app abierta, se escucha la versión del cantoral (`songs/updatedAt`,
+  un número): en cuanto se publica algo nuevo (p. ej. la partitura que ha
+  añadido una trompeta) se baja ya, sin esperar a los 15 min.
+- Una canción abierta desde una lista (categoría, repertorio) se pone al día
+  sola con la letra nueva; antes seguía con la copia de cuando se abrió.
+- En un directo, si la letra de la canción que suena cambia (lo que el
+  líder acaba de guardar, o lo que llega de otro), el líder la vuelve a
+  mandar y quien sigue la ve sin tocar nada (`hooks/useLiveSongPublish.ts`).
+  De paso: en pantalla completa, volver a la canción con la que se entró
+  también avisa a quien sigue (antes no).
+
 ## 2026-12-04 15:40 — Partituras desde el editor: teclado de piano y «Grabar»
 
 - En el editor de canciones (pestaña Texto) hay un ayudante nuevo,

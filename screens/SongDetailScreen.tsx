@@ -80,6 +80,7 @@ import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
+import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
@@ -659,8 +660,8 @@ function SongDetailBody({
   // Siempre el `current` COMPLETO (letra incluida): el servicio lo reemplaza
   // entero, y un cambio de tono sin `content` dejaba sin letra a los oyentes.
   const publishToChoir = (
-    transpose: number,
-    capoOverride: number | null | undefined,
+    transpose: number = currentTranspose,
+    capoOverride: number | null | undefined = currentCapoOverride,
     parts = selectedMeta ? getParts(filename) : undefined,
   ) =>
     live.publishSong(
@@ -677,14 +678,6 @@ function SongDetailBody({
         { transpose, capoOverride, screen: 'detail', parts },
       ),
     );
-
-  useEffect(() => {
-    if (live.role !== 'master' || !filename) return;
-    publishToChoir(currentTranspose, currentCapoOverride);
-    // Solo al montar / cambiar de canción, no en cada cambio de transpose
-    // (eso lo hace explícitamente handleSetTranspose).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.role, filename]);
 
   // (la navegación del esclavo la lleva `useChoirFollower`, en
   //  `app/cancionero/_layout.tsx`)
@@ -893,6 +886,8 @@ function SongDetailBody({
     onPrevSong: () => handleSwipeLeft(),
     onStep: extras.pedalStep,
   });
+  // Coro - LÍDER: al abrir otra canción, o si cambia su letra.
+  useLiveSongPublish({ filename, content }, () => publishToChoir());
   useSongKeyboard({
     disabled: keysOff,
     paged,

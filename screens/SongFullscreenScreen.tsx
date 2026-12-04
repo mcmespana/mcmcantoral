@@ -55,6 +55,7 @@ import {
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
+import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
 import { useBrowserFullscreen } from '@/hooks/useBrowserFullscreen';
 import { makeKeydownForwarder } from '@/utils/songDisplayBridge';
@@ -395,10 +396,9 @@ function SongFullscreenBody({
     [following, list, index],
   );
 
-  // Coro - LÍDER: la canción que pasa aquí la ven todos.
-  useEffect(() => {
-    if (live.role !== 'master' || index === null || !list) return;
-    if (index === params.currentIndex) return;
+  // Coro - LÍDER: la canción que pasa aquí la ven todos (y su letra, si
+  // cambia: una partitura que acaba de llegar con el cantoral).
+  const publishHere = () =>
     live.publishSong({
       filename: song.filename,
       transpose,
@@ -410,9 +410,7 @@ function SongFullscreenBody({
       capo: song.capo,
       content: song.content,
     });
-    // Solo al cambiar de canción.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+  useLiveSongPublish(song, publishHere, { following, onMount: false });
 
   // Al salir, el detalle queda en la canción a la que se haya llegado.
   // Una sola vez: en web, salir de la pantalla completa del navegador y la

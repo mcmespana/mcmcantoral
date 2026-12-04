@@ -95,8 +95,9 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       abcjs lo lee sin avisos). ~~En la app~~ (hecho 4/12, decidido: en el
       **editor de canciones**): ayudante «🎼 Partitura» con teclado de piano y
       «🎤 Grabar»; mete el bloque `{start_of_abc: Trompeta · Intro}` en el
-      `.cho`, así lo ven todos. Falta probarlo en el móvil (micrófono) y que
-      llegue **al momento** a los demás (ver «Tiempo real» abajo).
+      `.cho`, así lo ven todos, **al momento** (4/12: la app escucha
+      `songs/updatedAt` y en un directo el líder lo reenvía). Falta probarlo
+      en el móvil (micrófono).
 - [ ] **4e. (Fase 2) PDF entero**: una parte en PDF por instrumento,
       enlazada (Drive o almacén propio) desde la canción. Solo si hace falta
       tras 4a-4c.
