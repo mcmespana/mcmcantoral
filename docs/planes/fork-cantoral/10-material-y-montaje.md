@@ -1,0 +1,134 @@
+# 10 · Material y montaje (equipo técnico)
+
+> **Idea anotada el 4/12/2026. No empezar sin repasarla con el usuario.**
+> Es una primera pensada de diseño; los detalles se afinan antes de tocar
+> código.
+
+## 1. Qué es
+
+Una sección para unas pocas personas del equipo técnico: **cada evento
+(«bolo») lleva todo lo necesario para montarlo y desmontarlo**. Que dé gusto
+tenerlo todo ahí: grande, claro y rápido de usar con el móvil en una mano y
+un cable en la otra.
+
+Un evento (p. ej. «Villancicos Solidarios 2026», «Samuel …») lleva:
+
+1. **Material**: qué se lleva, cuántas unidades y **dónde está** (salón de
+   actos, iglesia, almacén…), agrupado por sitio.
+2. **Equipos**: subequipos (Escenario, Front of house, Luces…), cada uno con
+   sus **personas**, sus **funciones** (fijas para ese tipo de evento) y sus
+   **tareas** de **montaje** y de **desmontaje** (dos fases distintas).
+3. **Documentación**: rider, mapa de conexiones o direcciones (enlace a un
+   documento o PDF de Drive, o a una carpeta) y **notas** («ojo con…»).
+4. **Panel en tiempo real**: cuánto falta a cada equipo y a cada zona.
+
+Se archiva todo: el año que viene se **duplica** «Villancicos 2026» como
+«Villancicos 2027» y se cambia lo que haga falta.
+
+## 2. Acceso
+
+- Entrada discreta (p. ej. en Ajustes, abajo: «Equipo técnico») con una
+  **contraseña compartida sencilla** (p. ej. «Cocos»). No es seguridad de
+  verdad (va en la app) y no hace falta: solo que no la abra cualquiera por
+  error. Se recuerda en el móvil una vez puesta.
+- La contraseña se puede cambiar desde `songs/cantoralConfig`.
+
+## 3. Material (la lista de coger y de recoger)
+
+**Datos por elemento**: nombre, unidades, sitio (grupo), categoría (con
+icono y color: audio, luces, cables, vídeo, escenario…), nota opcional.
+
+**Estados por elemento y fase** (ida = coger, vuelta = recoger):
+`pendiente · cogido · no se lleva (a posta) · no lo encuentro`, con nota
+rápida opcional y unidades parciales («3 de 4»).
+
+**Pantalla de coger (la importante)**:
+
+- Agrupado por **sitio**; cada grupo con su barra de progreso («Iglesia
+  7/12») y plegable.
+- Fila grande (≥ 56 pt, como el directo): icono de categoría, nombre,
+  unidades bien visibles y un **check enorme a la derecha**. Un toque =
+  cogido (háptica). Lo cogido baja de tono y se va al final del grupo (o se
+  oculta con un filtro «solo lo que falta»).
+- **Toque largo** o deslizar → las otras opciones: «No se lleva», «No lo
+  encuentro», «Cogí 3 de 4», nota rápida (dictado del teclado). Nada de
+  formularios.
+- **En bloque**: «Marcar todo el grupo», o seleccionar varias y marcar.
+  Por grupo (sitio), por categoría o todo.
+- «**Añadir algo que también he cogido**» al final de cada grupo: una línea
+  de texto y listo (queda marcado como extra para el año siguiente).
+- Arriba, un resumen fijo: «Faltan 14 · 2 no encontrados · 1 no se lleva».
+  Lo de «no lo encuentro» se ve siempre destacado: es lo que hay que
+  resolver.
+- **Recogida**: la misma pantalla en fase «vuelta», con lo que se llevó
+  (no lo que no se llevó). Al acabar, «qué no ha vuelto».
+- **Tiempo real**: varios móviles a la vez; se ve quién marcó qué (iniciales
+  pequeñas) para no ir dos a por lo mismo. Funciona sin red y sincroniza al
+  volver (como el catálogo).
+
+**Importar**: un **CSV** (columnas: sitio, categoría, nombre, unidades,
+nota) desde la app (Archivos / compartir) o desde el panel de admin. Se
+guarda como lista de un evento; o se **reutiliza** la de otro evento.
+Ediciones sencillas en la app (añadir, cambiar unidades, mover de sitio,
+quitar); las gordas, desde el CSV o el panel.
+
+## 4. Equipos, funciones y tareas
+
+- Un **equipo** = grupo de personas con una función («Escenario: 4
+  personas»). No es «una persona = un rol»: el rol es del equipo, y lo
+  pueden llevar una o varias personas.
+- **Funciones** del equipo: texto fijo que se hereda al duplicar el evento.
+- **Personas**: se cambian cada vez; al escribir dos letras se
+  **autocompletan** con las de eventos anteriores. Una persona puede estar
+  en más de un equipo.
+- **Tareas** por equipo y fase (montaje / desmontaje): «Montar tarima»,
+  «Conectar la mesa al rack del escenario (habla con FOH)». Check grande,
+  quién la hizo, nota. Se pueden añadir sobre la marcha. Una tarea puede
+  mencionar a otro equipo («con Escenario»).
+- Vista «**Mi equipo**»: al entrar, si estás en un equipo, se abre en lo
+  tuyo.
+
+## 5. Panel (dashboard)
+
+- Una tarjeta por equipo con su **porcentaje** grande y un color de estado
+  (va bien / va justo / le falta mucho), y una por material («Material 85 %,
+  2 sin encontrar»). Tocar = ir al detalle.
+- En tiempo real y legible a un metro (para el responsable de montaje con
+  el móvil o un iPad apoyado).
+- Fase actual arriba: Montaje / Desmontaje.
+
+## 6. Documentación y notas del evento
+
+- Enlaces: rider, mapa de conexiones, carpeta de Drive, PDFs… (título +
+  enlace; se abren fuera).
+- Notas sueltas del evento («el cuadro eléctrico está detrás del altar»).
+
+## 7. Diseño (según `design.md`)
+
+- Escenario oscuro y ámbar: el ámbar = el check y lo que falta por hacer.
+  Iconos de categoría con color propio **solo como icono**, no como fondo
+  (el rojo sigue reservado a «en directo»; para «no lo encuentro» usar
+  `danger` con icono, no un fondo rojo).
+- Todo ≥ 56 pt: se usa de pie, con prisas y guantes.
+- Una pila, barra inferior: **Material · Equipos · Panel · Docs**.
+- Antes de diseñar en serio: pasada con las skills de diseño (maqueta
+  primero, como en `03-diseno-y-flujos.md`).
+
+## 8. Datos (decidir antes de empezar)
+
+- Hoy el fork **solo puede escribir** en `songs/fallitos`,
+  `songs/solicitudes`, `choirSessions`, `choirs` y `playlistShares`
+  (`firebaseNodesGuard`). Esto necesita un **nodo nuevo** (p. ej.
+  `montajes/<evento>`) con su regla **en `mcmapp`** (dueño de las reglas) y
+  su línea en el guardarraíl.
+- Offline primero: copia local y cola de cambios (cada check es un cambio
+  pequeño con su hora; si dos chocan, gana el último).
+- Panel de admin del cantoral: importar/exportar CSV, archivo de eventos y
+  duplicar.
+
+## 9. Preguntas abiertas
+
+- ¿Dónde vive: dentro de MCM Cantoral (sección escondida) o como app/web
+  aparte del equipo técnico? (De momento: dentro, escondida.)
+- ¿Hace falta saber _quién_ eres (nombre al entrar) o basta con iniciales?
+- ¿Fotos del material o de cómo se conecta algo?

@@ -110,6 +110,26 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] **Hablarlo antes de empezar** (el usuario lo quiere «en breve»). Hoy
       el base reparte el suyo por la wifi.
 
+## Ideas anotadas el 4/12 (repasar con el usuario antes de empezar)
+
+- [ ] **Material y montaje** (equipo técnico, sección escondida con
+      contraseña sencilla tipo «Cocos»): por evento, la lista de material
+      por sitios para coger y recoger (CSV, tiempo real, en bloque, «no lo
+      encuentro», notas), los equipos con personas, funciones y tareas de
+      montaje/desmontaje, documentos (rider, Drive) y un panel con
+      porcentajes. Todo en `docs/planes/fork-cantoral/10-material-y-montaje.md`.
+- [ ] **Editar un acorde rápido en el ensayo** desde la hoja (el editor
+      entero ya existe para admins) y **reportar un fallo desde la línea**.
+      `11` §1.
+- [ ] **Tiempos de las canciones**: estimación por longitud y ritmo;
+      guardar lo que dura cada una en el directo (hoy solo sale en el
+      resumen) y sacar medias. `11` §2.
+- [ ] **Escaleta**: los dos himnos en color con «aquí va la presentación» y
+      huecos («Presentación», «Habla X») entre canciones. `11` §3.
+- [ ] **Estadísticas** de Villancicos (app y panel): qué se cantó, cuántas
+      veces, medias, lo que no se cantó; a mediodía, ajustar la tarde con
+      los datos de la mañana. `11` §4-§5.
+
 ## Aparcado (no empezar sin hablarlo)
 
 - [ ] **«Pantalla completa (atril)» frente a «Solo la letra»** — idea del
