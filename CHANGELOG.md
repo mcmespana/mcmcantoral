@@ -4,7 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-04 15:15 — Marcas de empieza/solo: más palabras del cantoral real
+## 2026-12-04 15:31 — Partituras: ahora sí se pliegan (y horas del registro corregidas)
+
+- **Arreglo**: las partituras de otros instrumentos no se plegaban en el
+  móvil. abcjs pone `display: inline-block` en línea al pentagrama y la regla
+  de plegar no lo podía; ahora va con `!important`. Visto en Chromium con la
+  hoja de verdad (test nuevo `abcFoldRender.dom.test.ts`).
+- Los acordes de la partitura en notación ES llevan `#` y `b` como los de la
+  letra («FA#7», no «FA♯7»).
+- Las entradas de hoy de este registro llevaban horas inventadas; corregidas
+  con la hora de cada commit.
+
+## 2026-12-04 11:44 — Marcas de empieza/solo: más palabras del cantoral real
 
 - `utils/songLeads.ts` reconoce lo que de verdad se escribe en los
   comentarios del cantoral (repasados los 939 `.cho`): «GUIT», «trompetero»,
@@ -12,7 +23,7 @@
   «Final» con instrumento cuenta como **cierra** (como la etiqueta «Violín ·
   Final» de las partituras del admin).
 
-## 2026-12-04 15:00 — Tararear → ABC (el motor)
+## 2026-12-04 11:42 — Tararear → ABC (el motor)
 
 - `utils/abcFromPitch.ts`: de las lecturas de tono del afinador (una voz:
   trompeta, flauta, alguien tarareando) a una partitura ABC para revisar.
@@ -25,7 +36,7 @@
 - En el admin del cantoral (repo `mcmapp-cantoral`), pestaña 🎼 Partitura:
   **teclado de piano** para escribir la partitura tocando.
 
-## 2026-12-04 14:30 — Directo: pasar de sección con el pedal
+## 2026-12-04 11:36 — Directo: pasar de sección con el pedal
 
 - Ajustes → Pedal → **«Si diriges, pasa de sección»** (apagado de serie):
   en directo, quien dirige marca «estamos aquí» en la sección siguiente o
@@ -34,7 +45,7 @@
   (y de canción). `stepCue` en `utils/liveSections.ts`, `onStep` en
   `hooks/useSongPedal.ts`.
 
-## 2026-12-04 14:05 — Partituras en el PDF
+## 2026-12-04 11:33 — Partituras en el PDF
 
 - El PDF de la playlist (y el de imprimir una canción) lleva las partituras
   ABC de cada canción, pintadas con abcjs en línea al cargar y en el tono de
@@ -42,7 +53,7 @@
   Zona espejo (`utils/playlistPdfHtml.ts`), apuntado en DIV-011: vale igual
   para MCM App cuando pinte ABC.
 
-## 2026-12-04 13:45 — Partituras: acordes en notación española
+## 2026-12-04 11:32 — Partituras: acordes en notación española
 
 - Los acordes de las partituras (`"Am"` en el ABC) salen como los de la
   letra cuando la app está en notación ES («lam», «FA♯7/DO♯»), en la hoja,
@@ -50,7 +61,7 @@
   vuelven. Se cambian en el dibujo ya hecho, sin tocar la hoja (zona espejo):
   `abcChordsScript` en `utils/abcParts.ts`.
 
-## 2026-12-04 13:20 — Partituras: ▶ Escuchar
+## 2026-12-04 11:30 — Partituras: ▶ Escuchar
 
 - En la partitura en grande, **▶ Escuchar** toca la parte (en el tono que
   se está viendo, transporte incluido) y **Despacio** la pone más lenta para
@@ -58,7 +69,7 @@
   sobre las notas que da abcjs (`ABC_PLAY_JS` en `utils/abcParts.ts`). Si el
   ABC no trae `Q:`, va a negra = 90.
 
-## 2026-12-04 12:45 — Partituras por instrumento: la tuya abierta, las demás plegadas y en grande
+## 2026-12-04 11:26 — Partituras por instrumento: la tuya abierta, las demás plegadas y en grande
 
 - Las partituras ABC de la canción (`{start_of_abc: Violín · Intro}`, que ya
   se pintaban) se ven **por instrumento**: con «¿Qué tocas?» dicho, la de tu
@@ -76,7 +87,7 @@
 - Todo fuera de la zona espejo: `utils/abcParts.ts`,
   `components/song-sheet/useAbcParts.tsx`, `useSheetExtras.tsx`.
 
-## 2026-12-04 12:00 — Directo: «estamos aquí» con doble toque y parpadeo
+## 2026-12-04 11:16 — Directo: «estamos aquí» con doble toque y parpadeo
 
 - Quien **dirige**, en la canción que suena: **doble toque** en una sección
   de su hoja = «estamos aquí» (lo mismo que «Ahora hacemos…» de la consola,
@@ -88,7 +99,7 @@
   propio maestro (confirmación de que ha salido), y se queda recuadrada como
   antes. `utils/liveSections.ts`; la hoja (zona espejo) no se toca.
 
-## 2026-12-04 11:35 — Consola: qué instrumentos tienen parte propia en esta canción
+## 2026-12-04 11:13 — Consola: qué instrumentos tienen parte propia en esta canción
 
 - Arriba en la consola de quien dirige, **«En esta canción»**: una línea por
   instrumento con parte propia o con marca en la canción que suena
@@ -99,7 +110,7 @@
   nuevos; si la canción no tiene nada, no sale. Lógica pura en
   `utils/liveConsoleParts.ts`.
 
-## 2026-12-04 11:15 — Nota antes del permiso de «Red local» de iOS
+## 2026-12-04 11:11 — Nota antes del permiso de «Red local» de iOS
 
 - **iOS, la primera vez**: antes de que salga el aviso de «Red local», una
   nota propia explica para qué es («seguir al maestro por la wifi del coro,

@@ -36,10 +36,11 @@ describe('acordes de las partituras en notación ES', () => {
     run(ABC_CHORDS_JS);
     const box = paint('"Am"GA "F#7/C#"Bc "Gmaj7"d2 "Bbm"e2|');
     (window as any).__abcChords(document, 'ES');
-    expect(chords(box)).toEqual(['lam', 'FA♯7/DO♯', 'SOLmaj7', 'si♭m']);
+    expect(chords(box)).toEqual(['lam', 'FA#7/DO#', 'SOLmaj7', 'sibm']);
     // Lo mismo que hace la app con los acordes de la letra.
     expect(chords(box)[0]).toBe(convertChord('Am', 'ES'));
     expect(chords(box)[2]).toBe(convertChord('Gmaj7', 'ES'));
+    expect(chords(box)[3]).toBe(convertChord('Bbm', 'ES'));
   });
 
   it('vuelve a EN y no convierte dos veces', () => {
