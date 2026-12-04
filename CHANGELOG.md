@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 18:15 — Versiones al día para la build (Expo 58.1)
+
+- **Dependencias** a lo que pide el SDK 58 (`expo install --fix`): `expo`
+  58.1.1, `expo-router`, `expo-updates`, `expo-splash-screen`,
+  `expo-dev-client`, `expo-file-system`, `expo-glass-effect`, `expo-network`,
+  `expo-sharing`, `@sentry/react-native` 8.28.1 y `jest-expo`. Solo parches
+  dentro del SDK, pero tocan código nativo: necesita build.
+- **Semilla del catálogo** regenerada (275 canciones).
+- La versión de la app sigue en `1.0.0` (primera de la tienda; el número de
+  build lo sube EAS solo, `appVersionSource: remote`) y la `runtimeVersion`
+  en `1.0.0`.
+- `prebuild` de iOS y Android comprobado sin errores; `expo-doctor` 18/20
+  (queda `react-native-tcp-socket`, sin marcar para la arquitectura nueva en
+  el directorio de RN, que ya iba así).
+
 ## 2026-12-04 17:09 — Icono definitivo: la C de seis cuerdas en ámbar sobre tinta
 
 - **Icono nuevo** (D-06): una C de Cantoral hecha de seis cuerdas, del ámbar
