@@ -14,12 +14,13 @@
 
 ### 1. Pantalla antes del permiso de red local de iOS — sencillita
 
-- [ ] Antes de que iOS enseñe su aviso (la primera vez que se busca por la
+- [x] Antes de que iOS enseñe su aviso (la primera vez que se busca por la
       wifi en «Unirme», `components/live/LiveJoinSheet.tsx`), una hoja
       propia de una pantalla: qué es («para seguir al maestro por la wifi
       del coro, aunque no haya internet»), un dibujo y **Continuar**. Se
       enseña una sola vez (ajuste guardado). Si después sale denegado: una
-      línea con «Abrir Ajustes». Nada más (`04` §5.4). Solo JS.
+      línea con «Abrir Ajustes». Nada más (`04` §5.4). Solo JS. **Hecho
+      (4/12)**: `hooks/useLocalNetworkPrimer.ts`.
 
 ### 2. Consola: qué instrumentos tienen parte propia en esta canción
 

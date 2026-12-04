@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 11:15 — Nota antes del permiso de «Red local» de iOS
+
+- **iOS, la primera vez**: antes de que salga el aviso de «Red local», una
+  nota propia explica para qué es («seguir al maestro por la wifi del coro,
+  aunque no haya internet; dale a Permitir»). En «Unirme» es una tarjeta con
+  **Continuar** y hasta tocarla no se busca por la wifi; al dirigir («Dirigir»
+  y el directo del evento) la nota está a la vista y vale con empezar. Se
+  recuerda para siempre (`hooks/useLocalNetworkPrimer.ts`,
+  `components/live/LocalNetworkPrimer.tsx`). Android y web, sin cambios.
+- Si en «Cerca de ti» no aparece nada al rato, en iOS sale «¿No sale nada?
+  Mira que MCM Cantoral tenga permiso de Red local» con **Abrir Ajustes**.
+
 ## 2026-12-04 10:20 — Canal alpha, páginas que vuelven al principio y OTA solo a production
 
 - **Canal alpha** (como el Laboratorio Alpha de MCM App): Ajustes → mantener

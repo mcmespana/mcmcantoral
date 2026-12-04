@@ -41,6 +41,8 @@ import {
 import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import { eventTransports } from '@/components/live/LiveStartSheet';
+import LocalNetworkPrimer from '@/components/live/LocalNetworkPrimer';
+import { useLocalNetworkPrimer } from '@/hooks/useLocalNetworkPrimer';
 import { repertorioMeta } from '@/utils/repertorioMeta';
 import { isSong, type Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
@@ -80,6 +82,8 @@ export default function EventLeadSheet({
     [reps.list, reps.activeId],
   );
   const nearbyRef = useRef<FoundLive | null>(null);
+  // iOS: sin la nota de «Red local» no se busca por la wifi.
+  const primer = useLocalNetworkPrimer();
 
   // Con la hoja abierta, se mira si el directo ya está en la wifi del coro.
   // Al abrir, en blanco (ajuste durante el render, sin efecto en cascada).
@@ -97,7 +101,7 @@ export default function EventLeadSheet({
   useEffect(() => {
     if (!visible) return;
     nearbyRef.current = null;
-    if (!LOCAL_LIVE_AVAILABLE) return;
+    if (!LOCAL_LIVE_AVAILABLE || !primer.ready) return;
     const stop = discoverLive(
       (f) => {
         if (keyOfSessionId(f.sessionId) === event.liveKey) {
@@ -109,7 +113,7 @@ export default function EventLeadSheet({
       },
     );
     return stop;
-  }, [visible, event.liveKey]);
+  }, [visible, event.liveKey, primer.ready]);
 
   const done = () => {
     h.success();
@@ -147,6 +151,8 @@ export default function EventLeadSheet({
       h.error();
       return;
     }
+    // La nota de «Red local» estaba a la vista: ahora pregunta iOS.
+    if (LOCAL_LIVE_AVAILABLE) primer.accept();
     setBusy(true);
     setError(null);
     const found = nearbyRef.current;
@@ -292,6 +298,7 @@ export default function EventLeadSheet({
             <Text style={styles.help}>
               El del evento: te lo da quien organiza. Para seguir no hace falta.
             </Text>
+            {LOCAL_LIVE_AVAILABLE && primer.due ? <LocalNetworkPrimer /> : null}
           </>
         )}
         {error ? <Text style={styles.error}>{error}</Text> : null}
