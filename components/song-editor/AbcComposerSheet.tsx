@@ -118,6 +118,8 @@ function Body({ songKey, onDone }: Props) {
   const [note, setNote] = useState('');
   const rec = useAbcRecorder();
   const recording = rec.status === 'recording';
+  /** Grabando o pidiendo el micrófono: no se cambia de modo ni se pone. */
+  const busy = recording || rec.status === 'starting';
 
   // La vista previa se carga UNA vez (con el tema) y cada tecla la repinta
   // por dentro (`__abcSet`): recargarla entera parpadeaba en cada nota.
@@ -173,6 +175,8 @@ function Body({ songKey, onDone }: Props) {
       setSrc(replaceMusic(src, abc.split('\n').pop() ?? ''));
       setNote('Escrito. Revísalo con el teclado (⌫) o en Texto.');
       setMode('keys');
+    } else if (rec.status === 'starting') {
+      rec.stop(); // aún sin micrófono: se cancela
     } else {
       h.tap();
       setNote('');
@@ -253,7 +257,7 @@ function Body({ songKey, onDone }: Props) {
           { value: 'rec', label: 'Grabar', icon: 'mic' },
         ]}
         value={mode}
-        onChange={(m) => !recording && setMode(m)}
+        onChange={(m) => !busy && setMode(m)}
         accentColor={t.accent}
         accessibilityLabel="Cómo escribirla"
       />
@@ -407,7 +411,7 @@ function Body({ songKey, onDone }: Props) {
             place,
           });
         }}
-        disabled={!hasMusic(src) || recording}
+        disabled={!hasMusic(src) || busy}
         color={t.accent}
       />
     </View>

@@ -12,6 +12,12 @@
 - Dirigir un evento la primera vez en iPhone (con la nota de «Red local»):
   se espera unos segundos a encontrar el directo de la wifi del coro antes de
   decidir; antes se abría un segundo directo en vez de unirse al que sonaba.
+- Quien sigue con una partitura abierta en grande: si quien dirige pasa a
+  otra canción, se cierra sola.
+- «Grabar» en la partitura: el micrófono no se queda encendido con dos
+  toques seguidos ni al cerrar la hoja mientras se abre (y se puede cancelar).
+- Un cantoral de la nube rechazado (vacío o a medias) no se vuelve a bajar
+  en cada aviso.
 
 ## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
 

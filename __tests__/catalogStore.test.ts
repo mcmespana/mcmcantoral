@@ -246,6 +246,18 @@ describe('escucha en vivo de songs/updatedAt', () => {
     expect(remote.read).not.toHaveBeenCalled();
   });
 
+  it('un cantoral rechazado no se vuelve a bajar en cada aviso', async () => {
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2, 'songs/data': {} },
+    });
+    await store.init();
+    expect((await store.remoteSongsChanged(T2)).status).toBe('rejected');
+    const reads = remote.read.mock.calls.length;
+    expect((await store.remoteSongsChanged(T2)).status).toBe('unchanged');
+    expect(remote.read.mock.calls.length).toBe(reads);
+  });
+
   it('si ya se estaba mirando, vuelve a mirar al acabar', async () => {
     const db = { 'songs/updatedAt': T2, 'songs/data': songs(3, ' nueva') };
     const { store, remote } = make({ seed: seedCatalog, db });

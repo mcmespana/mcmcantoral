@@ -31,6 +31,14 @@ export function useAbcParts(content: string | null | undefined) {
     [blocks, prefs.inst, notation],
   );
   const [open, setOpen] = useState<AbcViewerSource | null>(null);
+  // Otra canción (quien dirige pasa a la siguiente): la partitura en grande
+  // de la anterior se cierra sola; quien sigue no tiene que tocar nada. Si
+  // solo ha cambiado la letra y la partitura sigue ahí, se queda abierta.
+  const [seen, setSeen] = useState(content);
+  if (seen !== content) {
+    setSeen(content);
+    if (open && !blocks.some((b) => b.abc === open.abc)) setOpen(null);
+  }
 
   /** `true` si el mensaje de la hoja era suyo. */
   const onMessage = (data: unknown): boolean => {

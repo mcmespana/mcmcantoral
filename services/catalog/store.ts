@@ -104,6 +104,8 @@ export class CatalogStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private refreshPromise: Promise<RefreshResult> | null = null;
+  /** Fecha del último cantoral de la nube rechazado: ese no se reintenta. */
+  private rejectedSongsAt: number | null = null;
   private readonly deps: Required<CatalogDeps>;
 
   constructor(deps: CatalogDeps) {
@@ -245,6 +247,9 @@ export class CatalogStore {
     await this.init();
     const local = this.state.catalog?.songs?.updatedAt ?? 0;
     if (!shouldDownload(local, updatedAt)) return { status: 'unchanged' };
+    // Uno roto (vacío, a medias) no se vuelve a bajar en cada aviso.
+    if (toMs(updatedAt) === this.rejectedSongsAt)
+      return { status: 'unchanged' };
     if (this.refreshPromise) {
       await this.refreshPromise;
       const now = this.state.catalog?.songs?.updatedAt ?? 0;
@@ -289,6 +294,9 @@ export class CatalogStore {
           );
           if (!check.ok) {
             logger.warn(`[catálogo] cantoral rechazado: ${check.reason}`);
+            this.rejectedSongsAt = toMs(
+              remoteDates[CATALOG_NODES.indexOf('songs')],
+            );
             this.set({ checking: false, lastCheckAt: this.deps.now() });
             return { status: 'rejected', reason: check.reason };
           }

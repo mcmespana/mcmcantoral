@@ -36,6 +36,7 @@ export function useAbcRecorder() {
   const lastRef = useRef(0);
   const t0Ref = useRef(0);
   const hearingRef = useRef(false);
+  const startingRef = useRef(false);
 
   const onFrame = useCallback((samples: Float32Array, sampleRate: number) => {
     const a = (analyzerRef.current ??= new FrameAnalyzer());
@@ -58,7 +59,12 @@ export function useAbcRecorder() {
     }
   }, []);
 
+  // Cada arranque lleva un número; parar (o cerrar la hoja) lo cambia, y un
+  // arranque que aún esperaba el permiso o el micrófono se suelta al llegar.
+  const genRef = useRef(0);
+
   const release = useCallback(() => {
+    genRef.current += 1;
     sessionRef.current?.stop();
     sessionRef.current = null;
     analyzerRef.current?.reset();
@@ -68,34 +74,45 @@ export function useAbcRecorder() {
 
   /** Pide el micrófono si hace falta y empieza a apuntar. */
   const start = useCallback(async () => {
-    if (sessionRef.current) return;
+    if (sessionRef.current || startingRef.current) return;
     if (!isMicrophoneSupported()) {
       setStatus('unavailable');
       return;
     }
+    startingRef.current = true;
+    const gen = genRef.current;
     setStatus('starting');
     try {
       let p = await getMicrophonePermission();
       if (p === 'undetermined') p = await requestMicrophonePermission();
+      if (gen !== genRef.current) return;
       if (p === 'denied') {
         setStatus('denied');
         return;
       }
       samplesRef.current = [];
       t0Ref.current = Date.now();
-      sessionRef.current = await startMicrophone({
+      const session = await startMicrophone({
         onFrame,
         frameSize: CHUNK_SIZE,
       });
+      if (gen !== genRef.current) {
+        session.stop();
+        return;
+      }
+      sessionRef.current = session;
       setStatus('recording');
     } catch (e) {
+      if (gen !== genRef.current) return;
       const code = (e as { code?: string })?.code;
       logger.warn('partitura: no se ha podido abrir el micrófono', e);
       setStatus(code === 'denied' ? 'denied' : 'unavailable');
+    } finally {
+      startingRef.current = false;
     }
   }, [onFrame]);
 
-  /** Para y devuelve lo apuntado. */
+  /** Para (también un arranque a medias) y devuelve lo apuntado. */
   const stop = useCallback((): PitchSample[] => {
     release();
     setStatus('idle');
