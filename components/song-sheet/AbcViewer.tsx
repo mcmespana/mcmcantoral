@@ -1,8 +1,10 @@
 /**
  * Una partitura de la canción **en grande** (`utils/abcParts.ts`): se abre
  * tocando el pentagrama en la hoja. A pantalla entera, en horizontal si se
- * gira, y con **transportar** (− / +) por si se toca en otro tono. Sin red:
- * abcjs va en línea (`utils/songSheetAbcjs.ts`).
+ * gira, con **transportar** (− / +) por si se toca en otro tono y
+ * **▶ Escuchar** (con «Despacio») para aprender el riff. Sin red: abcjs va
+ * en línea (`utils/songSheetAbcjs.ts`) y el sonido es WebAudio
+ * (`ABC_PLAY_JS`), sin soundfont.
  */
 import React, { useMemo, useState } from 'react';
 import { Modal, Platform, StyleSheet, Text, View } from 'react-native';

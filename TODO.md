@@ -64,7 +64,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       portar la hoja con ABC (DIV-011). Mientras tanto **no bloquea**: con
       `APP_ABC = False` las partituras viajan en `contentMarkup`, que solo
       lee MCM Cantoral (como la 2ª voz). Cuando MCM App las pinte: `APP_ABC
-  = True` en `mcmapp-cantoral/scripts/chordpro.py` y regenerar
+= True` en `mcmapp-cantoral/scripts/chordpro.py` y regenerar
       `mcm-sheet.js` del admin. Ojo hasta entonces: una edición hecha desde
       MCM App borra las partituras de esa canción.
 - [x] **4b. Admin del cantoral** (4/12, mcmespana/mcmapp-cantoral#39):
@@ -78,12 +78,11 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       etiqueta cuenta como marca («Violín · Intro» = 🎻 empieza) y la consola
       dice «partitura». `utils/abcParts.ts`,
       `components/song-sheet/AbcViewer.tsx`.
-- [ ] **4c+. Lo que falta de 4c**: ▶ **escucharlo** (el abcjs en línea es
-      solo `renderAbc`: hace falta el sintetizador y una soundfont
-      empaquetada para que vaya sin red); en la **pantalla completa**
-      (`SongFullscreenScreen`) aún no se pliegan ni se abren en grande;
-      nombres de acordes en notación ES; y el ABC en el **PDF** de la
-      playlist.
+- [ ] **4c+. Lo que falta de 4c**: ~~▶ escucharlo~~ (hecho 4/12: ▶
+      Escuchar y «Despacio» en la partitura en grande, WebAudio sin
+      soundfont; ojo: en iPhone con el interruptor de silencio puesto no
+      suena) y ~~la pantalla completa~~ (hecho 4/12). Falta: nombres de
+      acordes en notación ES y el ABC en el **PDF** de la playlist.
 - [ ] **4d. Escribir sin saber ABC**: teclado de piano → ABC (en el admin
       primero, luego en la app para riffs personales en los apuntes) y
       tararear/tocar → ABC con el seguidor de tono del afinador (`05` 5.6,

@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 13:20 — Partituras: ▶ Escuchar
+
+- En la partitura en grande, **▶ Escuchar** toca la parte (en el tono que
+  se está viendo, transporte incluido) y **Despacio** la pone más lenta para
+  aprenderla. Sin red y sin soundfont: un sintetizador sencillo con WebAudio
+  sobre las notas que da abcjs (`ABC_PLAY_JS` en `utils/abcParts.ts`). Si el
+  ABC no trae `Q:`, va a negra = 90.
+
 ## 2026-12-04 12:45 — Partituras por instrumento: la tuya abierta, las demás plegadas y en grande
 
 - Las partituras ABC de la canción (`{start_of_abc: Violín · Intro}`, que ya
