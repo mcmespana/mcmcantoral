@@ -38,17 +38,18 @@
 
 Propuesta (sin chocar con los apuntes, que van con **toque largo**):
 
-- [ ] Solo quien **dirige** y solo **en directo**: **doble toque** en una
+- [x] Solo quien **dirige** y solo **en directo**: **doble toque** en una
       sección de su hoja = «estamos aquí». Un toque sigue siendo lo de
       siempre (mostrar/ocultar controles); toque largo, apunte.
-- [ ] En **todos** (y en el del maestro, como confirmación de que ha
+- [x] En **todos** (y en el del maestro, como confirmación de que ha
       salido) la sección **parpadea dos veces** y se queda con una barra
       fina de color a la izquierda; si no está a la vista, la hoja se
       desplaza sola hasta ella. Doble toque en la misma sección la quita.
 - [ ] También con el pedal (siguiente/anterior sección) y lo de hoy en
       «Avisos → Ahora hacemos…» se queda (`04` §10.1). El protocolo ya
-      tiene `section` (`services/live/protocol.ts`): falta el gesto en el
-      WebView de la hoja y el parpadeo.
+      tiene `section` (`services/live/protocol.ts`). **Hecho (4/12)** el
+      gesto y el parpadeo (`hooks/useLiveCueTap.ts`); el resalte se queda
+      como recuadro (no barra). Falta: pasar de sección con el pedal.
 
 ### 4. Partituras por instrumento (riffs, intros, puentes… o la parte entera)
 

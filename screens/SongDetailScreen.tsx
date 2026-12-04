@@ -99,6 +99,7 @@ import FloatingMediaPlayer, {
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
+import { useLiveCueTap } from '@/hooks/useLiveCueTap';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -775,6 +776,8 @@ function SongDetailBody({
   // Mensaje desde el WebView/iframe: el usuario mantuvo pulsada una línea.
   // Toques largos y apuntes de la hoja (`05`); el admin elige entre un
   // apunte y un arreglo oficial `{arr:}`.
+  // Directo, quien dirige: doble toque en una sección = «estamos aquí».
+  const cueTap = useLiveCueTap(filename, content);
   const apuntes = useSongApuntes({
     song: filename ? { category: firebaseCategory ?? '', filename } : null,
     content: originalChordPro,
@@ -858,7 +861,7 @@ function SongDetailBody({
     currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
     onOpen: (params, dir) => animateAndSet(params, dir),
     onRouteParams: (params) => navigation.setParams(params),
-    onOtherMessage: apuntes.onMessage,
+    onOtherMessage: (data) => cueTap.onMessage(data) || apuntes.onMessage(data),
   });
   const { paged, isMaster } = atril;
 
@@ -940,6 +943,7 @@ function SongDetailBody({
               : insets.top + 44
         }
         pageRequest={pedal.pageRequest}
+        liveCueTap={cueTap.on}
         liveSection={
           live.role !== 'off' &&
           !live.free &&

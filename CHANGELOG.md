@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 12:00 — Directo: «estamos aquí» con doble toque y parpadeo
+
+- Quien **dirige**, en la canción que suena: **doble toque** en una sección
+  de su hoja = «estamos aquí» (lo mismo que «Ahora hacemos…» de la consola,
+  con el nombre de la sección o «Aquí»). Otro doble toque en la misma la
+  quita. Un toque sigue siendo lo de siempre y el toque largo, un apunte. Con
+  la hoja en páginas, el toque de pasar página espera 0,3 s por si es doble
+  (solo a quien dirige). `hooks/useLiveCueTap.ts`, `liveCueTapScript`.
+- La sección marcada **parpadea dos veces** al cambiar, en todos y en el
+  propio maestro (confirmación de que ha salido), y se queda recuadrada como
+  antes. `utils/liveSections.ts`; la hoja (zona espejo) no se toca.
+
 ## 2026-12-04 11:35 — Consola: qué instrumentos tienen parte propia en esta canción
 
 - Arriba en la consola de quien dirige, **«En esta canción»**: una línea por
