@@ -43,7 +43,7 @@ import {
   sheetHasAbc,
   type SheetModel,
 } from './songSheet';
-import { abcSheetCss, abcSheetScripts } from './songSheetAbc';
+import { ABC_CHORDS_JS, abcSheetCss, abcSheetScripts } from './songSheetAbc';
 import { SHEET_CSS, type ChorusStyle } from './songSheetLayout';
 
 export interface PdfSongInput {
@@ -562,6 +562,12 @@ export function buildPlaylistPdfHtml(opts: PdfBuildOptions): string {
   ${opts.cover === false ? '' : coverHtml(opts)}
   ${songs}
   ${abcSheetScripts(hasAbc)}
+  ${
+    // Los acordes de la partitura, en la notación de la letra.
+    hasAbc && opts.notation === 'ES'
+      ? `<script>${ABC_CHORDS_JS}window.__abcChords(document,'ES');</script>`
+      : ''
+  }
 </body>
 </html>`;
 }

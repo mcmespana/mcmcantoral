@@ -6,11 +6,11 @@ import { buildPlaylistPdfHtml } from '@/utils/playlistPdfHtml';
 const RIFF =
   '{title: Riff}\n[G]Hola\n{start_of_abc: Violín · Intro}\nX:1\nL:1/8\nK:G\n"G"GABc d2e2|\n{end_of_abc}\n[C]Adiós';
 
-const pdf = (content: string, transpose = 0) =>
+const pdf = (content: string, transpose = 0, notation: 'EN' | 'ES' = 'EN') =>
   buildPlaylistPdfHtml({
     playlistName: 'Ensayo',
     songs: [{ title: 'Riff', key: 'G', content, transpose }],
-    notation: 'EN',
+    notation,
     pageBreakPerSong: false,
     showChords: true,
     lyricsFontPt: 13,
@@ -39,5 +39,15 @@ describe('PDF de la playlist con partituras ABC', () => {
     const box = document.querySelector('.abc');
     expect(box?.querySelector('svg')).toBeTruthy();
     expect(box?.textContent).toContain('Violín · Intro');
+  });
+
+  it('en notación ES, los acordes de la partitura también', () => {
+    document.open();
+    document.write(pdf(RIFF, 0, 'ES').replace(/<link[^>]*>/g, ''));
+    document.close();
+    const chords = Array.from(
+      document.querySelectorAll('.abc .abcjs-chord'),
+    ).map((e) => e.textContent);
+    expect(chords).toEqual(['SOL']);
   });
 });

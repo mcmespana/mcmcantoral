@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 15:33 — Partitura en grande: cabe entera; acordes ES también en el PDF
+
+- La partitura en grande se salía por la derecha (en horizontal se cortaba
+  el último compás). Ahora se pinta a la medida de la pantalla, con notas
+  más grandes, y se vuelve a pintar al girar.
+- En el PDF, con notación ES, los acordes de la partitura salen como los de
+  la letra («SOL», no «G»). El conversor (`ABC_CHORDS_JS`) pasa a
+  `utils/songSheetAbc.ts` (zona espejo, DIV-011) para que lo usen la hoja y
+  el PDF.
+
 ## 2026-12-04 15:31 — Partituras: ahora sí se pliegan (y horas del registro corregidas)
 
 - **Arreglo**: las partituras de otros instrumentos no se plegaban en el
