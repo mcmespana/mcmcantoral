@@ -1,4 +1,8 @@
-"""MCM Cantoral — app icon kit, concept C «Seis cuerdas», palette Azul 3 (marino + cielo→blanco).
+"""MCM Cantoral — app icon kit, concept C «Seis cuerdas».
+
+Usage:  python3 src/kit.py [ambar1|azul3]      (default: ambar1, the one in the app since 04/12/2026)
+Writes master/c-<palette>-*.svg, build/*.svg (the PNG sources for the chosen palette),
+build/geometry.json and build/palette.json (read by board.js).
 
 Pure-arc construction (no polylines). Every string is an annular sector with semicircular caps:
   outer arc -> cap arc -> inner arc -> cap arc, all SVG `A` commands.
@@ -9,16 +13,43 @@ Master grid (1024 icon):  outer radius 330, string width 32, gap 12 (pitch 44), 
 Small cut (<= 48 px): same outer radius and counter, 3 strings of width 64, gap 30,
   centre-line radii 298, 204, 110; tips at ±44°, ±38°, ±32°.
 """
-import math, os, json
+import math, os, sys, json
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 MASTER, BUILD = os.path.join(ROOT, "master"), os.path.join(ROOT, "build")
 
-MARINO, MARINO_TOP = "#1E317E", "#2A3F8E"
-STRINGS6 = ["#31AADF", "#55BDE5", "#9BD9EC", "#BCE6F3", "#DDF3F9", "#FFFFFF"]   # outer -> inner
-STRINGS3 = ["#31AADF", "#9BD9EC", "#FFFFFF"]
-TINT6 = ["#B3B3B3", "#C2C2C2", "#DBDBDB", "#E7E7E7", "#F3F3F3", "#FFFFFF"]     # luminance-mapped greys
-TINT3 = ["#B3B3B3", "#DBDBDB", "#FFFFFF"]
+def _lum(hexc):
+    c = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    c = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+
+def tint_greys(cols, floor=0.6):
+    """iOS tinted icon: greys by CIE lightness, brightest string -> white, darkest >= floor."""
+    Ls = [116 * _lum(c) ** (1 / 3) - 16 for c in cols]
+    top = max(Ls)
+    return ["#%02X%02X%02X" % ((round(255 * max(floor, L / top)),) * 3) for L in Ls]
+
+# Each palette: background (flat colour for app.json / splash / favicon + a gradient for the icon),
+# 6 strings outer -> inner, and the 3 strings of the small cut.
+PALETTES = {
+    # Ámbar 1 — the app's own tokens (constants/theme.ts): tinta #0D0C0A, tarjeta #1B1915,
+    # cuerdas de #9A5B00 (acorde) por ámbar #FFBE2E hasta crema #F5F0E6: una vela que se aviva hacia dentro.
+    "ambar1": dict(name="Ámbar 1 · tinta, cuerdas ámbar → crema",
+                   base="#0D0C0A", grad=("radial", "#1B1915", "#0D0C0A"),
+                   strings6=["#9A5B00", "#C98A12", "#FFBE2E", "#FFD36E", "#FAE3AE", "#F5F0E6"],
+                   # small sizes drop the darkest string: it would melt into the ink at 16 px
+                   strings3=["#C98A12", "#FFBE2E", "#F5F0E6"]),
+    # Azul 3 — Consolación navy; was in the app only on 04/12/2026 (commit f8ee99e), kept to rebuild it.
+    "azul3": dict(name="Azul 3 · marino, cuerdas cielo → blanco",
+                  base="#1E317E", grad=("linear", "#2A3F8E", "#1E317E"),
+                  strings6=["#31AADF", "#55BDE5", "#9BD9EC", "#BCE6F3", "#DDF3F9", "#FFFFFF"],
+                  strings3=["#31AADF", "#9BD9EC", "#FFFFFF"]),
+}
+KEY = sys.argv[1] if len(sys.argv) > 1 else "ambar1"
+PAL = PALETTES[KEY]
+BASE = PAL["base"]
+STRINGS6, STRINGS3 = PAL["strings6"], PAL["strings3"]
+TINT6, TINT3 = tint_greys(STRINGS6), tint_greys(STRINGS3)
 
 def spec(small=False):
     if small:
@@ -104,12 +135,17 @@ def svg_doc(w, h, body, title, defs=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {fmt(w)} {fmt(h)}" width="{fmt(w)}" height="{fmt(h)}">'
             f"<title>{title}</title>{d}{body}</svg>\n")
 
-def bg(size, flat=False, color=MARINO, top=MARINO_TOP):
+def bg(size, flat=False):
     if flat:
-        return "", f'<rect width="{size}" height="{size}" fill="{color}"/>'
-    defs = (f'<linearGradient id="marino" x1="0" y1="0" x2="0" y2="{size}" gradientUnits="userSpaceOnUse">'
-            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{color}"/></linearGradient>')
-    return defs, f'<rect width="{size}" height="{size}" fill="url(#marino)"/>'
+        return "", f'<rect width="{size}" height="{size}" fill="{BASE}"/>'
+    kind, a, b = PAL["grad"]
+    if kind == "radial":   # lit from the centre, slightly above: the candle on the music stand
+        defs = (f'<radialGradient id="bg" cx="{size / 2}" cy="{size * 0.45}" r="{size * 0.75}" gradientUnits="userSpaceOnUse">'
+                f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></radialGradient>')
+    else:
+        defs = (f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="{size}" gradientUnits="userSpaceOnUse">'
+                f'<stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
+    return defs, f'<rect width="{size}" height="{size}" fill="url(#bg)"/>'
 
 def symbol_body(sp, s, ox, oy, colors=None, mono=None):
     ds = paths(sp, s, ox, oy)
@@ -129,21 +165,21 @@ report = {}
 s, ox, oy = place(S6, 1024, ICON_H)
 report["icon"] = dict(scale=round(s, 4), circle_centre=(round(ox, 1), round(oy, 1)), bbox=bbox(S6))
 defs, rect = bg(1024)
-write(MASTER, "c-marino-icon.svg", svg_doc(1024, 1024, rect + symbol_body(S6, s, ox, oy, STRINGS6),
-                                           "MCM Cantoral — icono (Seis cuerdas, marino)", defs))
+write(MASTER, f"c-{KEY}-icon.svg", svg_doc(1024, 1024, rect + symbol_body(S6, s, ox, oy, STRINGS6),
+                                           f"MCM Cantoral — icono (Seis cuerdas, {PAL['name']})", defs))
 # transparent symbol, tight viewBox (bbox + 2 % padding)
 x0, y0, x1, y1 = bbox(S6); pad = 0.02 * (y1 - y0)
 W, H = (x1 - x0) + 2 * pad, (y1 - y0) + 2 * pad
-write(MASTER, "c-marino-symbol.svg", svg_doc(W, H, symbol_body(S6, 1, pad - x0, pad - y0, STRINGS6),
+write(MASTER, f"c-{KEY}-symbol.svg", svg_doc(W, H, symbol_body(S6, 1, pad - x0, pad - y0, STRINGS6),
                                              "MCM Cantoral — símbolo"))
-write(MASTER, "c-marino-mono.svg", svg_doc(W, H, symbol_body(S6, 1, pad - x0, pad - y0, mono="#000000"),
+write(MASTER, f"c-{KEY}-mono.svg", svg_doc(W, H, symbol_body(S6, 1, pad - x0, pad - y0, mono="#000000"),
                                            "MCM Cantoral — símbolo a una tinta"))
 x0s, y0s, x1s, y1s = bbox(S3); pads = 0.02 * (y1s - y0s)
-write(MASTER, "c-marino-small.svg", svg_doc((x1s - x0s) + 2 * pads, (y1s - y0s) + 2 * pads,
+write(MASTER, f"c-{KEY}-small.svg", svg_doc((x1s - x0s) + 2 * pads, (y1s - y0s) + 2 * pads,
                                             symbol_body(S3, 1, pads - x0s, pads - y0s, STRINGS3),
                                             "MCM Cantoral — corte pequeño (3 cuerdas, ≤ 48 px)"))
 s3, ox3, oy3 = place(S3, 1024, ICON_H)
-write(MASTER, "c-marino-small-icon.svg", svg_doc(1024, 1024, rect + symbol_body(S3, s3, ox3, oy3, STRINGS3),
+write(MASTER, f"c-{KEY}-small-icon.svg", svg_doc(1024, 1024, rect + symbol_body(S3, s3, ox3, oy3, STRINGS3),
                                                  "MCM Cantoral — icono pequeño (3 cuerdas)", defs))
 
 # ---------- build SVGs for each PNG export (all 1024 unless noted)
@@ -164,9 +200,10 @@ write(BUILD, "splash-icon.svg", svg_doc(1024, 1024, symbol_body(S6, ss, oxs, oys
 sm, oxm, oym = place(S6, 512, safe_r=0.37 * 512)
 dm, rm_ = bg(512)
 write(BUILD, "icon-maskable-512.svg", svg_doc(512, 512, rm_ + symbol_body(S6, sm, oxm, oym, STRINGS6), "maskable", dm))
-# favicon: small cut on a rounded-square marino tile, 48 px
+# favicon: small cut on a rounded-square tile in the base colour, 48 px
 sf, oxf, oyf = place(S3, 48, 0.68)
-write(BUILD, "favicon.svg", svg_doc(48, 48, f'<rect width="48" height="48" rx="10" fill="{MARINO}"/>' +
+write(BUILD, "favicon.svg", svg_doc(48, 48, f'<rect width="48" height="48" rx="10" fill="{BASE}"/>' +
                                     symbol_body(S3, sf, oxf, oyf, STRINGS3), "favicon"))
 json.dump(report, open(os.path.join(BUILD, "geometry.json"), "w"), indent=1)
+json.dump(dict(key=KEY, **PAL, tint6=TINT6, tint3=TINT3), open(os.path.join(BUILD, "palette.json"), "w"), indent=1, ensure_ascii=False)
 print(json.dumps(report, indent=1))

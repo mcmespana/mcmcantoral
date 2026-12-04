@@ -10,7 +10,7 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
-  "background_color": "#1E317E",
+  "background_color": "#0D0C0A",
   "theme_color": "#0B0B0C",
   "categories": ["music", "education"],
   "icons": [

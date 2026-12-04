@@ -4,18 +4,22 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-04 16:36 — Icono definitivo: la C de seis cuerdas en azul Consolación
+## 2026-12-04 17:09 — Icono definitivo: la C de seis cuerdas en ámbar sobre tinta
 
-- **Icono nuevo** (D-06): una C de Cantoral hecha de seis cuerdas, sobre el
-  marino de Consolación (`#1E317E`) en degradado de cielo a blanco. Versiones
-  iOS clara, oscura y tintada (`ios.icon`), adaptativo de Android con fondo,
-  primer plano y monocromo, iconos web y PWA (con `maskable`) y favicon con un
-  corte de tres cuerdas para tamaños pequeños.
-- **Splash** con el símbolo sobre el mismo marino, igual en claro y oscuro
+- **Icono nuevo** (D-06): una C de Cantoral hecha de seis cuerdas, del ámbar
+  oscuro de los acordes a la crema del texto, sobre la tinta de la app
+  (`#0D0C0A`, paleta «Ámbar 1»). Versiones iOS clara, oscura y tintada
+  (`ios.icon`), adaptativo de Android con fondo, primer plano y monocromo,
+  iconos web y PWA (con `maskable`) y favicon con un corte de tres cuerdas
+  para tamaños pequeños.
+- **Splash** con el símbolo sobre la misma tinta, igual en claro y oscuro
   (fuera `splash-icon-light.png` y `splash-icon-dark.png`).
-- Maestros, generadores y lámina de pruebas en `docs/icono/final/`; las otras
-  ideas (A Coro, B Fogata, D Pájaro y todas las paletas) en `docs/icono/libre/`
-  con cómo recuperarlas (`docs/icono/README.md`).
+- Sustituye al Azul 3 que estuvo unas horas en `main` y no llegó a ninguna
+  build; se rehace con `python3 docs/icono/final/src/kit.py azul3`.
+- Maestros, generador (con las dos paletas) y lámina de pruebas en
+  `docs/icono/final/`; las otras ideas (A Coro, B Fogata, D Pájaro y todas las
+  paletas) en `docs/icono/libre/`, con cómo recuperarlas
+  (`docs/icono/README.md`).
 - **Nativo**: necesita build (el icono y el splash no viajan por OTA).
 
 ## 2026-12-04 16:03 — Repaso del día: arreglos del directo y de las partituras

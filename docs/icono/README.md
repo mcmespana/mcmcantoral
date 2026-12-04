@@ -1,20 +1,30 @@
 # Icono de MCM Cantoral
 
-## Elegido (04/12/2026): **C · «Seis cuerdas», paleta Azul 3**
+## Elegido (04/12/2026): **C · «Seis cuerdas», paleta Ámbar 1**
 
-Una **C de Cantoral** hecha de seis cuerdas (arcos concéntricos), sobre el
-**azul marino de Consolación**, en degradado de cielo a blanco de fuera
-adentro. Cuerdas de guitarra, pentagrama y la C a la vez. Lámina de pruebas
-(iOS claro, oscuro y tintado, Android con sus máscaras, splash, web y tamaños
-pequeños): [`final/board/final.png`](final/board/final.png).
+Una **C de Cantoral** hecha de seis cuerdas (arcos concéntricos) sobre la
+**tinta casi negra** de la app, con las cuerdas del ámbar oscuro de los
+acordes hasta la crema del texto: una vela que se aviva hacia dentro. Son los
+mismos colores de `constants/theme.ts`, así que el icono, el splash y la app
+son una sola cosa. Lámina de pruebas (iOS claro, oscuro y tintado, Android con
+sus máscaras, splash, web y tamaños pequeños):
+[`final/board/final.png`](final/board/final.png).
 
 | Pieza                            | Valor                                                                |
 | -------------------------------- | -------------------------------------------------------------------- |
-| Fondo                            | marino `#1E317E` (arriba se aclara a `#2A3F8E`)                      |
-| Cuerdas (fuera → dentro)         | `#31AADF` `#55BDE5` `#9BD9EC` `#BCE6F3` `#DDF3F9` `#FFFFFF`          |
+| Fondo                            | tinta `#0D0C0A`, con luz radial de tarjeta `#1B1915` en el centro    |
+| Cuerdas (fuera → dentro)         | `#9A5B00` `#C98A12` `#FFBE2E` `#FFD36E` `#FAE3AE` `#F5F0E6`          |
 | Rejilla (icono de 1024)          | radio exterior 330, cuerda 32, hueco 12, hueco central 78            |
 | Apertura de la C                 | puntas a ±44° (fuera) cerrando 3° por cuerda hasta ±29° (dentro)     |
-| Corte pequeño (≤ 48 px, favicon) | 3 cuerdas de 64 (`#31AADF` `#9BD9EC` `#FFFFFF`), puntas ±44/±38/±32° |
+| Corte pequeño (≤ 48 px, favicon) | 3 cuerdas de 64 (`#C98A12` `#FFBE2E` `#F5F0E6`), puntas ±44/±38/±32° |
+| Tintado de iOS                   | grises por luminosidad (CIE L\*), la cuerda más clara en blanco      |
+
+En el corte pequeño se cae la cuerda más oscura (`#9A5B00`): a 16 px se
+fundía con la tinta.
+
+**Antes fue Azul 3** (solo unas horas del 04/12, commit `f8ee99e`, sin llegar
+a ninguna build): marino `#1E317E` y cuerdas de cielo a blanco. Se rehace con
+`python3 src/kit.py azul3`; sus maestros siguen en `final/master/c-azul3-*`.
 
 Todo son arcos SVG puros (sector anular con remates semicirculares), sin
 polilíneas: escala limpia a cualquier tamaño.
@@ -26,8 +36,8 @@ polilíneas: escala limpia a cualquier tamaño.
 | iOS claro (opaco, RGB)              | `assets/images/icon.png`                                        | `ios.icon.light` (y `icon`)              |
 | iOS oscuro (fondo transparente)     | `assets/images/icon-dark.png`                                   | `ios.icon.dark`                          |
 | iOS tintado (grises por luminancia) | `assets/images/icon-tinted.png`                                 | `ios.icon.tinted`                        |
-| Android adaptativo                  | `adaptive-icon.png` + `adaptive-bg.png` + `monochrome-icon.png` | `android.adaptiveIcon` (fondo `#1E317E`) |
-| Splash (claro y oscuro iguales)     | `assets/images/splash-icon.png` sobre `#1E317E`                 | plugin `expo-splash-screen`              |
+| Android adaptativo                  | `adaptive-icon.png` + `adaptive-bg.png` + `monochrome-icon.png` | `android.adaptiveIcon` (fondo `#0D0C0A`) |
+| Splash (claro y oscuro iguales)     | `assets/images/splash-icon.png` sobre `#0D0C0A`                 | plugin `expo-splash-screen`              |
 | Web / PWA                           | `public/icons/*` (+ `icon-maskable-512.png`), `favicon.png`     | `public/manifest.json`                   |
 | Pantallas de la app                 | `assets/images/icon-120…512.png` (`constants/iconAssets.ts`)    | —                                        |
 
@@ -38,7 +48,7 @@ El icono y el splash **no viajan por OTA**: hace falta build nativa.
 Desde `docs/icono/final/`:
 
 ```bash
-python3 src/kit.py      # master/*.svg y build/*.svg (+ geometry.json)
+python3 src/kit.py      # ámbar 1 (o `azul3`): master/c-<paleta>-*.svg, build/*.svg, geometry y palette.json
 node src/render.js      # png/ a tamaño exacto con el Chromium de Playwright
 node src/board.js       # board/final.png (la lámina de pruebas)
 ```
@@ -52,10 +62,12 @@ python3 -c "from PIL import Image; import sys; [Image.open(f).convert('RGB').sav
 ```
 
 Luego se copian a `assets/images/` y `public/icons/` con los nombres de la
-tabla. `png/` no se guarda en el repo: se regenera.
+tabla, y si cambia el fondo, el color va en `app.json` (adaptativo y splash)
+y en `background_color` de `public/manifest.json`. `png/` no se guarda en el repo: se regenera.
 
-Maestros sueltos (para Canva, imprenta, redes): `final/master/` — icono,
-símbolo sin fondo, corte pequeño y monocromo.
+Maestros sueltos (para Canva, imprenta, redes): `final/master/c-ambar1-*` —
+icono, símbolo sin fondo, corte pequeño y monocromo. Para otra paleta, se
+añade a `PALETTES` en `src/kit.py`.
 
 ## Las otras ideas (por si se quieren recuperar)
 
@@ -71,7 +83,7 @@ Todo está en [`libre/`](libre/), con sus generadores en `libre/src/`
 
 - Comparativa de las cuatro: [`libre/concepts.png`](libre/concepts.png);
   paletas: [`libre/a-paletas.png`](libre/a-paletas.png),
-  [`libre/c-paletas.png`](libre/c-paletas.png) («Azul 3» = `azul-marino`) y
+  [`libre/c-paletas.png`](libre/c-paletas.png) («Ámbar 1» = `ambar-tinta`, «Azul 3» = `azul-marino`) y
   [`libre/colour-board.png`](libre/colour-board.png).
 - Cada idea trae `icon`, `icon-dark`, `mono`, `adaptive-fg/bg` y `symbol`:
   para pasar una a la app basta con adaptar `final/src/kit.py` a su geometría

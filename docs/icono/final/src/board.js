@@ -5,6 +5,12 @@ const fs = require('fs'),
   path = require('path');
 const ROOT = path.join(__dirname, '..'),
   O = path.join(ROOT, 'png');
+// palette written by kit.py (the one the PNGs in png/ were rendered from)
+const PAL = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'build', 'palette.json'), 'utf8'),
+);
+const swatch = (c, label = '') =>
+  `<div><i style="background:${c}"></i>${c}${label ? ' ' + label : ''}</div>`;
 const u = (f) =>
   'data:image/png;base64,' +
   fs.readFileSync(path.join(O, f)).toString('base64');
@@ -64,7 +70,7 @@ figure{margin:0} figcaption{font-size:11px;color:#666;margin-top:6px;line-height
 .scrs{display:flex;gap:16px;flex-wrap:wrap} .scr{border-radius:26px;padding:20px 16px 10px;width:330px}
 .g{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;justify-items:center} .app{display:flex;flex-direction:column;align-items:center;gap:4px} .app span{font-size:11px}
 .cap{font-size:11px;text-align:center;opacity:.7;margin:10px 0 0}
-.phone{width:300px;height:620px;border-radius:40px;background:#1E317E;display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 0 0 8px #111}
+.phone{width:300px;height:620px;border-radius:40px;background:${PAL.base};display:flex;align-items:center;justify-content:center;position:relative;box-shadow:0 0 0 8px #111}
 .phone .st{position:absolute;top:14px;left:26px;right:26px;display:flex;justify-content:space-between;font-size:12px;font-weight:600}
 .tabbar{background:#dee1e6;border-radius:12px 12px 0 0;padding:8px 8px 0;display:flex;gap:4px;width:640px}
 .tab{background:#fff;border-radius:10px 10px 0 0;padding:8px 12px;display:flex;align-items:center;gap:8px;width:220px;font-size:12px}
@@ -72,9 +78,9 @@ figure{margin:0} figcaption{font-size:11px;color:#666;margin-top:6px;line-height
 .dark .tabbar{background:#202124} .dark .tab{background:#35363a;color:#e8eaed} .dark .tab.off{background:transparent}
 .pix img{image-rendering:pixelated}
 </style></head><body><div class="w">
-<h1>MCM Cantoral — icono final · Seis cuerdas (marino)</h1>
+<h1>MCM Cantoral — icono final · Seis cuerdas (${PAL.name})</h1>
 <p class="sub">Tablero renderizado a 1× (píxeles reales). Las exportaciones de 1024 px se muestran al 25 %; las web pequeñas y el favicon, a su tamaño real.</p>
-<div class="sw"><div><i style="background:#1E317E"></i>#1E317E marino</div><div><i style="background:#2A3F8E"></i>#2A3F8E luz superior</div><div><i style="background:#31AADF"></i>#31AADF cielo</div><div><i style="background:#55BDE5"></i>#55BDE5</div><div><i style="background:#9BD9EC"></i>#9BD9EC celeste</div><div><i style="background:#BCE6F3"></i>#BCE6F3</div><div><i style="background:#DDF3F9"></i>#DDF3F9</div><div><i style="background:#FFFFFF"></i>#FFFFFF</div></div>
+<div class="sw">${swatch(PAL.base, 'fondo')}${swatch(PAL.grad[1], 'luz')}${PAL.strings6.map((c) => swatch(c)).join('')}</div>
 
 <h2>Exportaciones (1024 px al 25 %)</h2>
 <div class="row">${exp('icon.png', 256, '1024 · opaco, sin alfa')}${exp('icon-dark.png', 256, '1024 · iOS oscuro, transparente')}${exp('icon-tinted.png', 256, '1024 · iOS tintado, gris sobre negro')}${exp('adaptive-icon.png', 256, '1024 · Android primer plano')}${exp('adaptive-bg.png', 256, '1024 · Android fondo')}${exp('monochrome-icon.png', 256, '1024 · Android monocromo')}${exp('splash-icon.png', 256, '1024 · splash, transparente')}</div>
@@ -151,7 +157,7 @@ ${screen(
 )}
 <div class="scr" style="background:#fff"><div class="g">${[andr(96, 'circle'), andr(96, 'squircle'), `<div style="position:relative">${andr(96, 'circle')}<svg width="96" height="96" viewBox="0 0 72 72" style="position:absolute;left:0;top:0"><circle cx="36" cy="36" r="33" fill="none" stroke="#fff" stroke-dasharray="2 2" stroke-width=".6"/></svg></div>`].map((h) => `<div class="app">${h}</div>`).join('')}</div><p class="cap">96 px · la línea discontinua es la zona segura de 66 dp</p></div>
 </div>
-<h2>Splash (#1E317E, icono a 200 px de ancho)</h2>
+<h2>Splash (${PAL.base}, icono a 200 px de ancho)</h2>
 <div style="display:flex;gap:40px;padding:10px 8px">
 <div class="phone"><div class="st" style="color:#fff"><span>9:41</span><span>●●●</span></div><img src="${u('splash-icon.png')}" width="200"></div>
 <div class="phone"><div class="st" style="color:#fff"><span>9:41</span><span>●●●</span></div><img src="${u('splash-icon.png')}" width="200"></div>

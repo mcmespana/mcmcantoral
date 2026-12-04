@@ -69,7 +69,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/monochrome-icon.png",
-        "backgroundColor": "#1E317E",
+        "backgroundColor": "#0D0C0A",
         "backgroundImage": "./assets/images/adaptive-bg.png"
       },
       "package": "com.mcmespana.mcmcantoral",
@@ -136,10 +136,10 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#1E317E",
+          "backgroundColor": "#0D0C0A",
           "dark": {
             "image": "./assets/images/splash-icon.png",
-            "backgroundColor": "#1E317E"
+            "backgroundColor": "#0D0C0A"
           }
         }
       ],

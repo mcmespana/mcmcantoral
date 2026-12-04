@@ -1,0 +1,17 @@
+{
+  "key": "ambar1",
+  "name": "Ámbar 1 · tinta, cuerdas ámbar → crema",
+  "base": "#0D0C0A",
+  "grad": ["radial", "#1B1915", "#0D0C0A"],
+  "strings6": [
+    "#9A5B00",
+    "#C98A12",
+    "#FFBE2E",
+    "#FFD36E",
+    "#FAE3AE",
+    "#F5F0E6"
+  ],
+  "strings3": ["#C98A12", "#FFBE2E", "#F5F0E6"],
+  "tint6": ["#999999", "#A7A7A7", "#D9D9D9", "#E8E8E8", "#F4F4F4", "#FFFFFF"],
+  "tint3": ["#A7A7A7", "#D9D9D9", "#FFFFFF"]
+}
