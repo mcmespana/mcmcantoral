@@ -78,11 +78,13 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       etiqueta cuenta como marca («Violín · Intro» = 🎻 empieza) y la consola
       dice «partitura». `utils/abcParts.ts`,
       `components/song-sheet/AbcViewer.tsx`.
-- [ ] **4c+. Lo que falta de 4c**: ~~▶ escucharlo~~ (hecho 4/12: ▶
+- [x] **4c+. Lo que falta de 4c**: ~~▶ escucharlo~~ (hecho 4/12: ▶
       Escuchar y «Despacio» en la partitura en grande, WebAudio sin
       soundfont; ojo: en iPhone con el interruptor de silencio puesto no
       suena) y ~~la pantalla completa~~ (hecho 4/12). ~~Nombres de acordes en
-      notación ES~~ (hecho 4/12). Falta: el ABC en el **PDF** de la playlist.
+      notación ES~~ (hecho 4/12). ~~El ABC en el PDF~~ (hecho 4/12; los acordes
+      de la partitura salen ahí en inglés). **Cerrado** salvo probar en
+      iPhone/Android que ▶ suena y que el PDF sale con el pentagrama.
 - [ ] **4d. Escribir sin saber ABC**: teclado de piano → ABC (en el admin
       primero, luego en la app para riffs personales en los apuntes) y
       tararear/tocar → ABC con el seguidor de tono del afinador (`05` 5.6,

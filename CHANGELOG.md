@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 14:05 — Partituras en el PDF
+
+- El PDF de la playlist (y el de imprimir una canción) lleva las partituras
+  ABC de cada canción, pintadas con abcjs en línea al cargar y en el tono de
+  la canción (`data-tr`). abcjs solo entra si alguna canción trae partitura.
+  Zona espejo (`utils/playlistPdfHtml.ts`), apuntado en DIV-011: vale igual
+  para MCM App cuando pinte ABC.
+
 ## 2026-12-04 13:45 — Partituras: acordes en notación española
 
 - Los acordes de las partituras (`"Am"` en el ABC) salen como los de la
