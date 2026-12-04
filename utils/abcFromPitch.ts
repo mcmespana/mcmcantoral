@@ -86,27 +86,61 @@ const KEY_FIFTHS: Record<string, number> = {
   Abm: -7,
 };
 
-/** «G», «Em», «F#m», «Sol», «Lam», «Si♭» → la tonalidad en ABC (o C). */
+/** Las que no tienen armadura propia, por su nombre de siempre. */
+const ENHARMONIC: Record<string, string> = {
+  'G#': 'Ab',
+  'D#': 'Eb',
+  'A#': 'Bb',
+  'E#': 'F',
+  'B#': 'C',
+  Fb: 'E',
+  Dbm: 'C#m',
+  Gbm: 'F#m',
+  Cbm: 'Bm',
+  'E#m': 'Fm',
+  'B#m': 'Cm',
+  Fbm: 'Em',
+};
+
+/** «m», «menor», «min» o «-» detrás de la nota (no «maj», «mayor», «mix»). */
+const MINOR = /^\s*(?:menor\b|min\b|m(?!aj|ay|ix)|-)/i;
+
+/**
+ * «G», «Em», «F#m», «Sol», «Lam», «Re menor», «Si♭», «Sol#» → la tonalidad
+ * en ABC (o C si no se entiende).
+ */
 export function abcKey(key: string | undefined): string {
   const k = (key ?? '').trim();
-  const es = /^(do|re|mi|fa|sol|la|si)([#b♯♭]?)(m?)/i.exec(k);
-  const en = /^([A-G])([#b♯♭]?)(m(?!aj))?/.exec(k);
-  let name = 'C';
-  if (es) {
-    const map: Record<string, string> = {
-      do: 'C',
-      re: 'D',
-      mi: 'E',
-      fa: 'F',
-      sol: 'G',
-      la: 'A',
-      si: 'B',
-    };
-    name = map[es[1].toLowerCase()] + acc(es[2]) + es[3].toLowerCase();
-  } else if (en) {
-    name = en[1] + acc(en[2]) + (en[3] ? 'm' : '');
-  }
+  const es = /^(do|re|mi|fa|sol|la|si)\s*([#b♯♭]?)/i.exec(k);
+  const en = /^([A-G])([#b♯♭]?)/.exec(k);
+  const m = es ?? en;
+  if (!m) return 'C';
+  const letter = es
+    ? { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' }[
+        es[1].toLowerCase() as 'do'
+      ]
+    : m[1];
+  const minor = MINOR.test(k.slice(m[0].length)) ? 'm' : '';
+  let name = letter + acc(m[2]) + minor;
+  name = ENHARMONIC[name] ?? name;
   return name in KEY_FIFTHS ? name : 'C';
+}
+
+/**
+ * Para escribir las notas: la armadura (quintas: + sostenidos, − bemoles) y,
+ * en menor, la sensible (un semitono bajo la tónica), que va con sostenido
+ * aunque la armadura lleve bemoles (Do♯ en Re menor, no Re♭).
+ */
+export function keySpelling(key: string | undefined): {
+  fifths: number;
+  leading?: number;
+} {
+  const k = abcKey(key);
+  const fifths = KEY_FIFTHS[k] ?? 0;
+  if (!k.endsWith('m')) return { fifths };
+  const tonic =
+    (LETTER_PC[k[0]] + (k[1] === '#' ? 1 : k[1] === 'b' ? -1 : 0) + 12) % 12;
+  return { fifths, leading: (tonic + 11) % 12 };
 }
 
 function acc(a: string): string {
@@ -136,18 +170,22 @@ export function segmentPitch(
   }
   // Lo que no llega a nota se une a lo de antes (o a lo de después, si es lo
   // primero), y luego se juntan las vecinas iguales.
-  const merged: HeardNote[] = [];
+  // Un silencio corto entre dos notas iguales (picado, respirar) las deja
+  // como DOS notas: se lo queda la primera, pero ya no se junta con la otra.
+  const merged: (HeardNote & { cut?: boolean })[] = [];
   for (const n of out) {
     const prev = merged[merged.length - 1];
-    if (n.end - n.start < minNoteMs && prev) prev.end = n.end;
-    else if (prev && prev.midi === n.midi) prev.end = n.end;
+    if (n.end - n.start < minNoteMs && prev) {
+      prev.end = n.end;
+      if (n.midi == null && prev.midi != null) prev.cut = true;
+    } else if (prev && prev.midi === n.midi && !prev.cut) prev.end = n.end;
     else merged.push({ ...n });
   }
   if (merged.length > 1 && merged[0].end - merged[0].start < minNoteMs) {
     merged[1].start = merged[0].start;
     merged.shift();
   }
-  return merged;
+  return merged.map(({ midi, start, end }) => ({ midi, start, end }));
 }
 
 function avgStep(s: readonly PitchSample[]): number {
@@ -174,7 +212,9 @@ export function quantize(notes: readonly HeardNote[], bpm: number): GridNote[] {
     if (prev && prev.start + prev.len < s) prev.len = s - prev.start;
     const start = prev ? Math.max(s, prev.start + prev.len) : s;
     if (e <= start) continue;
-    if (prev && prev.midi === n.midi) prev.len = e - prev.start;
+    // Dos notas iguales seguidas son dos (las separó un silencio corto);
+    // dos silencios, uno.
+    if (prev && prev.midi == null && n.midi == null) prev.len = e - prev.start;
     else out.push({ midi: n.midi, start, len: e - start });
   }
   return out;
@@ -215,12 +255,15 @@ const FLAT_OF: Record<number, string> = {
 
 /**
  * La nota en ABC (sin duración) con la armadura (`fifths`) y lo que ya va
- * alterado en el compás (`bar`, que se actualiza). C4 (60) = «C».
+ * alterado en el compás (`bar`, que se actualiza). C4 (60) = «C». Las
+ * teclas negras van con bemol si la armadura es de bemoles, salvo la
+ * sensible de una tonalidad menor (`leading`, ver `keySpelling`).
  */
 export function abcPitch(
   midi: number,
   fifths: number,
   bar: Record<string, number>,
+  leading?: number,
 ): string {
   const pc = ((midi % 12) + 12) % 12;
   let letter: string;
@@ -228,7 +271,7 @@ export function abcPitch(
   if (pc in WHITE) {
     letter = WHITE[pc];
     alt = 0;
-  } else if (fifths < 0) {
+  } else if (fifths < 0 && pc !== leading) {
     letter = FLAT_OF[pc];
     alt = -1;
   } else {
@@ -268,7 +311,7 @@ export function gridToAbcMusic(
   notes: readonly GridNote[],
   opts: { key?: string; meter?: [number, number] } = {},
 ): string {
-  const fifths = KEY_FIFTHS[abcKey(opts.key)] ?? 0;
+  const { fifths, leading } = keySpelling(opts.key);
   const [num, den] = opts.meter ?? [4, 4];
   const barLen = Math.max(1, Math.round((num * 16) / den));
   const beat = den === 8 ? 6 : 4;
@@ -283,7 +326,8 @@ export function gridToAbcMusic(
       // Solo duraciones que se pueden escribir con una figura (con puntillo
       // como mucho); las demás, en trozos ligados.
       const take = REPRESENTABLE.find((r) => r <= Math.min(left, inBar)) ?? 1;
-      const name = n.midi == null ? 'z' : abcPitch(n.midi, fifths, bar);
+      const name =
+        n.midi == null ? 'z' : abcPitch(n.midi, fifths, bar, leading);
       const tie = n.midi != null && take < left ? '-' : '';
       // Un espacio al empezar cada pulso (las corcheas de un pulso, juntas).
       const sep = parts.length && (at % beat === 0 || take >= beat) ? ' ' : '';

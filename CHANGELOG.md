@@ -22,6 +22,11 @@
   doble toque de «estamos aquí» se lo comía).
 - «Si diriges, pasa de sección» también en pantalla completa y con los
   pedales que mandan teclas (web).
+- Partituras: lo abierto o plegado a mano se recuerda por partitura (antes
+  por posición: al meter una nueva delante, se movía a otra).
+- «Grabar»: una nota repetida con un respiro corto salen dos notas (antes
+  una larga); en menor, la sensible va con sostenido (Do♯ en Re menor, no
+  Re♭); se entiende «Re menor», «Sol#» o «Dmix» como tono de la canción.
 
 ## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
 

@@ -37,6 +37,17 @@ describe('abcKey', () => {
     expect(abcKey('')).toBe('C');
     expect(abcKey('H')).toBe('C');
   });
+
+  it('menor dicho de otras maneras, modos y enarmónicas', () => {
+    expect(abcKey('Re menor')).toBe('Dm');
+    expect(abcKey('Re mayor')).toBe('D');
+    expect(abcKey('Dmin')).toBe('Dm');
+    expect(abcKey('Dmix')).toBe('D');
+    expect(abcKey('Sol#')).toBe('Ab');
+    expect(abcKey('D#')).toBe('Eb');
+    expect(abcKey('A#')).toBe('Bb');
+    expect(abcKey('Sol#m')).toBe('G#m');
+  });
 });
 
 describe('segmentPitch', () => {
@@ -173,6 +184,31 @@ describe('abcFromPitch', () => {
         'd2 Bc A2 G2 | B4 G4 |]',
       ].join('\n'),
     );
+  });
+
+  it('una nota repetida con un respiro corto son dos notas', () => {
+    // 90 bpm: negra ≈ 667 ms. Do, respiro de 60 ms, Do, Re.
+    const abc = abcFromPitch(
+      hum([
+        [60, 600],
+        [null, 60],
+        [60, 600],
+        [62, 650],
+      ]),
+      { bpm: 90, key: 'C' },
+    );
+    expect(abc.split('\n').pop()).toBe('C2 C2 D2 |]');
+  });
+
+  it('en menor, la sensible va con sostenido (Do♯ en Re menor)', () => {
+    const abc = abcFromPitch(
+      hum([
+        [61, 600],
+        [62, 600],
+      ]),
+      { bpm: 100, key: 'Dm' },
+    );
+    expect(abc.split('\n').pop()).toBe('^C2 D2 |]');
   });
 
   it('sin nada que suene, nada', () => {

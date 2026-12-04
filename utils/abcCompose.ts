@@ -6,40 +6,7 @@
  * cantoral (`mcmapp-cantoral/scripts/admin/static/partituras.js`), en
  * TypeScript. Lógica PURA (`__tests__/abcCompose.test.ts`).
  */
-import { abcKey, abcPitch } from '@/utils/abcFromPitch';
-
-const KEY_FIFTHS: Record<string, number> = {
-  C: 0,
-  G: 1,
-  D: 2,
-  A: 3,
-  E: 4,
-  B: 5,
-  'F#': 6,
-  'C#': 7,
-  F: -1,
-  Bb: -2,
-  Eb: -3,
-  Ab: -4,
-  Db: -5,
-  Gb: -6,
-  Cb: -7,
-  Am: 0,
-  Em: 1,
-  Bm: 2,
-  'F#m': 3,
-  'C#m': 4,
-  'G#m': 5,
-  'D#m': 6,
-  'A#m': 7,
-  Dm: -1,
-  Gm: -2,
-  Cm: -3,
-  Fm: -4,
-  Bbm: -5,
-  Ebm: -6,
-  Abm: -7,
-};
+import { abcKey, abcPitch, keySpelling } from '@/utils/abcFromPitch';
 
 const isHeader = (l: string) => /^[A-Za-z]:/.test(l.trim());
 
@@ -75,8 +42,8 @@ function barAccidentals(src: string): Record<string, number> {
 
 /** La nota `midi` tal como se escribe al final de `src`. */
 export function noteAt(src: string, midi: number): string {
-  const k = abcKey(headerValue(src, 'K'));
-  return abcPitch(midi, KEY_FIFTHS[k] ?? 0, barAccidentals(src));
+  const { fifths, leading } = keySpelling(headerValue(src, 'K'));
+  return abcPitch(midi, fifths, barAccidentals(src), leading);
 }
 
 function unit(src: string): number {

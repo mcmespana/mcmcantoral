@@ -26,6 +26,9 @@ describe('teclado → ABC', () => {
     expect(noteAt(`${G}=F2 `, 65)).toBe('F');
     expect(noteAt(`${G}=F2 |`, 66)).toBe('F');
     expect(noteAt(newAbc('F'), 70)).toBe('B');
+    // Re menor: la sensible con sostenido, no Re♭.
+    expect(noteAt(newAbc('Rem'), 61)).toBe('^C');
+    expect(noteAt(newAbc('Rem'), 70)).toBe('B');
   });
 
   it('duraciones según L:', () => {
