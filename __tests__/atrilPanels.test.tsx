@@ -92,39 +92,41 @@ describe('SetlistPanel en marcha', () => {
     expect(onRemove).toHaveBeenCalledWith(2);
   });
 
-  it('ordenando: tocar el título marca empieza / solo; y guardar una copia', async () => {
-    const onLeads = jest.fn();
+  it('las marcas van junto al título y, ordenando, se puede guardar una copia', async () => {
     const onSaveCopy = jest.fn();
     await wrap(
       <SetlistPanel
         title="Lista"
         rows={[
-          { ...rows[0], leads: 'empieza 🎺', leadsLabel: 'empieza viento' },
+          {
+            ...rows[0],
+            intro: '🎺',
+            solo: '🎸',
+            leadsLabel: 'empieza viento; solo de guitarras',
+          },
           rows[1],
         ]}
-        currentIndex={0}
+        currentIndex={1}
         onSelect={() => {}}
         onMove={() => {}}
-        onLeads={onLeads}
         onSaveCopy={onSaveCopy}
+        saveCopyText="Guardar como nueva playlist"
         onClose={() => {}}
         width={280}
       />,
     );
-    // Sin ordenar, la marca se lee en la fila y no hay «guardar».
-    expect(screen.getByText('empieza 🎺 · Sol · ahora')).toBeTruthy();
-    expect(screen.queryByText('Guardar como repertorio nuevo')).toBeNull();
-    await fireEvent.press(screen.getByLabelText('Ordenar la lista'));
-    await fireEvent.press(
-      screen.getByLabelText('Empieza y solos de Noche de paz'),
-    );
-    expect(onLeads).toHaveBeenCalledWith(1);
+    // Sin palabras: delante quien empieza, detrás los solos.
+    expect(screen.getByText('🎺')).toBeTruthy();
+    expect(screen.getByText('🎸')).toBeTruthy();
     expect(
       screen.getByLabelText(
-        'Empieza y solos de Ande la Marimorena: empieza viento',
+        '1. Ande la Marimorena, empieza viento; solo de guitarras',
       ),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByText('Guardar como repertorio nuevo'));
+    // Guardar solo sale ordenando (no ocupa sitio en directo).
+    expect(screen.queryByText('Guardar como nueva playlist')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Ordenar la lista'));
+    await fireEvent.press(screen.getByText('Guardar como nueva playlist'));
     expect(onSaveCopy).toHaveBeenCalled();
   });
 

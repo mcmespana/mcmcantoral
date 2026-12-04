@@ -23,7 +23,12 @@
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import type { SongNavItem } from '@/utils/songNavList';
 import { transposeLabel } from '@/utils/transposeKey';
-import { leadsA11y, leadsText, type SongLeads } from '@/utils/songLeads';
+import {
+  introMarks,
+  leadsA11y,
+  soloMarks,
+  type SongLeads,
+} from '@/utils/songLeads';
 
 /** Desde aquí los paneles se acoplan (iPad 11″ horizontal = 1180-1194). */
 export const DOCK_MIN_WIDTH = 1000;
@@ -119,8 +124,10 @@ export interface SetlistRowData {
   title: string;
   /** «Re · cejilla 3», «+2 · cejilla 1»… */
   sub?: string;
-  /** «empieza 🎺 · solo 🎸» (`utils/songLeads.ts`). */
-  leads?: string;
+  /** Quien empieza, delante del título («🎺», `utils/songLeads.ts`). */
+  intro?: string;
+  /** Los solos, detrás («🎸 bajo»). */
+  solo?: string;
   /** Lo mismo, para el lector de pantalla. */
   leadsLabel?: string;
 }
@@ -143,9 +150,16 @@ export interface Setlist {
 export const bareTitle = (t: string) => t.replace(/^\d+\.\s*/, '');
 
 /** Las marcas de una fila (si las tiene). */
-const rowLeads = (it: SongLeads) => {
-  const leads = leadsText(it);
-  return leads ? { leads, leadsLabel: leadsA11y(it) } : {};
+const rowLeads = (l: SongLeads | undefined) => {
+  const intro = introMarks(l);
+  const solo = soloMarks(l);
+  return intro || solo
+    ? {
+        ...(intro ? { intro } : {}),
+        ...(solo ? { solo } : {}),
+        leadsLabel: leadsA11y(l),
+      }
+    : {};
 };
 
 const joinSub = (parts: (string | null | undefined | false)[]) =>
@@ -173,6 +187,8 @@ export function setlistFor(input: {
   /** «Repertorio» / «Playlist» según la temporada (`useListVocab`). */
   selectionName: string;
   fromSelection: boolean;
+  /** Las marcas de «empieza» / «solo» de cada canción (`useSongLeads`). */
+  leadsFor?: (filename: string) => SongLeads | undefined;
 }): Setlist | null {
   const { followed } = input;
   if (followed && followed.items.length > 1) {
@@ -194,7 +210,7 @@ export function setlistFor(input: {
           it.transpose ? transposeLabel(it.transpose) : null,
           it.capo ? `cejilla ${it.capo}` : null,
         ]),
-        ...rowLeads(it),
+        ...rowLeads(input.leadsFor?.(it.filename)),
       })),
     };
   }
@@ -217,7 +233,7 @@ export function setlistFor(input: {
       key: it.filename,
       title: bareTitle(it.title ?? it.filename),
       sub: joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
-      ...rowLeads(it),
+      ...rowLeads(input.leadsFor?.(it.filename)),
     })),
   };
 }

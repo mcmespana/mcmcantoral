@@ -4,7 +4,6 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
-  keepLeads,
   materialize,
   parsePacks,
   repertoriosStore,
@@ -89,8 +88,7 @@ export function useRepertorios() {
           name: ready.name,
           event: ready.event,
           date: ready.date,
-          // Las marcas de «empieza» / «solo» que se pusieron, se quedan.
-          items: keepLeads(ready.items, r.items),
+          items: ready.items,
         }));
         repertoriosStore.setActive(existing.id);
         return repertoriosStore.get(existing.id)!;

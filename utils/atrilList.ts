@@ -16,9 +16,7 @@
 export type ListEdit<T> =
   | { t: 'move'; from: number; to: number }
   | { t: 'remove'; at: number }
-  | { t: 'insert'; item: T; at: number }
-  /** Cambiar una sin moverla (sus marcas de «empieza» / «solo»). */
-  | { t: 'set'; item: T; at: number };
+  | { t: 'insert'; item: T; at: number };
 
 export interface ListPos {
   current: number;
@@ -40,8 +38,6 @@ function follow<T>(i: number, edit: ListEdit<T>): number {
       return edit.at < i ? i - 1 : i;
     case 'insert':
       return edit.at <= i ? i + 1 : i;
-    case 'set':
-      return i;
   }
 }
 
@@ -70,10 +66,6 @@ export function editList<T>(
       // La que suena no se quita (se pasa a otra antes).
       if (edit.at < 0 || edit.at >= n || edit.at === pos.current) return same;
       next.splice(edit.at, 1);
-      break;
-    case 'set':
-      if (edit.at < 0 || edit.at >= n) return same;
-      next[edit.at] = edit.item;
       break;
     case 'insert': {
       const at = Math.max(0, Math.min(edit.at, n));

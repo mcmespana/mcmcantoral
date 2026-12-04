@@ -10,7 +10,6 @@
  */
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { parseDuration } from '@/utils/songCategories';
-import { leadsOf, parseLeadList, type SongLeads } from '@/utils/songLeads';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -28,7 +27,7 @@ export type RepertorioSongItem = {
   /** Nota de ese día («🎺», «solo voces»). */
   notes?: string;
   duration?: string;
-} & SongLeads;
+};
 
 export type RepertorioBreakItem = {
   type: 'break';
@@ -221,10 +220,6 @@ function parseItem(raw: unknown): RepertorioItem | null {
   }
   if (str(r.notes)) item.notes = str(r.notes);
   if (str(r.duration)) item.duration = str(r.duration);
-  const intro = parseLeadList(r.intro);
-  const solo = parseLeadList(r.solo);
-  if (intro) item.intro = intro;
-  if (solo) item.solo = solo;
   return item;
 }
 
@@ -273,7 +268,7 @@ export function duplicate(
 }
 
 /** Una canción de una lista que se toca (la del Atril). */
-export interface ListSong extends SongLeads {
+export interface ListSong {
   filename: string;
   category?: string;
   title?: string;
@@ -283,7 +278,7 @@ export interface ListSong extends SongLeads {
  * La lista tal como se ha tocado (reordenada, con canciones quitadas o
  * metidas en marcha) guardada como un repertorio NUEVO: una copia de `base`
  * (fecha, evento, coro, pausas, tono y notas de cada canción) con el orden de
- * la lista y sus marcas de «empieza» / «solo». El original no se toca.
+ * la lista. El original no se toca.
  */
 export function repertorioFromList(
   base: Repertorio | null,
@@ -312,52 +307,14 @@ export function repertorioFromList(
     }),
     now,
   );
-  const byFile = new Map(songs.map((s) => [s.filename, s] as const));
-  const items = applied.items.map((it) => {
-    if (!isSong(it)) return it;
-    const s = byFile.get(it.filename);
-    if (!s) return it;
-    const { intro: _i, solo: _s, ...rest } = it;
-    return {
-      ...rest,
-      ...(rest.title || !s.title ? {} : { title: s.title }),
-      ...leadsOf(s),
-    };
-  });
-  return { ...applied, name: opts.name, items: clean(items) };
-}
-
-/** Las marcas de «empieza» / «solo» de `from` pasadas a `items` (por canción). */
-export function keepLeads(
-  items: RepertorioItem[],
-  from: RepertorioItem[],
-): RepertorioItem[] {
-  const leads = new Map(
-    from.filter(isSong).map((s) => [s.filename, leadsOf(s)] as const),
-  );
-  return items.map((it) =>
-    isSong(it) && !it.intro && !it.solo && leads.has(it.filename)
-      ? { ...it, ...leads.get(it.filename) }
+  // Las metidas en marcha, con su título (para pintarlas sin catálogo).
+  const titles = new Map(songs.map((s) => [s.filename, s.title] as const));
+  const items = applied.items.map((it) =>
+    isSong(it) && !it.title && titles.get(it.filename) && !old.has(it.filename)
+      ? { ...it, title: titles.get(it.filename) }
       : it,
   );
-}
-
-/** Cambia las marcas de una canción en todo el repertorio (por fichero). */
-export function setLeads(
-  rep: Repertorio,
-  filename: string,
-  leads: SongLeads,
-): Repertorio {
-  return {
-    ...rep,
-    items: clean(
-      rep.items.map((it) => {
-        if (!isSong(it) || it.filename !== filename) return it;
-        const { intro: _i, solo: _s, ...rest } = it;
-        return { ...rest, ...leadsOf(leads) };
-      }),
-    ),
-  };
+  return { ...applied, name: opts.name, items: clean(items) };
 }
 
 // ─── Duración ────────────────────────────────────────────────────────────────

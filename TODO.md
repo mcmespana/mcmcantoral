@@ -19,9 +19,11 @@
       cambia). Las marcas de empieza / solo sí van al repertorio de origen.
 - [x] ~~«Veníamos de la N» en el protocolo del directo~~: el usuario no lo
       necesita (4/12). Quien sigue ya ve la lista entera.
-- [ ] ¿Recordar las marcas de **empieza / solo** por canción (que al meterla
-      en otro repertorio salgan ya puestas)? Hoy van por repertorio, como en
-      la hoja de papel.
+- [x] ~~Marcas de empieza / solo por canción~~ (4/12): salen de la canción
+      (`{arr:}`, comentarios y apuntes), no del repertorio.
+- [ ] Si en el cantoral real hay muchos `{c: Intro …}` con instrumentos que
+      no reconoce `utils/songLeads.ts` (`WORDS`), añadirlos (mirar la semilla
+      de verdad tras `npm run snapshot:cantoral`).
 - [ ] Probar el Atril en el **simulador de iPad** (11″ y Pro 13″, horizontal
       y vertical, Split View) y con un directo real dirigiendo: la consola
       solo se ha visto en código y tests, no en pantalla.

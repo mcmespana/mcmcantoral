@@ -5,8 +5,9 @@
  * canciones) y **Editar** (la pantalla de la selección de siempre); en el
  * «⋯», duplicar, renombrar y borrar.
  *
- * Al lado de cada canción, **empieza y solos** (`utils/songLeads.ts`): el 🎺
- * o el 🎸 que se apuntaba en la hoja de papel. Se ve también en el Atril.
+ * Al lado de cada título, **quién empieza y quién tiene solo** (🎺 delante,
+ * 🎸 detrás, `utils/songLeads.ts`): sale de la canción (su `.cho` y sus
+ * apuntes), como en el Atril.
  *
  * Un bloque del cantoral (`songs/packs`) es de solo lectura: al empezarlo se
  * usa una copia con el transporte calculado hasta el tono del día.
@@ -26,9 +27,6 @@ import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
-import LeadsSheet from '@/components/song-detail/LeadsSheet';
-import { MaterialIcons } from '@/components/ui/icons';
-import { leadsA11y, leadsMarks, leadsText, withLeads } from '@/utils/songLeads';
 import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
@@ -37,6 +35,8 @@ import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
+import { useSongLeads } from '@/hooks/useSongLeads';
+import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
 import { useLive } from '@/contexts/LiveContext';
 import LiveStartSheet from '@/components/live/LiveStartSheet';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -71,12 +71,7 @@ export default function RepertorioScreen() {
   const [directing, setDirecting] = useState<Repertorio | null>(null);
   const live = useLive();
   const [renaming, setRenaming] = useState<string | null>(null);
-  // La canción (índice en `items`) a la que se le marcan empieza y solos.
-  const [leadsAt, setLeadsAt] = useState<number | null>(null);
-  const leadsItem =
-    leadsAt !== null && rep?.items[leadsAt] && isSong(rep.items[leadsAt])
-      ? (rep.items[leadsAt] as RepertorioSongItem)
-      : null;
+  const leads = useSongLeads(rep?.items.filter(isSong));
 
   const duration = rep ? reps.durationOf(rep) : null;
   // Número de canción de cada elemento (las pausas no cuentan).
@@ -237,63 +232,36 @@ export default function RepertorioScreen() {
           const song = reps.findSong(item);
           const title = song?.title ?? item.title ?? item.filename;
           const keys = keyLabel(item);
-          const leads = leadsText(item);
-          // La fila y «empieza y solos» van una al lado de la otra (un
-          // botón no puede ir dentro de otro).
+          const l = leads.get(item.filename);
+          const intro = introMarks(l);
+          const solo = soloMarks(l);
           return (
-            <View style={styles.songRow}>
-              <PressableFeedback
-                onPress={() => start(index)}
-                style={styles.songMain}
-                accessibilityRole="button"
-                accessibilityLabel={`${index + 1}. ${title}${keys ? `, ${keys}` : ''}${leads ? `, ${leadsA11y(item)}` : ''}`}
-              >
-                <PressableFeedback.Highlight />
-                <Text style={styles.num}>{index + 1}</Text>
-                <View style={styles.flex}>
-                  <Text
-                    style={[styles.songTitle, !song && styles.missing]}
-                    numberOfLines={2}
-                  >
-                    {title.replace(/^\d+\.\s*/, '')}
-                  </Text>
-                  {item.notes || !song ? (
-                    <Text style={styles.notes} numberOfLines={2}>
-                      {!song ? 'No está en tu cantoral · ' : ''}
-                      {item.notes ?? ''}
-                    </Text>
-                  ) : null}
-                  {leads ? (
-                    <Text style={styles.notes} numberOfLines={1}>
-                      {leads}
-                    </Text>
-                  ) : null}
-                </View>
-                {keys ? <Text style={styles.keys}>{keys}</Text> : null}
-              </PressableFeedback>
-              {rep.readOnly ? null : (
-                <PressableFeedback
-                  onPress={() => setLeadsAt(itemIndex)}
-                  style={styles.leadsButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Empieza y solos de ${title}`}
-                  hitSlop={4}
+            <PressableFeedback
+              onPress={() => start(index)}
+              style={styles.songRow}
+              accessibilityRole="button"
+              accessibilityLabel={`${index + 1}. ${title}${keys ? `, ${keys}` : ''}${l ? `, ${leadsA11y(l)}` : ''}`}
+            >
+              <PressableFeedback.Highlight />
+              <Text style={styles.num}>{index + 1}</Text>
+              <View style={styles.flex}>
+                <Text
+                  style={[styles.songTitle, !song && styles.missing]}
+                  numberOfLines={2}
                 >
-                  <PressableFeedback.Highlight />
-                  {leads ? (
-                    <Text style={styles.leadsMarks} numberOfLines={1}>
-                      {leadsMarks(item)}
-                    </Text>
-                  ) : (
-                    <MaterialIcons
-                      name="music-note"
-                      size={20}
-                      color={t.textMuted}
-                    />
-                  )}
-                </PressableFeedback>
-              )}
-            </View>
+                  {intro ? `${intro} ` : ''}
+                  {title.replace(/^\d+\.\s*/, '')}
+                  {solo ? ` ${solo}` : ''}
+                </Text>
+                {item.notes || !song ? (
+                  <Text style={styles.notes} numberOfLines={2}>
+                    {!song ? 'No está en tu cantoral · ' : ''}
+                    {item.notes ?? ''}
+                  </Text>
+                ) : null}
+              </View>
+              {keys ? <Text style={styles.keys}>{keys}</Text> : null}
+            </PressableFeedback>
           );
         }}
         ListEmptyComponent={
@@ -352,26 +320,6 @@ export default function RepertorioScreen() {
         repertorio={directing}
         onStarted={() => start(0)}
       />
-      <LeadsSheet
-        songTitle={
-          leadsItem
-            ? (reps.findSong(leadsItem)?.title ??
-              leadsItem.title ??
-              leadsItem.filename)
-            : null
-        }
-        leads={leadsItem}
-        onChange={(next) => {
-          if (leadsAt === null) return;
-          reps.update(rep.id, (r) => ({
-            ...r,
-            items: r.items.map((it, i) =>
-              i === leadsAt && isSong(it) ? withLeads(it, next) : it,
-            ),
-          }));
-        }}
-        onClose={() => setLeadsAt(null)}
-      />
       <ContextMenuSheet
         visible={menu}
         onClose={() => setMenu(false)}
@@ -408,20 +356,14 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     songRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingRight: spacing.sm,
-      backgroundColor: t.card,
-      borderRadius: radii.md,
-      marginBottom: spacing.xs,
-      overflow: 'hidden',
-    },
-    songMain: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
       gap: spacing.md,
       minHeight: TouchTarget.min + spacing.md,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,
+      backgroundColor: t.card,
+      borderRadius: radii.md,
+      marginBottom: spacing.xs,
+      overflow: 'hidden',
     },
     num: {
       ...typography.title,
@@ -430,16 +372,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       textAlign: 'right',
     },
     songTitle: { ...typography.body, fontWeight: '600', color: t.text },
-    leadsButton: {
-      minWidth: TouchTarget.min,
-      height: TouchTarget.min,
-      paddingHorizontal: spacing.xs,
-      borderRadius: radii.pillFull,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    leadsMarks: { ...typography.subhead, color: t.textSecondary },
     missing: { color: t.textMuted },
     notes: { ...typography.caption, color: t.textSecondary, marginTop: 2 },
     keys: {

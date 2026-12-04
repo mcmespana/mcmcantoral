@@ -1,66 +1,106 @@
 /**
- * Las marcas de «empieza» y «solo» por canción (`utils/songLeads.ts`): lo
- * que se apuntaba con un emoji en la hoja de papel.
+ * Quién empieza y quién tiene solo (`utils/songLeads.ts`): el 🎺 / 🎸 de la
+ * hoja de papel, sacado de la canción (su `.cho` y sus apuntes), no tecleado
+ * aparte.
  */
+import type { Apunte } from '@/services/apuntes/model';
+import { leadHelp } from '@/components/apuntes/ApunteSheet';
 import {
-  hasLeads,
+  firstLyricLine,
   leadsA11y,
-  leadsMarks,
-  leadsOf,
-  leadsText,
-  parseLeadList,
-  toggleLead,
+  leadsFromSong,
+  readLeadText,
+  titleWithLeads,
 } from '@/utils/songLeads';
-import {
-  __resetSongNavLists,
-  getSongNavList,
-  putSongNavList,
-} from '@/utils/songNavList';
 
-describe('songLeads', () => {
-  it('limpia lo que llega: solo instrumentos conocidos, sin repetir', () => {
-    expect(parseLeadList(['viento', 'kazoo', 'guitarra', 'viento'])).toEqual([
-      'guitarra',
-      'viento',
-    ]);
-    expect(parseLeadList([])).toBeUndefined();
-    expect(parseLeadList('viento')).toBeUndefined();
-    expect(leadsOf({ intro: [], solo: ['bajo'] })).toEqual({ solo: ['bajo'] });
+const cho = [
+  '{title: Feliz Navidad}', // 0
+  '{arr: Intro: solo guitarra}', // 1
+  '[G] [D] [Em]', // 2 (acordes sin letra: aún es la entrada)
+  '[G]Feliz Navi[D]dad', // 3
+  '{c: Solo de trompeta}', // 4
+  '[G]Próspero año', // 5
+].join('\n');
+
+const apunte = (p: Partial<Apunte>): Apunte => ({
+  id: 'x',
+  song: { category: 'navidad', filename: 'feliz.cho' },
+  line: 5,
+  lineHash: '',
+  lineText: '',
+  layer: 'todos',
+  kind: 'texto',
+  text: '',
+  updatedAt: 0,
+  ...p,
+});
+
+describe('leer un texto de arreglo', () => {
+  it('instrumentos (sin tildes ni mayúsculas) y si es entrada o solo', () => {
+    expect(readLeadText('Intro: solo GUITARRA')).toEqual({
+      kind: 'intro',
+      inst: ['guitarra'],
+    });
+    expect(readLeadText('Solo de trompeta y violín')).toEqual({
+      kind: 'solo',
+      inst: ['viento', 'cuerda'],
+    });
+    expect(readLeadText('aquí entran los violines').kind).toBeNull();
+    // «solo voces» es «sin instrumentos», no un solo de voz.
+    expect(readLeadText('solo voces').inst).toEqual([]);
+    // El contrabajo es de cuerda, no un bajo.
+    expect(readLeadText('contrabajo').inst).toEqual(['cuerda']);
   });
 
-  it('poner y quitar', () => {
-    const a = toggleLead(undefined, 'intro', 'viento');
-    expect(a).toEqual({ intro: ['viento'] });
-    const b = toggleLead(a, 'solo', 'guitarra');
-    expect(b).toEqual({ intro: ['viento'], solo: ['guitarra'] });
-    expect(toggleLead(b, 'intro', 'viento')).toEqual({ solo: ['guitarra'] });
-    expect(hasLeads(toggleLead(a, 'intro', 'viento'))).toBe(false);
-  });
-
-  it('cómo se lee', () => {
-    const l = {
-      intro: ['viento' as const],
-      solo: ['guitarra' as const, 'bajo' as const],
-    };
-    expect(leadsText(l)).toBe('empieza 🎺 · solo 🎸 bajo');
-    expect(leadsMarks(l)).toBe('🎺 🎸 bajo');
-    expect(leadsA11y(l)).toBe('empieza viento; solo de guitarras y bajos');
-    expect(leadsText(undefined)).toBe('');
+  it('la primera línea con letra (los acordes sueltos son entrada)', () => {
+    expect(firstLyricLine(cho)).toBe(3);
   });
 });
 
-describe('la lista del Atril con marcas', () => {
-  it('marcar una canción da otra lista (si no, la ruta no cambia)', () => {
-    __resetSongNavLists();
-    const list = [
-      { filename: 'a.cho', title: 'A' },
-      { filename: 'b.cho', title: 'B' },
-    ];
-    const id = putSongNavList(list);
-    expect(putSongNavList([...list])).toBe(id);
-    const marked = [list[0], { ...list[1], intro: ['viento' as const] }];
-    const id2 = putSongNavList(marked);
-    expect(id2).not.toBe(id);
-    expect(getSongNavList(id2)?.[1].intro).toEqual(['viento']);
+describe('las marcas de una canción', () => {
+  it('del .cho: el arreglo de la entrada empieza; el de en medio es solo', () => {
+    expect(leadsFromSong(cho)).toEqual({
+      intro: ['guitarra'],
+      solo: ['viento'],
+    });
+    expect(leadsFromSong('{title: X}\nLa letra')).toEqual({});
+  });
+
+  it('de los apuntes: marca intro / solo para un instrumento, o un texto', () => {
+    expect(
+      leadsFromSong('[G]Letra', [
+        apunte({ kind: 'marca', text: 'intro', layer: 'inst:viento', line: 0 }),
+        apunte({ kind: 'marca', text: 'solo', layer: 'inst:teclado' }),
+        apunte({ kind: 'texto', text: 'solo de bajo' }),
+        // Sin instrumento no hay emoji que poner.
+        apunte({ kind: 'marca', text: 'solo', layer: 'yo' }),
+      ]),
+    ).toEqual({ intro: ['viento'], solo: ['bajo', 'teclado'] });
+  });
+
+  it('un solo antes de la letra es que empieza con él', () => {
+    expect(
+      leadsFromSong(cho.replace('{arr: Intro: solo guitarra}', ''), [
+        apunte({ kind: 'marca', text: 'solo', layer: 'inst:cuerda', line: 1 }),
+      ]).intro,
+    ).toEqual(['cuerda']);
+  });
+
+  it('cómo se lee: quien empieza delante, los solos detrás', () => {
+    const l = leadsFromSong(cho);
+    expect(titleWithLeads('Feliz Navidad', l)).toBe('🎸 Feliz Navidad 🎺');
+    expect(titleWithLeads('Otra', {})).toBe('Otra');
+    expect(leadsA11y({ intro: ['viento'], solo: ['guitarra', 'bajo'] })).toBe(
+      'empieza viento; solo de guitarras y bajos',
+    );
+    expect(titleWithLeads('X', { solo: ['bajo'] })).toBe('X bajo');
+  });
+});
+
+describe('el apunte «intro» / «solo» dice dónde saldrá', () => {
+  it('con instrumento, su emoji y dónde; sin él, que lo elija', () => {
+    expect(leadHelp('intro', 'inst:viento')).toMatch(/🎺 delante del título/);
+    expect(leadHelp('solo', 'inst:guitarra')).toMatch(/🎸 detrás del título/);
+    expect(leadHelp('solo', 'todos')).toMatch(/Elige el instrumento/);
   });
 });

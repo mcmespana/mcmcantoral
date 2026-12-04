@@ -20,9 +20,8 @@
  */
 import { extractSongMedia, type SongMedia } from '@/types/songMedia';
 import type { SongEntry, SongsData } from '@/utils/filterSongsData';
-import { leadsText, type SongLeads } from '@/utils/songLeads';
 
-export interface SongNavItem extends SongLeads {
+export interface SongNavItem {
   title: string;
   filename: string;
   /** Categoría de CASA (si se sabe): para guardar la lista como repertorio. */
@@ -76,12 +75,7 @@ function sameList(a: SongNavItem[], b: SongNavItem[]): boolean {
   if (a === b) return true;
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {
-    if (
-      a[i].filename !== b[i].filename ||
-      a[i].content !== b[i].content ||
-      // Las marcas de empieza / solo también cuentan (`utils/songLeads.ts`).
-      leadsText(a[i]) !== leadsText(b[i])
-    )
+    if (a[i].filename !== b[i].filename || a[i].content !== b[i].content)
       return false;
   }
   return true;

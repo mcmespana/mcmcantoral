@@ -14,7 +14,6 @@ import {
 } from '@/services/live/protocol';
 import { isSong, type Repertorio } from '@/services/repertorios';
 import { editList, type ListEdit } from '@/utils/atrilList';
-import { leadsOf } from '@/utils/songLeads';
 
 /** La clave del directo dentro de `sessionId` (`<clave>-<instante>`). */
 export function keyOfSessionId(sessionId: string | undefined): string | null {
@@ -88,7 +87,6 @@ export function repertorioToLive(rep: Repertorio): LiveState['repertorio'] {
       transpose: s.transpose,
       capo: s.capo,
       notes: s.notes,
-      ...leadsOf(s),
     })),
   };
 }

@@ -4,7 +4,6 @@
  * con la lista de sus canciones.
  */
 import { useCallback } from 'react';
-import { leadsOf } from '@/utils/songLeads';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songNavItemFromEntry, songRouteParams } from '@/utils/songNavList';
@@ -24,7 +23,6 @@ export function useOpenRepertorio() {
             ? {
                 ...songNavItemFromEntry({ ...entry, filename: entry.filename }),
                 category: it.category || undefined,
-                ...leadsOf(it),
               }
             : null;
         })

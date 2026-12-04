@@ -7,12 +7,10 @@ import {
   applySelection,
   duplicate,
   fromShared,
-  keepLeads,
   newRepertorio,
   parsePacks,
   repertorioFromList,
   repertorioSeconds,
-  setLeads,
   toSelection,
   toShareFields,
   type Repertorio,
@@ -273,41 +271,6 @@ describe('tono del día de los bloques', () => {
   });
 });
 
-describe('empieza y solos (las marcas de la hoja de papel)', () => {
-  it('se leen al importar (solo instrumentos conocidos) y no se guardan vacías', () => {
-    const [pack] = parsePacks({
-      p1: {
-        title: 'Navidad',
-        items: [
-          { filename: 'a.cho', intro: ['viento', 'kazoo'], solo: [] },
-          { filename: 'b.cho', solo: ['guitarra'] },
-        ],
-      },
-    });
-    expect(pack.items[0]).toMatchObject({ intro: ['viento'] });
-    expect('solo' in pack.items[0]).toBe(false);
-    expect(pack.items[1]).toMatchObject({ solo: ['guitarra'] });
-    const shared = toShareFields({
-      ...rep(),
-      items: [{ ...rep().items[0], solo: [] }] as Repertorio['items'],
-    });
-    expect('solo' in shared.items[0]).toBe(false);
-  });
-
-  it('setLeads cambia las de una canción; keepLeads las conserva al rehacer un bloque', () => {
-    const r = setLeads(rep(), 'b.cho', { intro: ['viento'] });
-    expect(r.items[2]).toMatchObject({
-      filename: 'b.cho',
-      intro: ['viento'],
-      capo: 2,
-    });
-    const fresh = rep().items;
-    const kept = keepLeads(fresh, r.items);
-    expect(kept[2]).toMatchObject({ intro: ['viento'] });
-    expect(kept[0]).toEqual(fresh[0]);
-  });
-});
-
 describe('guardar la lista tocada como repertorio nuevo', () => {
   it('copia del original con el orden nuevo, la canción metida y las marcas', () => {
     const base = rep();
@@ -315,7 +278,7 @@ describe('guardar la lista tocada como repertorio nuevo', () => {
       base,
       [
         { filename: 'c.cho' },
-        { filename: 'a.cho', intro: ['viento'] },
+        { filename: 'a.cho' },
         { filename: 'x.cho', category: 'navidad', title: 'Nueva' },
       ],
       { name: 'Misa (copia)', now: 50, id: 'r2' },
@@ -325,11 +288,7 @@ describe('guardar la lista tocada como repertorio nuevo', () => {
     const songs = copy.items.filter((i) => i.type !== 'break');
     expect(songs.map((s) => s.filename)).toEqual(['c.cho', 'a.cho', 'x.cho']);
     // Lo del día se queda: nota y tono de «a», duración de «c».
-    expect(songs[1]).toMatchObject({
-      notes: '🎺',
-      key: 'Am',
-      intro: ['viento'],
-    });
+    expect(songs[1]).toMatchObject({ notes: '🎺', key: 'Am' });
     expect(songs[0]).toMatchObject({ duration: '3:00' });
     expect(songs[2]).toMatchObject({ category: 'navidad', title: 'Nueva' });
     // El original no cambia.
@@ -341,15 +300,13 @@ describe('guardar la lista tocada como repertorio nuevo', () => {
   it('sin repertorio de origen (una categoría), uno nuevo con ese nombre', () => {
     const r = repertorioFromList(
       null,
-      [{ filename: 'a.cho', category: 'entrada', solo: ['teclado'] }],
+      [{ filename: 'a.cho', category: 'entrada' }],
       {
         name: 'Entrada',
         now: 9,
       },
     );
     expect(r.name).toBe('Entrada');
-    expect(r.items).toEqual([
-      { category: 'entrada', filename: 'a.cho', solo: ['teclado'] },
-    ]);
+    expect(r.items).toEqual([{ category: 'entrada', filename: 'a.cho' }]);
   });
 });

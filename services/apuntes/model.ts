@@ -27,6 +27,9 @@ export const MARCAS = [
   'cresc.',
   'dim.',
   'a capela',
+  // «intro» y «solo» con un instrumento salen como 🎺 en la Lista
+  // (`utils/songLeads.ts`).
+  'intro',
   'solo',
   'x2',
   '⟲',

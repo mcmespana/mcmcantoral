@@ -126,28 +126,31 @@ describe('setlistFor: qué enseña la Lista', () => {
     expect(l.caption).toBeUndefined();
   });
 
-  it('las marcas de empieza / solo salen en la fila (también siguiendo)', () => {
-    const l = setlistFor({
-      ...base,
-      navigationList: [{ ...nav[0], intro: ['viento'] }, nav[1]],
-    })!;
+  it('las marcas de empieza / solo de cada canción, en su fila (también siguiendo)', () => {
+    const leadsFor = (f: string) =>
+      f === 'a.cho'
+        ? { intro: ['viento' as const], solo: ['guitarra' as const] }
+        : undefined;
+    const l = setlistFor({ ...base, navigationList: nav, leadsFor })!;
     expect(l.rows[0]).toMatchObject({
-      leads: 'empieza 🎺',
-      leadsLabel: 'empieza viento',
+      intro: '🎺',
+      solo: '🎸',
+      leadsLabel: 'empieza viento; solo de guitarras',
     });
-    expect(l.rows[1].leads).toBeUndefined();
+    expect(l.rows[1].intro).toBeUndefined();
     const f = setlistFor({
       ...base,
+      leadsFor,
       followed: {
         name: 'Directo',
         items: [
-          { category: 'n', filename: 'a.cho', solo: ['guitarra'] },
+          { category: 'n', filename: 'a.cho' },
           { category: 'n', filename: 'b.cho' },
         ],
       },
     })!;
     expect(f.selectable).toBe(false);
-    expect(f.rows[0].leads).toBe('solo 🎸');
+    expect(f.rows[0].intro).toBe('🎺');
   });
 
   it('desde la selección lleva su nombre; dirigiendo, el del repertorio', () => {

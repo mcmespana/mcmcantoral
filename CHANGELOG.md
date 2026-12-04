@@ -4,6 +4,23 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 08:55 — Atril: empieza y solos, de la canción y sin ocupar sitio
+
+Sustituye a las marcas por repertorio de la entrada anterior (con su hoja y
+sus botones):
+
+- **Son de la canción** (como un arreglo) y no se teclean aparte: salen de
+  sus `{arr: Intro: solo guitarra}` y comentarios (`{c: Solo de trompeta}`)
+  y de sus **apuntes** — la marca nueva **«intro»** o «solo» con un
+  instrumento en «¿Quién toca?», o un texto como «solo de bajo». Lo que va
+  antes de la primera línea de letra es la entrada.
+- **Sin ocupar sitio**: emoji pegado al título, sin palabras. Quien empieza,
+  delante («🎺 Feliz Navidad»); los solos, detrás («Noche de paz 🎸»). En
+  la Lista del Atril (también quien sigue), el repertorio y «Siguiente · …».
+  Fuera: la línea «empieza · solo» de cada fila, la columna ♪ del
+  repertorio y la hoja «Empieza y solos».
+- «Guardar como repertorio nuevo» se queda igual (solo sale al ordenar).
+
 ## 2026-12-04 08:45 — Atril: guardar la lista cambiada como repertorio nuevo y marcas de «empieza» / «solo»
 
 - **Guardar como repertorio nuevo** (o «nueva playlist» en Navidad): al

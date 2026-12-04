@@ -11,6 +11,9 @@
  * arrastrar: se hace con un dedo y la guitarra colgada) y **Otra canción**
  * (tocarla suelta o meterla). Una **suelta** sale arriba, fuera de la lista,
  * y la siguiente de la lista sigue marcada.
+ *
+ * Al lado del título, sin palabras, quién empieza (🎺 delante) y quién tiene
+ * solo (🎸 detrás): salen de la canción (`utils/songLeads.ts`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -28,8 +31,10 @@ export interface SetlistRow {
   title: string;
   /** «Re · cejilla 3», «+2»… */
   sub?: string;
-  /** «empieza 🎺 · solo 🎸» (`utils/songLeads.ts`). */
-  leads?: string;
+  /** Quien empieza, delante del título («🎺», `utils/songLeads.ts`). */
+  intro?: string;
+  /** Los solos, detrás del título. */
+  solo?: string;
   leadsLabel?: string;
 }
 
@@ -49,7 +54,6 @@ export default function SetlistPanel({
   onMove,
   onRemove,
   onAdd,
-  onLeads,
   onSaveCopy,
   saveCopyText = 'Guardar como repertorio nuevo',
   onClose,
@@ -74,8 +78,6 @@ export default function SetlistPanel({
   onRemove?: (index: number) => void;
   /** «Otra canción» (buscar y tocar o añadir). */
   onAdd?: () => void;
-  /** Marcar quién empieza / quién tiene solo (ordenando: tocar el título). */
-  onLeads?: (index: number) => void;
   /** Guardar la lista como está en un repertorio nuevo (ordenando). */
   onSaveCopy?: () => void;
   /** «Guardar como repertorio nuevo» / «… nueva playlist». */
@@ -208,44 +210,16 @@ export default function SetlistPanel({
                 <Text style={[styles.num, now && styles.numNext]}>
                   {index + 1}
                 </Text>
-                {onLeads ? (
-                  <PressableFeedback
-                    onPress={() => {
-                      h.tap();
-                      onLeads(index);
-                    }}
-                    style={[styles.flex, styles.editTitle]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Empieza y solos de ${item.title}${
-                      item.leadsLabel ? `: ${item.leadsLabel}` : ''
-                    }`}
-                  >
-                    <PressableFeedback.Highlight />
-                    <Text
-                      style={[styles.rowTitle, now && styles.rowTitleStrong]}
-                      numberOfLines={1}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      style={[styles.rowSub, !item.leads && styles.leadsAdd]}
-                      numberOfLines={1}
-                    >
-                      {item.leads || '+ empieza / solo'}
-                    </Text>
-                  </PressableFeedback>
-                ) : (
-                  <Text
-                    style={[
-                      styles.rowTitle,
-                      styles.flex,
-                      now && styles.rowTitleStrong,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.title}
-                  </Text>
-                )}
+                <Text
+                  style={[
+                    styles.rowTitle,
+                    styles.flex,
+                    now && styles.rowTitleStrong,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.title}
+                </Text>
                 <EditButton
                   icon="arrow-upward"
                   label={`Subir ${item.title}`}
@@ -305,27 +279,38 @@ export default function SetlistPanel({
                 {index + 1}
               </Text>
               <View style={styles.flex}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    (now || next) && styles.rowTitleStrong,
-                    done && styles.muted,
-                    now && styles.onAccent,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.title}
-                </Text>
-                {item.sub || item.leads || now || next ? (
+                {/* Como en la hoja de papel: quien empieza, delante; los
+                    solos, detrás. Nunca se cortan (el título sí). */}
+                <View style={styles.titleLine}>
+                  {item.intro ? (
+                    <Text style={[styles.mark, now && styles.onAccentSoft]}>
+                      {item.intro}
+                    </Text>
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      styles.shrink,
+                      (now || next) && styles.rowTitleStrong,
+                      done && styles.muted,
+                      now && styles.onAccent,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.title}
+                  </Text>
+                  {item.solo ? (
+                    <Text style={[styles.mark, now && styles.onAccentSoft]}>
+                      {item.solo}
+                    </Text>
+                  ) : null}
+                </View>
+                {item.sub || now || next ? (
                   <Text
                     style={[styles.rowSub, now && styles.onAccentSoft]}
                     numberOfLines={1}
                   >
-                    {[
-                      item.leads,
-                      item.sub,
-                      now ? 'ahora' : next ? 'siguiente' : null,
-                    ]
+                    {[item.sub, now ? 'ahora' : next ? 'siguiente' : null]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -491,14 +476,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     onAccent: { color: t.onAccent },
     loose: { marginBottom: spacing.sm },
     rowEdit: { gap: spacing.xs, paddingRight: 0, paddingLeft: spacing.xs },
-    editTitle: {
-      alignSelf: 'stretch',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.xs,
-      borderRadius: radii.md,
-      overflow: 'hidden',
-    },
-    leadsAdd: { color: t.textMuted },
+    titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+    shrink: { flexShrink: 1 },
+    mark: { ...typography.footnote, color: t.textSecondary },
     editOn: { backgroundColor: t.accent },
     editButton: {
       width: TouchTarget.min - spacing.xs,

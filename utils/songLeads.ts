@@ -1,17 +1,24 @@
 /**
- * «Empieza la trompeta», «solo de guitarra»: lo que se apuntaba con un emoji
- * en la hoja de papel del repertorio. Va en cada canción del repertorio
- * (`RepertorioSongItem.intro` / `.solo`), viaja al directo y se ve en la
- * Lista del Atril (también quien sigue) y en «Siguiente · …».
+ * «Empieza la trompeta», «solo de guitarra»: lo que se apuntaba con un 🎺 o
+ * un 🎸 al lado del título en la hoja de papel. Es **de la canción** (como
+ * un arreglo), no del repertorio, y no se teclea en ningún sitio aparte:
+ * sale de lo que la canción ya dice.
  *
- * Usa los instrumentos de siempre (`INSTRUMENTOS`: los de los avisos y las
- * capas de apuntes). Lógica PURA (`__tests__/songLeads.test.ts`).
+ *  1. Los `{arr: …}` y comentarios del `.cho` (lo oficial, para todos):
+ *     `{arr: Intro: solo guitarra}` → 🎸 empieza.
+ *  2. Los apuntes de la canción (`services/apuntes`): la marca «intro» o
+ *     «solo» para un instrumento, o un texto como «solo de trompeta».
+ *
+ * Si va antes de la primera línea de letra, es que **empieza** con eso. Se
+ * pinta sin palabras: quien empieza, delante del título; los solos, detrás
+ * («🎺 Feliz Navidad 🎸»). Lógica PURA (`__tests__/songLeads.test.ts`).
  */
 import {
   INSTRUMENTOS,
   INSTRUMENTO_LABEL,
   type Instrumento,
 } from '@/services/live/protocol';
+import { normalizeLine, type Apunte } from '@/services/apuntes/model';
 
 export type LeadKind = 'intro' | 'solo';
 
@@ -21,13 +28,6 @@ export interface SongLeads {
   /** Quién tiene un solo. */
   solo?: Instrumento[];
 }
-
-export const LEAD_KINDS: LeadKind[] = ['intro', 'solo'];
-
-export const LEAD_KIND_LABEL: Record<LeadKind, string> = {
-  intro: 'Empieza',
-  solo: 'Solo',
-};
 
 /**
  * La marca corta de cada instrumento. El bajo no tiene emoji propio (el de
@@ -43,72 +43,141 @@ export const INSTRUMENTO_MARK: Record<Instrumento, string> = {
   cuerda: '🎻',
 };
 
-/** Lista limpia: solo instrumentos conocidos, sin repetir, en su orden. */
-export function parseLeadList(raw: unknown): Instrumento[] | undefined {
-  if (!Array.isArray(raw)) return undefined;
-  const out = INSTRUMENTOS.filter((i) => raw.includes(i));
-  return out.length ? out : undefined;
+/**
+ * Cómo se nombra cada instrumento en un texto (ya sin tildes ni mayúsculas).
+ * Las voces no: «solo voces» quiere decir «sin instrumentos», no un solo.
+ */
+const WORDS: [Instrumento, RegExp][] = [
+  ['guitarra', /\b(guitarras?|punteo|requinto|ukeleles?)\b/],
+  ['bajo', /\b(bajos?|bajista)\b/],
+  [
+    'percusion',
+    /\b(percusion|bateria|cajon|bombo|panderetas?|panderos?|tambor(es)?|djembe)\b/,
+  ],
+  ['teclado', /\b(teclados?|pianos?|organo|sinte|sintetizador)\b/],
+  [
+    'viento',
+    /\b(vientos?|trompetas?|flautas?|saxo(fon)?|clarinetes?|trombon|oboe|fliscorno|gaitas?)\b/,
+  ],
+  [
+    'cuerda',
+    /\b(cuerdas?|violin(es)?|violas?|violonchelos?|chelos?|cellos?|contrabajos?)\b/,
+  ],
+];
+
+const INTRO_WORDS =
+  /\b(intro|introduccion|empieza|empiezan|comienza|comienzan|inicio|preludio)\b/;
+const SOLO_WORDS = /\b(solo|solos|punteo|instrumental|interludio)\b/;
+
+/** Las directivas de texto que se leen (`{arr:}` y comentarios). */
+const NOTE_DIRECTIVE =
+  /^\{\s*(arr|c|comment|ci|comment_italic)\s*:\s*(.*?)\s*\}\s*$/i;
+
+const plain = (s: string) =>
+  s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** Qué dice un texto: qué instrumentos y si es entrada o solo. */
+export function readLeadText(text: string): {
+  kind: LeadKind | null;
+  inst: Instrumento[];
+} {
+  const t = plain(text);
+  const inst = WORDS.filter(([, re]) => re.test(t)).map(([i]) => i);
+  const kind = INTRO_WORDS.test(t)
+    ? 'intro'
+    : SOLO_WORDS.test(t)
+      ? 'solo'
+      : null;
+  return { kind, inst };
 }
 
-/** Las marcas de una canción (sin campos vacíos). */
-export function leadsOf(item: SongLeads | null | undefined): SongLeads {
-  const intro = parseLeadList(item?.intro);
-  const solo = parseLeadList(item?.solo);
-  return { ...(intro ? { intro } : {}), ...(solo ? { solo } : {}) };
+/** Primera línea con letra (las de antes son la entrada). */
+export function firstLyricLine(content: string): number {
+  const lines = content.split(/\r?\n/);
+  const i = lines.findIndex((l) => normalizeLine(l) !== '');
+  return i < 0 ? lines.length : i;
 }
 
-export function hasLeads(item: SongLeads | null | undefined): boolean {
-  return !!(item?.intro?.length || item?.solo?.length);
-}
-
-/** `item` con estas marcas (las de antes, fuera). */
-export function withLeads<T extends SongLeads>(item: T, leads: SongLeads): T {
-  const { intro: _i, solo: _s, ...rest } = item;
-  return { ...rest, ...leadsOf(leads) } as T;
-}
-
-/** Pone o quita un instrumento de «empieza» o de «solo». */
-export function toggleLead(
-  item: SongLeads | null | undefined,
-  kind: LeadKind,
-  inst: Instrumento,
+/** Las marcas de una canción: de su `.cho` y de sus apuntes. */
+export function leadsFromSong(
+  content: string | null | undefined,
+  apuntes: readonly Apunte[] = [],
 ): SongLeads {
-  const cur = leadsOf(item);
-  const list = cur[kind] ?? [];
-  const next = list.includes(inst)
-    ? list.filter((i) => i !== inst)
-    : [...list, inst];
-  return leadsOf({ ...cur, [kind]: next });
+  const found: Record<LeadKind, Set<Instrumento>> = {
+    intro: new Set(),
+    solo: new Set(),
+  };
+  const text = content ?? '';
+  const start = firstLyricLine(text);
+  const add = (kind: LeadKind | null, inst: Instrumento[], line: number) => {
+    if (!kind || !inst.length) return;
+    const k = kind === 'solo' && line < start ? 'intro' : kind;
+    inst.forEach((i) => found[k].add(i));
+  };
+
+  text.split(/\r?\n/).forEach((raw, line) => {
+    const m = NOTE_DIRECTIVE.exec(raw.trim());
+    if (!m) return;
+    const r = readLeadText(m[2]);
+    // Un `{arr: Guitarra}` antes de la letra también es «empieza».
+    add(r.kind ?? (line < start ? 'intro' : null), r.inst, line);
+  });
+
+  for (const a of apuntes) {
+    const layerInst = a.layer.startsWith('inst:')
+      ? (a.layer.slice(5) as Instrumento)
+      : null;
+    if (a.kind === 'marca') {
+      const kind =
+        a.text === 'intro' ? 'intro' : a.text === 'solo' ? 'solo' : null;
+      add(kind, layerInst ? [layerInst] : [], a.line);
+    } else if (a.kind === 'texto') {
+      const r = readLeadText(a.text);
+      add(
+        r.kind,
+        r.inst.length ? r.inst : layerInst ? [layerInst] : [],
+        a.line,
+      );
+    }
+  }
+
+  const list = (s: Set<Instrumento>) => INSTRUMENTOS.filter((i) => s.has(i));
+  const intro = list(found.intro);
+  const solo = list(found.solo);
+  return {
+    ...(intro.length ? { intro } : {}),
+    ...(solo.length ? { solo } : {}),
+  };
 }
 
-/** Lo corto, para una fila: «empieza 🎺 · solo 🎸 bajo». */
-export function leadsText(item: SongLeads | null | undefined): string {
-  const l = leadsOf(item);
-  return LEAD_KINDS.filter((k) => l[k])
-    .map((k) => `${k === 'intro' ? 'empieza' : 'solo'} ${marks(l[k]!)}`)
-    .join(' · ');
+export function hasLeads(l: SongLeads | null | undefined): boolean {
+  return !!(l?.intro?.length || l?.solo?.length);
 }
 
-/** Solo los emojis, para «Siguiente · Noche de paz 🎺 🎸» (quien empieza, delante). */
-export function leadsMarks(item: SongLeads | null | undefined): string {
-  const l = leadsOf(item);
-  const intro = l.intro ?? [];
-  return marks([...intro, ...(l.solo ?? []).filter((i) => !intro.includes(i))]);
+const marks = (list: Instrumento[] | undefined) =>
+  (list ?? []).map((i) => INSTRUMENTO_MARK[i]).join(' ');
+
+/** Lo que va delante del título (quien empieza). */
+export const introMarks = (l: SongLeads | null | undefined) => marks(l?.intro);
+/** Lo que va detrás (los solos). */
+export const soloMarks = (l: SongLeads | null | undefined) => marks(l?.solo);
+
+/** «🎺 Feliz Navidad 🎸». */
+export function titleWithLeads(
+  title: string,
+  l: SongLeads | null | undefined,
+): string {
+  return [introMarks(l), title, soloMarks(l)].filter(Boolean).join(' ');
 }
 
 /** Para el lector de pantalla: «empieza viento; solo de guitarras». */
-export function leadsA11y(item: SongLeads | null | undefined): string {
-  const l = leadsOf(item);
+export function leadsA11y(l: SongLeads | null | undefined): string {
   const names = (list: Instrumento[]) =>
     list.map((i) => INSTRUMENTO_LABEL[i].toLowerCase()).join(' y ');
   return [
-    l.intro ? `empieza ${names(l.intro)}` : null,
-    l.solo ? `solo de ${names(l.solo)}` : null,
+    l?.intro?.length ? `empieza ${names(l.intro)}` : null,
+    l?.solo?.length ? `solo de ${names(l.solo)}` : null,
   ]
     .filter(Boolean)
     .join('; ');
-}
-
-function marks(list: Instrumento[]): string {
-  return list.map((i) => INSTRUMENTO_MARK[i]).join(' ');
 }
