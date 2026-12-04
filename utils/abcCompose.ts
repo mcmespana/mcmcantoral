@@ -1,0 +1,217 @@
+/**
+ * Escribir una partitura sin saber ABC, dentro de la app (cola 4d): lo que
+ * hace el teclado de piano (añadir nota, silencio, compás, quitar lo último)
+ * y meter el bloque `{start_of_abc: Violín · Intro}` … `{end_of_abc}` en el
+ * `.cho` del editor. Lo mismo que la pestaña 🎼 Partitura del admin del
+ * cantoral (`mcmapp-cantoral/scripts/admin/static/partituras.js`), en
+ * TypeScript. Lógica PURA (`__tests__/abcCompose.test.ts`).
+ */
+import { abcKey, abcPitch } from '@/utils/abcFromPitch';
+
+const KEY_FIFTHS: Record<string, number> = {
+  C: 0,
+  G: 1,
+  D: 2,
+  A: 3,
+  E: 4,
+  B: 5,
+  'F#': 6,
+  'C#': 7,
+  F: -1,
+  Bb: -2,
+  Eb: -3,
+  Ab: -4,
+  Db: -5,
+  Gb: -6,
+  Cb: -7,
+  Am: 0,
+  Em: 1,
+  Bm: 2,
+  'F#m': 3,
+  'C#m': 4,
+  'G#m': 5,
+  'D#m': 6,
+  'A#m': 7,
+  Dm: -1,
+  Gm: -2,
+  Cm: -3,
+  Fm: -4,
+  Bbm: -5,
+  Ebm: -6,
+  Abm: -7,
+};
+
+const isHeader = (l: string) => /^[A-Za-z]:/.test(l.trim());
+
+function headerValue(src: string, letter: string): string {
+  const m = new RegExp(`^${letter}:\\s*(.*)$`, 'm').exec(src);
+  return m ? m[1].trim() : '';
+}
+
+/** Cabecera de una partitura nueva, en el tono de la canción. */
+export function newAbc(songKey: string | undefined): string {
+  return `X:1\nL:1/8\nK:${abcKey(songKey)}\n`;
+}
+
+/** Lo que va alterado en el compás en curso (desde la última barra). */
+function barAccidentals(src: string): Record<string, number> {
+  const music = src
+    .split('\n')
+    .filter((l) => !isHeader(l))
+    .join('\n')
+    .replace(/"[^"]*"/g, '')
+    .replace(/![^!]*!/g, '');
+  const bar = music.slice(music.lastIndexOf('|') + 1);
+  const acc: Record<string, number> = {};
+  const rx = /(\^\^|\^|__|_|=)?([A-Ga-g])([,']*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(bar))) {
+    if (!m[1]) continue;
+    acc[m[2] + m[3]] =
+      { '^^': 2, '^': 1, __: -2, _: -1, '=': 0 }[m[1] as '^'] ?? 0;
+  }
+  return acc;
+}
+
+/** La nota `midi` tal como se escribe al final de `src`. */
+export function noteAt(src: string, midi: number): string {
+  const k = abcKey(headerValue(src, 'K'));
+  return abcPitch(midi, KEY_FIFTHS[k] ?? 0, barAccidentals(src));
+}
+
+function unit(src: string): number {
+  const m = /^(\d+)\s*\/\s*(\d+)/.exec(headerValue(src, 'L'));
+  return m ? Number(m[1]) / Number(m[2]) : 1 / 8;
+}
+
+/** Duración en redondas (1/4 = negra) → lo que va detrás de la nota. */
+export function durToken(dur: number, src: string): string {
+  const r = dur / unit(src);
+  const near = (x: number) => Math.abs(x - Math.round(x)) < 1e-9;
+  if (Math.abs(r - 1) < 1e-9) return '';
+  if (near(r)) return String(Math.round(r));
+  for (const d of [2, 4, 8, 16]) {
+    if (near(r * d)) {
+      const k = Math.round(r * d);
+      return k === 1 ? '/'.repeat(Math.log2(d)) : `${k}/${d}`;
+    }
+  }
+  return '';
+}
+
+function groupLength(group: string, src: string): number {
+  const u = unit(src);
+  let total = 0;
+  const rx = /(?:\^\^|\^|__|_|=)?[A-Ga-gz][,']*(\d*)(\/*)(\d*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = rx.exec(group))) {
+    let len = m[1] ? Number(m[1]) : 1;
+    if (m[2]) len /= m[3] ? Number(m[3]) : 2 ** m[2].length;
+    total += len * u;
+  }
+  return total;
+}
+
+/**
+ * Añade una nota (`midi`) o un silencio (`null`) de `dur` redondas. Las más
+ * cortas que una negra se juntan hasta completar el pulso (las corcheas van
+ * unidas por su barra); las demás, separadas.
+ */
+export function appendNote(
+  src: string,
+  midi: number | null,
+  dur: number,
+): string {
+  const base = src.replace(/\s+$/, '');
+  const token = (midi == null ? 'z' : noteAt(base, midi)) + durToken(dur, base);
+  const lastLine = base.split('\n').pop() ?? '';
+  if (isHeader(lastLine)) return `${base}\n${token}`;
+  const group = (/[^\s|]*$/.exec(lastLine) ?? [''])[0];
+  const len = groupLength(group, base);
+  const glue = group && dur < 1 / 4 && len > 0 && len < 1 / 4 - 1e-9;
+  return base + (glue ? '' : ' ') + token;
+}
+
+/** Fin de compás (nunca dos seguidos). */
+export function appendBar(src: string): string {
+  const base = src.replace(/\s+$/, '');
+  if (/\|\]?$/.test(base) || isHeader(base.split('\n').pop() ?? '')) {
+    return base + (isHeader(base.split('\n').pop() ?? '') ? '\n' : '');
+  }
+  return `${base} |`;
+}
+
+/** Quita lo último (nota, silencio o barra); la cabecera no se toca. */
+export function undoLast(src: string): string {
+  const base = src.replace(/\s+$/, '');
+  if (isHeader(base.split('\n').pop() ?? '')) return `${base}\n`;
+  const out = base
+    .replace(/(\|\]?|(?:\^\^|\^|__|_|=)?[A-Ga-gz][,']*\d*\/*\d*-?)$/, '')
+    .replace(/[ \t]+$/, '');
+  return isHeader(out.split('\n').pop() ?? '') ? `${out}\n` : out;
+}
+
+/** ¿Hay alguna nota (o silencio) después de la cabecera? */
+export function hasMusic(src: string): boolean {
+  return src
+    .split('\n')
+    .filter((l) => !isHeader(l))
+    .some((l) => /[A-Ga-gz]/.test(l));
+}
+
+/** Cierra la partitura con `|]` si no lo lleva. */
+export function finishAbc(src: string): string {
+  const base = src.replace(/\s+$/, '');
+  if (/\|\]$/.test(base)) return base;
+  return /\|$/.test(base) ? `${base}]` : `${base} |]`;
+}
+
+/** Cambia la música (lo que no es cabecera) por `music`. */
+export function replaceMusic(src: string, music: string): string {
+  const head = src.split('\n').filter((l) => isHeader(l) && l.trim());
+  return [...head, music].join('\n');
+}
+
+const META =
+  /^\{\s*(title|t|subtitle|st|artist|author|key|capo|tempo|time|tags|subcategoria|tambien_en|duracion|comentario|youtube|audio|spotify|drive|link|ritmo|album|tiempo_liturgico|fuente)\s*:/i;
+
+/**
+ * Mete el bloque en el `.cho`: `intro`, antes de la primera línea de letra
+ * (después de la cabecera y de las partituras que ya haya); `outro`, al
+ * final, separado por una línea en blanco.
+ */
+export function placeAbcBlock(
+  content: string,
+  label: string,
+  abc: string,
+  place: 'intro' | 'outro',
+): string {
+  const lines = content.split('\n');
+  const block = [
+    `{start_of_abc: ${label}}`,
+    ...abc.replace(/\s+$/, '').split('\n'),
+    '{end_of_abc}',
+  ];
+  let at: number;
+  if (place === 'intro') {
+    at = lines.length;
+    let inAbc = false;
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
+      if (/^\{\s*(start_of_abc|soa)\b/i.test(t)) inAbc = true;
+      if (inAbc) {
+        if (/^\{\s*(end_of_abc|eoa)\s*\}$/i.test(t)) inAbc = false;
+        continue;
+      }
+      if (!t || META.test(t)) continue;
+      at = i;
+      break;
+    }
+  } else {
+    at = lines.length;
+    while (at > 0 && !lines[at - 1].trim()) at--;
+    if (at > 0) block.unshift('');
+  }
+  lines.splice(at, 0, ...block);
+  return lines.join('\n');
+}
