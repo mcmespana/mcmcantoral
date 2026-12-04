@@ -6,8 +6,9 @@
  *  - Quien SIGUE: la cinta del aviso (grande, se lee a un metro), la cuenta
  *    atrás, «Ahora: Puente», y una fila con por dónde le llega, «Ir por
  *    libre / Volver», «Tono del maestro» y las reacciones.
- *  - Quien DIRIGE: cuántos le siguen, ‹ › a 56 pt, los avisos de 1 toque
- *    (todos) y «Más» para dirigirlos, cuentas atrás y el resto.
+ *  - Quien DIRIGE: cuántos le siguen, ‹ › a 56 pt y 📣 para abrir aquí los
+ *    avisos de 1 toque (plegados de serie: la letra manda; también están en
+ *    la consola de la derecha).
  *
  * El destello (`kind: 'destello'`) late además el borde de la pantalla
  * (`LiveFlash`, montado por la pantalla): nunca tapa la letra.
@@ -79,6 +80,9 @@ export default function LiveLayer({
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [showSheet, setShowSheet] = useState(false);
   const [tray, setTray] = useState(false);
+  // Los avisos de un toque de quien dirige: plegados de serie (ocupan sitio
+  // de letra). Se abren aquí abajo o en la consola de la derecha.
+  const [presetsOpen, setPresetsOpen] = useState(false);
 
   const { role, view, prefs } = live;
   const state = view.state;
@@ -176,6 +180,11 @@ export default function LiveLayer({
               </Text>
             </View>
             <LiveButton
+              icon={presetsOpen ? 'close' : 'campaign'}
+              label={presetsOpen ? 'Cerrar los avisos' : 'Avisos a todos'}
+              onPress={() => setPresetsOpen((v) => !v)}
+            />
+            <LiveButton
               icon="chevron-left"
               label="Canción anterior"
               onPress={onPrev}
@@ -188,43 +197,49 @@ export default function LiveLayer({
               disabled={!hasNext}
             />
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.presets}
-            keyboardShouldPersistTaps="handled"
-          >
-            <PressableFeedback
-              onPress={() => {
-                h.tap();
-                setShowSheet(true);
-              }}
-              style={[styles.preset, styles.presetPrimary]}
-              accessibilityRole="button"
-              accessibilityLabel="Más avisos y opciones del directo"
+          {presetsOpen ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.presets}
+              keyboardShouldPersistTaps="handled"
             >
-              <PressableFeedback.Highlight />
-              <MaterialIcons name="campaign" size={24} color={t.onAccent} />
-              <Text style={styles.presetPrimaryText}>Avisos</Text>
-            </PressableFeedback>
-            {config.livePresets.map((p) => (
               <PressableFeedback
-                key={p.id}
                 onPress={() => {
                   h.tap();
-                  live.sendAviso({ kind: p.kind, text: p.text, preset: p.id });
+                  setShowSheet(true);
                 }}
-                style={styles.preset}
+                style={[styles.preset, styles.presetPrimary]}
                 accessibilityRole="button"
-                accessibilityLabel={`Mandar a todos: ${p.text}`}
+                accessibilityLabel="Más avisos y opciones del directo"
               >
                 <PressableFeedback.Highlight />
-                <Text style={styles.presetText} numberOfLines={1}>
-                  {p.text}
-                </Text>
+                <MaterialIcons name="campaign" size={24} color={t.onAccent} />
+                <Text style={styles.presetPrimaryText}>Avisos</Text>
               </PressableFeedback>
-            ))}
-          </ScrollView>
+              {config.livePresets.map((p) => (
+                <PressableFeedback
+                  key={p.id}
+                  onPress={() => {
+                    h.tap();
+                    live.sendAviso({
+                      kind: p.kind,
+                      text: p.text,
+                      preset: p.id,
+                    });
+                  }}
+                  style={styles.preset}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Mandar a todos: ${p.text}`}
+                >
+                  <PressableFeedback.Highlight />
+                  <Text style={styles.presetText} numberOfLines={1}>
+                    {p.text}
+                  </Text>
+                </PressableFeedback>
+              ))}
+            </ScrollView>
+          ) : null}
           <LiveAvisosSheet
             visible={showSheet}
             onClose={() => setShowSheet(false)}

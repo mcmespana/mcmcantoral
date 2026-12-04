@@ -29,6 +29,7 @@ import {
 } from '@/utils/songNavList';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
+import { useSongVoicing } from '@/hooks/useSongVoicing';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
 import { usePedal } from '@/hooks/usePedal';
@@ -345,7 +346,7 @@ function SongFullscreenBody({
   const navigation = useNavigation();
   const choir = useChoirSession();
   const live = useLive();
-  const { getSelectedSong } = useSelectedSongs();
+  const { getSelectedSong, getParts } = useSelectedSongs();
 
   // ── Qué canción se ve ─────────────────────────────────────────────────────
   // Con lista (categoría, etiqueta o playlist) se pasa de una a otra sin
@@ -487,9 +488,26 @@ function SongFullscreenBody({
     [content],
   );
 
+  // Cada aparato ve lo suyo (`utils/songVoicing.ts`); aquí no se edita.
+  const voicing = useSongVoicing({
+    filename: song.filename,
+    key,
+    songCapo: song.capo ?? 0,
+    notation,
+    base: { transpose, capo: capo ?? 0 },
+    parts: following
+      ? remote?.parts
+      : selectedNow
+        ? getParts(song.filename)
+        : undefined,
+    prefs: live.prefs,
+    editable: false,
+    onSetPart: () => {},
+  });
+
   const { songHtml, styleState } = useSongProcessor({
     originalChordPro: content || null,
-    currentTranspose: transpose,
+    currentTranspose: voicing.view.transpose,
     chordsVisible,
     arrangementsVisible: songHasArrangements,
     compact: compactView,
@@ -504,7 +522,8 @@ function SongFullscreenBody({
     title,
     author,
     key,
-    capo,
+    capo: voicing.view.capo,
+    ...voicing.header,
     notation,
     isFullscreen: true,
     isDark,

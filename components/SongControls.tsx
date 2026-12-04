@@ -31,6 +31,7 @@ import SongFontBottomSheet, {
   type SheetViewOptions,
 } from './SongFontBottomSheet';
 import TransposeBottomSheet from './TransposeBottomSheet';
+import type { VoicingScopeProps } from '@/components/song-sheet/VoicingScope';
 import ReportBugsModal from './ReportBugsModal';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -96,6 +97,8 @@ interface SongControlsProps {
   /** Override de cejilla para esta sesión/playlist. undefined = no disponible. */
   currentCapoOverride?: number | null;
   onSetCapoOverride?: (capo: number | null) => void;
+  /** «¿Para quién?» en la hoja de tono (`utils/songVoicing.ts`). */
+  transposeScope?: VoicingScopeProps;
   /**
    * Avisa cuando se abre o se cierra algo de lo suyo (el menú, una hoja o un
    * modal), para que la pantalla no reaccione a sus propios atajos de teclado
@@ -212,6 +215,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   firebaseCategory,
   currentCapoOverride,
   onSetCapoOverride,
+  transposeScope,
   onOverlayChange,
   leadingItems = [],
   trailingItems = [],
@@ -658,6 +662,7 @@ const SongControls: React.FC<SongControlsProps> = ({
         originalCapo={songCapo}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={onSetCapoOverride}
+        scope={transposeScope}
       />
 
       <ReportBugsModal

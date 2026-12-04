@@ -92,7 +92,7 @@ describe('SetlistPanel en marcha', () => {
     expect(onRemove).toHaveBeenCalledWith(2);
   });
 
-  it('las marcas van junto al título y, ordenando, se puede guardar una copia', async () => {
+  it('las marcas y el tono van en la segunda línea y, ordenando, se puede guardar una copia', async () => {
     const onSaveCopy = jest.fn();
     await wrap(
       <SetlistPanel
@@ -103,6 +103,12 @@ describe('SetlistPanel en marcha', () => {
             intro: '🎺',
             solo: '🎸',
             leadsLabel: 'empieza viento; solo de guitarras',
+            tokens: [
+              { text: 'LA', tone: 'changed' },
+              { text: 'C/2', tone: 'changed' },
+              { text: '+2', tone: 'semis' },
+            ],
+            tokensLabel: 'LA, cejilla 2, +2',
           },
           rows[1],
         ]}
@@ -115,12 +121,15 @@ describe('SetlistPanel en marcha', () => {
         width={280}
       />,
     );
-    // Sin palabras: delante quien empieza, detrás los solos.
+    // Sin palabras: al principio quien empieza, al final los solos; en medio
+    // el tono como lo ve este aparato.
     expect(screen.getByText('🎺')).toBeTruthy();
     expect(screen.getByText('🎸')).toBeTruthy();
+    expect(screen.getByText('C/2')).toBeTruthy();
+    expect(screen.getByText('+2')).toBeTruthy();
     expect(
       screen.getByLabelText(
-        '1. Ande la Marimorena, empieza viento; solo de guitarras',
+        '1. Ande la Marimorena, LA, cejilla 2, +2, empieza viento; solo de guitarras',
       ),
     ).toBeTruthy();
     // Guardar solo sale ordenando (no ocupa sitio en directo).

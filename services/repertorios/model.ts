@@ -10,6 +10,13 @@
  */
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { parseDuration } from '@/utils/songCategories';
+import {
+  parseParts,
+  withPart,
+  type Parts,
+  type Voicing,
+} from '@/utils/songVoicing';
+import type { Instrumento } from '@/services/live/protocol';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -24,6 +31,11 @@ export type RepertorioSongItem = {
   capo?: number;
   /** Semitonos sobre el tono original. */
   transpose?: number;
+  /**
+   * Lo de ciertos instrumentos («el piano, en DO»): tono y cejilla propios.
+   * Lo de arriba es «para todos» y manda (`utils/songVoicing.ts`).
+   */
+  parts?: Parts;
   /** Nota de ese día («🎺», «solo voces»). */
   notes?: string;
   duration?: string;
@@ -218,6 +230,8 @@ function parseItem(raw: unknown): RepertorioItem | null {
   if (typeof r.transpose === 'number' && r.transpose !== 0) {
     item.transpose = r.transpose;
   }
+  const parts = parseParts(r.parts);
+  if (parts) item.parts = parts;
   if (str(r.notes)) item.notes = str(r.notes);
   if (str(r.duration)) item.duration = str(r.duration);
   return item;
@@ -491,4 +505,23 @@ export function materialize(
       return t ? { ...it, transpose: t } : it;
     }),
   };
+}
+
+/** Pone (o quita) la parte de un instrumento en una canción del repertorio. */
+export function setItemPart(
+  rep: Repertorio,
+  filename: string,
+  inst: Instrumento,
+  v: Voicing | null,
+  now: number,
+): Repertorio {
+  let changed = false;
+  const items = rep.items.map((it) => {
+    if (!isSong(it) || it.filename !== filename) return it;
+    changed = true;
+    const { parts: _old, ...rest } = it;
+    const parts = withPart(it.parts, inst, v);
+    return parts ? { ...rest, parts } : rest;
+  });
+  return changed ? { ...rep, items, updatedAt: now } : rep;
 }

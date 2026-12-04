@@ -71,6 +71,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
+import { useSongVoicing } from '@/hooks/useSongVoicing';
+import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
@@ -247,6 +249,8 @@ function SongDetailBody({
     getSelectedSong,
     setTranspose: setSelectionTranspose,
     setCapoOverride: setSelectionCapoOverride,
+    getParts,
+    setPart,
   } = useSelectedSongs();
   const { toast } = useToast();
   const choir = useChoirSession();
@@ -342,6 +346,38 @@ function SongDetailBody({
   const effectiveCapo =
     currentCapoOverride !== null ? currentCapoOverride : capo;
 
+  // «Para todos» manda; cada aparato ve lo suyo (`utils/songVoicing.ts`).
+  // Siguiendo, «para todos» es lo de quien dirige (también su cejilla).
+  const following = slaveTransposeFromChoir !== null;
+  const songParts = following
+    ? masterCurrent?.parts
+    : selectedMeta
+      ? getParts(filename)
+      : undefined;
+  const baseCapo =
+    following && typeof masterCurrent?.capoOverride === 'number'
+      ? masterCurrent.capoOverride
+      : effectiveCapo;
+  const voicing = useSongVoicing({
+    filename,
+    key,
+    songCapo: capo ?? 0,
+    notation,
+    base: { transpose: currentTranspose, capo: baseCapo ?? 0 },
+    parts: songParts,
+    prefs: live.prefs,
+    editable: !!selectedMeta && !following,
+    onSetPart: (inst, v) => {
+      setPart(filename, inst, v);
+      if (live.role === 'master')
+        publishToChoir(
+          currentTranspose,
+          currentCapoOverride,
+          withPart(songParts, inst, v),
+        );
+    },
+  });
+
   const slideAnim = useSharedValue(0);
   // Pastillas «Anterior/Siguiente» (SongSwipePeek): se apagan al cambiar de
   // canción para que no asome la del otro lado mientras entra la nueva.
@@ -363,7 +399,7 @@ function SongDetailBody({
     sheetInfo,
   } = useSongProcessor({
     originalChordPro,
-    currentTranspose,
+    currentTranspose: voicing.view.transpose,
     chordsVisible,
     arrangementsVisible: songHasArrangements && arrangementsVisible,
     compact: compactView,
@@ -377,7 +413,8 @@ function SongDetailBody({
     notation,
     author,
     key,
-    capo: effectiveCapo,
+    capo: voicing.view.capo,
+    ...voicing.header,
     duration: songDuration,
     sheetTheme: settings.sheetTheme,
     // Columnas a elección y, en pantallas anchas, páginas solas si no cabe:
@@ -623,6 +660,7 @@ function SongDetailBody({
   const publishToChoir = (
     transpose: number,
     capoOverride: number | null | undefined,
+    parts = selectedMeta ? getParts(filename) : undefined,
   ) =>
     live.publishSong(
       choirCurrentForSong(
@@ -635,7 +673,7 @@ function SongDetailBody({
           content,
           firebaseCategory,
         },
-        { transpose, capoOverride, screen: 'detail' },
+        { transpose, capoOverride, screen: 'detail', parts },
       ),
     );
 
@@ -959,6 +997,7 @@ function SongDetailBody({
         firebaseCategory={firebaseCategory}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={handleSetCapoOverride}
+        transposeScope={voicing.scope}
         onOverlayChange={setControlsOverlayOpen}
         hidden={readerMode}
         onReaderMode={enterReaderMode}

@@ -97,6 +97,7 @@ import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
+import type { CapoMode } from '@/utils/songVoicing';
 
 export {
   currentToLiveSong,
@@ -117,6 +118,10 @@ export interface LivePrefs {
   autoCatalog: boolean;
   /** Brillo al máximo con el Atril delante en directo. */
   brightUp: boolean;
+  /** Cejilla: solo la guitarra (auto), siempre, o nunca (tono real). */
+  capoMode: CapoMode;
+  /** Mi instrumento transporta (Si♭: +2, Mi♭: −3). */
+  shift: number;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -124,6 +129,8 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   reactionsMuted: false,
   autoCatalog: false,
   brightUp: false,
+  capoMode: 'auto',
+  shift: 0,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

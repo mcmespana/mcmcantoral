@@ -28,6 +28,13 @@
       y vertical, Split View) y con un directo real dirigiendo: la consola
       solo se ha visto en código y tests, no en pantalla.
 
+- [ ] Tono por instrumento: probar en un ensayo real que quien sigue en
+      piano/violín ve el tono real y que «¿Para quién?» se entiende a la
+      primera. Pendiente: que quien dirige vea en la consola qué instrumentos
+      tienen parte propia en la canción de ahora.
+- [ ] Páginas en iPad: hoy la insignia «1 / 6» solo avanza; pensar volver a
+      la primera desde la última sin deslizar.
+
 ## Fuera del código (usuario)
 
 - [x] `eas init` del proyecto EAS **nuevo** (24/11): `mcmespana/mcmcantoral`,

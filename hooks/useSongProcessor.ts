@@ -55,6 +55,11 @@ export interface UseSongProcessorParams {
   capo?: number;
   /** Duración `m:ss` (la publica el cantoral): insignia en la hoja. */
   duration?: string;
+  /** Tachado, «para todos» y ⚠ (`SongDocumentOptions`). */
+  strikeKey?: boolean;
+  capoWas?: number;
+  forAll?: string;
+  voicingWarn?: boolean;
   /** Tema del Atril: Escenario o Sol fuerzan el suyo (`auto` = el de la app). */
   sheetTheme?: 'auto' | 'stage' | 'sun';
   isFullscreen?: boolean;
@@ -143,6 +148,10 @@ export const useSongProcessor = ({
   key,
   capo,
   duration,
+  strikeKey,
+  capoWas,
+  forAll,
+  voicingWarn,
   sheetTheme = 'auto',
   isFullscreen = false,
   isDark = false,
@@ -229,6 +238,10 @@ export const useSongProcessor = ({
     key,
     capo,
     duration,
+    strikeKey,
+    capoWas,
+    forAll,
+    voicingWarn,
     isFullscreen,
     adminMode,
     lineNotes,
@@ -248,6 +261,10 @@ export const useSongProcessor = ({
         key,
         capo,
         duration,
+        strikeKey,
+        capoWas,
+        forAll,
+        voicingWarn,
         isFullscreen,
         adminMode,
         lineNotes,

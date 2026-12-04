@@ -42,6 +42,7 @@ import { getFirebaseApp } from '@/utils/firebaseApp';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { CODE_LENGTH, isValidCode } from '@/utils/playlistCodes';
 import { isChoirId } from '@/utils/choirIds';
+import type { Parts } from '@/utils/songVoicing';
 
 const ROOT = 'choirSessions';
 /** Una sesión de coro dura como mucho 12 h desde que arranca (o desde el
@@ -71,6 +72,8 @@ export interface ChoirCurrentSong {
   capo?: number;
   content?: string;
   firebaseCategory?: string;
+  /** Lo de ciertos instrumentos (MCM Cantoral; MCM App lo ignora). */
+  parts?: Parts;
 }
 
 export interface ChoirSessionMaster {
@@ -270,6 +273,7 @@ export function choirCurrentForSong(
     transpose: number;
     capoOverride?: number | null;
     screen?: ChoirCurrentSong['screen'];
+    parts?: Parts;
   },
 ): Omit<ChoirCurrentSong, 'updatedAt'> {
   return { ...song, ...state };

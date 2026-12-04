@@ -55,6 +55,7 @@ export function liveSongToCurrent(
     capo: song.capo,
     content: song.content,
     firebaseCategory: song.category || undefined,
+    ...(song.parts ? { parts: song.parts } : {}),
   };
 }
 
@@ -73,6 +74,7 @@ export function currentToLiveSong(
     content: c.content,
     transpose: c.transpose,
     capoOverride: c.capoOverride ?? null,
+    ...(c.parts ? { parts: c.parts } : {}),
   };
 }
 
@@ -86,6 +88,7 @@ export function repertorioToLive(rep: Repertorio): LiveState['repertorio'] {
       title: s.title,
       transpose: s.transpose,
       capo: s.capo,
+      parts: s.parts,
       notes: s.notes,
     })),
   };

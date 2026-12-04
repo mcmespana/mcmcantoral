@@ -23,6 +23,7 @@
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import type { SongNavItem } from '@/utils/songNavList';
 import { transposeLabel } from '@/utils/transposeKey';
+import type { RowVoicing, VoicingToken } from '@/utils/songVoicing';
 import {
   introMarks,
   leadsA11y,
@@ -122,11 +123,14 @@ export function togglePanel(
 export interface SetlistRowData {
   key: string;
   title: string;
-  /** «Re · cejilla 3», «+2 · cejilla 1»… */
+  /** «Re · cejilla 3», «+2 · cejilla 1»… (sin `tokens`). */
   sub?: string;
-  /** Quien empieza, delante del título («🎺», `utils/songLeads.ts`). */
+  /** «SOL · C/3 · +5», como lo ve este aparato (`utils/songVoicing.ts`). */
+  tokens?: VoicingToken[];
+  tokensLabel?: string;
+  /** Quien empieza: al principio de la segunda línea («🎺»). */
   intro?: string;
-  /** Los solos, detrás («🎸 bajo»). */
+  /** Los solos y quien cierra: al final («🎸 bajo»). */
   solo?: string;
   /** Lo mismo, para el lector de pantalla. */
   leadsLabel?: string;
@@ -189,7 +193,13 @@ export function setlistFor(input: {
   fromSelection: boolean;
   /** Las marcas de «empieza» / «solo» de cada canción (`useSongLeads`). */
   leadsFor?: (filename: string) => SongLeads | undefined;
+  /** Tono y cejilla de cada una como los ve este aparato. */
+  voicingFor?: (filename: string) => RowVoicing | undefined;
 }): Setlist | null {
+  const voiced = (filename: string, sub: string | undefined) => {
+    const v = input.voicingFor?.(filename);
+    return v ? { tokens: v.tokens, tokensLabel: v.label } : { sub };
+  };
   const { followed } = input;
   if (followed && followed.items.length > 1) {
     const at = input.followedIndex ?? -1;
@@ -206,10 +216,13 @@ export function setlistFor(input: {
       rows: followed.items.map((it) => ({
         key: it.filename,
         title: bareTitle(it.title ?? it.filename),
-        sub: joinSub([
-          it.transpose ? transposeLabel(it.transpose) : null,
-          it.capo ? `cejilla ${it.capo}` : null,
-        ]),
+        ...voiced(
+          it.filename,
+          joinSub([
+            it.transpose ? transposeLabel(it.transpose) : null,
+            it.capo ? `cejilla ${it.capo}` : null,
+          ]),
+        ),
         ...rowLeads(input.leadsFor?.(it.filename)),
       })),
     };
@@ -232,7 +245,10 @@ export function setlistFor(input: {
     rows: list.map((it) => ({
       key: it.filename,
       title: bareTitle(it.title ?? it.filename),
-      sub: joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
+      ...voiced(
+        it.filename,
+        joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
+      ),
       ...rowLeads(input.leadsFor?.(it.filename)),
     })),
   };

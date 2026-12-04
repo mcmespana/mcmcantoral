@@ -55,15 +55,18 @@ export function liveHint(
     : `Lo guardas en tu aparato. Lo verán todos cuando dirijas o compartas ${thisList}.`;
 }
 
-/** Qué pasará con una marca «intro» / «solo» según para quién sea. */
-export function leadHelp(text: 'intro' | 'solo', layer: ApunteLayer): string {
+/** Qué pasará con una marca «intro» / «solo» / «outro» según para quién sea. */
+export function leadHelp(
+  text: 'intro' | 'solo' | 'outro',
+  layer: ApunteLayer,
+): string {
   if (!layer.startsWith('inst:')) {
-    return 'Elige el instrumento: así sale su emoji al lado del título en la Lista.';
+    return 'Elige el instrumento: así sale su emoji bajo el título en la Lista.';
   }
   const mark = INSTRUMENTO_MARK[layer.slice(5) as Instrumento];
   return text === 'intro'
-    ? `Saldrá ${mark} delante del título en la Lista y en «Siguiente».`
-    : `Saldrá ${mark} detrás del título en la Lista y en «Siguiente».`;
+    ? `Saldrá ${mark} al principio de la línea de tono, en la Lista y en «Siguiente».`
+    : `Saldrá ${mark} al final de la línea de tono, en la Lista y en «Siguiente».`;
 }
 
 /** La línea del `.cho` sin acordes, para enseñar dónde va. */
@@ -121,7 +124,8 @@ export default function ApunteSheet({
   const shared = f.layer !== 'yo';
   // «intro» / «solo»: el instrumento es quien lo toca (y su emoji, el título).
   const leadMark =
-    f.kind === 'marca' && (f.text === 'intro' || f.text === 'solo');
+    f.kind === 'marca' &&
+    (f.text === 'intro' || f.text === 'solo' || f.text === 'outro');
   const layers: ApunteLayer[] = [
     'yo',
     'todos',
@@ -222,7 +226,7 @@ export default function ApunteSheet({
         <Text style={styles.help}>
           {leadMark
             ? [
-                leadHelp(f.text as 'intro' | 'solo', f.layer),
+                leadHelp(f.text as 'intro' | 'solo' | 'outro', f.layer),
                 liveHint(live.role, shared, v.thisOne),
               ]
                 .filter(Boolean)

@@ -12,8 +12,9 @@
  * (tocarla suelta o meterla). Una **suelta** sale arriba, fuera de la lista,
  * y la siguiente de la lista sigue marcada.
  *
- * Al lado del título, sin palabras, quién empieza (🎺 delante) y quién tiene
- * solo (🎸 detrás): salen de la canción (`utils/songLeads.ts`).
+ * Debajo del título, una línea: quién empieza (🎺) al principio, el tono
+ * como lo ve este aparato («SOL · C/3 · +5») y los solos al final
+ * (`components/song-detail/VoicingLine.tsx`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
@@ -25,15 +26,20 @@ import { radii, shadows } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import VoicingLine from '@/components/song-detail/VoicingLine';
+import type { VoicingToken } from '@/utils/songVoicing';
 
 export interface SetlistRow {
   key: string;
   title: string;
-  /** «Re · cejilla 3», «+2»… */
+  /** «Re · cejilla 3», «+2»… (sin `tokens`). */
   sub?: string;
-  /** Quien empieza, delante del título («🎺», `utils/songLeads.ts`). */
+  /** «SOL · C/3 · +5» (`utils/songVoicing.ts`). */
+  tokens?: VoicingToken[];
+  tokensLabel?: string;
+  /** Quien empieza: al principio de la segunda línea («🎺»). */
   intro?: string;
-  /** Los solos, detrás del título. */
+  /** Los solos y quien cierra: al final. */
   solo?: string;
   leadsLabel?: string;
 }
@@ -264,8 +270,10 @@ export default function SetlistPanel({
               accessibilityRole={onSelect ? 'button' : 'text'}
               accessibilityState={{ selected: now }}
               accessibilityLabel={`${index + 1}. ${item.title}${
-                item.leadsLabel ? `, ${item.leadsLabel}` : ''
-              }${now ? ', ahora' : next ? ', la siguiente' : ''}`}
+                item.tokensLabel ? `, ${item.tokensLabel}` : ''
+              }${item.leadsLabel ? `, ${item.leadsLabel}` : ''}${
+                now ? ', ahora' : next ? ', la siguiente' : ''
+              }`}
             >
               {onSelect && !now ? <PressableFeedback.Highlight /> : null}
               <Text
@@ -279,42 +287,27 @@ export default function SetlistPanel({
                 {index + 1}
               </Text>
               <View style={styles.flex}>
-                {/* Como en la hoja de papel: quien empieza, delante; los
-                    solos, detrás. Nunca se cortan (el título sí). */}
-                <View style={styles.titleLine}>
-                  {item.intro ? (
-                    <Text style={[styles.mark, now && styles.onAccentSoft]}>
-                      {item.intro}
-                    </Text>
-                  ) : null}
-                  <Text
-                    style={[
-                      styles.rowTitle,
-                      styles.shrink,
-                      (now || next) && styles.rowTitleStrong,
-                      done && styles.muted,
-                      now && styles.onAccent,
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {item.title}
-                  </Text>
-                  {item.solo ? (
-                    <Text style={[styles.mark, now && styles.onAccentSoft]}>
-                      {item.solo}
-                    </Text>
-                  ) : null}
-                </View>
-                {item.sub || now || next ? (
-                  <Text
-                    style={[styles.rowSub, now && styles.onAccentSoft]}
-                    numberOfLines={1}
-                  >
-                    {[item.sub, now ? 'ahora' : next ? 'siguiente' : null]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                ) : null}
+                <Text
+                  style={[
+                    styles.rowTitle,
+                    (now || next) && styles.rowTitleStrong,
+                    done && styles.muted,
+                    now && styles.onAccent,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.title}
+                </Text>
+                {/* Como en la hoja de papel: quien empieza, al principio;
+                    los solos, al final. */}
+                <VoicingLine
+                  intro={item.intro}
+                  tokens={item.tokens}
+                  sub={item.sub}
+                  status={now ? 'ahora' : next ? 'siguiente' : null}
+                  solo={item.solo}
+                  onAccent={now}
+                />
               </View>
             </PressableFeedback>
           );
@@ -476,9 +469,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     onAccent: { color: t.onAccent },
     loose: { marginBottom: spacing.sm },
     rowEdit: { gap: spacing.xs, paddingRight: 0, paddingLeft: spacing.xs },
-    titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-    shrink: { flexShrink: 1 },
-    mark: { ...typography.footnote, color: t.textSecondary },
     editOn: { backgroundColor: t.accent },
     editButton: {
       width: TouchTarget.min - spacing.xs,

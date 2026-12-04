@@ -10,6 +10,7 @@ import {
   leadsA11y,
   leadsFromSong,
   readLeadText,
+  soloMarks,
   titleWithLeads,
 } from '@/utils/songLeads';
 
@@ -99,8 +100,19 @@ describe('las marcas de una canción', () => {
 
 describe('el apunte «intro» / «solo» dice dónde saldrá', () => {
   it('con instrumento, su emoji y dónde; sin él, que lo elija', () => {
-    expect(leadHelp('intro', 'inst:viento')).toMatch(/🎺 delante del título/);
-    expect(leadHelp('solo', 'inst:guitarra')).toMatch(/🎸 detrás del título/);
+    expect(leadHelp('intro', 'inst:viento')).toMatch(/🎺 al principio/);
+    expect(leadHelp('solo', 'inst:guitarra')).toMatch(/🎸 al final/);
     expect(leadHelp('solo', 'todos')).toMatch(/Elige el instrumento/);
+  });
+});
+
+describe('outro', () => {
+  it('«la trompeta cierra» va al final, con los solos', () => {
+    const l = leadsFromSong(
+      'Letra\n{arr: Outro: trompeta}\n{c: Solo de guitarra}',
+    );
+    expect(l).toEqual({ solo: ['guitarra'], outro: ['viento'] });
+    expect(soloMarks(l)).toBe('🎸 🎺');
+    expect(leadsA11y(l)).toBe('solo de guitarras; cierra viento');
   });
 });

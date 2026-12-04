@@ -7,11 +7,11 @@
  *  1. Los `{arr: …}` y comentarios del `.cho` (lo oficial, para todos):
  *     `{arr: Intro: solo guitarra}` → 🎸 empieza.
  *  2. Los apuntes de la canción (`services/apuntes`): la marca «intro» o
- *     «solo» para un instrumento, o un texto como «solo de trompeta».
+ *     «solo» u «outro» para un instrumento, o un texto como «solo de trompeta».
  *
  * Si va antes de la primera línea de letra, es que **empieza** con eso. Se
- * pinta sin palabras: quien empieza, delante del título; los solos, detrás
- * («🎺 Feliz Navidad 🎸»). Lógica PURA (`__tests__/songLeads.test.ts`).
+ * pinta sin palabras: quien empieza, al principio de la línea; los solos
+ * y quien cierra, al final («🎺 … 🎸»). Lógica PURA (`__tests__/songLeads.test.ts`).
  */
 import {
   INSTRUMENTOS,
@@ -20,13 +20,15 @@ import {
 } from '@/services/live/protocol';
 import { normalizeLine, type Apunte } from '@/services/apuntes/model';
 
-export type LeadKind = 'intro' | 'solo';
+export type LeadKind = 'intro' | 'solo' | 'outro';
 
 export interface SongLeads {
   /** Quién empieza (la melodía de inicio). */
   intro?: Instrumento[];
   /** Quién tiene un solo. */
   solo?: Instrumento[];
+  /** Quién cierra (el final instrumental). */
+  outro?: Instrumento[];
 }
 
 /**
@@ -67,6 +69,7 @@ const WORDS: [Instrumento, RegExp][] = [
 
 const INTRO_WORDS =
   /\b(intro|introduccion|empieza|empiezan|comienza|comienzan|inicio|preludio)\b/;
+const OUTRO_WORDS = /\b(outro|coda|cierre|cierra|cierran|termina|terminan)\b/;
 const SOLO_WORDS = /\b(solo|solos|punteo|instrumental|interludio)\b/;
 
 /** Las directivas de texto que se leen (`{arr:}` y comentarios). */
@@ -85,9 +88,11 @@ export function readLeadText(text: string): {
   const inst = WORDS.filter(([, re]) => re.test(t)).map(([i]) => i);
   const kind = INTRO_WORDS.test(t)
     ? 'intro'
-    : SOLO_WORDS.test(t)
-      ? 'solo'
-      : null;
+    : OUTRO_WORDS.test(t)
+      ? 'outro'
+      : SOLO_WORDS.test(t)
+        ? 'solo'
+        : null;
   return { kind, inst };
 }
 
@@ -106,6 +111,7 @@ export function leadsFromSong(
   const found: Record<LeadKind, Set<Instrumento>> = {
     intro: new Set(),
     solo: new Set(),
+    outro: new Set(),
   };
   const text = content ?? '';
   const start = firstLyricLine(text);
@@ -129,7 +135,9 @@ export function leadsFromSong(
       : null;
     if (a.kind === 'marca') {
       const kind =
-        a.text === 'intro' ? 'intro' : a.text === 'solo' ? 'solo' : null;
+        a.text === 'intro' || a.text === 'solo' || a.text === 'outro'
+          ? a.text
+          : null;
       add(kind, layerInst ? [layerInst] : [], a.line);
     } else if (a.kind === 'texto') {
       const r = readLeadText(a.text);
@@ -144,14 +152,16 @@ export function leadsFromSong(
   const list = (s: Set<Instrumento>) => INSTRUMENTOS.filter((i) => s.has(i));
   const intro = list(found.intro);
   const solo = list(found.solo);
+  const outro = list(found.outro);
   return {
     ...(intro.length ? { intro } : {}),
     ...(solo.length ? { solo } : {}),
+    ...(outro.length ? { outro } : {}),
   };
 }
 
 export function hasLeads(l: SongLeads | null | undefined): boolean {
-  return !!(l?.intro?.length || l?.solo?.length);
+  return !!(l?.intro?.length || l?.solo?.length || l?.outro?.length);
 }
 
 const marks = (list: Instrumento[] | undefined) =>
@@ -159,8 +169,9 @@ const marks = (list: Instrumento[] | undefined) =>
 
 /** Lo que va delante del título (quien empieza). */
 export const introMarks = (l: SongLeads | null | undefined) => marks(l?.intro);
-/** Lo que va detrás (los solos). */
-export const soloMarks = (l: SongLeads | null | undefined) => marks(l?.solo);
+/** Lo que va detrás (los solos y quien cierra). */
+export const soloMarks = (l: SongLeads | null | undefined) =>
+  [marks(l?.solo), marks(l?.outro)].filter(Boolean).join(' ');
 
 /** «🎺 Feliz Navidad 🎸». */
 export function titleWithLeads(
@@ -177,6 +188,7 @@ export function leadsA11y(l: SongLeads | null | undefined): string {
   return [
     l?.intro?.length ? `empieza ${names(l.intro)}` : null,
     l?.solo?.length ? `solo de ${names(l.solo)}` : null,
+    l?.outro?.length ? `cierra ${names(l.outro)}` : null,
   ]
     .filter(Boolean)
     .join('; ');

@@ -60,6 +60,8 @@ import { useRepertorios } from '@/hooks/useRepertorios';
 import { shortDate } from '@/utils/repertorioMeta';
 import { repertorioFromList } from '@/services/repertorios';
 import { useSongLeads } from '@/hooks/useSongLeads';
+import { useRowVoicing } from '@/hooks/useRowVoicing';
+import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { titleWithLeads } from '@/utils/songLeads';
 import SongPickerSheet, {
   type AddWhere,
@@ -158,6 +160,30 @@ export function useAtril({
     ? liveState?.repertorio?.items
     : list?.map((s) => ({ ...s, category: s.category ?? listCategory }));
   const leads = useSongLeads(shownSongs);
+  // Y el tono de cada una como lo ve este aparato («SOL · C/3 · +5»).
+  const sel = useSelectedSongs();
+  const voicings = useRowVoicing(
+    following
+      ? liveState?.repertorio?.items.map((it) => ({
+          filename: it.filename,
+          category: it.category,
+          transpose: it.transpose,
+          capoOverride: it.capo ?? null,
+          parts: it.parts,
+        }))
+      : list?.map((it) => {
+          const meta = fromSelection ? sel.getSelectedSong(it.filename) : null;
+          return {
+            filename: it.filename,
+            category: it.category ?? listCategory,
+            key: it.key,
+            capo: it.capo,
+            transpose: meta?.transpose,
+            capoOverride: meta?.capoOverride ?? null,
+            parts: meta ? sel.getParts(it.filename) : undefined,
+          };
+        }),
+  );
   const nb = listNeighbors(list?.length ?? 0, pos);
   const setlist = useMemo(
     () =>
@@ -177,6 +203,7 @@ export function useAtril({
         selectionName: v.One,
         fromSelection,
         leadsFor: (f) => leads.get(f),
+        voicingFor: (f) => voicings.get(f),
       }),
     [
       following,
@@ -192,6 +219,7 @@ export function useAtril({
       v.One,
       fromSelection,
       leads,
+      voicings,
     ],
   );
 
@@ -343,7 +371,7 @@ export function useAtril({
 
   // ── La barra de abajo, según el sitio ──
   // Ancha: Lista · ‹ · «Siguiente · …» delante y Consola · Solo la letra
-  // detrás. En el móvil, la lista (si la hay) y lo de siempre.
+  // detrás. En el móvil, la lista, ‹ › con iconos y lo de siempre.
   const canNav = !!list && (nb.prev !== null || nb.next !== null);
   const hasPrevSong = nb.prev !== null;
   const hasNextSong = nb.next !== null;
@@ -362,6 +390,28 @@ export function useAtril({
       active: listOpen,
       onPress: () => togglePanelOpen('list'),
     });
+  }
+  // En el móvil (ensayos), ‹ › con iconos solos: sin título, que no cabe,
+  // pero a un toque (además de deslizar).
+  if (!layout.isWide && canNav) {
+    barLeading.push(
+      {
+        key: 'prev',
+        icon: 'chevron-left',
+        label: 'Canción anterior',
+        disabled: !hasPrevSong,
+        live: isMaster,
+        onPress: onPrev,
+      },
+      {
+        key: 'next',
+        icon: 'skip-next',
+        label: hasNextSong ? `Siguiente: ${nextSongTitle}` : 'Es la última',
+        disabled: !hasNextSong,
+        live: isMaster,
+        onPress: onNext,
+      },
+    );
   }
   if (layout.isWide && canNav) {
     barLeading.push(
@@ -413,7 +463,12 @@ export function useAtril({
         : insets.top + 44
       : 0;
   const panelInsets = {
-    topInset: ws.docked ? panelTop : Math.max(insets.top, spacing.sm),
+    // En iOS la cabecera transparente (atrás, ✓) flota también sobre el
+    // panel suelto del móvil: empieza debajo de ella, no debajo de la hora.
+    topInset:
+      ws.docked || (Platform.OS === 'ios' && !readerMode)
+        ? panelTop
+        : Math.max(insets.top, spacing.sm),
     bottomInset: insets.bottom,
     floating: !ws.docked,
   };

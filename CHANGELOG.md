@@ -4,6 +4,31 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 10:10 — Atril: cada uno ve su tono, segunda línea de la Lista y navegación en el móvil
+
+- **Cada uno ve lo suyo** (`utils/songVoicing.ts`). Manda «para todos» (el
+  tono y la cejilla del repertorio o de quien dirige) y cada aparato lo ve
+  en lo suyo, en todas las canciones sin tocar nada: los instrumentos que no
+  usan cejilla, en **tono real** (SOL C/5 → DO); el que **transporta**
+  (Si♭ +2, Mi♭ −3, Fa +7), ya transportado. Ajustes → Directo: «Cejilla:
+  Automático / Con cejilla / Tono real» y «Mi instrumento está en».
+- **Lo de un instrumento en una canción** («el piano, en DO»): en «Tono y
+  cejilla» sale **«¿Para quién?»** (Todos · los tuyos primero, marcados
+  «tú» · el resto) y «Como todos» para quitarlo. Se guarda en el repertorio
+  (`items[].parts`) y viaja en el directo. Si suena en otro tono que todos,
+  ⚠ «revisa».
+- **Cabecera de la canción**: lo cambiado para todos, **tachado** (Cejilla
+  ~~3~~ 2, ~~SOL~~ LA); si lo tuyo es otra cosa, «Para todos: SOL C/5».
+- **Lista del Atril y repertorio: todo en la segunda línea**. Quien empieza
+  al principio, el tono en español y mayúsculas (`SOL · C/3 · +5`), y los
+  solos y quien cierra (nuevo: **outro**) al final. Colores y fondos, sin
+  tachados. Fuera la columna de tono a la derecha del repertorio.
+- **Móvil**: ‹ y ⏭ en la barra (además de deslizar); el panel de la Lista
+  ya no queda debajo de la cabecera en iOS.
+- **Directo**: los avisos de un toque de quien dirige, **plegados** de
+  serie (📣 los abre abajo; siguen en la consola de la derecha).
+- Quien sigue usa también la cejilla de quien dirige (antes, la suya).
+
 ## 2026-12-04 08:55 — Atril: empieza y solos, de la canción y sin ocupar sitio
 
 Sustituye a las marcas por repertorio de la entrada anterior (con su hoja y

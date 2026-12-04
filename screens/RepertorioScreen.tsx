@@ -37,17 +37,16 @@ import { useRepertorios } from '@/hooks/useRepertorios';
 import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
+import { useRowVoicing } from '@/hooks/useRowVoicing';
+import VoicingLine from '@/components/song-detail/VoicingLine';
 import { useLive } from '@/contexts/LiveContext';
 import LiveStartSheet from '@/components/live/LiveStartSheet';
-import { useSettings } from '@/contexts/SettingsContext';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import { transposeKey } from '@/utils/transposeKey';
-import { convertChord } from '@/utils/chordNotation';
 import {
   isBreak,
   isSong,
+  semitonesBetween,
   type Repertorio,
-  type RepertorioSongItem,
 } from '@/services/repertorios';
 import {
   repertorioDurationLabel,
@@ -66,12 +65,29 @@ export default function RepertorioScreen() {
   const reps = useRepertorios();
   const v = useListVocab();
   const rep = reps.byId(typeof id === 'string' ? id : undefined);
-  const { settings } = useSettings();
   const [menu, setMenu] = useState(false);
   const [directing, setDirecting] = useState<Repertorio | null>(null);
   const live = useLive();
   const [renaming, setRenaming] = useState<string | null>(null);
   const leads = useSongLeads(rep?.items.filter(isSong));
+  // El tono de cada una como lo ve este aparato («SOL · C/3 · +5»).
+  const voicings = useRowVoicing(
+    rep?.items.filter(isSong).map((it) => {
+      const song = reps.findSong(it);
+      return {
+        filename: it.filename,
+        category: it.category,
+        key: song?.key ?? it.key ?? '',
+        capo: song?.capo,
+        // Un tono del día escrito («Am» en un bloque) cuenta como transporte.
+        transpose:
+          it.transpose ??
+          (it.key && song?.key ? semitonesBetween(song.key, it.key) : 0),
+        capoOverride: it.capo ?? null,
+        parts: it.parts,
+      };
+    }),
+  );
 
   const duration = rep ? reps.durationOf(rep) : null;
   // Número de canción de cada elemento (las pausas no cuentan).
@@ -80,21 +96,6 @@ export default function RepertorioScreen() {
     let n = 0;
     for (const it of rep?.items ?? []) songNumbers.push(isBreak(it) ? -1 : n++);
   }
-
-  /** Tono que se verá: el del día, o el original transportado. */
-  const keyLabel = (item: RepertorioSongItem): string => {
-    const song = reps.findSong(item);
-    const key = item.key
-      ? item.key
-      : item.transpose
-        ? transposeKey(song?.key, item.transpose)
-        : song?.key;
-    const parts: string[] = [];
-    if (key) parts.push(convertChord(key, settings.notation));
-    const capo = item.capo ?? song?.capo;
-    if (capo) parts.push(`C${capo}`);
-    return parts.join(' · ');
-  };
 
   /** Abre la canción `index` (de las canciones) con el repertorio activo. */
   const openRep = useOpenRepertorio();
@@ -231,7 +232,7 @@ export default function RepertorioScreen() {
           const index = songNumbers[itemIndex];
           const song = reps.findSong(item);
           const title = song?.title ?? item.title ?? item.filename;
-          const keys = keyLabel(item);
+          const vo = voicings.get(item.filename);
           const l = leads.get(item.filename);
           const intro = introMarks(l);
           const solo = soloMarks(l);
@@ -240,7 +241,7 @@ export default function RepertorioScreen() {
               onPress={() => start(index)}
               style={styles.songRow}
               accessibilityRole="button"
-              accessibilityLabel={`${index + 1}. ${title}${keys ? `, ${keys}` : ''}${l ? `, ${leadsA11y(l)}` : ''}`}
+              accessibilityLabel={`${index + 1}. ${title}${vo ? `, ${vo.label}` : ''}${l ? `, ${leadsA11y(l)}` : ''}`}
             >
               <PressableFeedback.Highlight />
               <Text style={styles.num}>{index + 1}</Text>
@@ -249,10 +250,9 @@ export default function RepertorioScreen() {
                   style={[styles.songTitle, !song && styles.missing]}
                   numberOfLines={2}
                 >
-                  {intro ? `${intro} ` : ''}
                   {title.replace(/^\d+\.\s*/, '')}
-                  {solo ? ` ${solo}` : ''}
                 </Text>
+                <VoicingLine intro={intro} tokens={vo?.tokens} solo={solo} />
                 {item.notes || !song ? (
                   <Text style={styles.notes} numberOfLines={2}>
                     {!song ? 'No está en tu cantoral · ' : ''}
@@ -260,7 +260,6 @@ export default function RepertorioScreen() {
                   </Text>
                 ) : null}
               </View>
-              {keys ? <Text style={styles.keys}>{keys}</Text> : null}
             </PressableFeedback>
           );
         }}
@@ -374,11 +373,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     songTitle: { ...typography.body, fontWeight: '600', color: t.text },
     missing: { color: t.textMuted },
     notes: { ...typography.caption, color: t.textSecondary, marginTop: 2 },
-    keys: {
-      ...typography.subhead,
-      fontWeight: '700',
-      color: t.accentText,
-    },
     breakRow: {
       flexDirection: 'row',
       alignItems: 'center',

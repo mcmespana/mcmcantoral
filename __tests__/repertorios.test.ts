@@ -11,9 +11,11 @@ import {
   parsePacks,
   repertorioFromList,
   repertorioSeconds,
+  setItemPart,
   toSelection,
   toShareFields,
   type Repertorio,
+  type RepertorioSongItem,
 } from '@/services/repertorios/model';
 import { RepertoriosStore } from '@/services/repertorios/store';
 import { memoryFiles } from '@/services/catalog/filesTypes';
@@ -308,5 +310,51 @@ describe('guardar la lista tocada como repertorio nuevo', () => {
     );
     expect(r.name).toBe('Entrada');
     expect(r.items).toEqual([{ category: 'entrada', filename: 'a.cho' }]);
+  });
+});
+
+describe('lo de cada instrumento (parts)', () => {
+  it('se guarda, se lee de lo compartido y se quita', () => {
+    const rep = fromShared(
+      {
+        items: [
+          {
+            category: 'navidad',
+            filename: 'a.cho',
+            capo: 5,
+            parts: { teclado: { transpose: 5, capo: 0 }, nada: 1 },
+          },
+        ],
+      },
+      { id: 'r', now: 1, source: undefined },
+    )!;
+    const song = rep.items[0] as RepertorioSongItem;
+    expect(song.parts).toEqual({ teclado: { transpose: 5, capo: 0 } });
+    const withViolin = setItemPart(
+      rep,
+      'a.cho',
+      'cuerda',
+      { transpose: 5, capo: 0 },
+      2,
+    );
+    expect((withViolin.items[0] as RepertorioSongItem).parts?.cuerda).toEqual({
+      transpose: 5,
+      capo: 0,
+    });
+    const none = setItemPart(
+      setItemPart(withViolin, 'a.cho', 'cuerda', null, 3),
+      'a.cho',
+      'teclado',
+      null,
+      4,
+    );
+    expect((none.items[0] as RepertorioSongItem).parts).toBeUndefined();
+    // Se conservan al tocar la selección (tono, orden…).
+    expect(
+      (
+        applySelection(withViolin, toSelection(withViolin), 5)
+          .items[0] as RepertorioSongItem
+      ).parts?.cuerda,
+    ).toBeTruthy();
   });
 });
