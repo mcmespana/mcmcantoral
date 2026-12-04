@@ -134,9 +134,10 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       necesita (4/12). Quien sigue ya ve la lista entera.
 - [x] ~~Marcas de empieza / solo por canción~~ (4/12): salen de la canción
       (`{arr:}`, comentarios y apuntes), no del repertorio.
-- [ ] Si en el cantoral real hay muchos `{c: Intro …}` con instrumentos que
-      no reconoce `utils/songLeads.ts` (`WORDS`), añadirlos (mirar la semilla
-      de verdad tras `npm run snapshot:cantoral`).
+- [x] ~~Instrumentos de los `{c: Intro …}` que no reconocía
+      `utils/songLeads.ts`~~ (4/12, repasados los 939 `.cho` de
+      `mcmapp-cantoral`): «GUIT», «trompetero», «violón», emojis 🎺🎻🎹🎸🥁🎷 y
+      «Final» como cierre.
 - [ ] Probar el Atril en el **simulador de iPad** (11″ y Pro 13″, horizontal
       y vertical, Split View) y con un directo real dirigiendo: la consola
       solo se ha visto en código y tests, no en pantalla.

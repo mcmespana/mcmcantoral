@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 15:15 — Marcas de empieza/solo: más palabras del cantoral real
+
+- `utils/songLeads.ts` reconoce lo que de verdad se escribe en los
+  comentarios del cantoral (repasados los 939 `.cho`): «GUIT», «trompetero»,
+  «trompetista», «pianista», «violón», los emojis 🎺 🎻 🎹 🎸 🥁 🎷, y
+  «Final» con instrumento cuenta como **cierra** (como la etiqueta «Violín ·
+  Final» de las partituras del admin).
+
 ## 2026-12-04 15:00 — Tararear → ABC (el motor)
 
 - `utils/abcFromPitch.ts`: de las lecturas de tono del afinador (una voz:

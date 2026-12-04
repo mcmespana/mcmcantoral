@@ -49,28 +49,38 @@ export const INSTRUMENTO_MARK: Record<Instrumento, string> = {
 /**
  * Cómo se nombra cada instrumento en un texto (ya sin tildes ni mayúsculas).
  * Las voces no: «solo voces» quiere decir «sin instrumentos», no un solo.
+ * Repasadas con los `{c: Intro …}` del cantoral real (4/12): abreviaturas
+ * («GUIT»), oficios («trompetero») y emojis (🎺 🎻 🎹 🎸 🥁 🎷).
  */
 const WORDS: [Instrumento, RegExp][] = [
-  ['guitarra', /\b(guitarras?|punteo|requinto|ukeleles?)\b/],
+  [
+    'guitarra',
+    /\b(guitarras?|guitarrista|guit|punteo|requinto|ukeleles?)\b|\u{1F3B8}/u,
+  ],
   ['bajo', /\b(bajos?|bajista)\b/],
   [
     'percusion',
-    /\b(percusion|bateria|cajon|bombo|panderetas?|panderos?|tambor(es)?|djembe)\b/,
+    /\b(percusion|bateria|cajon|bombo|panderetas?|panderos?|tambor(es)?|djembe)\b|\u{1F941}/u,
   ],
-  ['teclado', /\b(teclados?|pianos?|organo|sinte|sintetizador)\b/],
+  [
+    'teclado',
+    /\b(teclados?|pianos?|pianista|organo|sinte|sintetizador)\b|\u{1F3B9}/u,
+  ],
   [
     'viento',
-    /\b(vientos?|trompetas?|flautas?|saxo(fon)?|clarinetes?|trombon|oboe|fliscorno|gaitas?)\b/,
+    /\b(vientos?|trompetas?|trompetero|trompetista|flautas?|flautista|saxo(fon)?|saxofonista|clarinetes?|trombon|oboe|fliscorno|gaitas?)\b|\u{1F3BA}|\u{1F3B7}/u,
   ],
   [
     'cuerda',
-    /\b(cuerdas?|violin(es)?|violas?|violonchelos?|chelos?|cellos?|contrabajos?)\b/,
+    // «Violón» sale en el cantoral por «violín» (sin tilde y con errata).
+    /\b(cuerdas?|violin(es)?|violinista|violon|violas?|violonchelos?|chelos?|cellos?|contrabajos?)\b|\u{1F3BB}/u,
   ],
 ];
 
 const INTRO_WORDS =
   /\b(intro|introduccion|empieza|empiezan|comienza|comienzan|inicio|preludio)\b/;
-const OUTRO_WORDS = /\b(outro|coda|cierre|cierra|cierran|termina|terminan)\b/;
+const OUTRO_WORDS =
+  /\b(outro|coda|cierre|cierra|cierran|termina|terminan|final)\b/;
 const SOLO_WORDS = /\b(solo|solos|punteo|instrumental|interludio)\b/;
 
 /** Las directivas de texto que se leen (`{arr:}`, comentarios y partituras). */
