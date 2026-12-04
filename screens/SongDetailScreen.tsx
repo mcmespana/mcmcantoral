@@ -483,11 +483,16 @@ function SongDetailBody({
     // consume en `onCloseComplete`.
     setLinkSource(null);
   }
-  if (lastSong.filename !== filename || lastSong.content !== content) {
-    setLastSong({ filename, content });
+  // Solo con OTRA canción: la misma con la letra nueva (una partitura que
+  // llega con el cantoral) conserva el tono y la cejilla con que se toca; si
+  // no, quien dirige devolvería a todo el coro al tono original.
+  if (lastSong.filename !== filename) {
     setLocalTranspose(0);
     setLocalCapoOverride(null);
     setArrangementsVisible(true);
+  }
+  if (lastSong.filename !== filename || lastSong.content !== content) {
+    setLastSong({ filename, content });
   }
 
   // Pantalla completa: desde el menú «⋯» y, más a mano, desde la cabecera.

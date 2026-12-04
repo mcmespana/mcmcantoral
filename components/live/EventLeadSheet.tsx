@@ -42,6 +42,7 @@ import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import { eventTransports } from '@/components/live/LiveStartSheet';
 import LocalNetworkPrimer from '@/components/live/LocalNetworkPrimer';
+import { waitFor } from '@/utils/waitFor';
 import { useLocalNetworkPrimer } from '@/hooks/useLocalNetworkPrimer';
 import { repertorioMeta } from '@/utils/repertorioMeta';
 import { isSong, type Repertorio } from '@/services/repertorios';
@@ -151,11 +152,16 @@ export default function EventLeadSheet({
       h.error();
       return;
     }
-    // La nota de «Red local» estaba a la vista: ahora pregunta iOS.
+    // La nota de «Red local» estaba a la vista: ahora pregunta iOS y empieza
+    // a buscar. Se espera un poco a que aparezca el directo de la wifi del
+    // coro; si no, se abriría otro en vez de unirse al que ya suena.
+    const firstSearch = LOCAL_LIVE_AVAILABLE && !primer.ready;
     if (LOCAL_LIVE_AVAILABLE) primer.accept();
     setBusy(true);
     setError(null);
-    const found = nearbyRef.current;
+    const found = firstSearch
+      ? await waitFor(() => nearbyRef.current, FIRST_SEARCH_MS)
+      : nearbyRef.current;
     const cloudLive = found
       ? false
       : !!(await fetchLiveChoirSession(event.liveKey).catch(() => null));
@@ -394,3 +400,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     rowTitle: { ...typography.title, color: t.text },
   });
+
+/** La primera búsqueda por la wifi (con el aviso de iOS delante). */
+const FIRST_SEARCH_MS = 6000;

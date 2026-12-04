@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 16:03 — Repaso del día: arreglos del directo y de las partituras
+
+- Si la letra de la canción cambia mientras suena (una partitura que llega),
+  quien dirige ya **no vuelve al tono original** (y con él todo el coro):
+  se conservan el tono y la cejilla. Solo se reinician al cambiar de canción.
+- Dirigir un evento la primera vez en iPhone (con la nota de «Red local»):
+  se espera unos segundos a encontrar el directo de la wifi del coro antes de
+  decidir; antes se abría un segundo directo en vez de unirse al que sonaba.
+
 ## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
 
 - Con la app abierta, se escucha la versión del cantoral (`songs/updatedAt`,
