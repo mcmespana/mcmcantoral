@@ -27,6 +27,8 @@ export interface AbcViewerSource {
   abc: string;
   /** Semitonos con que se ve en la hoja (el tono de cada uno). */
   tr: number;
+  /** Los acordes, en la notación de la app. */
+  notation?: 'EN' | 'ES';
 }
 
 export default function AbcViewer({
@@ -53,6 +55,7 @@ export default function AbcViewer({
         ? abcViewerHtml({
             abc: source.abc,
             tr: wrapSemis(source.tr + extra),
+            notation: source.notation,
             colors: { bg: pal.bg, text: pal.text, chord: pal.chord },
             abcjs: ABCJS_JS,
           })

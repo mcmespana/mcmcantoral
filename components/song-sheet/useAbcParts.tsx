@@ -1,22 +1,34 @@
 /**
  * Las partituras de la canción que se está viendo (`utils/abcParts.ts`): el
- * script que pliega las que no son de tu instrumento («¿Qué tocas?») y el
- * visor en grande que se abre tocando el pentagrama.
+ * script que pliega las que no son de tu instrumento («¿Qué tocas?») y pone
+ * sus acordes en tu notación, y el visor en grande que se abre tocando el
+ * pentagrama.
  */
 import React, { useMemo, useState } from 'react';
 import AbcViewer, {
   type AbcViewerSource,
 } from '@/components/song-sheet/AbcViewer';
 import { useLive } from '@/contexts/LiveContext';
-import { abcBlocks, abcFoldScript, abcFolded } from '@/utils/abcParts';
+import { useSettings } from '@/contexts/SettingsContext';
+import {
+  abcBlocks,
+  abcChordsScript,
+  abcFoldScript,
+  abcFolded,
+} from '@/utils/abcParts';
 import { h } from '@/utils/haptics';
 
 export function useAbcParts(content: string | null | undefined) {
   const { prefs } = useLive();
+  const { notation } = useSettings().settings;
   const blocks = useMemo(() => abcBlocks(content), [content]);
   const script = useMemo(
-    () => (blocks.length ? abcFoldScript(abcFolded(blocks, prefs.inst)) : null),
-    [blocks, prefs.inst],
+    () =>
+      blocks.length
+        ? abcFoldScript(abcFolded(blocks, prefs.inst)) +
+          abcChordsScript(notation)
+        : null,
+    [blocks, prefs.inst, notation],
   );
   const [open, setOpen] = useState<AbcViewerSource | null>(null);
 
@@ -27,7 +39,7 @@ export function useAbcParts(content: string | null | undefined) {
     const b = typeof d.index === 'number' ? blocks[d.index] : undefined;
     if (b) {
       h.tap();
-      setOpen({ label: b.label, abc: b.abc, tr: d.tr ?? 0 });
+      setOpen({ label: b.label, abc: b.abc, tr: d.tr ?? 0, notation });
     }
     return true;
   };

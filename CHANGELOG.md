@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 13:45 — Partituras: acordes en notación española
+
+- Los acordes de las partituras (`"Am"` en el ABC) salen como los de la
+  letra cuando la app está en notación ES («lam», «FA♯7/DO♯»), en la hoja,
+  en la pantalla completa y en la partitura en grande; al volver a EN,
+  vuelven. Se cambian en el dibujo ya hecho, sin tocar la hoja (zona espejo):
+  `abcChordsScript` en `utils/abcParts.ts`.
+
 ## 2026-12-04 13:20 — Partituras: ▶ Escuchar
 
 - En la partitura en grande, **▶ Escuchar** toca la parte (en el tono que

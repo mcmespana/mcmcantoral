@@ -91,6 +91,23 @@ export function abcFoldScript(folded: readonly number[]): string {
 }
 
 /**
+ * Los acordes de las partituras en la notación de la app (`ES`: «SOL», «la m»
+ * como `convertChord`, `utils/chordNotation.ts`). abcjs los pinta en inglés
+ * en `<text class="abcjs-chord">`; esto los cambia en el SVG ya pintado y
+ * guarda el original (`data-en`) para volver a `EN`. Define
+ * `window.__abcChords(root, notation)`.
+ */
+export const ABC_CHORDS_JS = `window.__abcChords=function(root,n){var M={A:'LA',B:'SI',C:'DO',D:'RE',E:'MI',F:'FA',G:'SOL'};function es(c){var o=c.replace(/(^|[\\/|\\-\\s(])([A-G])/g,function(_,p,r){return p+(M[r]||r);});return /[A-G][#b\\u266F\\u266D]?m(?![a-z])/i.test(c)?o.toLowerCase():o;}var els=(root||document).querySelectorAll('.abcjs-chord');for(var i=0;i<els.length;i++){var ts=els[i].querySelectorAll('tspan');var list=ts.length?ts:[els[i]];for(var k=0;k<list.length;k++){var t=list[k];var en=t.getAttribute('data-en');if(en==null){en=t.textContent;t.setAttribute('data-en',en);}var want=n==='ES'?es(en):en;if(t.textContent!==want)t.textContent=want;}}};`;
+
+/**
+ * Para la hoja: los acordes de las partituras en `notation`, también cuando
+ * la hoja las vuelve a pintar (transportar, girar): un `MutationObserver`.
+ */
+export function abcChordsScript(notation: 'EN' | 'ES'): string {
+  return `(function(){if(!document.querySelector('.abc[data-abc]'))return true;window.__abcNotation=${JSON.stringify(notation)};if(!window.__abcChords){${ABC_CHORDS_JS}}var run=function(){window.__abcChords(document,window.__abcNotation);};run();if(!window.__abcChordsObs&&window.MutationObserver){var p=false;window.__abcChordsObs=new MutationObserver(function(){if(p)return;p=true;setTimeout(function(){p=false;run();},0);});window.__abcChordsObs.observe(document.body,{childList:true,subtree:true});}true;})();`;
+}
+
+/**
  * El sintetizador del visor: toca las notas que da abcjs (`setUpAudio`, con
  * su altura MIDI y su duración en redondas) con WebAudio, sin soundfont ni
  * red. Un sonido sencillo (triángulo con envolvente) para aprender el riff,
@@ -103,11 +120,12 @@ export const ABC_PLAY_JS = `(function(){var ctx=null,nodes=[],timer=null,slow=fa
 export function abcViewerHtml(i: {
   abc: string;
   tr: number;
+  notation?: 'EN' | 'ES';
   colors: { bg: string; text: string; chord: string; onChord?: string };
   abcjs: string;
 }): string {
   const src = /^\s*X:/m.test(i.abc) ? i.abc : `X:1\n${i.abc}`;
   const tr = Math.trunc(i.tr);
   const c = i.colors;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>html,body{margin:0;background:${c.bg};color:${c.text};font-family:-apple-system,system-ui,sans-serif}#a{padding:12px 16px 32px}#a svg{display:block}#a path,#a text{fill:currentColor}#a .abcjs-chord{fill:${c.chord};font-weight:700}pre{white-space:pre-wrap;font:14px monospace;padding:16px}#bar{display:flex;gap:10px;padding:12px 16px 0}#bar button{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid ${c.chord};background:transparent;color:${c.text};font-size:16px;font-weight:600}#bar #play,#bar .on{background:${c.chord};color:${c.onChord ?? c.bg};border-color:${c.chord}}</style></head><body><div id="bar"><button id="play" aria-pressed="false">\u25B6 Escuchar</button><button id="slow" aria-pressed="false">Despacio</button></div><div id="a"></div><script>${i.abcjs}</script><script>(function(){var src=${JSON.stringify(src)};window.__abcSrc=src;window.__abcTr=${tr};var el=document.getElementById('a');try{var r=window.ABCJS.renderAbc(el,src,{responsive:'resize',visualTranspose:${tr},add_classes:true,scale:1.6,wrap:{minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:4},staffwidth:Math.max(300,window.innerWidth-40)});window.__abcTune=r&&r[0];if(!el.querySelector('svg'))throw 0;}catch(e){el.innerHTML='';document.getElementById('bar').style.display='none';var p=document.createElement('pre');p.textContent=src;el.appendChild(p);}})();</script><script>${ABC_PLAY_JS}</script></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>html,body{margin:0;background:${c.bg};color:${c.text};font-family:-apple-system,system-ui,sans-serif}#a{padding:12px 16px 32px}#a svg{display:block}#a path,#a text{fill:currentColor}#a .abcjs-chord{fill:${c.chord};font-weight:700}pre{white-space:pre-wrap;font:14px monospace;padding:16px}#bar{display:flex;gap:10px;padding:12px 16px 0}#bar button{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid ${c.chord};background:transparent;color:${c.text};font-size:16px;font-weight:600}#bar #play,#bar .on{background:${c.chord};color:${c.onChord ?? c.bg};border-color:${c.chord}}</style></head><body><div id="bar"><button id="play" aria-pressed="false">\u25B6 Escuchar</button><button id="slow" aria-pressed="false">Despacio</button></div><div id="a"></div><script>${i.abcjs}</script><script>(function(){var src=${JSON.stringify(src)};window.__abcSrc=src;window.__abcTr=${tr};var el=document.getElementById('a');try{var r=window.ABCJS.renderAbc(el,src,{responsive:'resize',visualTranspose:${tr},add_classes:true,scale:1.6,wrap:{minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:4},staffwidth:Math.max(300,window.innerWidth-40)});window.__abcTune=r&&r[0];if(!el.querySelector('svg'))throw 0;${ABC_CHORDS_JS}window.__abcChords(el,${JSON.stringify(i.notation ?? 'EN')});}catch(e){el.innerHTML='';document.getElementById('bar').style.display='none';var p=document.createElement('pre');p.textContent=src;el.appendChild(p);}})();</script><script>${ABC_PLAY_JS}</script></body></html>`;
 }

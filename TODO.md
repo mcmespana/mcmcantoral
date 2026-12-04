@@ -81,8 +81,8 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] **4c+. Lo que falta de 4c**: ~~▶ escucharlo~~ (hecho 4/12: ▶
       Escuchar y «Despacio» en la partitura en grande, WebAudio sin
       soundfont; ojo: en iPhone con el interruptor de silencio puesto no
-      suena) y ~~la pantalla completa~~ (hecho 4/12). Falta: nombres de
-      acordes en notación ES y el ABC en el **PDF** de la playlist.
+      suena) y ~~la pantalla completa~~ (hecho 4/12). ~~Nombres de acordes en
+      notación ES~~ (hecho 4/12). Falta: el ABC en el **PDF** de la playlist.
 - [ ] **4d. Escribir sin saber ABC**: teclado de piano → ABC (en el admin
       primero, luego en la app para riffs personales en los apuntes) y
       tararear/tocar → ABC con el seguidor de tono del afinador (`05` 5.6,
