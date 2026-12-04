@@ -7,25 +7,31 @@
  *
  * Dos maneras, con la partitura pintada encima mientras se escribe (y ▶ para
  * oírla):
- *  - 🎹 **Teclado**: eliges la duración y tocas las teclas
+ *  - **Teclado**: eliges la duración y tocas las teclas
  *    (`utils/abcCompose.ts`, con la armadura de la canción).
- *  - 🎤 **Grabar**: lo tarareas o lo tocas a un tempo y sale escrito
+ *  - **Grabar**: lo tarareas o lo tocas a un tempo y sale escrito
  *    (`hooks/useAbcRecorder.ts` + `utils/abcFromPitch.ts`). Se revisa con el
  *    teclado (⌫) o en Texto.
  */
-import React, { useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
-import { themeColors } from '@/constants/colors';
-import { TouchTarget } from '@/constants/theme';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { Palette, TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTheme } from '@/hooks/useTheme';
 import { useAbcRecorder } from '@/hooks/useAbcRecorder';
 import { abcFromPitch } from '@/utils/abcFromPitch';
 import {
@@ -50,10 +56,6 @@ const INSTRUMENTS = [
   'Guitarra',
   'Voz',
 ];
-const PLACES = [
-  { v: 'intro', label: 'Intro' },
-  { v: 'outro', label: 'Final' },
-] as const;
 const DURATIONS = [
   { v: 1 / 16, label: '𝅘𝅥𝅯', name: 'Semicorchea' },
   { v: 1 / 8, label: '♪', name: 'Corchea' },
@@ -105,8 +107,7 @@ export default function AbcComposerSheet(props: Props) {
 }
 
 function Body({ songKey, onDone }: Props) {
-  const isDark = useColorScheme() === 'dark';
-  const theme = themeColors(isDark);
+  const t = useTheme();
   const [inst, setInst] = useState('Trompeta');
   const [place, setPlace] = useState<'intro' | 'outro'>('intro');
   const [mode, setMode] = useState<'keys' | 'rec'>('keys');
@@ -116,28 +117,50 @@ function Body({ songKey, onDone }: Props) {
   const [bpm, setBpm] = useState(90);
   const [note, setNote] = useState('');
   const rec = useAbcRecorder();
+  const recording = rec.status === 'recording';
 
+  // La vista previa se carga UNA vez (con el tema) y cada tecla la repinta
+  // por dentro (`__abcSet`): recargarla entera parpadeaba en cada nota.
+  const shown = hasMusic(src) ? finishAbc(src) : `${src}x8 |]`;
+  const [firstAbc] = useState(shown);
+  const shownRef = useRef(shown);
   const html = useMemo(
     () =>
       abcViewerHtml({
-        abc: hasMusic(src) ? finishAbc(src) : `${src}x8 |]`,
+        abc: firstAbc,
         tr: 0,
         colors: {
-          bg: theme.backgroundSunken,
-          text: theme.text,
-          chord: theme.link,
+          bg: t.backgroundSunken,
+          text: t.text,
+          chord: t.accentText,
+          onChord: t.onAccent,
         },
         abcjs: ABCJS_JS,
       }),
-    [src, theme],
+    [firstAbc, t.backgroundSunken, t.text, t.accentText, t.onAccent],
   );
+  const webRef = useRef<WebView>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const push = useCallback((abc: string) => {
+    if (Platform.OS === 'web') {
+      (frameRef.current?.contentWindow as AbcWindow | null)?.__abcSet?.(abc);
+    } else {
+      webRef.current?.injectJavaScript(
+        `window.__abcSet&&window.__abcSet(${JSON.stringify(abc)});true;`,
+      );
+    }
+  }, []);
+  useEffect(() => {
+    shownRef.current = shown;
+    push(shown);
+  }, [shown, push]);
 
   const key = (midi: number) => {
     h.tap();
     setSrc((s) => appendNote(s, midi, dur));
   };
   const toggleRec = () => {
-    if (rec.status === 'recording') {
+    if (recording) {
       const samples = rec.stop();
       const abc = abcFromPitch(samples, { bpm, key: songKey });
       h.select();
@@ -159,11 +182,14 @@ function Body({ songKey, onDone }: Props) {
 
   const chip = (on: boolean) => [
     styles.chip,
-    { backgroundColor: on ? theme.link : theme.backgroundSunken },
+    {
+      backgroundColor: on ? t.accentSoft : t.cardRaised,
+      borderColor: on ? t.accent : 'transparent',
+    },
   ];
   const chipText = (on: boolean) => [
     styles.chipText,
-    { color: on ? theme.background : theme.text },
+    { color: on ? t.accentText : t.text },
   ];
 
   const first = 60 + 12 * oct;
@@ -176,7 +202,7 @@ function Body({ songKey, onDone }: Props) {
 
   return (
     <View style={styles.root}>
-      <View style={styles.row}>
+      <View style={styles.row} accessibilityLabel="Instrumento">
         {INSTRUMENTS.map((i) => (
           <PressableFeedback
             key={i}
@@ -189,59 +215,52 @@ function Body({ songKey, onDone }: Props) {
           </PressableFeedback>
         ))}
       </View>
-      <View style={styles.row}>
-        {PLACES.map((p) => (
-          <PressableFeedback
-            key={p.v}
-            onPress={() => setPlace(p.v)}
-            style={chip(place === p.v)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: place === p.v }}
-          >
-            <Text style={chipText(place === p.v)}>{p.label}</Text>
-          </PressableFeedback>
-        ))}
-      </View>
+      <SegmentedControl<'intro' | 'outro'>
+        options={[
+          { value: 'intro', label: 'Intro' },
+          { value: 'outro', label: 'Final' },
+        ]}
+        value={place}
+        onChange={setPlace}
+        accentColor={t.accent}
+        accessibilityLabel="Dónde va"
+      />
 
-      <View
-        style={[styles.preview, { backgroundColor: theme.backgroundSunken }]}
-      >
+      <View style={[styles.preview, { backgroundColor: t.backgroundSunken }]}>
         {Platform.OS === 'web' ? (
           // @ts-ignore — iframe solo existe en web
           <iframe
+            ref={frameRef}
             srcDoc={html}
+            onLoad={() => push(shownRef.current)}
             title="Vista previa de la partitura"
             style={{ width: '100%', height: '100%', border: 'none' }}
           />
         ) : (
           <WebView
+            ref={webRef}
             source={{ html }}
             originWhitelist={['*']}
-            style={{ flex: 1, backgroundColor: theme.backgroundSunken }}
+            onLoadEnd={() => push(shownRef.current)}
+            style={{ flex: 1, backgroundColor: t.backgroundSunken }}
           />
         )}
       </View>
 
-      <View style={styles.row}>
-        <PressableFeedback
-          onPress={() => setMode('keys')}
-          style={chip(mode === 'keys')}
-          accessibilityRole="button"
-        >
-          <Text style={chipText(mode === 'keys')}>🎹 Teclado</Text>
-        </PressableFeedback>
-        <PressableFeedback
-          onPress={() => setMode('rec')}
-          style={chip(mode === 'rec')}
-          accessibilityRole="button"
-        >
-          <Text style={chipText(mode === 'rec')}>🎤 Grabar</Text>
-        </PressableFeedback>
-      </View>
+      <SegmentedControl<'keys' | 'rec'>
+        options={[
+          { value: 'keys', label: 'Teclado', icon: 'piano' },
+          { value: 'rec', label: 'Grabar', icon: 'mic' },
+        ]}
+        value={mode}
+        onChange={(m) => !recording && setMode(m)}
+        accentColor={t.accent}
+        accessibilityLabel="Cómo escribirla"
+      />
 
       {mode === 'keys' ? (
         <>
-          <View style={styles.row}>
+          <View style={styles.row} accessibilityLabel="Duración">
             {DURATIONS.map((d) => (
               <PressableFeedback
                 key={d.name}
@@ -325,41 +344,43 @@ function Body({ songKey, onDone }: Props) {
               icon="remove"
               onPress={() => setBpm((b) => Math.max(50, b - 5))}
               a11y="Más lento"
-              disabled={rec.status === 'recording'}
+              disabled={recording}
             />
-            <Text style={[styles.bpm, { color: theme.text }]}>♩ = {bpm}</Text>
+            <Text style={[styles.bpm, { color: t.text }]}>♩ = {bpm}</Text>
             <Tool
               icon="add"
               onPress={() => setBpm((b) => Math.min(180, b + 5))}
               a11y="Más rápido"
-              disabled={rec.status === 'recording'}
+              disabled={recording}
             />
           </View>
           <PressableFeedback
             onPress={toggleRec}
             style={[
               styles.recBtn,
-              {
-                backgroundColor:
-                  rec.status === 'recording' ? '#C62828' : theme.link,
-              },
+              recording
+                ? { backgroundColor: t.accent, borderColor: t.accent }
+                : { backgroundColor: t.accentSoft, borderColor: t.accent },
             ]}
             accessibilityRole="button"
-            accessibilityLabel={
-              rec.status === 'recording' ? 'Parar y escribir' : 'Grabar'
-            }
+            accessibilityLabel={recording ? 'Parar y escribir' : 'Grabar'}
           >
-            <MaterialIcons
-              name={rec.status === 'recording' ? 'stop' : 'mic'}
-              size={28}
-              color="#fff"
-            />
-            <Text style={styles.recText}>
-              {rec.status === 'recording' ? 'Parar y escribir' : 'Grabar'}
+            {recording ? (
+              <View style={[styles.dot, { backgroundColor: t.live }]} />
+            ) : (
+              <MaterialIcons name="mic" size={24} color={t.accentText} />
+            )}
+            <Text
+              style={[
+                styles.recText,
+                { color: recording ? t.onAccent : t.accentText },
+              ]}
+            >
+              {recording ? 'Parar y escribir' : 'Grabar'}
             </Text>
           </PressableFeedback>
-          <Text style={[styles.help, { color: theme.textSecondary }]}>
-            {rec.status === 'recording'
+          <Text style={[styles.help, { color: t.textSecondary }]}>
+            {recording
               ? rec.hearing
                 ? '🎵 Te oigo…'
                 : 'Tararéalo o tócalo, nota a nota, a este tempo.'
@@ -373,9 +394,7 @@ function Body({ songKey, onDone }: Props) {
       )}
 
       {note ? (
-        <Text style={[styles.help, { color: theme.textSecondary }]}>
-          {note}
-        </Text>
+        <Text style={[styles.help, { color: t.textSecondary }]}>{note}</Text>
       ) : null}
 
       <AppPrimaryButton
@@ -388,12 +407,14 @@ function Body({ songKey, onDone }: Props) {
             place,
           });
         }}
-        disabled={!hasMusic(src) || rec.status === 'recording'}
-        color={theme.link}
+        disabled={!hasMusic(src) || recording}
+        color={t.accent}
       />
     </View>
   );
 }
+
+type AbcWindow = { __abcSet?: (abc: string) => void };
 
 function Tool({
   icon,
@@ -408,7 +429,7 @@ function Tool({
   disabled?: boolean;
   a11y?: string;
 }) {
-  const theme = themeColors(useColorScheme() === 'dark');
+  const t = useTheme();
   return (
     <PressableFeedback
       onPress={() => {
@@ -418,22 +439,23 @@ function Tool({
       isDisabled={disabled}
       style={[
         styles.tool,
-        {
-          backgroundColor: theme.backgroundSunken,
-          opacity: disabled ? 0.4 : 1,
-        },
+        { backgroundColor: t.cardRaised, opacity: disabled ? 0.4 : 1 },
       ]}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
       accessibilityState={{ disabled: !!disabled }}
     >
-      {icon ? <MaterialIcons name={icon} size={18} color={theme.text} /> : null}
+      {icon ? <MaterialIcons name={icon} size={18} color={t.text} /> : null}
       {label ? (
-        <Text style={[styles.toolText, { color: theme.text }]}>{label}</Text>
+        <Text style={[styles.toolText, { color: t.text }]}>{label}</Text>
       ) : null}
     </PressableFeedback>
   );
 }
+
+// El teclado es un piano: teclas claras y oscuras en los dos temas.
+const KEYS = Palette.light;
+const INK_KEYS = Palette.dark;
 
 const styles = StyleSheet.create({
   root: { gap: spacing.md, paddingBottom: spacing.md },
@@ -447,42 +469,43 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.min,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pillFull,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chipText: { ...typography.button },
   dur: { minWidth: TouchTarget.min, paddingHorizontal: spacing.sm },
-  durText: { fontSize: 20, lineHeight: 26 },
+  durText: { ...typography.h2, fontWeight: '400' },
   preview: { height: 200, borderRadius: radii.md, overflow: 'hidden' },
   piano: { height: 150, position: 'relative' },
   white: {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: KEYS.card,
     borderWidth: 1,
-    borderColor: '#9A9A9A',
+    borderColor: KEYS.textMuted,
     borderBottomLeftRadius: radii.sm,
     borderBottomRightRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'flex-end',
     paddingBottom: spacing.xs,
   },
-  whiteText: { ...typography.caption, color: '#555555' },
+  whiteText: { ...typography.caption, color: KEYS.textSecondary },
   black: {
     position: 'absolute',
     top: 0,
     height: '60%',
-    backgroundColor: '#1F1F1F',
-    borderBottomLeftRadius: 4,
-    borderBottomRightRadius: 4,
+    backgroundColor: INK_KEYS.card,
+    borderBottomLeftRadius: radii.xs,
+    borderBottomRightRadius: radii.xs,
     zIndex: 2,
   },
   tool: {
     minHeight: TouchTarget.min,
     minWidth: TouchTarget.min,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
+    borderRadius: radii.sm,
     flexDirection: 'row',
     gap: spacing.xs,
     alignItems: 'center',
@@ -495,11 +518,13 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.live,
     paddingHorizontal: spacing.xl,
     borderRadius: radii.pillFull,
+    borderWidth: 1,
     flexDirection: 'row',
     gap: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  recText: { ...typography.button, color: '#FFFFFF' },
+  dot: { width: 12, height: 12, borderRadius: radii.pillFull },
+  recText: { ...typography.button },
   help: { ...typography.caption, textAlign: 'center' },
 });
