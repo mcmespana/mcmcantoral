@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 15:00 — Tararear → ABC (el motor)
+
+- `utils/abcFromPitch.ts`: de las lecturas de tono del afinador (una voz:
+  trompeta, flauta, alguien tarareando) a una partitura ABC para revisar.
+  Quita picos y rozamientos, junta lecturas en notas, las cuadra a
+  semicorcheas del tempo y escribe con la armadura de la canción, las
+  alteraciones de cada compás, barras según `M:` y ligaduras; solo figuras
+  que existen (lo demás, en trozos ligados). Un test comprueba con abcjs que
+  cualquier ritmo sale sin avisos. Aún sin botón en la app: falta decidir
+  dónde (editor o apuntes; `TODO.md`, cola 4d).
+- En el admin del cantoral (repo `mcmapp-cantoral`), pestaña 🎼 Partitura:
+  **teclado de piano** para escribir la partitura tocando.
+
 ## 2026-12-04 14:30 — Directo: pasar de sección con el pedal
 
 - Ajustes → Pedal → **«Si diriges, pasa de sección»** (apagado de serie):
