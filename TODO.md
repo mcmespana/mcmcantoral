@@ -84,20 +84,19 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       Escuchar y «Despacio» en la partitura en grande, WebAudio sin
       soundfont; ojo: en iPhone con el interruptor de silencio puesto no
       suena) y ~~la pantalla completa~~ (hecho 4/12). ~~Nombres de acordes en
-      notación ES~~ (hecho 4/12). ~~El ABC en el PDF~~ (hecho 4/12; los acordes
-      de la partitura salen ahí en inglés). **Cerrado** salvo probar en
+      notación ES~~ (hecho 4/12). ~~El ABC en el PDF~~ (hecho 4/12; con sus
+      acordes en ES). **Cerrado** salvo probar en
       iPhone/Android que ▶ suena y que el PDF sale con el pentagrama.
 - [ ] **4d. Escribir sin saber ABC**: ~~teclado de piano → ABC en el
       admin~~ (hecho 4/12, mcmespana/mcmapp-cantoral#39: duración + teclas,
       con armadura y alteraciones del compás). **Tararear/tocar → ABC**: el
       motor está (4/12, `utils/abcFromPitch.ts`: lecturas del afinador →
       notas → cuadradas al tempo → ABC con armadura, barras y ligaduras;
-      abcjs lo lee sin avisos). **Falta decidir con el usuario dónde va el
-      botón** «🎤 Grabar» en la app: (a) en el editor de canciones (pestaña
-      Texto: inserta el bloque en el `.cho`, lo ven todos) o (b) como
-      **riff personal en los apuntes** (hace falta un tipo de apunte nuevo,
-      `abc`, que también viaja al compartir). El teclado de piano en la app
-      iría en el mismo sitio.
+      abcjs lo lee sin avisos). ~~En la app~~ (hecho 4/12, decidido: en el
+      **editor de canciones**): ayudante «🎼 Partitura» con teclado de piano y
+      «🎤 Grabar»; mete el bloque `{start_of_abc: Trompeta · Intro}` en el
+      `.cho`, así lo ven todos. Falta probarlo en el móvil (micrófono) y que
+      llegue **al momento** a los demás (ver «Tiempo real» abajo).
 - [ ] **4e. (Fase 2) PDF entero**: una parte en PDF por instrumento,
       enlazada (Drive o almacén propio) desde la canción. Solo si hace falta
       tras 4a-4c.

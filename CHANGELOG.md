@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 15:40 — Partituras desde el editor: teclado de piano y «Grabar»
+
+- En el editor de canciones (pestaña Texto) hay un ayudante nuevo,
+  «Partitura»: se elige instrumento (violín, trompeta, flauta…) y si va de
+  intro o de final, y se escribe con un **teclado de piano** (duración +
+  tecla, silencio, compás, borrar) o se **graba** tocando o tarareando (el
+  micrófono del afinador; se pasa a notas cuadradas al tempo elegido).
+- «Poner en la canción» mete el bloque `{start_of_abc: …}` en su sitio del
+  `.cho`; al guardar, todos lo ven en la hoja.
+
 ## 2026-12-04 15:33 — Partitura en grande: cabe entera; acordes ES también en el PDF
 
 - La partitura en grande se salía por la derecha (en horizontal se cortaba

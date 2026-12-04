@@ -35,6 +35,8 @@ import ChordProTextEditor, {
   ChordProHelpers,
 } from '@/components/song-editor/ChordProTextEditor';
 import ChordPickerSheet from '@/components/song-editor/ChordPickerSheet';
+import AbcComposerSheet from '@/components/song-editor/AbcComposerSheet';
+import { placeAbcBlock } from '@/utils/abcCompose';
 import LinksField from '@/components/song-editor/LinksField';
 import NewSongStart from '@/components/song-editor/NewSongStart';
 import SavedPanel, {
@@ -186,6 +188,7 @@ export default function SongEditorScreen() {
   const [tab, setTab] = useState<Tab>('chords');
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<ChordRef | null>(null);
+  const [composer, setComposer] = useState(false);
   const [picker, setPicker] = useState<
     | { mode: 'add'; line: number; pos: number }
     | { mode: 'rename'; ref: ChordRef }
@@ -539,6 +542,7 @@ export default function SongEditorScreen() {
                 onInsert={(snippet) =>
                   setBody((b) => `${b.trimEnd()}${snippet}`)
                 }
+                onScore={() => setComposer(true)}
               />
               <ChordProTextEditor value={body} onChange={setBody} />
             </>
@@ -806,6 +810,15 @@ export default function SongEditorScreen() {
         </View>
       )}
 
+      <AbcComposerSheet
+        visible={composer}
+        onClose={() => setComposer(false)}
+        songKey={draft.key}
+        onDone={(r) => {
+          setBody((b) => placeAbcBlock(b, r.label, r.abc, r.place));
+          setComposer(false);
+        }}
+      />
       <ChordPickerSheet
         visible={picker !== null}
         onClose={() => setPicker(null)}
