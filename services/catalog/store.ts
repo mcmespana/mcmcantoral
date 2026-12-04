@@ -104,6 +104,8 @@ export class CatalogStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private refreshPromise: Promise<RefreshResult> | null = null;
+  /** Fecha del último cantoral de la nube rechazado: ese no se reintenta. */
+  private rejectedSongsAt: number | null = null;
   private readonly deps: Required<CatalogDeps>;
 
   constructor(deps: CatalogDeps) {
@@ -234,6 +236,28 @@ export class CatalogStore {
     return this.refreshPromise;
   }
 
+  /**
+   * La nube avisa de que `songs/updatedAt` ha cambiado (escucha en vivo en
+   * `CatalogUpdater`): si es más nuevo que lo que hay, se baja YA, sin
+   * esperar a los 15 min (una partitura que alguien añade la ven todos al
+   * momento). Si ya se estaba mirando, se vuelve a mirar al acabar: esa
+   * vuelta pudo leer la fecha de antes.
+   */
+  async remoteSongsChanged(updatedAt: unknown): Promise<RefreshResult> {
+    await this.init();
+    const local = this.state.catalog?.songs?.updatedAt ?? 0;
+    if (!shouldDownload(local, updatedAt)) return { status: 'unchanged' };
+    // Uno roto (vacío, a medias) no se vuelve a bajar en cada aviso.
+    if (toMs(updatedAt) === this.rejectedSongsAt)
+      return { status: 'unchanged' };
+    if (this.refreshPromise) {
+      await this.refreshPromise;
+      const now = this.state.catalog?.songs?.updatedAt ?? 0;
+      if (!shouldDownload(now, updatedAt)) return { status: 'unchanged' };
+    }
+    return this.refresh({ force: true });
+  }
+
   private async doRefresh(): Promise<RefreshResult> {
     await this.init();
     this.set({ checking: true });
@@ -270,6 +294,9 @@ export class CatalogStore {
           );
           if (!check.ok) {
             logger.warn(`[catálogo] cantoral rechazado: ${check.reason}`);
+            this.rejectedSongsAt = toMs(
+              remoteDates[CATALOG_NODES.indexOf('songs')],
+            );
             this.set({ checking: false, lastCheckAt: this.deps.now() });
             return { status: 'rejected', reason: check.reason };
           }

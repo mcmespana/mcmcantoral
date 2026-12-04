@@ -126,6 +126,33 @@ describe('setlistFor: qué enseña la Lista', () => {
     expect(l.caption).toBeUndefined();
   });
 
+  it('las marcas de empieza / solo de cada canción, en su fila (también siguiendo)', () => {
+    const leadsFor = (f: string) =>
+      f === 'a.cho'
+        ? { intro: ['viento' as const], solo: ['guitarra' as const] }
+        : undefined;
+    const l = setlistFor({ ...base, navigationList: nav, leadsFor })!;
+    expect(l.rows[0]).toMatchObject({
+      intro: '🎺',
+      solo: '🎸',
+      leadsLabel: 'empieza viento; solo de guitarras',
+    });
+    expect(l.rows[1].intro).toBeUndefined();
+    const f = setlistFor({
+      ...base,
+      leadsFor,
+      followed: {
+        name: 'Directo',
+        items: [
+          { category: 'n', filename: 'a.cho' },
+          { category: 'n', filename: 'b.cho' },
+        ],
+      },
+    })!;
+    expect(f.selectable).toBe(false);
+    expect(f.rows[0].intro).toBe('🎺');
+  });
+
   it('desde la selección lleva su nombre; dirigiendo, el del repertorio', () => {
     expect(
       setlistFor({ ...base, fromSelection: true, navigationList: nav })!.title,
@@ -155,5 +182,33 @@ describe('setlistFor: qué enseña la Lista', () => {
     expect(l.title).toBe('Tarde');
     expect(l.selectable).toBe(false);
     expect(l.rows.map((r) => r.sub)).toEqual([expect.any(String), 'cejilla 1']);
+  });
+
+  it('una suelta: la lista se queda, con su sitio y la suelta arriba', () => {
+    const l = setlistFor({
+      ...base,
+      navigationList: nav,
+      anchor: 0,
+      looseTitle: '7. Adeste fideles',
+    })!;
+    expect(l.current).toBe(-1);
+    expect(l.anchor).toBe(0);
+    expect(l.loose).toBe('Adeste fideles');
+  });
+
+  it('siguiendo: si suena una fuera del repertorio, se dice', () => {
+    const l = setlistFor({
+      ...base,
+      followed: {
+        name: 'Tarde',
+        items: [
+          { category: 'n', filename: 'a.cho', title: 'A' },
+          { category: 'n', filename: 'b.cho', title: 'B' },
+        ],
+      },
+      followedIndex: -1,
+      followedSongTitle: 'Adeste',
+    })!;
+    expect(l.loose).toBe('Adeste');
   });
 });

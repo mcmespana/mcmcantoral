@@ -23,6 +23,13 @@
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import type { SongNavItem } from '@/utils/songNavList';
 import { transposeLabel } from '@/utils/transposeKey';
+import type { RowVoicing, VoicingToken } from '@/utils/songVoicing';
+import {
+  introMarks,
+  leadsA11y,
+  soloMarks,
+  type SongLeads,
+} from '@/utils/songLeads';
 
 /** Desde aquí los paneles se acoplan (iPad 11″ horizontal = 1180-1194). */
 export const DOCK_MIN_WIDTH = 1000;
@@ -116,8 +123,17 @@ export function togglePanel(
 export interface SetlistRowData {
   key: string;
   title: string;
-  /** «Re · cejilla 3», «+2 · cejilla 1»… */
+  /** «Re · cejilla 3», «+2 · cejilla 1»… (sin `tokens`). */
   sub?: string;
+  /** «SOL · C/3 · +5», como lo ve este aparato (`utils/songVoicing.ts`). */
+  tokens?: VoicingToken[];
+  tokensLabel?: string;
+  /** Quien empieza: al principio de la segunda línea («🎺»). */
+  intro?: string;
+  /** Los solos y quien cierra: al final («🎸 bajo»). */
+  solo?: string;
+  /** Lo mismo, para el lector de pantalla. */
+  leadsLabel?: string;
 }
 
 export interface Setlist {
@@ -126,12 +142,29 @@ export interface Setlist {
   rows: SetlistRowData[];
   /** La de ahora (−1 = ninguna). */
   current: number;
+  /** Suena una suelta: dónde se dejó la lista (−1 = no se sabe). */
+  anchor: number;
+  /** Título de la suelta que suena (fuera de la lista). */
+  loose?: string;
   /** Tocar una lleva a ella (no, si sigues un directo). */
   selectable: boolean;
 }
 
 /** «12. Noche de paz» → «Noche de paz». */
 export const bareTitle = (t: string) => t.replace(/^\d+\.\s*/, '');
+
+/** Las marcas de una fila (si las tiene). */
+const rowLeads = (l: SongLeads | undefined) => {
+  const intro = introMarks(l);
+  const solo = soloMarks(l);
+  return intro || solo
+    ? {
+        ...(intro ? { intro } : {}),
+        ...(solo ? { solo } : {}),
+        leadsLabel: leadsA11y(l),
+      }
+    : {};
+};
 
 const joinSub = (parts: (string | null | undefined | false)[]) =>
   parts.filter(Boolean).join(' · ') || undefined;
@@ -146,28 +179,51 @@ export function setlistFor(input: {
   /** El repertorio del directo, si sigues (y no vas por libre). */
   followed?: { name?: string; items: LiveRepertorioItem[] } | null;
   followedIndex?: number;
+  /** Lo que suena en el directo (si no está en el repertorio, es suelta). */
+  followedSongTitle?: string;
   navigationList?: SongNavItem[] | null;
   currentIndex?: number;
+  /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
+  anchor?: number;
+  looseTitle?: string;
   /** Quien dirige: la lista lleva el nombre del repertorio que manda. */
   masterRepertorioName?: string | null;
   /** «Repertorio» / «Playlist» según la temporada (`useListVocab`). */
   selectionName: string;
   fromSelection: boolean;
+  /** Las marcas de «empieza» / «solo» de cada canción (`useSongLeads`). */
+  leadsFor?: (filename: string) => SongLeads | undefined;
+  /** Tono y cejilla de cada una como los ve este aparato. */
+  voicingFor?: (filename: string) => RowVoicing | undefined;
 }): Setlist | null {
+  const voiced = (filename: string, sub: string | undefined) => {
+    const v = input.voicingFor?.(filename);
+    return v ? { tokens: v.tokens, tokensLabel: v.label } : { sub };
+  };
   const { followed } = input;
   if (followed && followed.items.length > 1) {
+    const at = input.followedIndex ?? -1;
     return {
       title: followed.name || 'Directo',
       caption: 'La lleva quien dirige',
-      current: input.followedIndex ?? -1,
+      current: at,
+      anchor: -1,
+      loose:
+        at < 0 && input.followedSongTitle
+          ? bareTitle(input.followedSongTitle)
+          : undefined,
       selectable: false,
       rows: followed.items.map((it) => ({
         key: it.filename,
         title: bareTitle(it.title ?? it.filename),
-        sub: joinSub([
-          it.transpose ? transposeLabel(it.transpose) : null,
-          it.capo ? `cejilla ${it.capo}` : null,
-        ]),
+        ...voiced(
+          it.filename,
+          joinSub([
+            it.transpose ? transposeLabel(it.transpose) : null,
+            it.capo ? `cejilla ${it.capo}` : null,
+          ]),
+        ),
+        ...rowLeads(input.leadsFor?.(it.filename)),
       })),
     };
   }
@@ -180,11 +236,20 @@ export function setlistFor(input: {
       (input.fromSelection ? input.selectionName : 'Lista'),
     caption: master ? 'Tocar una la manda a todos' : undefined,
     current: typeof input.currentIndex === 'number' ? input.currentIndex : -1,
+    anchor: input.anchor ?? -1,
+    loose:
+      input.anchor !== undefined && input.looseTitle
+        ? bareTitle(input.looseTitle)
+        : undefined,
     selectable: true,
     rows: list.map((it) => ({
       key: it.filename,
       title: bareTitle(it.title ?? it.filename),
-      sub: joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
+      ...voiced(
+        it.filename,
+        joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
+      ),
+      ...rowLeads(input.leadsFor?.(it.filename)),
     })),
   };
 }

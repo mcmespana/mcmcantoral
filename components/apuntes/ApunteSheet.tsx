@@ -3,6 +3,10 @@
  * → esta hoja. Qué es (texto, marca o acorde) y para quién (Solo yo, Todos o
  * un instrumento). En directo, los de Todos y de instrumento de quien dirige
  * llegan solos a quien sigue (`09` §6): no hay botón de «mandar».
+ *
+ * Las marcas «intro» y «solo» con un instrumento son además el 🎺 / 🎸 que
+ * sale al lado del título en la Lista y en «Siguiente» (`utils/songLeads.ts`):
+ * ahí «Para» pasa a ser «¿Quién toca?».
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -24,7 +28,8 @@ import {
   type ApunteLayer,
   type ApunteSong,
 } from '@/services/apuntes';
-import { INSTRUMENTOS } from '@/services/live/protocol';
+import { INSTRUMENTOS, type Instrumento } from '@/services/live/protocol';
+import { INSTRUMENTO_MARK } from '@/utils/songLeads';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -48,6 +53,20 @@ export function liveHint(
   return role === 'master'
     ? 'Al guardarlo llega solo a quien sigue el directo (y si lo cambias o lo borras, también).'
     : `Lo guardas en tu aparato. Lo verán todos cuando dirijas o compartas ${thisList}.`;
+}
+
+/** Qué pasará con una marca «intro» / «solo» / «outro» según para quién sea. */
+export function leadHelp(
+  text: 'intro' | 'solo' | 'outro',
+  layer: ApunteLayer,
+): string {
+  if (!layer.startsWith('inst:')) {
+    return 'Elige el instrumento: así sale su emoji bajo el título en la Lista.';
+  }
+  const mark = INSTRUMENTO_MARK[layer.slice(5) as Instrumento];
+  return text === 'intro'
+    ? `Saldrá ${mark} al principio de la línea de tono, en la Lista y en «Siguiente».`
+    : `Saldrá ${mark} al final de la línea de tono, en la Lista y en «Siguiente».`;
 }
 
 /** La línea del `.cho` sin acordes, para enseñar dónde va. */
@@ -103,6 +122,10 @@ export default function ApunteSheet({
   const patch = (p: Partial<typeof f>) => setForm({ ...f, ...p });
 
   const shared = f.layer !== 'yo';
+  // «intro» / «solo»: el instrumento es quien lo toca (y su emoji, el título).
+  const leadMark =
+    f.kind === 'marca' &&
+    (f.text === 'intro' || f.text === 'solo' || f.text === 'outro');
   const layers: ApunteLayer[] = [
     'yo',
     'todos',
@@ -188,7 +211,7 @@ export default function ApunteSheet({
           accessibilityLabel="Texto del apunte"
         />
 
-        <Text style={styles.label}>Para</Text>
+        <Text style={styles.label}>{leadMark ? '¿Quién toca?' : 'Para'}</Text>
         <View style={styles.chips}>
           {layers.map((l) => (
             <Chip
@@ -201,8 +224,15 @@ export default function ApunteSheet({
           ))}
         </View>
         <Text style={styles.help}>
-          {liveHint(live.role, shared, v.thisOne) ??
-            `«Solo yo» no sale de este aparato. «Todos» y los de instrumento viajan con ${v.theOne} cuando se comparte.`}
+          {leadMark
+            ? [
+                leadHelp(f.text as 'intro' | 'solo' | 'outro', f.layer),
+                liveHint(live.role, shared, v.thisOne),
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : (liveHint(live.role, shared, v.thisOne) ??
+              `«Solo yo» no sale de este aparato. «Todos» y los de instrumento viajan con ${v.theOne} cuando se comparte.`)}
         </Text>
 
         <PressableFeedback

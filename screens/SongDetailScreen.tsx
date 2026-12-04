@@ -2,6 +2,7 @@ import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { READER_PILL_SPACE } from '@/components/song-detail/ReaderPill';
 import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
+import { listNeighbors } from '@/utils/atrilList';
 import { useSongDuration } from '@/hooks/useSongDuration';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { logger } from '@/utils/logger';
@@ -70,6 +71,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
+import { useSongVoicing } from '@/hooks/useSongVoicing';
+import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
@@ -77,6 +80,7 @@ import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
+import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
@@ -96,6 +100,7 @@ import FloatingMediaPlayer, {
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
+import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -119,6 +124,9 @@ interface SongDetailParams {
   /** Lista por la que se pasa de canción y su id en `utils/songNavList`. */
   navigationList?: SongNavItem[];
   currentIndex?: number;
+  /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
+  anchor?: number;
+  listCategory?: string;
   source?: SongSource;
   firebaseCategory?: string;
 }
@@ -132,7 +140,8 @@ interface SongDetailParams {
 export default function SongDetailScreen() {
   const params = useLocalSearchParams<SongRouteParams>();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
-  const { song, list, index, firebaseCategory, loading } = useRouteSong(params);
+  const { song, list, index, anchor, firebaseCategory, loading } =
+    useRouteSong(params);
   const isDark = useColorScheme() === 'dark';
   if (!song) {
     return (
@@ -173,6 +182,8 @@ export default function SongDetailScreen() {
           media: song.media,
           navigationList: list ?? undefined,
           currentIndex: index,
+          anchor,
+          listCategory: params.listCategory,
           source: params.source,
           firebaseCategory,
         },
@@ -203,9 +214,16 @@ function SongDetailBody({
     media: routeMedia,
     navigationList,
     currentIndex,
+    anchor,
+    listCategory,
     source,
     firebaseCategory,
   } = route.params;
+  // Anterior / siguiente en la lista (también con una suelta sonando).
+  const nb = listNeighbors(navigationList?.length ?? 0, {
+    current: currentIndex ?? -1,
+    anchor: anchor ?? -1,
+  });
 
   // Web: título de la pestaña y URL `/cancion?f=…` de la canción abierta.
   useSongWebLocation(filename, _navScreenTitle);
@@ -233,6 +251,8 @@ function SongDetailBody({
     getSelectedSong,
     setTranspose: setSelectionTranspose,
     setCapoOverride: setSelectionCapoOverride,
+    getParts,
+    setPart,
   } = useSelectedSongs();
   const { toast } = useToast();
   const choir = useChoirSession();
@@ -328,6 +348,38 @@ function SongDetailBody({
   const effectiveCapo =
     currentCapoOverride !== null ? currentCapoOverride : capo;
 
+  // «Para todos» manda; cada aparato ve lo suyo (`utils/songVoicing.ts`).
+  // Siguiendo, «para todos» es lo de quien dirige (también su cejilla).
+  const following = slaveTransposeFromChoir !== null;
+  const songParts = following
+    ? masterCurrent?.parts
+    : selectedMeta
+      ? getParts(filename)
+      : undefined;
+  const baseCapo =
+    following && typeof masterCurrent?.capoOverride === 'number'
+      ? masterCurrent.capoOverride
+      : effectiveCapo;
+  const voicing = useSongVoicing({
+    filename,
+    key,
+    songCapo: capo ?? 0,
+    notation,
+    base: { transpose: currentTranspose, capo: baseCapo ?? 0 },
+    parts: songParts,
+    prefs: live.prefs,
+    editable: !!selectedMeta && !following,
+    onSetPart: (inst, v) => {
+      setPart(filename, inst, v);
+      if (live.role === 'master')
+        publishToChoir(
+          currentTranspose,
+          currentCapoOverride,
+          withPart(songParts, inst, v),
+        );
+    },
+  });
+
   const slideAnim = useSharedValue(0);
   // Pastillas «Anterior/Siguiente» (SongSwipePeek): se apagan al cambiar de
   // canción para que no asome la del otro lado mientras entra la nueva.
@@ -349,7 +401,7 @@ function SongDetailBody({
     sheetInfo,
   } = useSongProcessor({
     originalChordPro,
-    currentTranspose,
+    currentTranspose: voicing.view.transpose,
     chordsVisible,
     arrangementsVisible: songHasArrangements && arrangementsVisible,
     compact: compactView,
@@ -363,7 +415,8 @@ function SongDetailBody({
     notation,
     author,
     key,
-    capo: effectiveCapo,
+    capo: voicing.view.capo,
+    ...voicing.header,
     duration: songDuration,
     sheetTheme: settings.sheetTheme,
     // Columnas a elección y, en pantallas anchas, páginas solas si no cabe:
@@ -430,11 +483,16 @@ function SongDetailBody({
     // consume en `onCloseComplete`.
     setLinkSource(null);
   }
-  if (lastSong.filename !== filename || lastSong.content !== content) {
-    setLastSong({ filename, content });
+  // Solo con OTRA canción: la misma con la letra nueva (una partitura que
+  // llega con el cantoral) conserva el tono y la cejilla con que se toca; si
+  // no, quien dirige devolvería a todo el coro al tono original.
+  if (lastSong.filename !== filename) {
     setLocalTranspose(0);
     setLocalCapoOverride(null);
     setArrangementsVisible(true);
+  }
+  if (lastSong.filename !== filename || lastSong.content !== content) {
+    setLastSong({ filename, content });
   }
 
   // Pantalla completa: desde el menú «⋯» y, más a mano, desde la cabecera.
@@ -607,8 +665,9 @@ function SongDetailBody({
   // Siempre el `current` COMPLETO (letra incluida): el servicio lo reemplaza
   // entero, y un cambio de tono sin `content` dejaba sin letra a los oyentes.
   const publishToChoir = (
-    transpose: number,
-    capoOverride: number | null | undefined,
+    transpose: number = currentTranspose,
+    capoOverride: number | null | undefined = currentCapoOverride,
+    parts = selectedMeta ? getParts(filename) : undefined,
   ) =>
     live.publishSong(
       choirCurrentForSong(
@@ -621,17 +680,9 @@ function SongDetailBody({
           content,
           firebaseCategory,
         },
-        { transpose, capoOverride, screen: 'detail' },
+        { transpose, capoOverride, screen: 'detail', parts },
       ),
     );
-
-  useEffect(() => {
-    if (live.role !== 'master' || !filename) return;
-    publishToChoir(currentTranspose, currentCapoOverride);
-    // Solo al montar / cambiar de canción, no en cada cambio de transpose
-    // (eso lo hace explícitamente handleSetTranspose).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.role, filename]);
 
   // (la navegación del esclavo la lleva `useChoirFollower`, en
   //  `app/cancionero/_layout.tsx`)
@@ -729,9 +780,11 @@ function SongDetailBody({
     isAdmin,
     onArrangement: arrEditor.open,
   });
+  // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
+  const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
 
   const animateAndSet = (
-    params: Pick<SongRouteParams, 'filename' | 'currentIndex'>,
+    params: Partial<SongRouteParams> & { filename: string },
     direction: 'next' | 'prev',
     velocity = 0,
   ) => {
@@ -741,7 +794,17 @@ function SongDetailBody({
     // lado contrario con un muelle que hereda la velocidad del dedo, en vez
     // de una curva que la reiniciaba.
     const swapAndSlideIn = () => {
-      navigation.setParams(params);
+      // Una suelta lleva `anchor` (y guarda la categoría de la lista); al
+      // volver a la lista se quita y la categoría vuelve a ser la suya.
+      const back = anchor !== undefined && params.anchor === undefined;
+      navigation.setParams({
+        anchor: undefined,
+        ...(back && {
+          firebaseCategory: listCategory,
+          listCategory: undefined,
+        }),
+        ...params,
+      });
       slideAnim.set(-toValue);
       slideAnim.set(withSpring(0, { ...springs.snap, velocity }));
     };
@@ -767,43 +830,20 @@ function SongDetailBody({
     );
   };
 
-  const handleSwipeLeft = (velocity = 0) => {
-    if (
-      navigationList &&
-      typeof currentIndex === 'number' &&
-      currentIndex > 0
-    ) {
-      h.navigate();
-      const prevSong = navigationList[currentIndex - 1];
-      animateAndSet(
-        {
-          filename: prevSong.filename,
-          currentIndex: String(currentIndex - 1),
-        },
-        'prev',
-        velocity,
-      );
-    }
+  const goToListIndex = (
+    i: number | null,
+    dir: 'next' | 'prev',
+    velocity = 0,
+  ) => {
+    if (i === null || !navigationList?.[i]) return;
+    h.navigate();
+    const params = { filename: navigationList[i].filename };
+    animateAndSet({ ...params, currentIndex: String(i) }, dir, velocity);
   };
-
-  const handleSwipeRight = (velocity = 0) => {
-    if (
-      navigationList &&
-      typeof currentIndex === 'number' &&
-      currentIndex < navigationList.length - 1
-    ) {
-      h.navigate();
-      const nextSong = navigationList[currentIndex + 1];
-      animateAndSet(
-        {
-          filename: nextSong.filename,
-          currentIndex: String(currentIndex + 1),
-        },
-        'next',
-        velocity,
-      );
-    }
-  };
+  const handleSwipeLeft = (velocity = 0) =>
+    goToListIndex(nb.prev, 'prev', velocity);
+  const handleSwipeRight = (velocity = 0) =>
+    goToListIndex(nb.next, 'next', velocity);
 
   // Lista, consola, páginas y barra (`components/song-detail/useAtril.tsx`).
   const atril = useAtril({
@@ -814,13 +854,12 @@ function SongDetailBody({
     fromSelection: source === 'selection',
     onPrev: () => handleSwipeLeft(),
     onNext: () => handleSwipeRight(),
-    onGoTo: (i, dir) =>
-      navigationList &&
-      animateAndSet(
-        { filename: navigationList[i].filename, currentIndex: String(i) },
-        dir,
-      ),
-    onOtherMessage: apuntes.onMessage,
+    anchor,
+    listCategory: anchor !== undefined ? listCategory : firebaseCategory,
+    currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
+    onOpen: (params, dir) => animateAndSet(params, dir),
+    onRouteParams: (params) => navigation.setParams(params),
+    onOtherMessage: extras.onMessage,
   });
   const { paged, isMaster } = atril;
 
@@ -836,6 +875,7 @@ function SongDetailBody({
     Platform.OS !== 'web' ||
     !isFocused ||
     controlsOverlayOpen ||
+    atril.pickerOpen ||
     showMediaSheet ||
     arrEditor.visible ||
     linkSource !== null;
@@ -843,16 +883,20 @@ function SongDetailBody({
     enabled:
       isFocused &&
       !controlsOverlayOpen &&
+      !atril.pickerOpen &&
       !showMediaSheet &&
       !arrEditor.visible &&
       linkSource === null,
     onNextSong: () => handleSwipeRight(),
     onPrevSong: () => handleSwipeLeft(),
+    onStep: extras.pedalStep,
   });
+  // Coro - LÍDER: al abrir otra canción, o si cambia su letra.
+  useLiveSongPublish({ filename, content }, () => publishToChoir());
   useSongKeyboard({
     disabled: keysOff,
     paged,
-    requestPage: pedal.requestPage,
+    requestPage: (d) => pedal.stepOrPage(d > 0 ? 1 : -1),
     onPrev: () => handleSwipeLeft(),
     onNext: () => handleSwipeRight(),
     onTranspose: (d) => handleSetTranspose(currentTranspose + d),
@@ -887,7 +931,7 @@ function SongDetailBody({
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
         onMessage={atril.onSheetMessage}
-        overlayScript={apuntes.script}
+        overlayScript={extras.overlayScript}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
@@ -900,6 +944,7 @@ function SongDetailBody({
               : insets.top + 44
         }
         pageRequest={pedal.pageRequest}
+        liveCueTap={extras.liveCueTap}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
@@ -921,12 +966,8 @@ function SongDetailBody({
         compact={readerMode || (isMaster && atril.consoleOpen)}
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
-        hasPrev={!!navigationList && (currentIndex ?? 0) > 0}
-        hasNext={
-          !!navigationList &&
-          typeof currentIndex === 'number' &&
-          currentIndex < navigationList.length - 1
-        }
+        hasPrev={nb.prev !== null}
+        hasNext={nb.next !== null}
       />
       <SongControls
         chordsVisible={chordsVisible}
@@ -961,6 +1002,7 @@ function SongDetailBody({
         firebaseCategory={firebaseCategory}
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={handleSetCapoOverride}
+        transposeScope={voicing.scope}
         onOverlayChange={setControlsOverlayOpen}
         hidden={readerMode}
         onReaderMode={enterReaderMode}
@@ -979,15 +1021,13 @@ function SongDetailBody({
   //     (la primera o la última) cede elástica: se nota el tope.
   //   · SOLTAR: distancia o velocidad; si no, vuelve rápida con la velocidad.
   const canSwipe =
-    !!navigationList &&
-    typeof currentIndex === 'number' &&
+    (nb.prev !== null || nb.next !== null) &&
     Platform.OS !== 'web' &&
     // En páginas, deslizar pasa página (lo hace la hoja; en el borde pide
     // otra canción con «sheet-nav»).
     !paged;
-  const hasPrev = canSwipe && (currentIndex as number) > 0;
-  const hasNext =
-    canSwipe && (currentIndex as number) < (navigationList?.length ?? 0) - 1;
+  const hasPrev = canSwipe && nb.prev !== null;
+  const hasNext = canSwipe && nb.next !== null;
 
   // ── Pista de gesto: «desliza para pasar de canción» ──
   // Mucha gente no descubre que en una lista (su selección, una categoría) se
@@ -1027,10 +1067,10 @@ function SongDetailBody({
   });
 
   const prevTitle = hasPrev
-    ? peekTitle(navigationList?.[(currentIndex as number) - 1]?.title)
+    ? peekTitle(navigationList?.[nb.prev as number]?.title)
     : '';
   const nextTitle = hasNext
-    ? peekTitle(navigationList?.[(currentIndex as number) + 1]?.title)
+    ? peekTitle(navigationList?.[nb.next as number]?.title)
     : '';
 
   const gestureContent = canSwipe ? (
@@ -1118,6 +1158,7 @@ function SongDetailBody({
         onClose={() => setFloatingMedia(null)}
       />
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
+      {extras.viewer}
       {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
     </View>
   );

@@ -113,7 +113,8 @@ export default function AtrilWorkspace({
 
 /**
  * «1 / 2» arriba a la derecha cuando la hoja va en páginas; tocarlo pasa
- * de página (como tocar la hoja, las flechas o el pedal).
+ * de página (como tocar la hoja, las flechas o el pedal) y, en la última,
+ * vuelve a la primera (para volver a empezar sin deslizar hacia atrás).
  */
 export function PageBadge({
   page,
@@ -135,7 +136,9 @@ export function PageBadge({
       }}
       style={[styles.pageBadge, { top, backgroundColor: t.card }]}
       accessibilityRole="button"
-      accessibilityLabel={`Página ${page + 1} de ${count}. Toca para pasar`}
+      accessibilityLabel={`Página ${page + 1} de ${count}. ${
+        page >= count - 1 ? 'Toca para volver a la primera' : 'Toca para pasar'
+      }`}
     >
       <PressableFeedback.Highlight />
       <Text style={[styles.pageBadgeText, { color: t.textSecondary }]}>

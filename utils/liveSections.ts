@@ -54,7 +54,68 @@ export function sectionsForCue(content: string | undefined): LiveSectionCue[] {
 /**
  * JS que resalta la sección `index` (y la lleva a la vista si la persona no
  * está desplazando a mano). `index < 0` quita el resalte.
+ *
+ * Cuando cambia la sección marcada, **parpadea dos veces** (en quien sigue y
+ * en quien dirige, como confirmación de que ha salido). Volver a pintar la
+ * misma (tras recargar o intercambiar la hoja) no parpadea.
  */
 export function liveSectionScript(index: number): string {
-  return `(function(){var n=${Math.trunc(index)};var d=document;if(!d.getElementById('live-now-style')){var st=d.createElement('style');st.id='live-now-style';st.textContent='section.sec.live-now{box-shadow:0 0 0 3px var(--sh-chord);border-radius:8px}';d.head.appendChild(st);var mark=function(){window.__liveTouch=Date.now();};d.addEventListener('touchstart',mark,{passive:true});d.addEventListener('wheel',mark,{passive:true});}var els=d.querySelectorAll('section.sec[data-i]');var best=null;for(var k=0;k<els.length;k++){var e=els[k];e.classList.remove('live-now');var i=+e.getAttribute('data-i');var c=+(e.getAttribute('data-n')||1);if(n>=i&&n<i+c)best=e;}if(best){best.classList.add('live-now');if(!window.__liveTouch||Date.now()-window.__liveTouch>4000)best.scrollIntoView({block:'center',behavior:'smooth'});}true;})();`;
+  return `(function(){var n=${Math.trunc(index)};var d=document;if(!d.getElementById('live-now-style')){var st=d.createElement('style');st.id='live-now-style';st.textContent='section.sec.live-now{box-shadow:0 0 0 3px var(--sh-chord);border-radius:8px}section.sec.live-blink{position:relative}section.sec.live-blink::before{content:"";position:absolute;inset:0;border-radius:8px;background:var(--sh-chord);opacity:0;pointer-events:none;animation:live-blink 1.1s ease-in-out}@keyframes live-blink{0%,50%,100%{opacity:0}25%,75%{opacity:.28}}';d.head.appendChild(st);var mark=function(){window.__liveTouch=Date.now();};d.addEventListener('touchstart',mark,{passive:true});d.addEventListener('wheel',mark,{passive:true});}var changed=window.__liveNowIdx!==n;window.__liveNowIdx=n;var els=d.querySelectorAll('section.sec[data-i]');var best=null;for(var k=0;k<els.length;k++){var e=els[k];e.classList.remove('live-now');var i=+e.getAttribute('data-i');var c=+(e.getAttribute('data-n')||1);if(n>=i&&n<i+c)best=e;}if(best){best.classList.add('live-now');if(changed){best.classList.remove('live-blink');void best.offsetWidth;best.classList.add('live-blink');setTimeout(function(){best.classList.remove('live-blink');},1200);}if(!window.__liveTouch||Date.now()-window.__liveTouch>4000)best.scrollIntoView({block:'center',behavior:'smooth'});}true;})();`;
+}
+
+/** Tiempo entre los dos toques de un doble toque (ms). */
+export const DOUBLE_TAP_MS = 300;
+/** Lo que se puede mover el dedo entre los dos toques (px). */
+export const DOUBLE_TAP_SLOP = 30;
+
+/**
+ * Quien dirige, en directo: **doble toque** en una sección de su hoja =
+ * «estamos aquí» (manda `{type:'live-section-dbltap', index}`). Un toque
+ * sigue siendo lo de siempre y el toque largo, un apunte.
+ *
+ * Con la hoja en páginas, un toque pasa página: aquí, solo mientras el doble
+ * toque está activo, ese toque espera `DOUBLE_TAP_MS` por si llega el
+ * segundo (y entonces no pasa página). Se hace sin tocar la hoja (zona
+ * espejo): se adelanta al toque en la fase de captura y, si queda en uno,
+ * pasa la página con `__SONG_LAYOUT__.page` como haría la hoja.
+ *
+ * `enabled = false` lo apaga (dejar de dirigir, otra canción…).
+ */
+export function liveCueTapScript(enabled: boolean): string {
+  return `(function(){window.__liveCueTap=${enabled ? 'true' : 'false'};try{document.documentElement.style.touchAction=${enabled ? "'manipulation'" : "''"};}catch(e){}if(window.__liveCueTapInstalled)return true;window.__liveCueTapInstalled=true;var MS=${DOUBLE_TAP_MS},SLOP=${DOUBLE_TAP_SLOP};var last=null,pending=null;function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}function secOf(el){return el&&el.closest?el.closest('section.sec[data-i]'):null;}window.addEventListener('click',function(e){if(!window.__liveCueTap)return;var t=e.target;if(t&&t.closest&&t.closest('summary, a, button, [data-ap], .abc-lbl, .abc-box'))return;if(window.__SONG_LONGPRESS_AT__&&Date.now()-window.__SONG_LONGPRESS_AT__<900)return;var now=Date.now();var paged=document.body.classList.contains('paged');var sec=secOf(t);if(last&&now-last.t<MS&&Math.abs(e.clientX-last.x)<SLOP&&Math.abs(e.clientY-last.y)<SLOP){var s0=last.sec;last=null;if(pending){clearTimeout(pending);pending=null;}if(paged)e.stopImmediatePropagation();var s=sec||s0;if(s)post({type:'live-section-dbltap',index:+s.getAttribute('data-i')});return;}last={t:now,x:e.clientX,y:e.clientY,sec:sec};if(paged){e.stopImmediatePropagation();var dir=e.clientX<window.innerWidth/3?-1:1;pending=setTimeout(function(){pending=null;var L=window.__SONG_LAYOUT__;if(!(L&&L.page&&L.page(dir)))post({type:'sheet-nav',dir:dir});},MS);}},true);true;})();`;
+}
+
+/**
+ * El doble toque en la sección `index`: la etiqueta para «Ahora hacemos…»
+ * (la de la lista de secciones o, si no tiene, «Aquí») o `null` si es la
+ * que ya estaba marcada (otro doble toque la quita).
+ */
+export function cueForTap(
+  index: number,
+  current: number | null | undefined,
+  cues: readonly LiveSectionCue[],
+): LiveSectionCue | null {
+  if (current === index) return null;
+  return cues.find((c) => c.index === index) ?? { index, label: 'Aquí' };
+}
+
+/**
+ * El pedal de quien dirige, con «el pedal pasa de sección» (Ajustes →
+ * Pedal): la sección siguiente (`dir = 1`) o la anterior (`-1`) a la marcada
+ * para «estamos aquí». Sin ninguna marcada, «siguiente» marca la primera.
+ * `null` en el borde (o sin secciones): entonces el pedal hace lo de siempre
+ * (pasar página y, al final, de canción).
+ */
+export function stepCue(
+  current: number | null | undefined,
+  cues: readonly LiveSectionCue[],
+  dir: 1 | -1,
+): LiveSectionCue | null {
+  if (!cues.length) return null;
+  if (current == null || current < 0) return dir > 0 ? cues[0] : null;
+  if (dir > 0) return cues.find((c) => c.index > current) ?? null;
+  for (let i = cues.length - 1; i >= 0; i--) {
+    if (cues[i].index < current) return cues[i];
+  }
+  return null;
 }

@@ -539,6 +539,16 @@ export interface SongDocumentOptions {
   capo?: number;
   /** Duración `m:ss` (la publica el cantoral). */
   duration?: string;
+  /**
+   * MCM Cantoral (`utils/songVoicing.ts`), aditivo: lo que se cambió PARA
+   * TODOS sale tachado (`strikeKey`: el tono de la canción; `capoWas`: su
+   * cejilla), `forAll` dice qué tocan los demás cuando lo tuyo es otra cosa
+   * y `voicingWarn` pide revisar un tono que no cuadra.
+   */
+  strikeKey?: boolean;
+  capoWas?: number;
+  forAll?: string;
+  voicingWarn?: boolean;
   isFullscreen?: boolean;
   /** Números de línea del ChordPro (`data-line`) y toque largo → `{arr:}`. */
   adminMode?: boolean;
@@ -603,6 +613,10 @@ export function buildSongDocument(
     key,
     capo,
     duration,
+    strikeKey,
+    capoWas,
+    forAll,
+    voicingWarn,
     isFullscreen = false,
     adminMode = false,
     lineNotes = false,
@@ -653,15 +667,32 @@ export function buildSongDocument(
   // DESPUÉS de convertChord: su regex solo busca letras A-G, así que
   // corre seguro sobre la cadena cruda; el resultado ya no debe
   // interpolarse sin escapar.
-  const displayKeyHtml = escapeHtml(convertChord(displayKey, notation));
+  let displayKeyHtml = escapeHtml(convertChord(displayKey, notation));
+  if (strikeKey && key && currentTranspose !== 0) {
+    const was = escapeHtml(convertChord(key.toUpperCase(), notation));
+    displayKeyHtml = `<s class="was">${was}</s> ${displayKeyHtml}`;
+  }
+  const capoChanged = capoWas !== undefined && capoWas !== (capo ?? 0);
+  const capoHtml =
+    capo !== undefined && capo > 0
+      ? `Cejilla ${capoChanged && capoWas ? `<s class="was">${capoWas}</s> ` : ''}${capo}`
+      : capoChanged && capoWas
+        ? `<s class="was">Cejilla ${capoWas}</s>`
+        : '';
+  // Lo de los demás y el aviso, al final de las insignias.
+  const voicingHtml = (cls: string, muted: string) =>
+    (forAll
+      ? `<span class="${cls} ${muted}">Para todos: ${escapeHtml(forAll)}</span>`
+      : '') +
+    (voicingWarn
+      ? `<span class="${cls} voicing-warn">⚠ Revisa el tono</span>`
+      : '');
 
   let badges = '';
   if (displayKey) {
     badges += `<span class="meta-badge">${displayKeyHtml}</span>`;
   }
-  if (capo !== undefined && capo > 0) {
-    badges += `<span class="meta-badge">Cejilla ${capo}</span>`;
-  }
+  if (capoHtml) badges += `<span class="meta-badge">${capoHtml}</span>`;
   const durationSeconds = parseDuration(duration);
   if (durationSeconds !== null) {
     badges += `<span class="meta-badge meta-badge-muted">${formatDuration(durationSeconds)}</span>`;
@@ -675,6 +706,7 @@ export function buildSongDocument(
       currentTranspose > 0 ? `+${currentTranspose}` : `${currentTranspose}`;
     badges += `<span class="meta-badge meta-badge-accent">${transposeDisplay} semitonos</span>`;
   }
+  badges += voicingHtml('meta-badge', 'meta-badge-muted');
   if (badges && !isFullscreen) {
     metaInsert += `<div class="song-meta-keycapo">${badges}</div>`;
   }
@@ -688,14 +720,13 @@ export function buildSongDocument(
       if (fsMeta) fsMeta += `<span class="fs-sep">·</span>`;
       fsMeta += `<span class="fs-badge-sm">${displayKeyHtml}</span>`;
     }
-    if (capo !== undefined && capo > 0) {
-      fsMeta += `<span class="fs-badge-sm">Cejilla ${capo}</span>`;
-    }
+    if (capoHtml) fsMeta += `<span class="fs-badge-sm">${capoHtml}</span>`;
     if (currentTranspose !== 0) {
       const td =
         currentTranspose > 0 ? `+${currentTranspose}` : `${currentTranspose}`;
       fsMeta += `<span class="fs-badge-sm fs-badge-accent">${td} semitonos</span>`;
     }
+    fsMeta += voicingHtml('fs-badge-sm', 'fs-badge-muted');
     fsHeader = `<div class="fs-header">${title ? `<div class="fs-title">${escapeHtml(title)}</div>` : ''}${fsMeta ? `<div class="fs-meta">${fsMeta}</div>` : ''}</div>`;
   }
 
@@ -957,6 +988,12 @@ ${sheetThemeCss('body.sheet-sun', 'sun')}
           font-weight: 600;
           letter-spacing: 0.02em;
         }
+        s.was { opacity: 0.55; font-weight: 500; }
+        .voicing-warn {
+          background: rgba(214, 140, 0, 0.16) !important;
+          color: #a86b00 !important;
+        }
+        .fs-badge-muted { opacity: 0.75; }
         .meta-badge-muted {
           background: transparent !important;
           color: var(--sh-muted) !important;

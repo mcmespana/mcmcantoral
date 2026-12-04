@@ -111,7 +111,8 @@ export function useRepertorios() {
     findSong,
     durationOf,
     activate,
-    create: (name: string) => repertoriosStore.create(name),
+    create: (nameOrRep: string | Repertorio) =>
+      repertoriosStore.create(nameOrRep),
     duplicate: (rep: Repertorio) => repertoriosStore.duplicate(rep),
     rename: (id: string, name: string) => repertoriosStore.rename(id, name),
     remove: (id: string) => repertoriosStore.remove(id),

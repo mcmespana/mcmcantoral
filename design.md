@@ -54,8 +54,39 @@ tocar pantallas.
   columnas y luego páginas. **«Solo la letra»** quita cabecera, barra y
   paneles y deja una píldora flotante (‹ · menús · ›): todo se puede quitar,
   nada se pierde.
-- En iPad la barra lleva **«Siguiente · Título»**: quien toca ve qué viene y
-  pasa sin soltar el instrumento más de un instante.
+- **La lista se cambia en marcha** sin salir de la canción: tocar una =
+  saltar; ⇅ = ↑ ↓ ✕; «Otra canción» = tocarla suelta (fuera de la lista,
+  «Siguiente» vuelve a la lista) o meterla de siguiente o al final. Nada de
+  arrastrar en directo: botones de un toque. Ordenando, «Guardar como
+  repertorio nuevo» la guarda en una copia (el original no se toca).
+- **Debajo del título, una línea** (`components/song-detail/VoicingLine.tsx`)
+  en la Lista del Atril y en el repertorio: quien **empieza** (🎺) al
+  principio, el **tono como lo ve tu aparato** en español y mayúsculas
+  (`SOL · C/3 · +5`) y los **solos y quien cierra** (🎸) al final. Sin
+  tachados en las listas: lo cambiado para todos va en ámbar, los semitonos
+  con fondo, lo que es **solo de tu instrumento** con borde y lo que no
+  cuadra, ⚠.
+- **Empieza, solos y outro** (`utils/songLeads.ts`): el 🎺 / 🎸 de la hoja de
+  papel. Es de la **canción** y no se teclea aparte: sale de sus `{arr:
+Intro: trompeta}` / `{arr: Solo: guitarra}` / `{arr: Outro: piano}` (el
+  admin de mcmapp-cantoral tiene botones para escribirlos) y de sus apuntes
+  (marca «intro», «solo» u «outro» para un instrumento). El bajo, sin emoji
+  propio, va con su nombre (nunca el de la guitarra).
+- **Cada uno ve lo suyo** (`utils/songVoicing.ts`): manda **«para todos»**
+  (tono y cejilla del repertorio, o de quien dirige). Quien no usa cejilla
+  (todo menos la guitarra, o «Tono real» en Ajustes) lo ve en el tono real
+  (SOL C/5 → DO); un instrumento que transporta (Si♭ +2) se suma solo. Una
+  canción puede llevar **lo de un instrumento** («el piano, en DO»): se
+  pone en «Tono y cejilla → ¿Para quién?» y, si suena distinto que todos,
+  ⚠ «revisa». En la cabecera de la canción, lo cambiado para todos sale
+  **tachado** (Cejilla ~~3~~ 2) y, si lo tuyo es otra cosa, «Para todos: …».
+- En iPad la barra lleva **‹ · «Siguiente · Título»**: quien toca ve qué
+  viene y pasa sin soltar el instrumento más de un instante. En el móvil,
+  **‹ ⏭** con iconos (además de deslizar): adelante es lo normal, atrás a
+  un toque.
+- En directo, los **avisos de un toque** de quien dirige van **plegados**
+  (📣 los abre abajo; también están en la consola de la derecha): el sitio
+  es de la letra.
 - La hoja (`utils/songSheet*.ts`, `songDocument.ts`) es **zona espejo** con
   MCM App: cambios pensando en las dos (`docs/DIVERGENCIAS.md`).
 

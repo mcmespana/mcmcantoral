@@ -222,6 +222,55 @@ describe('refresco', () => {
   });
 });
 
+describe('escucha en vivo de songs/updatedAt', () => {
+  it('si la nube es más nueva, baja ya aunque se acabe de mirar', async () => {
+    let now = T2;
+    const db: Record<string, unknown> = { 'songs/updatedAt': T1 };
+    const { store } = make({ seed: seedCatalog, db, now: () => now });
+    await store.refresh();
+    now += 60_000;
+    // Alguien añade una partitura: el cantoral se publica con fecha nueva.
+    db['songs/updatedAt'] = T2;
+    db['songs/data'] = songs(3, ' con partitura');
+    expect((await store.remoteSongsChanged(T2)).status).toBe('updated');
+    expect(
+      store.getState().catalog!.songs!.data.entrada.songs[0].content,
+    ).toContain('con partitura');
+  });
+
+  it('la misma fecha (o una vieja) no baja nada', async () => {
+    const { store, remote } = make({ seed: seedCatalog });
+    await store.init();
+    expect((await store.remoteSongsChanged(T1)).status).toBe('unchanged');
+    expect((await store.remoteSongsChanged(null)).status).toBe('unchanged');
+    expect(remote.read).not.toHaveBeenCalled();
+  });
+
+  it('un cantoral rechazado no se vuelve a bajar en cada aviso', async () => {
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2, 'songs/data': {} },
+    });
+    await store.init();
+    expect((await store.remoteSongsChanged(T2)).status).toBe('rejected');
+    const reads = remote.read.mock.calls.length;
+    expect((await store.remoteSongsChanged(T2)).status).toBe('unchanged');
+    expect(remote.read.mock.calls.length).toBe(reads);
+  });
+
+  it('si ya se estaba mirando, vuelve a mirar al acabar', async () => {
+    const db = { 'songs/updatedAt': T2, 'songs/data': songs(3, ' nueva') };
+    const { store, remote } = make({ seed: seedCatalog, db });
+    await store.init();
+    // La vuelta en marcha leyó la fecha justo antes de que cambiara.
+    remote.read.mockImplementationOnce(async () => T1);
+    const first = store.refresh();
+    const live = store.remoteSongsChanged(T2);
+    expect((await first).status).toBe('unchanged');
+    expect((await live).status).toBe('updated');
+  });
+});
+
 describe('cantoral que llega por la wifi del coro', () => {
   it('se aplica si es más nuevo y no si es igual o más viejo', async () => {
     const { store } = make({ seed: seedCatalog });

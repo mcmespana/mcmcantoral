@@ -16,6 +16,9 @@ import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { convertChord, type Notation } from '@/utils/chordNotation';
 import { transposeKey } from '@/utils/transposeKey';
+import VoicingScope, {
+  type VoicingScopeProps,
+} from '@/components/song-sheet/VoicingScope';
 
 interface Props {
   visible: boolean;
@@ -34,6 +37,12 @@ interface Props {
   /** Override de cejilla para esta sesión/playlist. null = sin override. */
   currentCapoOverride?: number | null;
   onSetCapoOverride?: (capo: number | null) => void;
+  /**
+   * «¿Para quién?» (MCM Cantoral, `utils/songVoicing.ts`): lo de todos o lo
+   * de un instrumento. Quien llama decide qué valen los de arriba según a
+   * quién se esté cambiando.
+   */
+  scope?: VoicingScopeProps;
 }
 
 const semitonesLabel = (n: number) =>
@@ -42,14 +51,18 @@ const semitonesLabel = (n: number) =>
 export default function TransposeBottomSheet({
   visible,
   onClose,
-  currentTranspose,
-  onSetTranspose,
   songKey,
   notation = 'ES',
   originalCapo,
-  currentCapoOverride,
-  onSetCapoOverride,
+  scope,
+  ...rest
 }: Props) {
+  // Un instrumento elegido en «¿Para quién?»: la hoja es la suya.
+  const own = scope?.sheet;
+  const currentTranspose = own ? own.transpose : rest.currentTranspose;
+  const onSetTranspose = own ? own.setTranspose : rest.onSetTranspose;
+  const currentCapoOverride = own ? own.capoOverride : rest.currentCapoOverride;
+  const onSetCapoOverride = own ? own.setCapo : rest.onSetCapoOverride;
   const isDark = useColorScheme() === 'dark';
   const p = sheetPalette(isDark);
 
@@ -101,6 +114,7 @@ export default function TransposeBottomSheet({
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Tono y cejilla">
       <View style={styles.container}>
+        {scope ? <VoicingScope {...scope} /> : null}
         {/* ━━━━━━━━━━━━━━ TONO ━━━━━━━━━━━━━━ */}
         <SheetCard
           palette={p}

@@ -1,0 +1,534 @@
+/**
+ * «🎼 Partitura» en el editor de canciones (cola 4d): escribir lo que toca un
+ * instrumento —la intro del violín, el riff de la trompeta— sin saber ABC,
+ * y meterlo en el `.cho` como `{start_of_abc: Trompeta · Intro}`. Al guardar
+ * la canción, la ve todo el mundo (y en un directo, quien dirige la manda ya
+ * con la canción).
+ *
+ * Dos maneras, con la partitura pintada encima mientras se escribe (y ▶ para
+ * oírla):
+ *  - **Teclado**: eliges la duración y tocas las teclas
+ *    (`utils/abcCompose.ts`, con la armadura de la canción).
+ *  - **Grabar**: lo tarareas o lo tocas a un tempo y sale escrito
+ *    (`hooks/useAbcRecorder.ts` + `utils/abcFromPitch.ts`). Se revisa con el
+ *    teclado (⌫) o en Texto.
+ */
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { PressableFeedback } from 'heroui-native';
+import BottomSheet from '@/components/BottomSheet';
+import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
+import { MaterialIcons } from '@/components/ui/icons';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { Palette, TouchTarget } from '@/constants/theme';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import { radii } from '@/constants/uiStyles';
+import { useTheme } from '@/hooks/useTheme';
+import { useAbcRecorder } from '@/hooks/useAbcRecorder';
+import { abcFromPitch } from '@/utils/abcFromPitch';
+import {
+  appendBar,
+  appendNote,
+  finishAbc,
+  hasMusic,
+  newAbc,
+  replaceMusic,
+  undoLast,
+} from '@/utils/abcCompose';
+import { abcViewerHtml } from '@/utils/abcParts';
+import { ABCJS_JS } from '@/utils/songSheetAbcjs';
+import { h } from '@/utils/haptics';
+
+const INSTRUMENTS = [
+  'Violín',
+  'Trompeta',
+  'Flauta',
+  'Saxo',
+  'Piano',
+  'Guitarra',
+  'Voz',
+];
+const DURATIONS = [
+  { v: 1 / 16, label: '𝅘𝅥𝅯', name: 'Semicorchea' },
+  { v: 1 / 8, label: '♪', name: 'Corchea' },
+  { v: 1 / 4, label: '♩', name: 'Negra' },
+  { v: 3 / 8, label: '♩.', name: 'Negra con puntillo' },
+  { v: 1 / 2, label: '𝅗𝅥', name: 'Blanca' },
+  { v: 1, label: '𝅝', name: 'Redonda' },
+];
+const ES = [
+  'Do',
+  'Do♯',
+  'Re',
+  'Re♯',
+  'Mi',
+  'Fa',
+  'Fa♯',
+  'Sol',
+  'Sol♯',
+  'La',
+  'La♯',
+  'Si',
+];
+const BLACK = [1, 3, 6, 8, 10];
+
+export interface AbcComposerResult {
+  label: string;
+  abc: string;
+  place: 'intro' | 'outro';
+}
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  /** Tono de la canción (para la armadura). */
+  songKey?: string;
+  onDone: (r: AbcComposerResult) => void;
+}
+
+export default function AbcComposerSheet(props: Props) {
+  return (
+    <BottomSheet
+      visible={props.visible}
+      onClose={props.onClose}
+      title="Partitura"
+    >
+      {props.visible ? <Body {...props} /> : null}
+    </BottomSheet>
+  );
+}
+
+function Body({ songKey, onDone }: Props) {
+  const t = useTheme();
+  const [inst, setInst] = useState('Trompeta');
+  const [place, setPlace] = useState<'intro' | 'outro'>('intro');
+  const [mode, setMode] = useState<'keys' | 'rec'>('keys');
+  const [src, setSrc] = useState(() => newAbc(songKey));
+  const [dur, setDur] = useState(1 / 8);
+  const [oct, setOct] = useState(0);
+  const [bpm, setBpm] = useState(90);
+  const [note, setNote] = useState('');
+  const rec = useAbcRecorder();
+  const recording = rec.status === 'recording';
+  /** Grabando o pidiendo el micrófono: no se cambia de modo ni se pone. */
+  const busy = recording || rec.status === 'starting';
+
+  // La vista previa se carga UNA vez (con el tema) y cada tecla la repinta
+  // por dentro (`__abcSet`): recargarla entera parpadeaba en cada nota.
+  const shown = hasMusic(src) ? finishAbc(src) : `${src}x8 |]`;
+  const [firstAbc] = useState(shown);
+  const shownRef = useRef(shown);
+  const html = useMemo(
+    () =>
+      abcViewerHtml({
+        abc: firstAbc,
+        tr: 0,
+        colors: {
+          bg: t.backgroundSunken,
+          text: t.text,
+          chord: t.accentText,
+          onChord: t.onAccent,
+        },
+        abcjs: ABCJS_JS,
+      }),
+    [firstAbc, t.backgroundSunken, t.text, t.accentText, t.onAccent],
+  );
+  const webRef = useRef<WebView>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const push = useCallback((abc: string) => {
+    if (Platform.OS === 'web') {
+      (frameRef.current?.contentWindow as AbcWindow | null)?.__abcSet?.(abc);
+    } else {
+      webRef.current?.injectJavaScript(
+        `window.__abcSet&&window.__abcSet(${JSON.stringify(abc)});true;`,
+      );
+    }
+  }, []);
+  useEffect(() => {
+    shownRef.current = shown;
+    push(shown);
+  }, [shown, push]);
+
+  const key = (midi: number) => {
+    h.tap();
+    setSrc((s) => appendNote(s, midi, dur));
+  };
+  const toggleRec = () => {
+    if (recording) {
+      const samples = rec.stop();
+      const abc = abcFromPitch(samples, { bpm, key: songKey });
+      h.select();
+      if (!abc) {
+        setNote(
+          'No se ha oído ninguna nota clara. Prueba más cerca del móvil.',
+        );
+        return;
+      }
+      setSrc(replaceMusic(src, abc.split('\n').pop() ?? ''));
+      setNote('Escrito. Revísalo con el teclado (⌫) o en Texto.');
+      setMode('keys');
+    } else if (rec.status === 'starting') {
+      rec.stop(); // aún sin micrófono: se cancela
+    } else {
+      h.tap();
+      setNote('');
+      void rec.start();
+    }
+  };
+
+  const chip = (on: boolean) => [
+    styles.chip,
+    {
+      backgroundColor: on ? t.accentSoft : t.cardRaised,
+      borderColor: on ? t.accent : 'transparent',
+    },
+  ];
+  const chipText = (on: boolean) => [
+    styles.chipText,
+    { color: on ? t.accentText : t.text },
+  ];
+
+  const first = 60 + 12 * oct;
+  const whites: number[] = [];
+  const blacks: { midi: number; at: number }[] = [];
+  for (let m = first; m < first + 12; m++) {
+    if (BLACK.includes(m % 12)) blacks.push({ midi: m, at: whites.length });
+    else whites.push(m);
+  }
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.row} accessibilityLabel="Instrumento">
+        {INSTRUMENTS.map((i) => (
+          <PressableFeedback
+            key={i}
+            onPress={() => setInst(i)}
+            style={chip(inst === i)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: inst === i }}
+          >
+            <Text style={chipText(inst === i)}>{i}</Text>
+          </PressableFeedback>
+        ))}
+      </View>
+      <SegmentedControl<'intro' | 'outro'>
+        options={[
+          { value: 'intro', label: 'Intro' },
+          { value: 'outro', label: 'Final' },
+        ]}
+        value={place}
+        onChange={setPlace}
+        accentColor={t.accent}
+        accessibilityLabel="Dónde va"
+      />
+
+      <View style={[styles.preview, { backgroundColor: t.backgroundSunken }]}>
+        {Platform.OS === 'web' ? (
+          // @ts-ignore — iframe solo existe en web
+          <iframe
+            ref={frameRef}
+            srcDoc={html}
+            onLoad={() => push(shownRef.current)}
+            title="Vista previa de la partitura"
+            style={{ width: '100%', height: '100%', border: 'none' }}
+          />
+        ) : (
+          <WebView
+            ref={webRef}
+            source={{ html }}
+            originWhitelist={['*']}
+            onLoadEnd={() => push(shownRef.current)}
+            style={{ flex: 1, backgroundColor: t.backgroundSunken }}
+          />
+        )}
+      </View>
+
+      <SegmentedControl<'keys' | 'rec'>
+        options={[
+          { value: 'keys', label: 'Teclado', icon: 'piano' },
+          { value: 'rec', label: 'Grabar', icon: 'mic' },
+        ]}
+        value={mode}
+        onChange={(m) => !busy && setMode(m)}
+        accentColor={t.accent}
+        accessibilityLabel="Cómo escribirla"
+      />
+
+      {mode === 'keys' ? (
+        <>
+          <View style={styles.row} accessibilityLabel="Duración">
+            {DURATIONS.map((d) => (
+              <PressableFeedback
+                key={d.name}
+                onPress={() => setDur(d.v)}
+                style={[chip(dur === d.v), styles.dur]}
+                accessibilityRole="button"
+                accessibilityLabel={d.name}
+                accessibilityState={{ selected: dur === d.v }}
+              >
+                <Text style={[chipText(dur === d.v), styles.durText]}>
+                  {d.label}
+                </Text>
+              </PressableFeedback>
+            ))}
+          </View>
+          <View style={styles.piano}>
+            {whites.map((m, i) => (
+              <PressableFeedback
+                key={m}
+                onPress={() => key(m)}
+                style={[
+                  styles.white,
+                  { left: `${(i * 100) / 7}%`, width: `${100 / 7}%` },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={ES[m % 12]}
+              >
+                <Text style={styles.whiteText}>
+                  {ES[m % 12]}
+                  {m % 12 === 0 ? Math.floor(m / 12) - 1 : ''}
+                </Text>
+              </PressableFeedback>
+            ))}
+            {blacks.map((b) => (
+              <PressableFeedback
+                key={b.midi}
+                onPress={() => key(b.midi)}
+                style={[
+                  styles.black,
+                  {
+                    left: `${((b.at - 0.32) * 100) / 7}%`,
+                    width: `${64 / 7}%`,
+                  },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={ES[b.midi % 12]}
+              />
+            ))}
+          </View>
+          <View style={styles.row}>
+            <Tool
+              icon="remove"
+              label="8ª"
+              onPress={() => setOct((o) => Math.max(-2, o - 1))}
+              disabled={oct <= -2}
+              a11y="Una octava más grave"
+            />
+            <Tool
+              icon="add"
+              label="8ª"
+              onPress={() => setOct((o) => Math.min(1, o + 1))}
+              disabled={oct >= 1}
+              a11y="Una octava más aguda"
+            />
+            <Tool
+              label="Silencio"
+              onPress={() => setSrc((s) => appendNote(s, null, dur))}
+            />
+            <Tool label="| Compás" onPress={() => setSrc(appendBar)} />
+            <Tool
+              icon="backspace"
+              onPress={() => setSrc(undoLast)}
+              a11y="Quitar lo último"
+            />
+          </View>
+        </>
+      ) : (
+        <View style={styles.recBox}>
+          <View style={styles.row}>
+            <Tool
+              icon="remove"
+              onPress={() => setBpm((b) => Math.max(50, b - 5))}
+              a11y="Más lento"
+              disabled={recording}
+            />
+            <Text style={[styles.bpm, { color: t.text }]}>♩ = {bpm}</Text>
+            <Tool
+              icon="add"
+              onPress={() => setBpm((b) => Math.min(180, b + 5))}
+              a11y="Más rápido"
+              disabled={recording}
+            />
+          </View>
+          <PressableFeedback
+            onPress={toggleRec}
+            style={[
+              styles.recBtn,
+              recording
+                ? { backgroundColor: t.accent, borderColor: t.accent }
+                : { backgroundColor: t.accentSoft, borderColor: t.accent },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={recording ? 'Parar y escribir' : 'Grabar'}
+          >
+            {recording ? (
+              <View style={[styles.dot, { backgroundColor: t.live }]} />
+            ) : (
+              <MaterialIcons name="mic" size={24} color={t.accentText} />
+            )}
+            <Text
+              style={[
+                styles.recText,
+                { color: recording ? t.onAccent : t.accentText },
+              ]}
+            >
+              {recording ? 'Parar y escribir' : 'Grabar'}
+            </Text>
+          </PressableFeedback>
+          <Text style={[styles.help, { color: t.textSecondary }]}>
+            {recording
+              ? rec.hearing
+                ? '🎵 Te oigo…'
+                : 'Tararéalo o tócalo, nota a nota, a este tempo.'
+              : rec.status === 'denied'
+                ? 'Sin permiso para el micrófono: actívalo en Ajustes.'
+                : rec.status === 'unavailable'
+                  ? 'Este dispositivo no tiene micrófono utilizable.'
+                  : 'Una sola voz (trompeta, flauta, tarareo). Luego lo revisas.'}
+          </Text>
+        </View>
+      )}
+
+      {note ? (
+        <Text style={[styles.help, { color: t.textSecondary }]}>{note}</Text>
+      ) : null}
+
+      <AppPrimaryButton
+        label="Poner en la canción"
+        onPress={() => {
+          h.select();
+          onDone({
+            label: `${inst} · ${place === 'intro' ? 'Intro' : 'Final'}`,
+            abc: finishAbc(src),
+            place,
+          });
+        }}
+        disabled={!hasMusic(src) || busy}
+        color={t.accent}
+      />
+    </View>
+  );
+}
+
+type AbcWindow = { __abcSet?: (abc: string) => void };
+
+function Tool({
+  icon,
+  label,
+  onPress,
+  disabled,
+  a11y,
+}: {
+  icon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  label?: string;
+  onPress: () => void;
+  disabled?: boolean;
+  a11y?: string;
+}) {
+  const t = useTheme();
+  return (
+    <PressableFeedback
+      onPress={() => {
+        h.tap();
+        onPress();
+      }}
+      isDisabled={disabled}
+      style={[
+        styles.tool,
+        { backgroundColor: t.cardRaised, opacity: disabled ? 0.4 : 1 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={a11y ?? label}
+      accessibilityState={{ disabled: !!disabled }}
+    >
+      {icon ? <MaterialIcons name={icon} size={18} color={t.text} /> : null}
+      {label ? (
+        <Text style={[styles.toolText, { color: t.text }]}>{label}</Text>
+      ) : null}
+    </PressableFeedback>
+  );
+}
+
+// El teclado es un piano: teclas claras y oscuras en los dos temas.
+const KEYS = Palette.light;
+const INK_KEYS = Palette.dark;
+
+const styles = StyleSheet.create({
+  root: { gap: spacing.md, paddingBottom: spacing.md },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
+  chip: {
+    minHeight: TouchTarget.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pillFull,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipText: { ...typography.button },
+  dur: { minWidth: TouchTarget.min, paddingHorizontal: spacing.sm },
+  durText: { ...typography.h2, fontWeight: '400' },
+  preview: { height: 200, borderRadius: radii.md, overflow: 'hidden' },
+  piano: { height: 150, position: 'relative' },
+  white: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    backgroundColor: KEYS.card,
+    borderWidth: 1,
+    borderColor: KEYS.textMuted,
+    borderBottomLeftRadius: radii.sm,
+    borderBottomRightRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: spacing.xs,
+  },
+  whiteText: { ...typography.caption, color: KEYS.textSecondary },
+  black: {
+    position: 'absolute',
+    top: 0,
+    height: '60%',
+    backgroundColor: INK_KEYS.card,
+    borderBottomLeftRadius: radii.xs,
+    borderBottomRightRadius: radii.xs,
+    zIndex: 2,
+  },
+  tool: {
+    minHeight: TouchTarget.min,
+    minWidth: TouchTarget.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.sm,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolText: { ...typography.button },
+  recBox: { gap: spacing.md, alignItems: 'center' },
+  bpm: { ...typography.title, minWidth: 96, textAlign: 'center' },
+  recBtn: {
+    minHeight: TouchTarget.live,
+    paddingHorizontal: spacing.xl,
+    borderRadius: radii.pillFull,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 12, height: 12, borderRadius: radii.pillFull },
+  recText: { ...typography.button },
+  help: { ...typography.caption, textAlign: 'center' },
+});

@@ -81,6 +81,13 @@ iPad en el atril es justo el caso para el que está pensada.
       cuenta atrás de bloque, conectados por wifi/nube y reacciones.
 - [x] **Centro**: la letra a 2-3 columnas si caben (o paginada) y, abajo,
       ‹ y «Siguiente · Título» grande.
+- [x] **La lista en marcha** (`utils/atrilList.ts`): saltar, ordenar
+      (↑ ↓ ✕), añadir («Siguiente» / «Al final») y tocar una **suelta** sin
+      meterla; si diriges, lo ven todos (`LiveContext.editRepertorio`).
+      «Guardar como repertorio nuevo» guarda la lista cambiada en una copia.
+- [x] **Empieza y solos** (`utils/songLeads.ts`): el 🎺 / 🎸 de la hoja de
+      papel, de cada canción (sus `{arr:}` y apuntes), pegado al título en la
+      Lista (también siguiendo), el repertorio y «Siguiente · …».
 - [ ] Falta: **Maestros** («David (tú) · Ana») y **Equipo base** en la
       consola; la cabecera del bloque con hora y «Cambio de bloque en 12:40»;
       cuenta atrás visible en la barra; probarlo en simulador y en un iPad.

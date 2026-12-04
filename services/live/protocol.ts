@@ -8,6 +8,8 @@
  * Lógica PURA: sin red, sin reloj, sin React (`__tests__/liveProtocol.test.ts`).
  */
 
+import type { Parts } from '@/utils/songVoicing';
+
 /** Instrumento de quien sigue (avisos dirigidos y capas de apuntes, `05`). */
 export const INSTRUMENTOS = [
   'voz',
@@ -48,6 +50,8 @@ export interface LiveSong {
   content?: string;
   transpose?: number;
   capoOverride?: number | null;
+  /** Lo de ciertos instrumentos (`utils/songVoicing.ts`). */
+  parts?: Parts;
 }
 
 export interface LiveRepertorioItem {
@@ -56,6 +60,7 @@ export interface LiveRepertorioItem {
   title?: string;
   transpose?: number;
   capo?: number;
+  parts?: Parts;
   notes?: string;
 }
 

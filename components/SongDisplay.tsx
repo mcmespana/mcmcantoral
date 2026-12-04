@@ -1,7 +1,7 @@
 import { Palette, SheetPalette } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
 import { pedalPageScript } from '@/utils/pedalPage';
-import { liveSectionScript } from '@/utils/liveSections';
+import { liveCueTapScript, liveSectionScript } from '@/utils/liveSections';
 import { View, StyleSheet, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Spinner } from 'heroui-native';
@@ -61,13 +61,15 @@ interface SongDisplayProps {
    * desplaza una pantalla en `dir`. Si ya estaba en el borde, avisa con
    * `onPageEdge` (la pantalla pasa entonces de canción).
    */
-  pageRequest?: { dir: 1 | -1; n: number } | null;
+  pageRequest?: { dir: number; n: number } | null;
   onPageEdge?: (dir: 1 | -1) => void;
   /**
    * Directo: la sección (índice de `buildSheet`) que se está cantando; se
    * resalta y se lleva a la vista. `null` = ninguna.
    */
   liveSection?: number | null;
+  /** Quien dirige: doble toque en una sección = «estamos aquí». */
+  liveCueTap?: boolean;
   /**
    * JS que se ejecuta en la hoja cuando está lista, cada vez que cambia y
    * tras pintar otra versión dentro (apuntes, `utils/apuntesScript.ts`).
@@ -117,6 +119,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   pageRequest,
   onPageEdge,
   liveSection = null,
+  liveCueTap = false,
   overlayScript = null,
 }) => {
   const scheme = useColorScheme();
@@ -212,7 +215,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   // Directo: resaltar la sección que se canta (también tras recargar).
   useEffect(() => {
     if (!ready) return;
-    const js = liveSectionScript(liveSection ?? -1);
+    const js =
+      liveSectionScript(liveSection ?? -1) + liveCueTapScript(liveCueTap);
     if (Platform.OS === 'web') {
       try {
         (iframeRef.current?.contentWindow as any)?.eval(js);
@@ -222,7 +226,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     } else {
       webViewRef.current?.injectJavaScript(js);
     }
-  }, [liveSection, ready, view.swaps]);
+  }, [liveSection, liveCueTap, ready, view.swaps]);
 
   // Capas encima de la hoja (apuntes): también tras recargar o intercambiar.
   useEffect(() => {

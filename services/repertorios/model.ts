@@ -10,6 +10,13 @@
  */
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { parseDuration } from '@/utils/songCategories';
+import {
+  parseParts,
+  withPart,
+  type Parts,
+  type Voicing,
+} from '@/utils/songVoicing';
+import type { Instrumento } from '@/services/live/protocol';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -24,6 +31,11 @@ export type RepertorioSongItem = {
   capo?: number;
   /** Semitonos sobre el tono original. */
   transpose?: number;
+  /**
+   * Lo de ciertos instrumentos («el piano, en DO»): tono y cejilla propios.
+   * Lo de arriba es «para todos» y manda (`utils/songVoicing.ts`).
+   */
+  parts?: Parts;
   /** Nota de ese día («🎺», «solo voces»). */
   notes?: string;
   duration?: string;
@@ -175,7 +187,12 @@ function clean(items: RepertorioItem[]): RepertorioItem[] {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(it)) {
       // `category` va siempre (aunque vacía: canción de MCM App sin pista).
-      if (k === 'category' || (v !== undefined && v !== null && v !== '')) {
+      const empty =
+        v === undefined ||
+        v === null ||
+        v === '' ||
+        (Array.isArray(v) && v.length === 0);
+      if (k === 'category' || !empty) {
         out[k] = v ?? '';
       }
     }
@@ -213,6 +230,8 @@ function parseItem(raw: unknown): RepertorioItem | null {
   if (typeof r.transpose === 'number' && r.transpose !== 0) {
     item.transpose = r.transpose;
   }
+  const parts = parseParts(r.parts);
+  if (parts) item.parts = parts;
   if (str(r.notes)) item.notes = str(r.notes);
   if (str(r.duration)) item.duration = str(r.duration);
   return item;
@@ -260,6 +279,56 @@ export function duplicate(
     items: rep.items.map((i) => ({ ...i })),
     updatedAt: now,
   };
+}
+
+/** Una canción de una lista que se toca (la del Atril). */
+export interface ListSong {
+  filename: string;
+  category?: string;
+  title?: string;
+}
+
+/**
+ * La lista tal como se ha tocado (reordenada, con canciones quitadas o
+ * metidas en marcha) guardada como un repertorio NUEVO: una copia de `base`
+ * (fecha, evento, coro, pausas, tono y notas de cada canción) con el orden de
+ * la lista. El original no se toca.
+ */
+export function repertorioFromList(
+  base: Repertorio | null,
+  songs: ListSong[],
+  opts: { name: string; now: number; id?: string },
+): Repertorio {
+  const { now } = opts;
+  const start = base
+    ? { ...duplicate(base, now, opts.id), source: undefined }
+    : newRepertorio(opts.name, now, opts.id);
+  const old = new Map(
+    (base?.items ?? []).filter(isSong).map((s) => [s.filename, s] as const),
+  );
+  const applied = applySelection(
+    start,
+    songs.map((s, order) => {
+      const prev = old.get(s.filename);
+      return {
+        filename: s.filename,
+        transpose: prev?.transpose ?? 0,
+        capoOverride: prev?.capo ?? null,
+        order,
+        categoryHint: s.category || undefined,
+        addedAt: now + order,
+      };
+    }),
+    now,
+  );
+  // Las metidas en marcha, con su título (para pintarlas sin catálogo).
+  const titles = new Map(songs.map((s) => [s.filename, s.title] as const));
+  const items = applied.items.map((it) =>
+    isSong(it) && !it.title && titles.get(it.filename) && !old.has(it.filename)
+      ? { ...it, title: titles.get(it.filename) }
+      : it,
+  );
+  return { ...applied, name: opts.name, items: clean(items) };
 }
 
 // ─── Duración ────────────────────────────────────────────────────────────────
@@ -436,4 +505,23 @@ export function materialize(
       return t ? { ...it, transpose: t } : it;
     }),
   };
+}
+
+/** Pone (o quita) la parte de un instrumento en una canción del repertorio. */
+export function setItemPart(
+  rep: Repertorio,
+  filename: string,
+  inst: Instrumento,
+  v: Voicing | null,
+  now: number,
+): Repertorio {
+  let changed = false;
+  const items = rep.items.map((it) => {
+    if (!isSong(it) || it.filename !== filename) return it;
+    changed = true;
+    const { parts: _old, ...rest } = it;
+    const parts = withPart(it.parts, inst, v);
+    return parts ? { ...rest, parts } : rest;
+  });
+  return changed ? { ...rep, items, updatedAt: now } : rep;
 }

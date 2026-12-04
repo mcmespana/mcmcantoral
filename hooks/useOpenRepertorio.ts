@@ -20,7 +20,10 @@ export function useOpenRepertorio() {
         .map((it) => {
           const entry = reps.findSong(it);
           return entry?.filename
-            ? songNavItemFromEntry({ ...entry, filename: entry.filename })
+            ? {
+                ...songNavItemFromEntry({ ...entry, filename: entry.filename }),
+                category: it.category || undefined,
+              }
             : null;
         })
         .filter((x): x is NonNullable<typeof x> => !!x);

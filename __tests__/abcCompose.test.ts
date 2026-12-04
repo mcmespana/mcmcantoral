@@ -1,0 +1,117 @@
+import {
+  appendBar,
+  appendNote,
+  durToken,
+  finishAbc,
+  hasMusic,
+  newAbc,
+  noteAt,
+  placeAbcBlock,
+  replaceMusic,
+  undoLast,
+} from '@/utils/abcCompose';
+import { abcBlocks } from '@/utils/abcParts';
+
+describe('teclado → ABC', () => {
+  it('la cabecera sale en el tono de la canción', () => {
+    expect(newAbc('Sol')).toBe('X:1\nL:1/8\nK:G\n');
+    expect(newAbc('Lam')).toBe('X:1\nL:1/8\nK:Am\n');
+    expect(newAbc(undefined)).toBe('X:1\nL:1/8\nK:C\n');
+  });
+
+  it('con la armadura y lo que arrastra el compás', () => {
+    const G = newAbc('G');
+    expect(noteAt(G, 66)).toBe('F');
+    expect(noteAt(G, 65)).toBe('=F');
+    expect(noteAt(`${G}=F2 `, 65)).toBe('F');
+    expect(noteAt(`${G}=F2 |`, 66)).toBe('F');
+    expect(noteAt(newAbc('F'), 70)).toBe('B');
+    // Re menor: la sensible con sostenido, no Re♭.
+    expect(noteAt(newAbc('Rem'), 61)).toBe('^C');
+    expect(noteAt(newAbc('Rem'), 70)).toBe('B');
+  });
+
+  it('duraciones según L:', () => {
+    const s = newAbc('C');
+    expect(
+      [1 / 16, 1 / 8, 1 / 4, 3 / 8, 1 / 2, 1].map((d) => durToken(d, s)),
+    ).toEqual(['/', '', '2', '3', '4', '8']);
+  });
+
+  it('escribe, junta corcheas por pulso, compás y ⌫', () => {
+    let x = newAbc('G');
+    for (const [m, d] of [
+      [67, 1 / 8],
+      [69, 1 / 8],
+      [71, 1 / 8],
+      [72, 1 / 8],
+      [74, 1 / 4],
+    ] as const) {
+      x = appendNote(x, m, d);
+    }
+    x = appendBar(x);
+    x = appendBar(x);
+    x = appendNote(x, null, 1 / 2);
+    expect(x).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 | z4');
+    x = undoLast(undoLast(x));
+    expect(x).toBe('X:1\nL:1/8\nK:G\nGA Bc d2');
+    expect(undoLast(newAbc('C'))).toBe(newAbc('C'));
+    expect(appendBar(newAbc('C'))).toBe(newAbc('C'));
+    expect(hasMusic(newAbc('C'))).toBe(false);
+    expect(hasMusic(x)).toBe(true);
+    expect(finishAbc(x)).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 |]');
+    expect(finishAbc(`${x} |`)).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 |]');
+  });
+
+  it('lo grabado sustituye a la música y deja la cabecera', () => {
+    expect(replaceMusic('X:1\nL:1/8\nK:G\nGA|', 'd2 B |]')).toBe(
+      'X:1\nL:1/8\nK:G\nd2 B |]',
+    );
+  });
+});
+
+describe('placeAbcBlock', () => {
+  const CHO = '{title: Hoy}\n{key: G}\n\n[G]Hoy es Navi[D]dad\n[C]canta\n';
+
+  it('intro: antes de la letra, y se lee de vuelta', () => {
+    const out = placeAbcBlock(
+      CHO,
+      'Trompeta · Intro',
+      'X:1\nK:G\nd2 B |]',
+      'intro',
+    );
+    expect(out.split('\n').slice(3, 8)).toEqual([
+      '{start_of_abc: Trompeta · Intro}',
+      'X:1',
+      'K:G',
+      'd2 B |]',
+      '{end_of_abc}',
+    ]);
+    expect(out.split('\n')[8]).toBe('[G]Hoy es Navi[D]dad');
+    expect(abcBlocks(out)).toEqual([
+      { label: 'Trompeta · Intro', abc: 'X:1\nK:G\nd2 B |]', inst: 'viento' },
+    ]);
+  });
+
+  it('una segunda intro va detrás de la primera', () => {
+    let out = placeAbcBlock(CHO, 'Violín · Intro', 'X:1\nK:G\nG |]', 'intro');
+    out = placeAbcBlock(out, 'Flauta · Intro', 'X:1\nK:G\nA |]', 'intro');
+    expect(abcBlocks(out).map((b) => b.label)).toEqual([
+      'Violín · Intro',
+      'Flauta · Intro',
+    ]);
+  });
+
+  it('final: al acabar, separado por un blanco', () => {
+    const out = placeAbcBlock(
+      CHO,
+      'Violín · Final',
+      'X:1\nK:G\nG8 |]',
+      'outro',
+    );
+    const lines = out.split('\n');
+    expect(lines[5]).toBe('');
+    expect(lines[6]).toBe('{start_of_abc: Violín · Final}');
+    expect(lines[lines.length - 1]).toBe('');
+  });
+});

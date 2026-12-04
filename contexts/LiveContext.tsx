@@ -65,7 +65,6 @@ import {
 import { useMyChoir } from '@/hooks/useMyChoir';
 import {
   EMPTY_VIEW,
-  contentHash,
   initialState,
   liveReducer,
   logSong,
@@ -77,18 +76,35 @@ import {
   type Instrumento,
   type LiveMessage,
   type LiveRepertorioItem,
-  type LiveSong,
   type LiveState,
   type LiveTransport,
   type LiveView,
   type PresenceEntry,
   type SungEntry,
 } from '@/services/live/protocol';
-import { isSong, toSelection, type Repertorio } from '@/services/repertorios';
+import { type ListEdit } from '@/utils/atrilList';
+import {
+  currentToLiveSong,
+  editedRepertorio,
+  keyOfSessionId,
+  liveSongToCurrent,
+  repertorioPlaylist,
+  repertorioToLive,
+  withTimeout,
+} from '@/services/live/convert';
+import { toSelection, type Repertorio } from '@/services/repertorios';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
+import type { CapoMode } from '@/utils/songVoicing';
+
+export {
+  currentToLiveSong,
+  keyOfSessionId,
+  liveSongToCurrent,
+  repertorioToLive,
+} from '@/services/live/convert';
 
 export type LiveRole = 'off' | 'master' | 'follower';
 
@@ -102,6 +118,10 @@ export interface LivePrefs {
   autoCatalog: boolean;
   /** Brillo al máximo con el Atril delante en directo. */
   brightUp: boolean;
+  /** Cejilla: solo la guitarra (auto), siempre, o nunca (tono real). */
+  capoMode: CapoMode;
+  /** Mi instrumento transporta (Si♭: +2, Mi♭: −3). */
+  shift: number;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -109,6 +129,8 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   reactionsMuted: false,
   autoCatalog: false,
   brightUp: false,
+  capoMode: 'auto',
+  shift: 0,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';
@@ -178,29 +200,6 @@ export interface NearbyLive {
   port: number;
 }
 
-/** La clave del directo dentro de `sessionId` (`<clave>-<instante>`). */
-export function keyOfSessionId(sessionId: string | undefined): string | null {
-  if (!sessionId) return null;
-  const i = sessionId.lastIndexOf('-');
-  return i > 0 ? sessionId.slice(0, i) : null;
-}
-
-/** Una promesa con plazo (la nube sin internet no contesta nunca). */
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), ms);
-    p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
-    );
-  });
-}
 const CLOUD_START_TIMEOUT_MS = 10_000;
 
 interface LiveContextValue {
@@ -231,6 +230,11 @@ interface LiveContextValue {
   start: (opts: StartLiveOptions) => Promise<void>;
   joinWithPin: (code: string, pin: string) => Promise<JoinMasterResult>;
   publishSong: (current: Omit<ChoirCurrentSong, 'updatedAt'>) => void;
+  /**
+   * Cambia el repertorio del directo en marcha (orden, quitar, añadir) sin
+   * mover la canción que suena (`utils/atrilList.ts`). Lo ven todos.
+   */
+  editRepertorio: (edit: ListEdit<LiveRepertorioItem>) => void;
   sendAviso: (a: {
     kind: AvisoKind;
     text: string;
@@ -274,58 +278,6 @@ interface LiveContextValue {
 }
 
 const LiveContext = createContext<LiveContextValue | undefined>(undefined);
-
-/** La canción del protocolo con la forma de `current` de siempre. */
-export function liveSongToCurrent(
-  song: LiveSong,
-  at: number,
-): ChoirCurrentSong {
-  return {
-    filename: song.filename,
-    transpose: song.transpose ?? 0,
-    capoOverride: song.capoOverride ?? null,
-    updatedAt: at,
-    title: song.title,
-    author: song.author,
-    songKey: song.key,
-    capo: song.capo,
-    content: song.content,
-    firebaseCategory: song.category || undefined,
-  };
-}
-
-/** `current` de siempre → canción del protocolo (con su huella). */
-export function currentToLiveSong(
-  c: Omit<ChoirCurrentSong, 'updatedAt'>,
-): LiveSong {
-  return {
-    category: c.firebaseCategory ?? '',
-    filename: c.filename,
-    contentHash: contentHash(c.content),
-    title: c.title,
-    author: c.author,
-    key: c.songKey,
-    capo: c.capo,
-    content: c.content,
-    transpose: c.transpose,
-    capoOverride: c.capoOverride ?? null,
-  };
-}
-
-export function repertorioToLive(rep: Repertorio): LiveState['repertorio'] {
-  return {
-    id: rep.id,
-    name: rep.name,
-    items: rep.items.filter(isSong).map((s) => ({
-      category: s.category,
-      filename: s.filename,
-      title: s.title,
-      transpose: s.transpose,
-      capo: s.capo,
-      notes: s.notes,
-    })),
-  };
-}
 
 function localCatalogUpdatedAt(): number {
   return catalogStore.getState().catalog?.songs?.updatedAt ?? 0;
@@ -683,6 +635,21 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (transportsRef.current.includes('cloud') && choir.mode === 'master') {
         void choir.publishCurrent(current);
       }
+    },
+    [role, ensureMasterState, commit, choir],
+  );
+
+  const editRepertorio = useCallback<LiveContextValue['editRepertorio']>(
+    (edit) => {
+      const prev = role === 'master' ? ensureMasterState() : null;
+      const next = prev && editedRepertorio(prev, edit);
+      if (!next) return;
+      commit(next);
+      // MCM App (y los seguidores viejos) leen la playlist del coro.
+      if (transportsRef.current.includes('cloud') && choir.mode === 'master')
+        void choir.publishPlaylist(
+          repertorioPlaylist(next.repertorio.items, Date.now()),
+        );
     },
     [role, ensureMasterState, commit, choir],
   );
@@ -1048,6 +1015,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       start,
       joinWithPin,
       publishSong,
+      editRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -1088,6 +1056,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       start,
       joinWithPin,
       publishSong,
+      editRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -1134,6 +1103,7 @@ const OFF: LiveContextValue = {
   start: noopAsync,
   joinWithPin: async () => 'no-live',
   publishSong: noop,
+  editRepertorio: noop,
   sendAviso: noop,
   cueSection: noop,
   startCountdown: noop,

@@ -10,10 +10,14 @@ import React, {
 } from 'react';
 import {
   applySelection,
+  isSong,
   repertoriosStore,
+  setItemPart,
   toSelection,
   type Repertorio,
 } from '@/services/repertorios';
+import type { Instrumento } from '@/services/live/protocol';
+import type { Parts, Voicing } from '@/utils/songVoicing';
 
 /**
  * Representa una canción seleccionada por el usuario en su playlist actual.
@@ -61,6 +65,11 @@ interface SelectedSongsContextType {
   setTranspose: (filename: string, transpose: number) => void;
   /** Sobreescribe la cejilla de una canción para esta playlist. null = usar la original. */
   setCapoOverride: (filename: string, capo: number | null) => void;
+
+  /** Lo de ciertos instrumentos en esa canción (`utils/songVoicing.ts`). */
+  getParts: (filename: string) => Parts | undefined;
+  /** Pone (o quita, con `null`) lo de un instrumento en esa canción. */
+  setPart: (filename: string, inst: Instrumento, v: Voicing | null) => void;
 
   /** Mueve la canción `filename` a la posición destino `toIndex` (0-based). */
   moveSong: (filename: string, toIndex: number) => void;
@@ -214,6 +223,25 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     [mutate],
   );
 
+  const getParts = useCallback(
+    (filename: string) =>
+      activeRepertorio?.items
+        .filter(isSong)
+        .find((it) => it.filename === filename)?.parts,
+    [activeRepertorio],
+  );
+
+  const setPart = useCallback(
+    (filename: string, inst: Instrumento, v: Voicing | null) => {
+      const rep = activeRepertorio;
+      if (!rep) return;
+      repertoriosStore.update(rep.id, (r) =>
+        setItemPart(r, filename, inst, v, Date.now()),
+      );
+    },
+    [activeRepertorio],
+  );
+
   const moveSong = useCallback(
     (filename: string, toIndex: number) => {
       mutate((prev) => {
@@ -249,6 +277,8 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       clearSelection,
       setTranspose,
       setCapoOverride,
+      getParts,
+      setPart,
       moveSong,
       replaceAll,
       activeRepertorio,
@@ -264,6 +294,8 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       clearSelection,
       setTranspose,
       setCapoOverride,
+      getParts,
+      setPart,
       moveSong,
       replaceAll,
       activeRepertorio,

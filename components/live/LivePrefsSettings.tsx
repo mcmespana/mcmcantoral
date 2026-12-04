@@ -19,6 +19,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import { usesCapo, type CapoMode } from '@/utils/songVoicing';
 
 /** «¿Qué tocas?»: los instrumentos de este dispositivo (Ajustes y Unirme). */
 export function InstrumentPicker() {
@@ -57,6 +58,107 @@ export function InstrumentPicker() {
   );
 }
 
+/** Una fila de opciones de las que vale una (chips como «¿Qué tocas?»). */
+function Choice<T extends string | number>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: readonly { v: T; text: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  const t = useTheme();
+  const styles = createStyles(t);
+  return (
+    <View
+      style={styles.chips}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+    >
+      {options.map((o) => {
+        const on = o.v === value;
+        return (
+          <PressableFeedback
+            key={String(o.v)}
+            onPress={() => {
+              h.select();
+              onChange(o.v);
+            }}
+            style={[styles.chip, on && styles.chipOn]}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={o.text}
+          >
+            <PressableFeedback.Highlight />
+            <Text style={[styles.chipText, on && styles.chipTextOn]}>
+              {o.text}
+            </Text>
+          </PressableFeedback>
+        );
+      })}
+    </View>
+  );
+}
+
+const CAPO_OPTIONS: readonly { v: CapoMode; text: string }[] = [
+  { v: 'auto', text: 'Automático' },
+  { v: 'capo', text: 'Con cejilla' },
+  { v: 'real', text: 'Tono real' },
+];
+
+const SHIFT_OPTIONS: readonly { v: number; text: string }[] = [
+  { v: 0, text: 'En DO' },
+  { v: 2, text: 'Si♭ (+2)' },
+  { v: -3, text: 'Mi♭ (−3)' },
+  { v: -5, text: 'Fa (+7)' },
+];
+
+/**
+ * Cómo ve el tono ESTE aparato (`utils/songVoicing.ts`): manda «para
+ * todos», y cada uno lo ve en lo suyo sin tocar nada canción a canción.
+ */
+export function VoicingPrefs() {
+  const t = useTheme();
+  const styles = createStyles(t);
+  const { prefs, setPrefs } = useLive();
+  const capo = usesCapo(prefs);
+  return (
+    <>
+      <Text style={[styles.rowTitle, styles.gapTop]}>Cejilla</Text>
+      <Choice
+        label="Cejilla"
+        options={CAPO_OPTIONS}
+        value={prefs.capoMode ?? 'auto'}
+        onChange={(capoMode) => setPrefs({ capoMode })}
+      />
+      <Text style={styles.help}>
+        {capo
+          ? 'Ves la cejilla: SOL C/5 sale como SOL C/5.'
+          : 'Ves el tono real, sin cejilla: SOL C/5 sale como DO.'}
+        {prefs.capoMode === 'auto' || !prefs.capoMode
+          ? ' Automático: solo la guitarra usa cejilla.'
+          : ''}
+      </Text>
+      <Text style={[styles.rowTitle, styles.gapTop]}>
+        Mi instrumento está en
+      </Text>
+      <Choice
+        label="Mi instrumento está en"
+        options={SHIFT_OPTIONS}
+        value={prefs.shift ?? 0}
+        onChange={(shift) => setPrefs({ shift })}
+      />
+      <Text style={styles.help}>
+        Trompeta, clarinete, saxo…: los acordes ya te salen transportados en
+        todas las canciones.
+      </Text>
+    </>
+  );
+}
+
 export default function LivePrefsSettings() {
   const t = useTheme();
   const styles = createStyles(t);
@@ -71,6 +173,7 @@ export default function LivePrefsSettings() {
         Los avisos para un instrumento («Bajos: fuera») solo te llegan si lo
         marcas aquí.
       </Text>
+      <VoicingPrefs />
 
       <Row
         title="Esconder las reacciones"
@@ -137,6 +240,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     block: { marginBottom: spacing.lg },
     flex: { flex: 1 },
+    gapTop: { marginTop: spacing.md },
     label: {
       ...typography.sectionLabel,
       color: t.textSecondary,

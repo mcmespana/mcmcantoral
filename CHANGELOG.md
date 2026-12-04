@@ -18,6 +18,277 @@
   con cómo recuperarlas (`docs/icono/README.md`).
 - **Nativo**: necesita build (el icono y el splash no viajan por OTA).
 
+## 2026-12-04 16:03 — Repaso del día: arreglos del directo y de las partituras
+
+- Si la letra de la canción cambia mientras suena (una partitura que llega),
+  quien dirige ya **no vuelve al tono original** (y con él todo el coro):
+  se conservan el tono y la cejilla. Solo se reinician al cambiar de canción.
+- Dirigir un evento la primera vez en iPhone (con la nota de «Red local»):
+  se espera unos segundos a encontrar el directo de la wifi del coro antes de
+  decidir; antes se abría un segundo directo en vez de unirse al que sonaba.
+- Quien sigue con una partitura abierta en grande: si quien dirige pasa a
+  otra canción, se cierra sola.
+- «Grabar» en la partitura: el micrófono no se queda encendido con dos
+  toques seguidos ni al cerrar la hoja mientras se abre (y se puede cancelar).
+- Un cantoral de la nube rechazado (vacío o a medias) no se vuelve a bajar
+  en cada aviso.
+- Quien dirige con la hoja en páginas: tocar un apunte vuelve a abrirlo (el
+  doble toque de «estamos aquí» se lo comía).
+- «Si diriges, pasa de sección» también en pantalla completa y con los
+  pedales que mandan teclas (web).
+- Partituras: lo abierto o plegado a mano se recuerda por partitura (antes
+  por posición: al meter una nueva delante, se movía a otra).
+- «Grabar»: una nota repetida con un respiro corto salen dos notas (antes
+  una larga); en menor, la sensible va con sostenido (Do♯ en Re menor, no
+  Re♭); se entiende «Re menor», «Sol#» o «Dmix» como tono de la canción.
+
+## 2026-12-04 15:47 — Lo que alguien guarda en el cantoral llega a todos al momento
+
+- Con la app abierta, se escucha la versión del cantoral (`songs/updatedAt`,
+  un número): en cuanto se publica algo nuevo (p. ej. la partitura que ha
+  añadido una trompeta) se baja ya, sin esperar a los 15 min.
+- Una canción abierta desde una lista (categoría, repertorio) se pone al día
+  sola con la letra nueva; antes seguía con la copia de cuando se abrió.
+- En un directo, si la letra de la canción que suena cambia (lo que el
+  líder acaba de guardar, o lo que llega de otro), el líder la vuelve a
+  mandar y quien sigue la ve sin tocar nada (`hooks/useLiveSongPublish.ts`).
+  De paso: en pantalla completa, volver a la canción con la que se entró
+  también avisa a quien sigue (antes no).
+
+## 2026-12-04 15:40 — Partituras desde el editor: teclado de piano y «Grabar»
+
+- En el editor de canciones (pestaña Texto) hay un ayudante nuevo,
+  «Partitura»: se elige instrumento (violín, trompeta, flauta…) y si va de
+  intro o de final, y se escribe con un **teclado de piano** (duración +
+  tecla, silencio, compás, borrar) o se **graba** tocando o tarareando (el
+  micrófono del afinador; se pasa a notas cuadradas al tempo elegido).
+- «Poner en la canción» mete el bloque `{start_of_abc: …}` en su sitio del
+  `.cho`; al guardar, todos lo ven en la hoja.
+
+## 2026-12-04 15:33 — Partitura en grande: cabe entera; acordes ES también en el PDF
+
+- La partitura en grande se salía por la derecha (en horizontal se cortaba
+  el último compás). Ahora se pinta a la medida de la pantalla, con notas
+  más grandes, y se vuelve a pintar al girar.
+- En el PDF, con notación ES, los acordes de la partitura salen como los de
+  la letra («SOL», no «G»). El conversor (`ABC_CHORDS_JS`) pasa a
+  `utils/songSheetAbc.ts` (zona espejo, DIV-011) para que lo usen la hoja y
+  el PDF.
+
+## 2026-12-04 15:31 — Partituras: ahora sí se pliegan (y horas del registro corregidas)
+
+- **Arreglo**: las partituras de otros instrumentos no se plegaban en el
+  móvil. abcjs pone `display: inline-block` en línea al pentagrama y la regla
+  de plegar no lo podía; ahora va con `!important`. Visto en Chromium con la
+  hoja de verdad (test nuevo `abcFoldRender.dom.test.ts`).
+- Los acordes de la partitura en notación ES llevan `#` y `b` como los de la
+  letra («FA#7», no «FA♯7»).
+- Las entradas de hoy de este registro llevaban horas inventadas; corregidas
+  con la hora de cada commit.
+
+## 2026-12-04 11:44 — Marcas de empieza/solo: más palabras del cantoral real
+
+- `utils/songLeads.ts` reconoce lo que de verdad se escribe en los
+  comentarios del cantoral (repasados los 939 `.cho`): «GUIT», «trompetero»,
+  «trompetista», «pianista», «violón», los emojis 🎺 🎻 🎹 🎸 🥁 🎷, y
+  «Final» con instrumento cuenta como **cierra** (como la etiqueta «Violín ·
+  Final» de las partituras del admin).
+
+## 2026-12-04 11:42 — Tararear → ABC (el motor)
+
+- `utils/abcFromPitch.ts`: de las lecturas de tono del afinador (una voz:
+  trompeta, flauta, alguien tarareando) a una partitura ABC para revisar.
+  Quita picos y rozamientos, junta lecturas en notas, las cuadra a
+  semicorcheas del tempo y escribe con la armadura de la canción, las
+  alteraciones de cada compás, barras según `M:` y ligaduras; solo figuras
+  que existen (lo demás, en trozos ligados). Un test comprueba con abcjs que
+  cualquier ritmo sale sin avisos. Aún sin botón en la app: falta decidir
+  dónde (editor o apuntes; `TODO.md`, cola 4d).
+- En el admin del cantoral (repo `mcmapp-cantoral`), pestaña 🎼 Partitura:
+  **teclado de piano** para escribir la partitura tocando.
+
+## 2026-12-04 11:36 — Directo: pasar de sección con el pedal
+
+- Ajustes → Pedal → **«Si diriges, pasa de sección»** (apagado de serie):
+  en directo, quien dirige marca «estamos aquí» en la sección siguiente o
+  anterior con el pedal, igual que con el doble toque. Sin ninguna marcada,
+  «siguiente» marca la primera; en la última, el pedal vuelve a pasar página
+  (y de canción). `stepCue` en `utils/liveSections.ts`, `onStep` en
+  `hooks/useSongPedal.ts`.
+
+## 2026-12-04 11:33 — Partituras en el PDF
+
+- El PDF de la playlist (y el de imprimir una canción) lleva las partituras
+  ABC de cada canción, pintadas con abcjs en línea al cargar y en el tono de
+  la canción (`data-tr`). abcjs solo entra si alguna canción trae partitura.
+  Zona espejo (`utils/playlistPdfHtml.ts`), apuntado en DIV-011: vale igual
+  para MCM App cuando pinte ABC.
+
+## 2026-12-04 11:32 — Partituras: acordes en notación española
+
+- Los acordes de las partituras (`"Am"` en el ABC) salen como los de la
+  letra cuando la app está en notación ES («lam», «FA♯7/DO♯»), en la hoja,
+  en la pantalla completa y en la partitura en grande; al volver a EN,
+  vuelven. Se cambian en el dibujo ya hecho, sin tocar la hoja (zona espejo):
+  `abcChordsScript` en `utils/abcParts.ts`.
+
+## 2026-12-04 11:30 — Partituras: ▶ Escuchar
+
+- En la partitura en grande, **▶ Escuchar** toca la parte (en el tono que
+  se está viendo, transporte incluido) y **Despacio** la pone más lenta para
+  aprenderla. Sin red y sin soundfont: un sintetizador sencillo con WebAudio
+  sobre las notas que da abcjs (`ABC_PLAY_JS` en `utils/abcParts.ts`). Si el
+  ABC no trae `Q:`, va a negra = 90.
+
+## 2026-12-04 11:26 — Partituras por instrumento: la tuya abierta, las demás plegadas y en grande
+
+- Las partituras ABC de la canción (`{start_of_abc: Violín · Intro}`, que ya
+  se pintaban) se ven **por instrumento**: con «¿Qué tocas?» dicho, la de tu
+  instrumento sale desplegada y las de los demás **plegadas** en una línea
+  («🎻 Violín · Intro ▸»); un toque en la etiqueta las abre o cierra (y se
+  respeta al transportar). Sin instrumento dicho, todas abiertas, como antes.
+- **Tocar el pentagrama** lo abre **en grande** a pantalla entera (gira a
+  horizontal), con **transportar ±** en la cabecera. Sin red (abcjs en
+  línea). `components/song-sheet/AbcViewer.tsx`.
+- La etiqueta de una partitura cuenta como marca de la canción («Violín ·
+  Intro» antes de la letra = 🎻 empieza) y la consola de quien dirige dice
+  «partitura» en ese instrumento.
+- Las partituras llegan del cantoral en `contentMarkup` (`mcmapp-cantoral`,
+  pestaña 🎼 Partitura del admin) sin esperar a MCM App.
+- Todo fuera de la zona espejo: `utils/abcParts.ts`,
+  `components/song-sheet/useAbcParts.tsx`, `useSheetExtras.tsx`.
+
+## 2026-12-04 11:16 — Directo: «estamos aquí» con doble toque y parpadeo
+
+- Quien **dirige**, en la canción que suena: **doble toque** en una sección
+  de su hoja = «estamos aquí» (lo mismo que «Ahora hacemos…» de la consola,
+  con el nombre de la sección o «Aquí»). Otro doble toque en la misma la
+  quita. Un toque sigue siendo lo de siempre y el toque largo, un apunte. Con
+  la hoja en páginas, el toque de pasar página espera 0,3 s por si es doble
+  (solo a quien dirige). `hooks/useLiveCueTap.ts`, `liveCueTapScript`.
+- La sección marcada **parpadea dos veces** al cambiar, en todos y en el
+  propio maestro (confirmación de que ha salido), y se queda recuadrada como
+  antes. `utils/liveSections.ts`; la hoja (zona espejo) no se toca.
+
+## 2026-12-04 11:13 — Consola: qué instrumentos tienen parte propia en esta canción
+
+- Arriba en la consola de quien dirige, **«En esta canción»**: una línea por
+  instrumento con parte propia o con marca en la canción que suena
+  («🎹 Teclados · DO · 2 siguen», «🎻 Cuerda · empieza · cierra»). Junta la
+  parte (tono y cejilla de ese instrumento, ⚠ si suena distinto que
+  «todos»), las marcas de empieza / solo / cierra (del `.cho` y los apuntes)
+  y cuántos siguen ahora con ese instrumento. Solo lectura, sin botones
+  nuevos; si la canción no tiene nada, no sale. Lógica pura en
+  `utils/liveConsoleParts.ts`.
+
+## 2026-12-04 11:11 — Nota antes del permiso de «Red local» de iOS
+
+- **iOS, la primera vez**: antes de que salga el aviso de «Red local», una
+  nota propia explica para qué es («seguir al maestro por la wifi del coro,
+  aunque no haya internet; dale a Permitir»). En «Unirme» es una tarjeta con
+  **Continuar** y hasta tocarla no se busca por la wifi; al dirigir («Dirigir»
+  y el directo del evento) la nota está a la vista y vale con empezar. Se
+  recuerda para siempre (`hooks/useLocalNetworkPrimer.ts`,
+  `components/live/LocalNetworkPrimer.tsx`). Android y web, sin cambios.
+- Si en «Cerca de ti» no aparece nada al rato, en iOS sale «¿No sale nada?
+  Mira que MCM Cantoral tenga permiso de Red local» con **Abrir Ajustes**.
+
+## 2026-12-04 10:20 — Canal alpha, páginas que vuelven al principio y OTA solo a production
+
+- **Canal alpha** (como el Laboratorio Alpha de MCM App): Ajustes → mantener
+  pulsada la versión del pie → «Recibir las versiones de prueba». Suscribe
+  el dispositivo al canal `preview` de EAS Update en caliente
+  (`setUpdateRequestHeadersOverride`), descarga lo último y ofrece
+  «Reiniciar». Sin build nueva si el binario declara `expo-channel-name`.
+  `services/previewChannel.ts`, `contexts/PreviewChannelContext.tsx`,
+  `components/PreviewChannelSettings.tsx`.
+- **Páginas en el Atril**: en la última página, tocar la insignia «6 / 6»
+  vuelve a la primera (antes solo avanzaba).
+- **OTA hasta la v1.0: solo a `production`** (`docs/desarrollo/OTA.md`).
+
+## 2026-12-04 10:10 — Atril: cada uno ve su tono, segunda línea de la Lista y navegación en el móvil
+
+- **Cada uno ve lo suyo** (`utils/songVoicing.ts`). Manda «para todos» (el
+  tono y la cejilla del repertorio o de quien dirige) y cada aparato lo ve
+  en lo suyo, en todas las canciones sin tocar nada: los instrumentos que no
+  usan cejilla, en **tono real** (SOL C/5 → DO); el que **transporta**
+  (Si♭ +2, Mi♭ −3, Fa +7), ya transportado. Ajustes → Directo: «Cejilla:
+  Automático / Con cejilla / Tono real» y «Mi instrumento está en».
+- **Lo de un instrumento en una canción** («el piano, en DO»): en «Tono y
+  cejilla» sale **«¿Para quién?»** (Todos · los tuyos primero, marcados
+  «tú» · el resto) y «Como todos» para quitarlo. Se guarda en el repertorio
+  (`items[].parts`) y viaja en el directo. Si suena en otro tono que todos,
+  ⚠ «revisa».
+- **Cabecera de la canción**: lo cambiado para todos, **tachado** (Cejilla
+  ~~3~~ 2, ~~SOL~~ LA); si lo tuyo es otra cosa, «Para todos: SOL C/5».
+- **Lista del Atril y repertorio: todo en la segunda línea**. Quien empieza
+  al principio, el tono en español y mayúsculas (`SOL · C/3 · +5`), y los
+  solos y quien cierra (nuevo: **outro**) al final. Colores y fondos, sin
+  tachados. Fuera la columna de tono a la derecha del repertorio.
+- **Móvil**: ‹ y ⏭ en la barra (además de deslizar); el panel de la Lista
+  ya no queda debajo de la cabecera en iOS.
+- **Directo**: los avisos de un toque de quien dirige, **plegados** de
+  serie (📣 los abre abajo; siguen en la consola de la derecha).
+- Quien sigue usa también la cejilla de quien dirige (antes, la suya).
+
+## 2026-12-04 08:55 — Atril: empieza y solos, de la canción y sin ocupar sitio
+
+Sustituye a las marcas por repertorio de la entrada anterior (con su hoja y
+sus botones):
+
+- **Son de la canción** (como un arreglo) y no se teclean aparte: salen de
+  sus `{arr: Intro: solo guitarra}` y comentarios (`{c: Solo de trompeta}`)
+  y de sus **apuntes** — la marca nueva **«intro»** o «solo» con un
+  instrumento en «¿Quién toca?», o un texto como «solo de bajo». Lo que va
+  antes de la primera línea de letra es la entrada.
+- **Sin ocupar sitio**: emoji pegado al título, sin palabras. Quien empieza,
+  delante («🎺 Feliz Navidad»); los solos, detrás («Noche de paz 🎸»). En
+  la Lista del Atril (también quien sigue), el repertorio y «Siguiente · …».
+  Fuera: la línea «empieza · solo» de cada fila, la columna ♪ del
+  repertorio y la hoja «Empieza y solos».
+- «Guardar como repertorio nuevo» se queda igual (solo sale al ordenar).
+
+## 2026-12-04 08:45 — Atril: guardar la lista cambiada como repertorio nuevo y marcas de «empieza» / «solo»
+
+- **Guardar como repertorio nuevo** (o «nueva playlist» en Navidad): al
+  ordenar la Lista (⇅), abajo. Hace una **copia** con el orden de ahora, las
+  canciones quitadas o metidas en marcha, y lo del original (fecha, coro,
+  pausas, tono, notas). El original no cambia. Sin repertorio de origen (una
+  categoría), se llama «Lista · vie 4 dic».
+- **Empieza y solos** (`utils/songLeads.ts`): lo que se apuntaba con un 🎺
+  o un 🎸 en la hoja de papel. Por canción del repertorio: quién toca la
+  melodía del principio y quién tiene solo (voces, guitarras, bajos,
+  percusión, teclados, viento, cuerda). Se marca en el repertorio (botón ♪
+  al lado de cada canción) o en el Atril al ordenar (tocar el título).
+  Se ve en la Lista del Atril (también **quien sigue** un directo, que ya
+  veía la lista entera), en el repertorio y en «Siguiente · Feliz Navidad
+  🎺». Viaja al directo y en lo compartido (`intro` / `solo`, aditivo: MCM
+  App lo ignora).
+- Arreglo: la lista del Atril no cambiaba si solo cambiaban sus marcas (se
+  reutilizaba por fichero y contenido).
+
+## 2026-12-04 00:58 — Atril: la lista se cambia en marcha (saltar, ordenar, añadir, tocar una suelta)
+
+Lo que pasa de verdad en un ensayo o en directo, sin salir de la canción:
+
+- **Saltar**: tocar cualquier canción de la Lista va a ella (y, si diriges,
+  la manda a todos).
+- **Tocar una suelta, sin meterla**: «Otra canción» (al final de la Lista)
+  busca en todo el cantoral, sin red. Tocar una la abre **fuera de la
+  lista**: sale arriba en ámbar, la lista se queda con su sitio y
+  «Siguiente» vuelve por donde se iba (`utils/atrilList.ts`, parámetro
+  `anchor` de la ruta).
+- **Añadir**: en el mismo buscador, «Siguiente» (justo detrás de la de
+  ahora) o «Al final».
+- **Ordenar**: botón ⇅ de la Lista → ↑ ↓ ✕ en cada canción (con un dedo y
+  la guitarra colgada; sin arrastrar). La que suena no se quita; mientras se
+  ordena, el panel se ensancha para leer los títulos.
+- **En directo**: si diriges y la lista es la del directo, cada cambio va a
+  todos (`LiveContext.editRepertorio`, y la playlist del coro para MCM App).
+  Quien sigue ve el orden nuevo y, si suena una suelta, «Fuera de la lista».
+- El repertorio guardado **no** cambia: al acabar el directo, el resumen
+  deja guardar lo que se tocó.
+
 ## 2026-12-04 00:41 — Directo sencillo: un código para dirigir y apuntes que llegan solos
 
 Implementa `docs/planes/fork-cantoral/09-directo-sencillo.md`.

@@ -24,6 +24,8 @@ import type { SongEntry, SongsData } from '@/utils/filterSongsData';
 export interface SongNavItem {
   title: string;
   filename: string;
+  /** Categoría de CASA (si se sabe): para guardar la lista como repertorio. */
+  category?: string;
   author?: string;
   key?: string;
   capo?: number;
@@ -40,6 +42,14 @@ export interface SongRouteParams {
   /** Id de la lista en este almacén. */
   list?: string;
   currentIndex?: string;
+  /**
+   * Una canción **suelta** tocada sin salir de la lista: la posición de la
+   * lista en la que se estaba (`utils/atrilList.ts`). La lista se conserva
+   * aunque la canción no esté en ella.
+   */
+  anchor?: string;
+  /** Con una suelta: la categoría de la lista, para volver a ella. */
+  listCategory?: string;
   source?: SongSource;
   firebaseCategory?: string;
 }
@@ -94,6 +104,47 @@ export function putSongNavList(list: SongNavItem[]): string {
 export function getSongNavList(id: string | undefined): SongNavItem[] | null {
   if (!id) return null;
   return lists.get(id) ?? null;
+}
+
+/**
+ * El catálogo ha cambiado (lo que uno acaba de guardar en el editor, o una
+ * partitura que otro ha añadido y llega de la nube). Las listas abiertas
+ * llevan COPIA de cada canción: la que aún tenga la letra vieja del catálogo
+ * pasa a la nueva, sin moverse de sitio. Lo que no sea copia del catálogo
+ * (la letra del líder del coro, un arreglo recién añadido) no se toca.
+ */
+export function refreshSongNavLists(
+  prev: SongsData | null | undefined,
+  next: SongsData | null | undefined,
+): void {
+  if (!lists.size || !prev || !next || prev === next) return;
+  const before = entriesByFile(prev);
+  const after = entriesByFile(next);
+  for (const [id, list] of lists) {
+    let changed = false;
+    const out = list.map((item) => {
+      const old = before.get(item.filename);
+      const fresh = after.get(item.filename);
+      if (!old || !fresh || item.content !== old.content) return item;
+      if (fresh.content === old.content) return item;
+      changed = true;
+      return { ...item, ...songNavItemFromEntry(fresh) };
+    });
+    if (changed) lists.set(id, out);
+  }
+}
+
+function entriesByFile(data: SongsData) {
+  const out = new Map<string, SongEntry & { filename: string }>();
+  for (const key of Object.keys(data).sort()) {
+    const songs = data[key]?.songs;
+    if (!Array.isArray(songs)) continue;
+    for (const s of songs) {
+      if (s?.filename && !out.has(s.filename))
+        out.set(s.filename, s as SongEntry & { filename: string });
+    }
+  }
+  return out;
 }
 
 /** Solo tests. */

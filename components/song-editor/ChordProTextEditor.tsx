@@ -196,8 +196,11 @@ function Legend({
 /** Atajos para insertar lo típico al final. */
 export function ChordProHelpers({
   onInsert,
+  onScore,
 }: {
   onInsert: (snippet: string) => void;
+  /** «🎼 Partitura»: abre el teclado / grabar (`AbcComposerSheet`). */
+  onScore?: () => void;
 }) {
   const theme = themeColors(useColorScheme() === 'dark');
   const items: [string, string][] = [
@@ -225,6 +228,22 @@ export function ChordProHelpers({
           </Text>
         </PressableFeedback>
       ))}
+      {onScore ? (
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            onScore();
+          }}
+          style={[styles.helper, { backgroundColor: theme.backgroundSunken }]}
+          accessibilityRole="button"
+          accessibilityLabel="Añadir una partitura (teclado o grabar)"
+        >
+          <MaterialIcons name="music-note" size={16} color={theme.link} />
+          <Text style={[styles.helperText, { color: theme.link }]}>
+            Partitura
+          </Text>
+        </PressableFeedback>
+      ) : null}
     </View>
   );
 }

@@ -60,6 +60,23 @@ los violines", "intro solo guitarra", dinámicas, entradas de voces, etc.).
   transposición no mueve líneas, así que el índice es **transpose-invariante**. Antes se
   deducía contando filas del `HtmlDivFormatter` (`injectRowLineIndices`, ya borrado).
 
+## Quién empieza y quién tiene solo (en las listas)
+
+Un arreglo que nombra un instrumento con «intro» o «solo» sale además como
+**emoji pegado al título** en la Lista del Atril, en el repertorio y en
+«Siguiente · …» (`utils/songLeads.ts`): quien empieza, delante
+(«🎺 Feliz Navidad»); los solos, detrás («Noche de paz 🎸»).
+
+- `{arr: Intro: solo guitarra}` → 🎸 delante. También vale un comentario
+  (`{c: Solo de trompeta}`).
+- Lo que va **antes de la primera línea de letra** es la entrada aunque no
+  diga «intro» (`{arr: Trompeta}` encima de la primera estrofa).
+- Cada uno puede añadir el suyo sin tocar el `.cho`: un **apunte** en la
+  línea, marca «intro» o «solo», y en «¿Quién toca?» el instrumento.
+- Se reconocen guitarra, bajo, percusión, teclado/piano/órgano, viento
+  (trompeta, flauta, saxo…) y cuerda (violín, chelo, contrabajo…). Las voces
+  no («solo voces» es «sin instrumentos»).
+
 ## Detalles técnicos (para mantenimiento)
 
 - `utils/arrangements.ts` centraliza la lógica:

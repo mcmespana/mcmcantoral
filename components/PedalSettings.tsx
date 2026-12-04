@@ -1,6 +1,6 @@
 /**
  * Bloque «Pedal» para la hoja de Ajustes (`04-directo.md` §8): botones de
- * volumen como pedal, zona de prueba y el aviso del teclado de iOS. Se mete
+ * volumen como pedal, pasar de sección si diriges, zona de prueba y el aviso del teclado de iOS. Se mete
  * como `children` de `AjustesSheet`.
  *
  * La zona de prueba escucha el pedal por su cuenta (`usePedal`), así que la
@@ -59,6 +59,24 @@ export default function PedalSettings() {
           />
         </View>
       ) : null}
+
+      <View style={styles.row}>
+        <View style={styles.rowText}>
+          <Text style={styles.rowTitle}>Si diriges, pasa de sección</Text>
+          <Text style={styles.help}>
+            En directo, siguiente y anterior marcan «estamos aquí» en la sección
+            siguiente o anterior (como el doble toque). En la última, el pedal
+            vuelve a pasar página.
+          </Text>
+        </View>
+        <Switch
+          value={settings.sections}
+          onValueChange={(sections) => setSettings({ sections })}
+          trackColor={{ false: t.separator, true: t.accent }}
+          thumbColor={t.card}
+          accessibilityLabel="Si diriges, el pedal pasa de sección"
+        />
+      </View>
 
       <View
         style={styles.testZone}
