@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useMemo,
 } from 'react';
+import { useAbcParts } from '@/components/song-sheet/useAbcParts';
 import { View, Text, StyleSheet, Platform, Pressable } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -33,6 +34,7 @@ import { useSongVoicing } from '@/hooks/useSongVoicing';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
 import { usePedal } from '@/hooks/usePedal';
+import { useLiveCueTap } from '@/hooks/useLiveCueTap';
 import { pedalPageScript } from '@/utils/pedalPage';
 import { TouchTarget } from '@/constants/theme';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -54,6 +56,7 @@ import {
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
+import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
 import { useBrowserFullscreen } from '@/hooks/useBrowserFullscreen';
 import { makeKeydownForwarder } from '@/utils/songDisplayBridge';
@@ -394,10 +397,9 @@ function SongFullscreenBody({
     [following, list, index],
   );
 
-  // Coro - LÍDER: la canción que pasa aquí la ven todos.
-  useEffect(() => {
-    if (live.role !== 'master' || index === null || !list) return;
-    if (index === params.currentIndex) return;
+  // Coro - LÍDER: la canción que pasa aquí la ven todos (y su letra, si
+  // cambia: una partitura que acaba de llegar con el cantoral).
+  const publishHere = () =>
     live.publishSong({
       filename: song.filename,
       transpose,
@@ -409,9 +411,7 @@ function SongFullscreenBody({
       capo: song.capo,
       content: song.content,
     });
-    // Solo al cambiar de canción.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+  useLiveSongPublish(song, publishHere, { following, onMount: false });
 
   // Al salir, el detalle queda en la canción a la que se haya llegado.
   // Una sola vez: en web, salir de la pantalla completa del navegador y la
@@ -583,10 +583,20 @@ function SongFullscreenBody({
 
   // Mensajes de la hoja: pasar de canción (fin de página, deslizar, flechas)
   // y los del auto-scroll.
+  // Partituras: las que no son tuyas, plegadas; tocarlas → en grande.
+  const abc = useAbcParts(content);
+  const [nativeLoads, setNativeLoads] = useState(0);
+  useEffect(() => {
+    if (!abc.script) return;
+    if (isWeb) (iframeRef.current?.contentWindow as any)?.eval?.(abc.script);
+    else webViewRef.current?.injectJavaScript(abc.script);
+  }, [abc.script, webDocKey, nativeLoads]);
+  const onAbcMessage = abc.onMessage;
   const handleMessage = useCallback(
     (event: { nativeEvent: { data: string } }) => {
       try {
         const msg = JSON.parse(event.nativeEvent.data);
+        if (onAbcMessage(msg)) return;
         if (msg && msg.type === 'sheet-touch') {
           poke();
           return;
@@ -601,7 +611,7 @@ function SongFullscreenBody({
       }
       autoScroll.handleWebViewMessage(event);
     },
-    [go, autoScroll, poke],
+    [go, autoScroll, poke, onAbcMessage],
   );
   useEffect(() => {
     if (!isWeb) return;
@@ -668,7 +678,10 @@ function SongFullscreenBody({
   useKeyboardShortcut('arrowright', () => go(1), scrollKeys);
   useKeyboardShortcut('arrowleft', () => go(-1), scrollKeys);
   // En el atril, el pedal pasa página; al acabar, de canción (como dentro).
+  // Si diriges con «pasa de sección», antes mueve «estamos aquí».
+  const cueTap = useLiveCueTap(song.filename, song.content);
   const pageOrGo = (dir: number) => {
+    if (cueTap.pedalStep(dir > 0 ? 1 : -1)) return;
     const sheet = iframeRef.current?.contentWindow as SheetWindow | null;
     if (!sheet?.__SONG_LAYOUT__?.page(dir)) go(dir);
   };
@@ -680,6 +693,7 @@ function SongFullscreenBody({
       poke();
       if (a === 'nextSong') go(1);
       else if (a === 'prevSong') go(-1);
+      else if (cueTap.pedalStep(a === 'next' ? 1 : -1)) return;
       else
         webViewRef.current?.injectJavaScript(
           pedalPageScript(a === 'next' ? 1 : -1, 'sheet-nav'),
@@ -742,7 +756,10 @@ function SongFullscreenBody({
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
             injectedJavaScript={AUTO_SCROLL_CONTROLLER_JS}
-            onLoadEnd={autoScroll.handleWebViewLoad}
+            onLoadEnd={() => {
+              autoScroll.handleWebViewLoad();
+              setNativeLoads((n) => n + 1);
+            }}
             onMessage={handleMessage}
           />
         )}
@@ -750,6 +767,7 @@ function SongFullscreenBody({
       {/* Directo: cintas y reacciones (empujan la hoja, no la tapan). */}
       <LiveLayer compact bottomOffset={controlsBottom + TouchTarget.live} />
       <LiveFlash />
+      {abc.viewer}
 
       {/* Cerrar — esquina superior derecha. Con los controles escondidos
           solo se atenúa: la salida siempre está a la vista. */}

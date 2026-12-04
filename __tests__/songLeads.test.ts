@@ -115,4 +115,26 @@ describe('outro', () => {
     expect(soloMarks(l)).toBe('🎸 🎺');
     expect(leadsA11y(l)).toBe('solo de guitarras; cierra viento');
   });
+
+  it('lo que se escribe en el cantoral real: abreviaturas, oficios y emojis', () => {
+    expect(readLeadText('Intro GUIT + VIOLIN - Cajon con voz')).toEqual({
+      kind: 'intro',
+      inst: ['guitarra', 'percusion', 'cuerda'],
+    });
+    expect(readLeadText('Instrumental trompetero').inst).toEqual(['viento']);
+    expect(readLeadText('Intro musical 🎺')).toEqual({
+      kind: 'intro',
+      inst: ['viento'],
+    });
+    expect(readLeadText('Intro violón: Es el señor').inst).toEqual(['cuerda']);
+    expect(readLeadText('🎹 solo').inst).toEqual(['teclado']);
+  });
+
+  it('«Final» con instrumento es el cierre (la etiqueta del admin)', () => {
+    expect(readLeadText('Violín · Final')).toEqual({
+      kind: 'outro',
+      inst: ['cuerda'],
+    });
+    expect(readLeadText('Estribillo final').inst).toEqual([]);
+  });
 });

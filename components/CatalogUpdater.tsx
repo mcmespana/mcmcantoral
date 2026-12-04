@@ -4,6 +4,8 @@
  *  - al arrancar lee lo guardado (o la semilla) y, tras el primer pintado,
  *    mira la nube;
  *  - al volver a primer plano vuelve a mirar, como mucho cada 15 min;
+ *  - con la app delante, escucha `songs/updatedAt`: lo que alguien guarda
+ *    (una partitura para las trompetas) llega a todos al momento;
  *  - si llega algo nuevo, un aviso discreto: «Cantoral actualizado · 3
  *    canciones nuevas». También durante un directo (D-21): no se congela.
  *
@@ -11,7 +13,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { catalogStore } from '@/services/catalog';
+import { catalogStore, watchRemoteSongs } from '@/services/catalog';
 import { describeDiff } from '@/services/catalog/logic';
 import { useToast } from '@/contexts/AppToastContext';
 import { useCatalogState } from '@/hooks/useCatalog';
@@ -23,14 +25,28 @@ export default function CatalogUpdater() {
 
   useEffect(() => {
     void catalogStore.init();
-    // Tras el primer pintado: la nube nunca retrasa ver el cantoral.
-    const timer = setTimeout(() => void catalogStore.refresh(), 800);
+    // Tras el primer pintado: la nube nunca retrasa ver el cantoral. Y
+    // entonces se empieza a escuchar (en segundo plano no: el sistema
+    // congela la app igual).
+    let unwatch: (() => void) | null = null;
+    const timer = setTimeout(() => {
+      void catalogStore.refresh();
+      if (AppState.currentState !== 'background')
+        unwatch ??= watchRemoteSongs();
+    }, 800);
     const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') void catalogStore.refresh();
+      if (next === 'active') {
+        void catalogStore.refresh();
+        unwatch ??= watchRemoteSongs();
+      } else if (next === 'background') {
+        unwatch?.();
+        unwatch = null;
+      }
     });
     return () => {
       clearTimeout(timer);
       sub.remove();
+      unwatch?.();
     };
   }, []);
 

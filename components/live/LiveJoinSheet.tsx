@@ -26,6 +26,10 @@ import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { InstrumentPicker } from '@/components/live/LivePrefsSettings';
+import LocalNetworkPrimer, {
+  LocalNetworkDeniedHint,
+} from '@/components/live/LocalNetworkPrimer';
+import { useLocalNetworkPrimer } from '@/hooks/useLocalNetworkPrimer';
 import { useTheme } from '@/hooks/useTheme';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useChoirLive } from '@/hooks/useChoirLive';
@@ -80,6 +84,9 @@ export default function LiveJoinSheet({
   const choir = useChoirSession();
   const config = useCantoralConfig();
   const choirLive = useChoirLive(visible);
+  // iOS: la nota antes del aviso de «Red local» (la primera vez).
+  const primer = useLocalNetworkPrimer();
+  const wifiReady = primer.ready;
   const [nearby, setNearby] = useState<FoundLive[]>([]);
   const [typedCode, setCode] = useState<string | null>(null);
   const code = typedCode ?? '';
@@ -132,9 +139,9 @@ export default function LiveJoinSheet({
   }, [visible]);
 
   // Buscar por la wifi solo con la hoja abierta (el permiso de red local de
-  // iOS sale aquí, cuando la persona lo ha pedido).
+  // iOS sale aquí, cuando la persona lo ha pedido y tras nuestra nota).
   useEffect(() => {
-    if (!visible || !LOCAL_LIVE_AVAILABLE) return;
+    if (!visible || !LOCAL_LIVE_AVAILABLE || !wifiReady) return;
     joinedRef.current = false;
     const stop = discoverLive(
       (f) => {
@@ -163,7 +170,7 @@ export default function LiveJoinSheet({
       setNearby([]);
       setSlow(false);
     };
-  }, [visible]);
+  }, [visible, wifiReady]);
 
   const finish = () => {
     joinedRef.current = true;
@@ -188,6 +195,9 @@ export default function LiveJoinSheet({
       setError('La clave son 4 cifras.');
       return;
     }
+    // Con la nota a la vista en esta hoja: el directo puede ir también por
+    // la wifi del coro (y entonces iOS pregunta).
+    primer.accept();
     setBusy(true);
     setError(null);
     try {
@@ -355,15 +365,22 @@ export default function LiveJoinSheet({
         {LOCAL_LIVE_AVAILABLE ? (
           <>
             <Text style={styles.label}>Cerca de ti (wifi del coro)</Text>
-            {nearby.length === 0 ? (
-              <View style={styles.searching}>
-                <ActivityIndicator color={t.textMuted} />
-                <Text style={styles.help}>
-                  {slow
-                    ? '¿Estás en la wifi del coro? Si no, usa la clave o el QR (va por internet).'
-                    : 'Buscando…'}
-                </Text>
-              </View>
+            {!wifiReady ? (
+              primer.due ? (
+                <LocalNetworkPrimer onContinue={primer.accept} />
+              ) : null
+            ) : nearby.length === 0 ? (
+              <>
+                <View style={styles.searching}>
+                  <ActivityIndicator color={t.textMuted} />
+                  <Text style={styles.help}>
+                    {slow
+                      ? '¿Estás en la wifi del coro? Si no, usa la clave o el QR (va por internet).'
+                      : 'Buscando…'}
+                  </Text>
+                </View>
+                {slow ? <LocalNetworkDeniedHint /> : null}
+              </>
             ) : (
               nearby.map((f) => (
                 <PressableFeedback

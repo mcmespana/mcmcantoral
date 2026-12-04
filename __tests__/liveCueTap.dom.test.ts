@@ -1,0 +1,126 @@
+/**
+ * @jest-environment jsdom
+ */
+/**
+ * «Estamos aquí» con doble toque (`liveCueTapScript`) y el parpadeo de la
+ * sección marcada (`liveSectionScript`), en un DOM de verdad.
+ */
+import {
+  DOUBLE_TAP_MS,
+  cueForTap,
+  liveCueTapScript,
+  liveSectionScript,
+} from '@/utils/liveSections';
+
+const posted: unknown[] = [];
+
+function run(js: string) {
+  (0, eval)(js);
+}
+
+function tap(el: Element, x = 100, y = 100) {
+  el.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }),
+  );
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  posted.length = 0;
+  document.body.className = '';
+  document.body.innerHTML = `
+    <section class="sec" data-i="0"><p>Estrofa</p></section>
+    <section class="sec" data-i="1" data-n="2"><p>Estribillo</p></section>`;
+  (window as any).ReactNativeWebView = {
+    postMessage: (m: string) => posted.push(JSON.parse(m)),
+  };
+  (Element.prototype as any).scrollIntoView = jest.fn();
+  delete (window as any).__liveNowIdx;
+});
+afterEach(() => jest.useRealTimers());
+
+const sec = (i: number) =>
+  document.querySelectorAll('section.sec')[i] as HTMLElement;
+
+describe('liveCueTapScript', () => {
+  it('doble toque en una sección → avisa con su índice; un toque, nada', () => {
+    run(liveCueTapScript(true));
+    tap(sec(1).firstElementChild!);
+    expect(posted).toEqual([]);
+    jest.advanceTimersByTime(DOUBLE_TAP_MS + 50);
+    tap(sec(1).firstElementChild!);
+    tap(sec(1).firstElementChild!);
+    expect(posted).toEqual([{ type: 'live-section-dbltap', index: 1 }]);
+  });
+
+  it('apagado no hace nada (y se puede volver a encender)', () => {
+    run(liveCueTapScript(false));
+    tap(sec(0));
+    tap(sec(0));
+    expect(posted).toEqual([]);
+    run(liveCueTapScript(true));
+    tap(sec(0));
+    tap(sec(0));
+    expect(posted).toEqual([{ type: 'live-section-dbltap', index: 0 }]);
+  });
+
+  it('en páginas, tocar un apunte lo abre (no se lo come el doble toque)', () => {
+    document.body.classList.add('paged');
+    sec(0).insertAdjacentHTML('beforeend', '<span data-ap="a1">nota</span>');
+    const apunteTap = jest.fn();
+    document.addEventListener('click', apunteTap);
+    run(liveCueTapScript(true));
+    tap(document.querySelector('[data-ap]')!);
+    expect(apunteTap).toHaveBeenCalledTimes(1);
+    document.removeEventListener('click', apunteTap);
+  });
+
+  it('en páginas: un toque pasa página tras esperar; el doble, no', () => {
+    document.body.classList.add('paged');
+    const page = jest.fn(() => true);
+    (window as any).__SONG_LAYOUT__ = { page };
+    const sheetClick = jest.fn();
+    document.addEventListener('click', sheetClick);
+    run(liveCueTapScript(true));
+
+    tap(sec(0), 900);
+    expect(sheetClick).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(DOUBLE_TAP_MS + 10);
+    expect(page).toHaveBeenCalledWith(1);
+
+    page.mockClear();
+    tap(sec(0), 900);
+    tap(sec(0), 905);
+    jest.advanceTimersByTime(DOUBLE_TAP_MS + 10);
+    expect(page).not.toHaveBeenCalled();
+    expect(posted).toEqual([{ type: 'live-section-dbltap', index: 0 }]);
+    document.removeEventListener('click', sheetClick);
+  });
+});
+
+describe('liveSectionScript', () => {
+  it('marca la sección y parpadea solo cuando cambia', () => {
+    run(liveSectionScript(2));
+    expect(sec(1).classList.contains('live-now')).toBe(true);
+    expect(sec(1).classList.contains('live-blink')).toBe(true);
+    jest.advanceTimersByTime(1300);
+    expect(sec(1).classList.contains('live-blink')).toBe(false);
+    // Misma sección otra vez (recarga): no parpadea.
+    run(liveSectionScript(2));
+    expect(sec(1).classList.contains('live-blink')).toBe(false);
+    run(liveSectionScript(-1));
+    expect(sec(1).classList.contains('live-now')).toBe(false);
+  });
+});
+
+describe('cueForTap', () => {
+  const cues = [
+    { index: 0, label: 'Estrofa 1' },
+    { index: 1, label: 'Estribillo' },
+  ];
+  it('marca la sección con su nombre, «Aquí» si no tiene, y quita la que ya estaba', () => {
+    expect(cueForTap(1, null, cues)).toEqual(cues[1]);
+    expect(cueForTap(4, 0, cues)).toEqual({ index: 4, label: 'Aquí' });
+    expect(cueForTap(1, 1, cues)).toBeNull();
+  });
+});

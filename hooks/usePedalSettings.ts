@@ -16,11 +16,17 @@ export interface PedalSettings {
   volumeButtons: boolean;
   /** Umbral de pulsación larga, en ms. */
   longPressMs: number;
+  /**
+   * Quien dirige un directo: «siguiente/anterior» marcan la sección de
+   * «estamos aquí» en vez de pasar página. Apagado de serie.
+   */
+  sections: boolean;
 }
 
 export const DEFAULT_PEDAL_SETTINGS: PedalSettings = {
   volumeButtons: false,
   longPressMs: DEFAULT_LONG_PRESS_MS,
+  sections: false,
 };
 
 let state: PedalSettings = DEFAULT_PEDAL_SETTINGS;
@@ -38,6 +44,7 @@ function parse(raw: unknown): PedalSettings {
   return {
     volumeButtons: r.volumeButtons === true,
     longPressMs: clampLongPressMs(r.longPressMs ?? DEFAULT_LONG_PRESS_MS),
+    sections: r.sections === true,
   };
 }
 

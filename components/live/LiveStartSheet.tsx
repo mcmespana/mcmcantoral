@@ -25,6 +25,8 @@ import { useLive } from '@/contexts/LiveContext';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { fetchLiveChoirSession } from '@/services/choirSessionService';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
+import LocalNetworkPrimer from '@/components/live/LocalNetworkPrimer';
+import { useLocalNetworkPrimer } from '@/hooks/useLocalNetworkPrimer';
 import {
   defaultTransports,
   isValidPin,
@@ -119,6 +121,7 @@ export default function LiveStartSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
+  const primer = useLocalNetworkPrimer();
 
   // Lo marcado de serie según la conexión de este móvil (D-23).
   useEffect(() => {
@@ -148,6 +151,8 @@ export default function LiveStartSheet({
     setError(null);
     try {
       const transports = choiceToTransports(choice);
+      // La nota de «Red local» estaba a la vista: ahora pregunta iOS.
+      if (transports.includes('local')) primer.accept();
       if (eventLead && !checkEventLeadCode(config.event, pin)) {
         setError(BAD_EVENT_CODE);
         h.error();
@@ -228,6 +233,7 @@ export default function LiveStartSheet({
                 ? 'Solo la wifi del coro (sin gastar datos). Quien no esté en esa wifi no puede seguir.'
                 : 'Solo por internet: para gente repartida, la web o MCM App.'}
           </Text>
+          {primer.due && choice !== 'cloud' ? <LocalNetworkPrimer /> : null}
         </>
       ) : (
         <Text style={styles.help}>

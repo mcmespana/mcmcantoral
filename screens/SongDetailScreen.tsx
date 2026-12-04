@@ -80,6 +80,7 @@ import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
+import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
@@ -99,6 +100,7 @@ import FloatingMediaPlayer, {
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
+import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -481,11 +483,16 @@ function SongDetailBody({
     // consume en `onCloseComplete`.
     setLinkSource(null);
   }
-  if (lastSong.filename !== filename || lastSong.content !== content) {
-    setLastSong({ filename, content });
+  // Solo con OTRA canción: la misma con la letra nueva (una partitura que
+  // llega con el cantoral) conserva el tono y la cejilla con que se toca; si
+  // no, quien dirige devolvería a todo el coro al tono original.
+  if (lastSong.filename !== filename) {
     setLocalTranspose(0);
     setLocalCapoOverride(null);
     setArrangementsVisible(true);
+  }
+  if (lastSong.filename !== filename || lastSong.content !== content) {
+    setLastSong({ filename, content });
   }
 
   // Pantalla completa: desde el menú «⋯» y, más a mano, desde la cabecera.
@@ -658,8 +665,8 @@ function SongDetailBody({
   // Siempre el `current` COMPLETO (letra incluida): el servicio lo reemplaza
   // entero, y un cambio de tono sin `content` dejaba sin letra a los oyentes.
   const publishToChoir = (
-    transpose: number,
-    capoOverride: number | null | undefined,
+    transpose: number = currentTranspose,
+    capoOverride: number | null | undefined = currentCapoOverride,
     parts = selectedMeta ? getParts(filename) : undefined,
   ) =>
     live.publishSong(
@@ -676,14 +683,6 @@ function SongDetailBody({
         { transpose, capoOverride, screen: 'detail', parts },
       ),
     );
-
-  useEffect(() => {
-    if (live.role !== 'master' || !filename) return;
-    publishToChoir(currentTranspose, currentCapoOverride);
-    // Solo al montar / cambiar de canción, no en cada cambio de transpose
-    // (eso lo hace explícitamente handleSetTranspose).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.role, filename]);
 
   // (la navegación del esclavo la lleva `useChoirFollower`, en
   //  `app/cancionero/_layout.tsx`)
@@ -781,6 +780,8 @@ function SongDetailBody({
     isAdmin,
     onArrangement: arrEditor.open,
   });
+  // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
+  const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
 
   const animateAndSet = (
     params: Partial<SongRouteParams> & { filename: string },
@@ -858,7 +859,7 @@ function SongDetailBody({
     currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
     onOpen: (params, dir) => animateAndSet(params, dir),
     onRouteParams: (params) => navigation.setParams(params),
-    onOtherMessage: apuntes.onMessage,
+    onOtherMessage: extras.onMessage,
   });
   const { paged, isMaster } = atril;
 
@@ -888,11 +889,14 @@ function SongDetailBody({
       linkSource === null,
     onNextSong: () => handleSwipeRight(),
     onPrevSong: () => handleSwipeLeft(),
+    onStep: extras.pedalStep,
   });
+  // Coro - LÍDER: al abrir otra canción, o si cambia su letra.
+  useLiveSongPublish({ filename, content }, () => publishToChoir());
   useSongKeyboard({
     disabled: keysOff,
     paged,
-    requestPage: pedal.requestPage,
+    requestPage: (d) => pedal.stepOrPage(d > 0 ? 1 : -1),
     onPrev: () => handleSwipeLeft(),
     onNext: () => handleSwipeRight(),
     onTranspose: (d) => handleSetTranspose(currentTranspose + d),
@@ -927,7 +931,7 @@ function SongDetailBody({
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
         onMessage={atril.onSheetMessage}
-        overlayScript={apuntes.script}
+        overlayScript={extras.overlayScript}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
@@ -940,6 +944,7 @@ function SongDetailBody({
               : insets.top + 44
         }
         pageRequest={pedal.pageRequest}
+        liveCueTap={extras.liveCueTap}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
@@ -1153,6 +1158,7 @@ function SongDetailBody({
         onClose={() => setFloatingMedia(null)}
       />
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
+      {extras.viewer}
       {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
     </View>
   );
