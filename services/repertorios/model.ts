@@ -10,6 +10,7 @@
  */
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import { parseDuration } from '@/utils/songCategories';
+import { leadsOf, parseLeadList, type SongLeads } from '@/utils/songLeads';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -27,7 +28,7 @@ export type RepertorioSongItem = {
   /** Nota de ese día («🎺», «solo voces»). */
   notes?: string;
   duration?: string;
-};
+} & SongLeads;
 
 export type RepertorioBreakItem = {
   type: 'break';
@@ -175,7 +176,12 @@ function clean(items: RepertorioItem[]): RepertorioItem[] {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(it)) {
       // `category` va siempre (aunque vacía: canción de MCM App sin pista).
-      if (k === 'category' || (v !== undefined && v !== null && v !== '')) {
+      const empty =
+        v === undefined ||
+        v === null ||
+        v === '' ||
+        (Array.isArray(v) && v.length === 0);
+      if (k === 'category' || !empty) {
         out[k] = v ?? '';
       }
     }
@@ -215,6 +221,10 @@ function parseItem(raw: unknown): RepertorioItem | null {
   }
   if (str(r.notes)) item.notes = str(r.notes);
   if (str(r.duration)) item.duration = str(r.duration);
+  const intro = parseLeadList(r.intro);
+  const solo = parseLeadList(r.solo);
+  if (intro) item.intro = intro;
+  if (solo) item.solo = solo;
   return item;
 }
 
@@ -259,6 +269,94 @@ export function duplicate(
     link: undefined,
     items: rep.items.map((i) => ({ ...i })),
     updatedAt: now,
+  };
+}
+
+/** Una canción de una lista que se toca (la del Atril). */
+export interface ListSong extends SongLeads {
+  filename: string;
+  category?: string;
+  title?: string;
+}
+
+/**
+ * La lista tal como se ha tocado (reordenada, con canciones quitadas o
+ * metidas en marcha) guardada como un repertorio NUEVO: una copia de `base`
+ * (fecha, evento, coro, pausas, tono y notas de cada canción) con el orden de
+ * la lista y sus marcas de «empieza» / «solo». El original no se toca.
+ */
+export function repertorioFromList(
+  base: Repertorio | null,
+  songs: ListSong[],
+  opts: { name: string; now: number; id?: string },
+): Repertorio {
+  const { now } = opts;
+  const start = base
+    ? { ...duplicate(base, now, opts.id), source: undefined }
+    : newRepertorio(opts.name, now, opts.id);
+  const old = new Map(
+    (base?.items ?? []).filter(isSong).map((s) => [s.filename, s] as const),
+  );
+  const applied = applySelection(
+    start,
+    songs.map((s, order) => {
+      const prev = old.get(s.filename);
+      return {
+        filename: s.filename,
+        transpose: prev?.transpose ?? 0,
+        capoOverride: prev?.capo ?? null,
+        order,
+        categoryHint: s.category || undefined,
+        addedAt: now + order,
+      };
+    }),
+    now,
+  );
+  const byFile = new Map(songs.map((s) => [s.filename, s] as const));
+  const items = applied.items.map((it) => {
+    if (!isSong(it)) return it;
+    const s = byFile.get(it.filename);
+    if (!s) return it;
+    const { intro: _i, solo: _s, ...rest } = it;
+    return {
+      ...rest,
+      ...(rest.title || !s.title ? {} : { title: s.title }),
+      ...leadsOf(s),
+    };
+  });
+  return { ...applied, name: opts.name, items: clean(items) };
+}
+
+/** Las marcas de «empieza» / «solo» de `from` pasadas a `items` (por canción). */
+export function keepLeads(
+  items: RepertorioItem[],
+  from: RepertorioItem[],
+): RepertorioItem[] {
+  const leads = new Map(
+    from.filter(isSong).map((s) => [s.filename, leadsOf(s)] as const),
+  );
+  return items.map((it) =>
+    isSong(it) && !it.intro && !it.solo && leads.has(it.filename)
+      ? { ...it, ...leads.get(it.filename) }
+      : it,
+  );
+}
+
+/** Cambia las marcas de una canción en todo el repertorio (por fichero). */
+export function setLeads(
+  rep: Repertorio,
+  filename: string,
+  leads: SongLeads,
+): Repertorio {
+  return {
+    ...rep,
+    items: clean(
+      rep.items.map((it) => {
+        if (!isSong(it) || it.filename !== filename) return it;
+        const { intro: _i, solo: _s, ...rest } = it;
+        return { ...rest, ...leadsOf(leads) };
+      }),
+    ),
   };
 }
 

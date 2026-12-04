@@ -28,6 +28,9 @@ export interface SetlistRow {
   title: string;
   /** «Re · cejilla 3», «+2»… */
   sub?: string;
+  /** «empieza 🎺 · solo 🎸» (`utils/songLeads.ts`). */
+  leads?: string;
+  leadsLabel?: string;
 }
 
 /** Alto fijo de una fila (para saltar a la de ahora sin medir). */
@@ -46,6 +49,9 @@ export default function SetlistPanel({
   onMove,
   onRemove,
   onAdd,
+  onLeads,
+  onSaveCopy,
+  saveCopyText = 'Guardar como repertorio nuevo',
   onClose,
   width,
   topInset = 0,
@@ -68,6 +74,12 @@ export default function SetlistPanel({
   onRemove?: (index: number) => void;
   /** «Otra canción» (buscar y tocar o añadir). */
   onAdd?: () => void;
+  /** Marcar quién empieza / quién tiene solo (ordenando: tocar el título). */
+  onLeads?: (index: number) => void;
+  /** Guardar la lista como está en un repertorio nuevo (ordenando). */
+  onSaveCopy?: () => void;
+  /** «Guardar como repertorio nuevo» / «… nueva playlist». */
+  saveCopyText?: string;
   onClose: () => void;
   width: number;
   topInset?: number;
@@ -196,16 +208,44 @@ export default function SetlistPanel({
                 <Text style={[styles.num, now && styles.numNext]}>
                   {index + 1}
                 </Text>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    styles.flex,
-                    now && styles.rowTitleStrong,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {item.title}
-                </Text>
+                {onLeads ? (
+                  <PressableFeedback
+                    onPress={() => {
+                      h.tap();
+                      onLeads(index);
+                    }}
+                    style={[styles.flex, styles.editTitle]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Empieza y solos de ${item.title}${
+                      item.leadsLabel ? `: ${item.leadsLabel}` : ''
+                    }`}
+                  >
+                    <PressableFeedback.Highlight />
+                    <Text
+                      style={[styles.rowTitle, now && styles.rowTitleStrong]}
+                      numberOfLines={1}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[styles.rowSub, !item.leads && styles.leadsAdd]}
+                      numberOfLines={1}
+                    >
+                      {item.leads || '+ empieza / solo'}
+                    </Text>
+                  </PressableFeedback>
+                ) : (
+                  <Text
+                    style={[
+                      styles.rowTitle,
+                      styles.flex,
+                      now && styles.rowTitleStrong,
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.title}
+                  </Text>
+                )}
                 <EditButton
                   icon="arrow-upward"
                   label={`Subir ${item.title}`}
@@ -250,8 +290,8 @@ export default function SetlistPanel({
               accessibilityRole={onSelect ? 'button' : 'text'}
               accessibilityState={{ selected: now }}
               accessibilityLabel={`${index + 1}. ${item.title}${
-                now ? ', ahora' : next ? ', la siguiente' : ''
-              }`}
+                item.leadsLabel ? `, ${item.leadsLabel}` : ''
+              }${now ? ', ahora' : next ? ', la siguiente' : ''}`}
             >
               {onSelect && !now ? <PressableFeedback.Highlight /> : null}
               <Text
@@ -276,12 +316,16 @@ export default function SetlistPanel({
                 >
                   {item.title}
                 </Text>
-                {item.sub || now || next ? (
+                {item.sub || item.leads || now || next ? (
                   <Text
                     style={[styles.rowSub, now && styles.onAccentSoft]}
                     numberOfLines={1}
                   >
-                    {[item.sub, now ? 'ahora' : next ? 'siguiente' : null]
+                    {[
+                      item.leads,
+                      item.sub,
+                      now ? 'ahora' : next ? 'siguiente' : null,
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
@@ -291,24 +335,67 @@ export default function SetlistPanel({
           );
         }}
         ListFooterComponent={
-          onAdd ? (
-            <PressableFeedback
-              onPress={() => {
-                h.tap();
-                onAdd();
-              }}
-              style={styles.add}
-              accessibilityRole="button"
-              accessibilityLabel="Otra canción: tocarla ya o añadirla"
-            >
-              <PressableFeedback.Highlight />
-              <MaterialIcons name="add" size={22} color={t.accentText} />
-              <Text style={styles.addText}>Otra canción</Text>
-            </PressableFeedback>
+          onAdd || (editing && onSaveCopy) ? (
+            <View>
+              {onAdd ? (
+                <FooterButton
+                  icon="add"
+                  text="Otra canción"
+                  label="Otra canción: tocarla ya o añadirla"
+                  onPress={onAdd}
+                  styles={styles}
+                  color={t.accentText}
+                />
+              ) : null}
+              {editing && onSaveCopy ? (
+                <FooterButton
+                  icon="library-add"
+                  text={saveCopyText}
+                  label={`${saveCopyText}: la lista como está (el original no cambia)`}
+                  onPress={onSaveCopy}
+                  styles={styles}
+                  color={t.accentText}
+                />
+              ) : null}
+            </View>
           ) : undefined
         }
       />
     </View>
+  );
+}
+
+function FooterButton({
+  icon,
+  text,
+  label,
+  onPress,
+  color,
+  styles,
+}: {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  text: string;
+  label: string;
+  onPress: () => void;
+  color: string;
+  styles: ReturnType<typeof createStyles>;
+}) {
+  return (
+    <PressableFeedback
+      onPress={() => {
+        h.tap();
+        onPress();
+      }}
+      style={styles.add}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <PressableFeedback.Highlight />
+      <MaterialIcons name={icon} size={22} color={color} />
+      <Text style={[styles.addText, styles.flex]} numberOfLines={1}>
+        {text}
+      </Text>
+    </PressableFeedback>
   );
 }
 
@@ -403,7 +490,15 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     muted: { color: t.textMuted },
     onAccent: { color: t.onAccent },
     loose: { marginBottom: spacing.sm },
-    rowEdit: { gap: spacing.xs, paddingRight: 0 },
+    rowEdit: { gap: spacing.xs, paddingRight: 0, paddingLeft: spacing.xs },
+    editTitle: {
+      alignSelf: 'stretch',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.xs,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    leadsAdd: { color: t.textMuted },
     editOn: { backgroundColor: t.accent },
     editButton: {
       width: TouchTarget.min - spacing.xs,

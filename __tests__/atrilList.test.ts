@@ -53,6 +53,13 @@ describe('editList', () => {
     expect(editList(L, at(-1, 1), { t: 'remove', at: 1 }).pos.anchor).toBe(0);
   });
 
+  it('cambiar una (sus marcas): sin moverse nada', () => {
+    const r = editList(L, at(-1, 2), { t: 'set', item: 'C', at: 2 });
+    expect(r.list).toEqual(['a', 'b', 'C', 'd', 'e']);
+    expect(r.pos).toEqual({ current: -1, anchor: 2 });
+    expect(editList(L, at(0), { t: 'set', item: 'X', at: 5 }).list).toBe(L);
+  });
+
   it('fuera de rango: no hace nada', () => {
     expect(editList(L, at(0), { t: 'move', from: 0, to: 9 }).list).toBe(L);
     expect(editList(L, at(0), { t: 'remove', at: 7 }).list).toBe(L);

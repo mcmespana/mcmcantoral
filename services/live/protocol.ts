@@ -57,6 +57,9 @@ export interface LiveRepertorioItem {
   transpose?: number;
   capo?: number;
   notes?: string;
+  /** Quién empieza / quién tiene solo (`utils/songLeads.ts`). */
+  intro?: Instrumento[];
+  solo?: Instrumento[];
 }
 
 /** «Ahora hacemos esta estrofa / este puente» (`04` §10). */

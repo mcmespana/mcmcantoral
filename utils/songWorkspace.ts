@@ -23,6 +23,7 @@
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import type { SongNavItem } from '@/utils/songNavList';
 import { transposeLabel } from '@/utils/transposeKey';
+import { leadsA11y, leadsText, type SongLeads } from '@/utils/songLeads';
 
 /** Desde aquí los paneles se acoplan (iPad 11″ horizontal = 1180-1194). */
 export const DOCK_MIN_WIDTH = 1000;
@@ -118,6 +119,10 @@ export interface SetlistRowData {
   title: string;
   /** «Re · cejilla 3», «+2 · cejilla 1»… */
   sub?: string;
+  /** «empieza 🎺 · solo 🎸» (`utils/songLeads.ts`). */
+  leads?: string;
+  /** Lo mismo, para el lector de pantalla. */
+  leadsLabel?: string;
 }
 
 export interface Setlist {
@@ -136,6 +141,12 @@ export interface Setlist {
 
 /** «12. Noche de paz» → «Noche de paz». */
 export const bareTitle = (t: string) => t.replace(/^\d+\.\s*/, '');
+
+/** Las marcas de una fila (si las tiene). */
+const rowLeads = (it: SongLeads) => {
+  const leads = leadsText(it);
+  return leads ? { leads, leadsLabel: leadsA11y(it) } : {};
+};
 
 const joinSub = (parts: (string | null | undefined | false)[]) =>
   parts.filter(Boolean).join(' · ') || undefined;
@@ -183,6 +194,7 @@ export function setlistFor(input: {
           it.transpose ? transposeLabel(it.transpose) : null,
           it.capo ? `cejilla ${it.capo}` : null,
         ]),
+        ...rowLeads(it),
       })),
     };
   }
@@ -205,6 +217,7 @@ export function setlistFor(input: {
       key: it.filename,
       title: bareTitle(it.title ?? it.filename),
       sub: joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
+      ...rowLeads(it),
     })),
   };
 }

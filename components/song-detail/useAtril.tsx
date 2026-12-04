@@ -13,8 +13,12 @@
  * de la lista. Se guarda en la ruta (`list` + `currentIndex`/`anchor`), así
  * que «Siguiente» la sigue; si diriges y es la lista del directo, cada cambio
  * va también al directo (`LiveContext.editRepertorio`) y lo ven todos. No
- * toca el repertorio guardado: al acabar, el resumen permite guardar lo que
- * se tocó.
+ * toca el repertorio guardado: «Guardar como repertorio nuevo» hace una
+ * copia con el orden de ahora (y al acabar un directo, el resumen guarda lo
+ * que se tocó).
+ *
+ * Las marcas de «empieza» / «solo» (`utils/songLeads.ts`) sí se guardan en
+ * el repertorio del que viene la lista: son apuntes, no orden.
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
@@ -52,6 +56,16 @@ import {
 } from '@/utils/atrilList';
 import type { IndexedSong } from '@/utils/songIndex';
 import type { LiveRepertorioItem } from '@/services/live/protocol';
+import LeadsSheet from '@/components/song-detail/LeadsSheet';
+import { useRepertorios } from '@/hooks/useRepertorios';
+import { shortDate } from '@/utils/repertorioMeta';
+import { repertorioFromList, setLeads } from '@/services/repertorios';
+import {
+  leadsMarks,
+  leadsOf,
+  withLeads,
+  type SongLeads,
+} from '@/utils/songLeads';
 import SongPickerSheet, {
   type AddWhere,
 } from '@/components/song-detail/SongPickerSheet';
@@ -132,6 +146,8 @@ export function useAtril({
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [leadsAt, setLeadsAt] = useState<number | null>(null);
+  const reps = useRepertorios();
 
   // ── La Lista ──
   const liveState = live.view.state;
@@ -220,10 +236,56 @@ export function useAtril({
       anchor: r.pos.anchor >= 0 ? String(r.pos.anchor) : undefined,
     });
     if (listIsLive) {
-      if (edit.t !== 'insert') live.editRepertorio(edit);
+      if (edit.t === 'move' || edit.t === 'remove') live.editRepertorio(edit);
       else if (liveItem) live.editRepertorio({ ...edit, item: liveItem });
     }
     return true;
+  };
+
+  // El repertorio del que viene la lista (si se puede escribir en él).
+  const activeRep = fromSelection
+    ? reps.byId(reps.activeId ?? undefined)
+    : undefined;
+  const sourceRep = activeRep && !activeRep.readOnly ? activeRep : undefined;
+
+  // «Empieza» / «solo»: en la lista, en el directo y en el repertorio.
+  const changeLeads = (at: number, leads: SongLeads) => {
+    const song = list?.[at];
+    if (!song) return;
+    const liveItem = listIsLive ? liveState?.repertorio?.items[at] : undefined;
+    applyEdit(
+      { t: 'set', at, item: withLeads(song, leads) },
+      liveItem ? withLeads(liveItem, leads) : undefined,
+    );
+    if (
+      sourceRep?.items.some(
+        (it) => it.type !== 'break' && it.filename === song.filename,
+      )
+    ) {
+      reps.update(sourceRep.id, (r) => setLeads(r, song.filename, leads));
+    }
+  };
+
+  // La lista como está, en un repertorio nuevo (el original no cambia).
+  const saveCopyText = `Guardar como ${v.newOne.toLowerCase()}`;
+  const saveCopy = () => {
+    if (!list) return;
+    const base = activeRep ?? null;
+    const today = new Date().toISOString().slice(0, 10);
+    const name = base
+      ? base.readOnly
+        ? base.name
+        : `${base.name} (copia)`
+      : `${setlist?.title ?? v.One} · ${shortDate(today)}`;
+    const copy = reps.create(
+      repertorioFromList(base, list, { name, now: Date.now() }),
+    );
+    toast.show({
+      label: `«${copy.name}» está en ${v.yours.toLowerCase()}.${
+        base ? ' El original no cambia.' : ''
+      }`,
+      variant: 'success',
+    });
   };
   const addSong = (song: IndexedSong, where: AddWhere) => {
     const base = list ?? [currentSong];
@@ -302,8 +364,13 @@ export function useAtril({
   const canNav = !!list && (nb.prev !== null || nb.next !== null);
   const hasPrevSong = nb.prev !== null;
   const hasNextSong = nb.next !== null;
+  // Con sus marcas: «Siguiente · Noche de paz 🎺».
   const nextSongTitle =
-    nb.next !== null ? bareTitle(list?.[nb.next]?.title ?? '') : '';
+    nb.next !== null
+      ? [bareTitle(list?.[nb.next]?.title ?? ''), leadsMarks(list?.[nb.next])]
+          .filter(Boolean)
+          .join(' ')
+      : '';
   const barLeading: BottomBarItem[] = [];
   const barTrailing: BottomBarItem[] = [];
   if (setlist) {
@@ -398,6 +465,9 @@ export function useAtril({
                   : undefined
               }
               onAdd={editable ? () => setPickerOpen(true) : undefined}
+              onLeads={editable && list ? setLeadsAt : undefined}
+              onSaveCopy={editable && list ? saveCopy : undefined}
+              saveCopyText={saveCopyText}
               onClose={() => togglePanelOpen('list')}
               width={ws.listWidth}
               {...panelInsets}
@@ -448,14 +518,30 @@ export function useAtril({
         onAdd={editable ? addSong : undefined}
         inList={(f) => !!list?.some((s) => s.filename === f)}
       />
+      <LeadsSheet
+        songTitle={
+          leadsAt !== null && list?.[leadsAt]
+            ? bareTitle(list[leadsAt].title)
+            : null
+        }
+        leads={leadsAt !== null ? leadsOf(list?.[leadsAt]) : null}
+        onChange={(next) => leadsAt !== null && changeLeads(leadsAt, next)}
+        onClose={() => setLeadsAt(null)}
+        note={
+          (sourceRep
+            ? `Se guarda en «${sourceRep.name}».`
+            : `Se queda en esta lista: «${saveCopyText}» para conservarla.`) +
+          (listIsLive ? ' Lo ven todos.' : '')
+        }
+      />
     </>
   );
 
   return {
     isMaster,
     consoleOpen,
-    /** El buscador está abierto (el teclado y el pedal, quietos). */
-    pickerOpen,
+    /** El buscador (o las marcas) abierto: el teclado y el pedal, quietos. */
+    pickerOpen: pickerOpen || leadsAt !== null,
     paged,
     onSheetMessage,
     barLeading,

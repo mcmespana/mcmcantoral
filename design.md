@@ -57,7 +57,11 @@ tocar pantallas.
 - **La lista se cambia en marcha** sin salir de la canción: tocar una =
   saltar; ⇅ = ↑ ↓ ✕; «Otra canción» = tocarla suelta (fuera de la lista,
   «Siguiente» vuelve a la lista) o meterla de siguiente o al final. Nada de
-  arrastrar en directo: botones de un toque.
+  arrastrar en directo: botones de un toque. Ordenando, «Guardar como
+  repertorio nuevo» la guarda en una copia (el original no se toca).
+- **Empieza y solos** (`utils/songLeads.ts`): el 🎺 / 🎸 de la hoja de papel.
+  Va donde se mira antes de tocar: la fila de la Lista y «Siguiente · Título
+  🎺». El bajo, sin emoji propio, va con su nombre (nunca el de la guitarra).
 - En iPad la barra lleva **«Siguiente · Título»**: quien toca ve qué viene y
   pasa sin soltar el instrumento más de un instante.
 - La hoja (`utils/songSheet*.ts`, `songDocument.ts`) es **zona espejo** con

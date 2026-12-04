@@ -92,6 +92,42 @@ describe('SetlistPanel en marcha', () => {
     expect(onRemove).toHaveBeenCalledWith(2);
   });
 
+  it('ordenando: tocar el título marca empieza / solo; y guardar una copia', async () => {
+    const onLeads = jest.fn();
+    const onSaveCopy = jest.fn();
+    await wrap(
+      <SetlistPanel
+        title="Lista"
+        rows={[
+          { ...rows[0], leads: 'empieza 🎺', leadsLabel: 'empieza viento' },
+          rows[1],
+        ]}
+        currentIndex={0}
+        onSelect={() => {}}
+        onMove={() => {}}
+        onLeads={onLeads}
+        onSaveCopy={onSaveCopy}
+        onClose={() => {}}
+        width={280}
+      />,
+    );
+    // Sin ordenar, la marca se lee en la fila y no hay «guardar».
+    expect(screen.getByText('empieza 🎺 · Sol · ahora')).toBeTruthy();
+    expect(screen.queryByText('Guardar como repertorio nuevo')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Ordenar la lista'));
+    await fireEvent.press(
+      screen.getByLabelText('Empieza y solos de Noche de paz'),
+    );
+    expect(onLeads).toHaveBeenCalledWith(1);
+    expect(
+      screen.getByLabelText(
+        'Empieza y solos de Ande la Marimorena: empieza viento',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByText('Guardar como repertorio nuevo'));
+    expect(onSaveCopy).toHaveBeenCalled();
+  });
+
   it('una suelta sale arriba y la siguiente de la lista sigue marcada', async () => {
     await wrap(
       <SetlistPanel

@@ -126,6 +126,30 @@ describe('setlistFor: qué enseña la Lista', () => {
     expect(l.caption).toBeUndefined();
   });
 
+  it('las marcas de empieza / solo salen en la fila (también siguiendo)', () => {
+    const l = setlistFor({
+      ...base,
+      navigationList: [{ ...nav[0], intro: ['viento'] }, nav[1]],
+    })!;
+    expect(l.rows[0]).toMatchObject({
+      leads: 'empieza 🎺',
+      leadsLabel: 'empieza viento',
+    });
+    expect(l.rows[1].leads).toBeUndefined();
+    const f = setlistFor({
+      ...base,
+      followed: {
+        name: 'Directo',
+        items: [
+          { category: 'n', filename: 'a.cho', solo: ['guitarra'] },
+          { category: 'n', filename: 'b.cho' },
+        ],
+      },
+    })!;
+    expect(f.selectable).toBe(false);
+    expect(f.rows[0].leads).toBe('solo 🎸');
+  });
+
   it('desde la selección lleva su nombre; dirigiendo, el del repertorio', () => {
     expect(
       setlistFor({ ...base, fromSelection: true, navigationList: nav })!.title,

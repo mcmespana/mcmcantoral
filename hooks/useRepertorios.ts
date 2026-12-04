@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
+  keepLeads,
   materialize,
   parsePacks,
   repertoriosStore,
@@ -88,7 +89,8 @@ export function useRepertorios() {
           name: ready.name,
           event: ready.event,
           date: ready.date,
-          items: ready.items,
+          // Las marcas de «empieza» / «solo» que se pusieron, se quedan.
+          items: keepLeads(ready.items, r.items),
         }));
         repertoriosStore.setActive(existing.id);
         return repertoriosStore.get(existing.id)!;
@@ -111,7 +113,8 @@ export function useRepertorios() {
     findSong,
     durationOf,
     activate,
-    create: (name: string) => repertoriosStore.create(name),
+    create: (nameOrRep: string | Repertorio) =>
+      repertoriosStore.create(nameOrRep),
     duplicate: (rep: Repertorio) => repertoriosStore.duplicate(rep),
     rename: (id: string, name: string) => repertoriosStore.rename(id, name),
     remove: (id: string) => repertoriosStore.remove(id),

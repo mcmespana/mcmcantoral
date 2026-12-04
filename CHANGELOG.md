@@ -4,6 +4,25 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-04 08:45 — Atril: guardar la lista cambiada como repertorio nuevo y marcas de «empieza» / «solo»
+
+- **Guardar como repertorio nuevo** (o «nueva playlist» en Navidad): al
+  ordenar la Lista (⇅), abajo. Hace una **copia** con el orden de ahora, las
+  canciones quitadas o metidas en marcha, y lo del original (fecha, coro,
+  pausas, tono, notas). El original no cambia. Sin repertorio de origen (una
+  categoría), se llama «Lista · vie 4 dic».
+- **Empieza y solos** (`utils/songLeads.ts`): lo que se apuntaba con un 🎺
+  o un 🎸 en la hoja de papel. Por canción del repertorio: quién toca la
+  melodía del principio y quién tiene solo (voces, guitarras, bajos,
+  percusión, teclados, viento, cuerda). Se marca en el repertorio (botón ♪
+  al lado de cada canción) o en el Atril al ordenar (tocar el título).
+  Se ve en la Lista del Atril (también **quien sigue** un directo, que ya
+  veía la lista entera), en el repertorio y en «Siguiente · Feliz Navidad
+  🎺». Viaja al directo y en lo compartido (`intro` / `solo`, aditivo: MCM
+  App lo ignora).
+- Arreglo: la lista del Atril no cambiaba si solo cambiaban sus marcas (se
+  reutilizaba por fichero y contenido).
+
 ## 2026-12-04 00:58 — Atril: la lista se cambia en marcha (saltar, ordenar, añadir, tocar una suelta)
 
 Lo que pasa de verdad en un ensayo o en directo, sin salir de la canción:

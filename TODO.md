@@ -14,11 +14,14 @@
       React Native: el Atril del 4/12 se hizo a mano con `design.md`.
 - [ ] Repensar **«Pantalla completa (atril)»** ahora que existe «Solo la
       letra» (¿se funden en una?, ¿controles flotantes iguales?).
-- [ ] ¿**Guardar en el repertorio** el orden cambiado en marcha? Hoy los
-      cambios son de la sesión (y del directo); el resumen del directo
-      guarda lo tocado. Decidir con el usuario tras el primer ensayo.
-- [ ] Apunte de **«veníamos de la N»** en el protocolo del directo, para
-      que quien sigue vea también la siguiente mientras suena una suelta.
+- [x] ~~¿Guardar en el repertorio el orden cambiado en marcha?~~ Decidido
+      (4/12): **«Guardar como repertorio nuevo»** (una copia; el original no
+      cambia). Las marcas de empieza / solo sí van al repertorio de origen.
+- [x] ~~«Veníamos de la N» en el protocolo del directo~~: el usuario no lo
+      necesita (4/12). Quien sigue ya ve la lista entera.
+- [ ] ¿Recordar las marcas de **empieza / solo** por canción (que al meterla
+      en otro repertorio salgan ya puestas)? Hoy van por repertorio, como en
+      la hoja de papel.
 - [ ] Probar el Atril en el **simulador de iPad** (11″ y Pro 13″, horizontal
       y vertical, Split View) y con un directo real dirigiendo: la consola
       solo se ha visto en código y tests, no en pantalla.
