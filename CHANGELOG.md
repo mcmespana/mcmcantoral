@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 21:55 — Montaje: el material vacío ya no se mete bajo la cabecera
+
+- En iOS la cabecera del cantoral es transparente y el estado «Aún no hay
+  material» era un `View` suelto: se pintaba por debajo de ella (el título
+  pisaba el icono y la fecha del montaje quedaba bajo la isla) y sin margen
+  a los lados. Ahora va en un `ScrollView` con `contentInsetAdjustmentBehavior`,
+  como el resto (`components/montaje/MaterialView.tsx`). Revisadas las demás
+  pantallas del cantoral: o van en un scroll con ese inset o están centradas.
+
 ## 2026-12-05 21:30 — Ajustes con scroll, modo alpha a la vista y Equipo técnico en el «⋯»
 
 - **Ajustes ya se puede deslizar** (`components/AjustesSheet.tsx`): la hoja
