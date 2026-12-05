@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 22:20 — Las hojas con scroll vuelven a bajar en iOS (Ajustes)
+
+- **Ajustes seguía sin bajar.** La causa no era Ajustes sino la hoja base
+  (`components/BottomSheet.tsx`): su contenedor del contenido se quedaba
+  todos los toques (`onStartShouldSetResponder`), y en iOS React Native
+  desactiva el scroll de un `ScrollView` cuando quien tiene el toque es un
+  antepasado suyo. Solo se podía bajar empezando el gesto encima de un
+  botón. Ahora eso solo pasa en web (`contentClaimsTouch`). Arregla también
+  el resto de hojas con scroll (montaje, apuntes, directo…). Test:
+  `__tests__/bottomSheetPlatform.test.ts`.
+
 ## 2026-12-05 21:55 — Montaje: el material vacío ya no se mete bajo la cabecera
 
 - En iOS la cabecera del cantoral es transparente y el estado «Aún no hay

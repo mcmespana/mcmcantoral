@@ -7,7 +7,11 @@
  *  · Ancho: en web de escritorio y iPad las hojas ocupaban todo el ancho del
  *    monitor. Decisión del usuario (2026-10-16): ~560 px y centradas.
  */
-import { keyboardShiftDuration, sheetWidthFor } from '@/components/BottomSheet';
+import {
+  contentClaimsTouch,
+  keyboardShiftDuration,
+  sheetWidthFor,
+} from '@/components/BottomSheet';
 import { keyboardEventsFor } from '@/hooks/useKeyboardVisible';
 import { durations } from '@/constants/animations';
 import { breakpoints, sheetMaxWidth } from '@/constants/breakpoints';
@@ -52,5 +56,18 @@ describe('sheetWidthFor', () => {
   it('en pantalla ancha se limita a sheetMaxWidth', () => {
     expect(sheetWidthFor(breakpoints.md)).toBe(sheetMaxWidth);
     expect(sheetWidthFor(1440)).toBe(sheetMaxWidth);
+  });
+});
+
+describe('contentClaimsTouch', () => {
+  // En iOS, un «responder» antepasado de un ScrollView le quita el scroll:
+  // Ajustes no bajaba (usuario, 05/12/2026).
+  it('en nativo el contenido no se queda el toque (deja hacer scroll)', () => {
+    expect(contentClaimsTouch('ios')).toBe(false);
+    expect(contentClaimsTouch('android')).toBe(false);
+  });
+
+  it('en web sí, para que no caiga al fondo', () => {
+    expect(contentClaimsTouch('web')).toBe(true);
   });
 });

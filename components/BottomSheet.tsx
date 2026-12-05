@@ -111,6 +111,22 @@ export function shouldCloseOnRelease(dy: number, vy: number): boolean {
   return dy > CLOSE_THRESHOLD || vy > VELOCITY_THRESHOLD;
 }
 
+/**
+ * ¿Se queda el contenedor del contenido con el toque que nadie de dentro
+ * quiere? Solo en web.
+ *
+ * En iOS NO: si quien tiene el toque (el «JS responder») es un ANTEPASADO de un
+ * `ScrollView`, React Native le desactiva el scroll
+ * (`_shouldDisableScrollInteraction` en `RCTScrollViewComponentView`). Con esto
+ * a `true`, las hojas con scroll solo bajaban si el dedo empezaba encima de un
+ * botón: en Ajustes, que es casi todo texto, no bajaba nunca (usuario,
+ * 05/12/2026). En nativo tampoco hace falta: el toque en la hoja nunca llega
+ * al fondo de detrás, que no es antepasado suyo.
+ */
+export function contentClaimsTouch(os: string): boolean {
+  return os === 'web';
+}
+
 /** Posición de la hoja para un arrastre de `dy` px, con tope elástico arriba. */
 export function dragOffsetFor(dy: number): number {
   return dy > 0 ? dy : dy * UPWARD_RESISTANCE;
@@ -571,8 +587,9 @@ export default function BottomSheet({
             </View>
           )}
 
-          {/* onStartShouldSetResponder absorbs touches on empty areas so they
-              don't fall through to the backdrop Pressable behind the sheet. */}
+          {/* En web, absorbe los toques en zonas vacías para que no caigan al
+              fondo de detrás. En nativo no: bloquearía el scroll de dentro
+              (ver `contentClaimsTouch`). */}
           <View
             style={[
               { backgroundColor: bgColor, paddingHorizontal },
@@ -581,7 +598,7 @@ export default function BottomSheet({
               // la hoja capada, en vez de empujar la hoja fuera de pantalla.
               (height !== undefined || kbHeight > 0) && { flex: 1 },
             ]}
-            onStartShouldSetResponder={() => true}
+            onStartShouldSetResponder={() => contentClaimsTouch(Platform.OS)}
             {...(dragFromContent ? contentPanResponder.panHandlers : {})}
           >
             {children}
