@@ -70,15 +70,6 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
   y nada nativo pendiente de build en el rango (abajo, «Cuándo NO empujar»).
   Lo dice al acabar: qué ha salido y qué tiene que mirar.
 
-> **⛔ Ahora mismo (2026-12-05) `production` está parada** por `b63560d`
-> («Expo 58.1», `[skip-ota]`): hasta que la build con Expo 58.1 sea la que
-> está instalada (TestFlight / tiendas), `production` no se mueve. Cuando lo
-> esté: `git push origin main:production` (ese push se salta la OTA por el
-> `[skip-ota]` del rango) y, para publicar, **OTA Production** a mano
-> (`gh api -X POST repos/mcmespana/mcmcantoral/actions/workflows/ota-production.yml/dispatches -f ref=production`,
-> sin `force`: el guard mira solo el último commit). Borra este aviso en ese
-> mismo commit.
-
 Cada publicación pasa primero por `verify.yml` (typecheck, typecheck de tests,
 lint y tests): si está en rojo, **no se publica nada**. Los pushes se encolan
 (`concurrency`), no se pisan.
