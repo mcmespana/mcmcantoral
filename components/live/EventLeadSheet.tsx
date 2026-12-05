@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
+import { claimAdminWithEventCode } from '@/services/adminService';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
@@ -152,6 +153,7 @@ export default function EventLeadSheet({
       h.error();
       return;
     }
+    claimAdminWithEventCode(code);
     // La nota de «Red local» estaba a la vista: ahora pregunta iOS y empieza
     // a buscar. Se espera un poco a que aparezca el directo de la wifi del
     // coro; si no, se abriría otro en vez de unirse al que ya suena.

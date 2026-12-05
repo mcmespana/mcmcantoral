@@ -196,11 +196,14 @@ development`, desde `.env.local`) para las builds en la nube, y en los
       `liveTransport`, y los bloques en `songs/packs` (repo del cantoral).
 
 - [ ] **Admin por código** (`functions/README.md`): activar el inicio de
-      sesión **anónimo** en Firebase Auth, guardar la huella del código en
-      `/_config/cantoral/adminCodeHashes`, añadir las reglas en `mcmapp`
-      (`/_config/cantoral` cerrado; `users/$uid/isAdmin` legible solo por su
-      `uid`) y desplegar `functions:cantoral`. Luego, probar el editor contra
-      el NAS con un admin anónimo (`06` 6.4).
+      sesión **anónimo** en Firebase Auth y desplegar `functions:cantoral`
+      (con Cloud Scheduler para `expireCantoralAdmins`). La huella de `coco`
+      ya está en la base de datos y las reglas, en la rama de `mcmapp`
+      (`claude/serene-lovelace-shwwc7`, sin desplegar). Luego, probar el
+      editor contra el NAS con un admin anónimo (`06` 6.4).
+- [ ] **MCM Panel**: pantalla para la contraseña de edición del Cantoral con
+      fecha de caducidad (`adminCodes` + `adminCodeHashes`; el prompt está
+      en `functions/README.md` → «Prompt para MCM Panel»).
 
 ## Directo: lo que falta en el código
 

@@ -18,6 +18,7 @@ import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
+import { useLeaveLive } from '@/hooks/useLeaveLive';
 import { useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
@@ -67,6 +68,7 @@ export default function LiveConsolePanel({
   const choir = useChoirSession();
   const config = useCantoralConfig();
   const [more, setMore] = useState(false);
+  const leaveLive = useLeaveLive();
   const now = useNow(live.role === 'master');
   const { notation } = useSettings().settings;
 
@@ -324,6 +326,19 @@ export default function LiveConsolePanel({
             Aviso libre, compartir{code ? ` (${code})` : ''}…
           </Text>
         </PressableFeedback>
+
+        {/* Al final y pequeño: se encuentra sin ir a buscarlo, pero no está
+            a mano de un toque sin querer (y pregunta antes). */}
+        <PressableFeedback
+          onPress={() => void leaveLive.leave()}
+          style={styles.leave}
+          accessibilityRole="button"
+          accessibilityLabel={leaveLive.label}
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name="logout" size={20} color={t.danger} />
+          <Text style={styles.leaveText}>{leaveLive.label}</Text>
+        </PressableFeedback>
       </ScrollView>
 
       <LiveAvisosSheet visible={more} onClose={() => setMore(false)} />
@@ -504,4 +519,16 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     moreText: { ...typography.button, color: t.text, flex: 1 },
+    leave: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      gap: spacing.xs,
+      minHeight: TouchTarget.min,
+      marginTop: spacing.sm,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+    },
+    leaveText: { ...typography.subhead, color: t.danger },
   });

@@ -213,8 +213,9 @@ it(
     // El detalle ha encontrado la canción (si no, diría que no está).
     expect(screen.queryByText('No encontramos esta canción')).toBeNull();
 
-    // 3. Pantalla completa (un icono de la barra de abajo, sin texto),
-    //    con el tono con el que se veía.
+    // 3. Pantalla completa (en el ⋯ de la barra de abajo desde el
+    //    05/12/2026), con el tono con el que se veía.
+    await tocar(await screen.findByLabelText('Más opciones de la canción'));
     await tocar(await screen.findByLabelText('Pantalla completa (atril)'));
     await waitFor(() =>
       expect(screen).toHavePathname('/cancionero/pantalla-completa'),

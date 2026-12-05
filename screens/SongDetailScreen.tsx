@@ -40,7 +40,6 @@ import {
   useSongSwipeGesture,
   useSwipeHint,
 } from '@/hooks/useSongSwipe';
-import { PressableFeedback } from 'heroui-native';
 import SongDisplay from '@/components/SongDisplay';
 import { useSongProcessor } from '@/hooks/useSongProcessor';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
@@ -109,6 +108,13 @@ import SongLinkViewer, {
 // add/remove song button. Not part of the MCM brand palette: it's an
 // intentional native iOS convention preserved for visual consistency.
 const APPLE_SYSTEM_GREEN = SwipeColors.add;
+
+/**
+ * Cambio de canción deslizando, «rapidón» (usuario, 05/12/2026): las dos con
+ * `springs.swipe` y la nueva entra desde un tercio del ancho, no desde el
+ * borde (antes eran dos muelles de 400 ms de lado a lado).
+ */
+const SLIDE_IN_FROM = 0.33;
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 
@@ -565,22 +571,6 @@ function SongDetailBody({
       headerTitle: '',
       headerRight: () => (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-          <PressableFeedback
-            onPress={() => {
-              h.tap();
-              enterReaderMode();
-            }}
-            hitSlop={10}
-            style={{ paddingHorizontal: 6, paddingVertical: 4 }}
-            accessibilityRole="button"
-            accessibilityLabel="Solo la letra: quitar los menús"
-          >
-            <MaterialIcons
-              name="fit-screen"
-              size={24}
-              color={headerIconColor}
-            />
-          </PressableFeedback>
           {songHasMedia && (
             <TouchableOpacity
               onPress={() => {
@@ -645,7 +635,6 @@ function SongDetailBody({
     filename,
     addSong,
     removeSong,
-    enterReaderMode,
     readerMode,
     toast,
   ]);
@@ -805,8 +794,15 @@ function SongDetailBody({
         }),
         ...params,
       });
-      slideAnim.set(-toValue);
-      slideAnim.set(withSpring(0, { ...springs.snap, velocity }));
+      // Entra desde un tercio, no desde el borde: rápido (usuario, 5/12).
+      slideAnim.set(-toValue * SLIDE_IN_FROM);
+      slideAnim.set(
+        withSpring(0, {
+          ...springs.swipe,
+          velocity,
+          overshootClamping: true,
+        }),
+      );
     };
     // Con el dedo (velocidad ≠ 0) sale con un muelle sembrado con la
     // velocidad del flick, desde donde el dedo la dejó; sin dedo (flechas,
@@ -819,7 +815,7 @@ function SongDetailBody({
       velocity !== 0
         ? withSpring(
             toValue,
-            { ...springs.snap, velocity, overshootClamping: true },
+            { ...springs.swipe, velocity, overshootClamping: true },
             done,
           )
         : withTiming(
@@ -920,10 +916,12 @@ function SongDetailBody({
     transform: [{ translateX: slideAnim.get() }],
   }));
 
-  const contentView = (
-    <Animated.View
-      style={[styles.container, { backgroundColor: screenBg }, slideStyle]}
-    >
+  // Al deslizar se mueve SOLO la letra: la barra, la banda del directo y la
+  // cabecera se quedan quietas (usuario, 05/12/2026: antes se iba la pantalla
+  // entera, menús incluidos). El gesto también es solo de la letra, así que
+  // la barra de abajo se puede deslizar de lado sin cambiar de canción.
+  const lyricsView = (
+    <Animated.View style={[styles.container, slideStyle]}>
       {/* Letra a pantalla completa: scrollea bajo el header transparente (en
           iOS, vía contentInset = altura del header). */}
       <SongDisplay
@@ -954,6 +952,11 @@ function SongDetailBody({
         }
         onPageEdge={pedal.onPageEdge}
       />
+    </Animated.View>
+  );
+
+  const chromeView = (
+    <>
       {/* Directo: va en el flujo, así que sus cintas EMPUJAN la letra. */}
       <LiveLayer
         bottomOffset={
@@ -1006,12 +1009,13 @@ function SongDetailBody({
         onOverlayChange={setControlsOverlayOpen}
         hidden={readerMode}
         onReaderMode={enterReaderMode}
+        tunerInMenu={atril.tunerInMenu}
         leadingItems={atril.barLeading}
         trailingItems={atril.barTrailing}
         barMaxWidth={layout.isWide ? 900 : undefined}
         menuRight={layout.isWide ? spacing.md : undefined}
       />
-    </Animated.View>
+    </>
   );
 
   // Swipe entre canciones (skill `gestures`). Antes solo se miraba al SOLTAR
@@ -1073,10 +1077,15 @@ function SongDetailBody({
     ? peekTitle(navigationList?.[nb.next as number]?.title)
     : '';
 
-  const gestureContent = canSwipe ? (
-    <GestureDetector gesture={songSwipe}>{contentView}</GestureDetector>
-  ) : (
-    contentView
+  const gestureContent = (
+    <View style={[styles.container, { backgroundColor: screenBg }]}>
+      {canSwipe ? (
+        <GestureDetector gesture={songSwipe}>{lyricsView}</GestureDetector>
+      ) : (
+        lyricsView
+      )}
+      {chromeView}
+    </View>
   );
 
   return (

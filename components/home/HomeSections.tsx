@@ -38,6 +38,7 @@ import { useLive } from '@/contexts/LiveContext';
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
 import LiveDot from '@/components/live/LiveDot';
 import { useNow } from '@/hooks/useNow';
+import { useLeaveLive } from '@/hooks/useLeaveLive';
 import { useOpenLiveNow } from '@/hooks/useOpenLiveNow';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
 import { presenceSummary } from '@/services/live/protocol';
@@ -102,6 +103,7 @@ export default function HomeSections() {
   const liveNow = useOpenLiveNow();
   const [joinKey, setJoinKey] = useState<string | null>(null);
   const [leading, setLeading] = useState(false);
+  const leaveLive = useLeaveLive();
 
   const event = config.event;
   const navidad = config.effectiveMode === 'navidad' && !!event;
@@ -233,6 +235,8 @@ export default function HomeSections() {
               byVia: card.mine ? presence?.byVia : null,
             })}
             canLead={hasEventLead(event) && !inLive}
+            leaveLabel={card.mine ? leaveLive.label : undefined}
+            onLeave={() => void leaveLive.leave()}
             onJoin={() => {
               h.tap();
               setJoinKey(event.liveKey ?? null);
@@ -336,9 +340,11 @@ function EventCard({
   status,
   wifi,
   canLead,
+  leaveLabel,
   onJoin,
   onOpenLive,
   onLead,
+  onLeave,
   styles,
 }: {
   event: CantoralEvent;
@@ -346,9 +352,12 @@ function EventCard({
   status: string | null;
   wifi: string | null;
   canLead: boolean;
+  /** Estás en el directo del evento: cómo se sale (discreto, debajo). */
+  leaveLabel?: string;
   onJoin: () => void;
   onOpenLive: () => void;
   onLead: () => void;
+  onLeave: () => void;
   styles: Styles;
 }) {
   const t = useTheme();
@@ -410,6 +419,19 @@ function EventCard({
         >
           <PressableFeedback.Highlight />
           <Text style={styles.leadText}>Dirigir</Text>
+        </PressableFeedback>
+      ) : null}
+      {/* Se ve, pero no compite con «Volver al directo» (usuario, 5/12:
+          «que se vea bien pero no hace falta que esté súper a la vista»). */}
+      {leaveLabel ? (
+        <PressableFeedback
+          onPress={onLeave}
+          style={styles.leadButton}
+          accessibilityRole="button"
+          accessibilityLabel={leaveLabel}
+        >
+          <PressableFeedback.Highlight />
+          <Text style={styles.leaveText}>{leaveLabel}</Text>
         </PressableFeedback>
       ) : null}
     </View>
@@ -618,6 +640,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     leadText: {
       ...typography.button,
       color: t.accentText,
+    },
+    leaveText: {
+      ...typography.subhead,
+      color: t.textSecondary,
     },
     followButton: {
       minHeight: TouchTarget.live,

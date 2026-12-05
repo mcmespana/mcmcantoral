@@ -18,6 +18,7 @@ import {
 import * as Network from 'expo-network';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
+import { claimAdminWithEventCode } from '@/services/adminService';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -159,6 +160,7 @@ export default function LiveStartSheet({
         setBusy(false);
         return;
       }
+      if (eventLead) claimAdminWithEventCode(pin);
       // ¿Ya hay un directo con esa clave? Mejor entrar que pisarlo (el del
       // evento, con su código, se entra a dirigir sin preguntar).
       if (!force && transports.includes('cloud')) {

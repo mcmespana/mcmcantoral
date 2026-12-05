@@ -4,6 +4,34 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 14:04 — Atril más limpio, salir del directo y contraseña de edición con caducidad
+
+- **Barra de abajo del Atril** (`components/SongControls.tsx`): orden lógico
+  (transportar · apuntes · tamaño de letra · «Solo la letra» · afinador · ⋯). «Solo la
+  letra: quitar los menús» pasa a la barra (se quita el botón de arriba);
+  «Ocultar acordes» y «Pantalla completa (atril)» pasan al ⋯. Se quita el
+  difuminado de los bordes, que en el iPhone apagaba botones al deslizar la
+  barra (`components/ui/BottomBar.tsx`).
+- **⏮ ⏭ solo en una lista** (repertorio, playlist o directo) y con el mismo
+  icono los dos (`components/song-detail/useAtril.tsx`).
+- **Deslizar entre canciones mueve solo la letra**, más rápido; las barras se
+  quedan quietas (`screens/SongDetailScreen.tsx`).
+- **Hojas con teclado (iOS 26)**: la banda transparente del teclado ya no deja
+  ver lo de detrás (`components/BottomSheet.tsx`). **Equipo base**: el aviso
+  ya no queda debajo de la cabecera.
+- **Salir del directo** (`hooks/useLeaveLive.ts`): «Terminar el directo»,
+  «Dejar de dirigir» o «Dejar de seguir», igual en la banda de Inicio, en la
+  tarjeta del evento (enlace discreto) y al final de la consola del maestro.
+  Quien dirige confirma.
+- **Contraseña de edición con caducidad** (`functions/`): la huella va en
+  `/_config/cantoral/adminCodeHashes/<id>` (nadie la lee) y el nombre y la
+  caducidad en `/_config/cantoral/adminCodes/<id>`, para ponerla desde MCM
+  Panel. Nueva función `expireCantoralAdmins` (cada hora) que quita la marca
+  a quien entró con un código caducado o borrado. El **código para dirigir
+  el evento** también hace administrador, hasta el final del día siguiente al
+  evento. Guardada la huella de «coco» (sin caducidad). Reglas en `mcmapp`
+  (sin desplegar). Funciones sin desplegar.
+
 ## 2026-12-05 09:20 — Equipo técnico: material y montaje, con informes en PDF
 
 - **Área nueva** para el equipo técnico (`10-material-y-montaje.md` §0):

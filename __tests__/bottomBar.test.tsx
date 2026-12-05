@@ -7,6 +7,8 @@
  * recortada y desde el borde izquierdo (03/12/2026). En web no se veía
  * porque solo allí se le ponía `position: 'relative'`.
  */
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import BottomBar from '@/components/ui/BottomBar';
@@ -58,9 +60,7 @@ describe('BottomBar', () => {
 });
 
 describe('BottomBar que se desliza (05/12/2026)', () => {
-  const { barOverflows, edgeOpacity } = jest.requireActual(
-    '@/components/ui/BottomBar',
-  );
+  const { barOverflows } = jest.requireActual('@/components/ui/BottomBar');
 
   it('solo desliza si los botones no caben', () => {
     expect(barOverflows(300, 320)).toBe(false);
@@ -70,14 +70,12 @@ describe('BottomBar que se desliza (05/12/2026)', () => {
     expect(barOverflows(420, 0)).toBe(false);
   });
 
-  it('el botón que asoma por un borde se desvanece; dentro, entero', () => {
-    expect(edgeOpacity(100, 44, 300)).toBe(1);
-    // Medio botón fuera por la derecha: tenue, no invisible.
-    const half = edgeOpacity(300 - 22, 44, 300);
-    expect(half).toBeLessThan(0.5);
-    expect(half).toBeGreaterThan(0.1);
-    // Medio botón fuera por la izquierda, igual.
-    expect(edgeOpacity(-22, 44, 300)).toBeCloseTo(half, 5);
+  it('sin desvanecer botones: en el iPhone se apagaban los de en medio', () => {
+    const src = readFileSync(
+      join(__dirname, '../components/ui/BottomBar.tsx'),
+      'utf8',
+    );
+    expect(src).not.toMatch(/edgeOpacity|EdgeFade/);
   });
 
   it('el «⋯» y la consola (`pin`) no van en la tira que se desliza', () => {
@@ -150,5 +148,52 @@ describe('nextMeasure: medir la tira no repinta en bucle', () => {
     const prev = { w: 376, gap: 9 };
     expect(nextMeasure(prev, 376.2, 10)).toEqual({ w: 376.2, gap: 10 });
     expect(nextMeasure(prev, 420, 9)).toEqual({ w: 420, gap: 9 });
+  });
+});
+
+describe('Barra del Atril: orden y qué va en «⋯» (usuario, 05/12/2026)', () => {
+  const src = readFileSync(
+    join(__dirname, '../components/SongControls.tsx'),
+    'utf8',
+  );
+  const bar = src.slice(
+    src.indexOf('<BottomBar'),
+    src.indexOf('<SongFontBottomSheet'),
+  );
+  const keys = [...bar.matchAll(/key: '([a-z]+)'/g)].map((m) => m[1]);
+
+  it('tono y apuntes juntos; luego cómo se ve, quitar menús y el afinador', () => {
+    expect(keys).toEqual([
+      'transpose',
+      'notes',
+      'font',
+      'reader',
+      'tuner',
+      'more',
+    ]);
+  });
+
+  it('acordes y pantalla completa, en «⋯», no en la barra', () => {
+    expect(keys).not.toContain('chords');
+    expect(keys).not.toContain('fullscreen');
+    const menu = src.slice(
+      src.indexOf('menuContainer,'),
+      src.indexOf('<BottomBar'),
+    );
+    expect(menu).toMatch(/Ocultar acordes/);
+    expect(menu).toMatch(/Pantalla completa/);
+    expect(menu).not.toMatch(/Solo la letra/);
+  });
+
+  it('⏮ y ⏭ con el mismo estilo, y solo en un repertorio o el directo', () => {
+    const atril = readFileSync(
+      join(__dirname, '../components/song-detail/useAtril.tsx'),
+      'utf8',
+    );
+    expect(atril).not.toMatch(/icon: 'chevron-left'/);
+    expect(atril).toMatch(
+      /const inSetlist = fromSelection \|\| following \|\| isMaster;/,
+    );
+    expect(atril).toMatch(/inSetlist && !!list/);
   });
 });

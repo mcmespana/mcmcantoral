@@ -136,7 +136,7 @@ export function useAtril({
   /** Lo que la hoja manda y no es del Atril (los apuntes). */
   onOtherMessage: (data: unknown) => boolean | void;
 }) {
-  const { readerMode, overlayPanel, setOverlayPanel, enterReaderMode } = state;
+  const { readerMode, overlayPanel, setOverlayPanel } = state;
   const { settings, setSettings } = useSettings();
   const live = useLive();
   const { toast } = useToast();
@@ -386,9 +386,12 @@ export function useAtril({
   };
 
   // ── La barra de abajo, según el sitio ──
-  // Ancha: Lista · ‹ · «Siguiente · …» delante y Consola · Solo la letra
-  // detrás. En el móvil, la lista, ‹ › con iconos y lo de siempre.
-  const canNav = !!list && (nb.prev !== null || nb.next !== null);
+  // Ancha: Lista · ⏮ · «Siguiente · …» delante y la Consola detrás. En el
+  // móvil, la lista, ⏮ ⏭ con iconos y lo de siempre (`SongControls`).
+  // ‹ › en la barra, solo en un repertorio o una playlist (o el directo): en
+  // una categoría no hacen falta (usuario, 05/12/2026); deslizar sigue igual.
+  const inSetlist = fromSelection || following || isMaster;
+  const canNav = inSetlist && !!list && (nb.prev !== null || nb.next !== null);
   const hasPrevSong = nb.prev !== null;
   const hasNextSong = nb.next !== null;
   // Con sus marcas: «Siguiente · 🎺 Feliz Navidad 🎸».
@@ -407,16 +410,18 @@ export function useAtril({
       onPress: () => togglePanelOpen('list'),
     });
   }
-  // En el móvil (ensayos), ‹ › con iconos solos: sin título, que no cabe,
-  // pero a un toque (además de deslizar). Quien dirige ya los tiene a 56 pt
-  // en la fila del directo, justo encima: dos veces eran dos pares de flechas
-  // y empujaban fuera de la barra el resto de botones (05/12/2026).
+  // En el móvil (ensayos), ⏮ ⏭ con iconos solos y los dos iguales: sin
+  // título, que no cabe, pero a un toque (además de deslizar). Quien dirige
+  // ya los tiene a 56 pt en la fila del directo, justo encima: dos veces eran
+  // dos pares de flechas y empujaban fuera de la barra el resto de botones
+  // (05/12/2026).
   const masterRowNav = isMaster && !consoleOpen;
-  if (!layout.isWide && canNav && !masterRowNav) {
+  const phoneNav = !layout.isWide && canNav && !masterRowNav;
+  if (phoneNav) {
     barLeading.push(
       {
         key: 'prev',
-        icon: 'chevron-left',
+        icon: 'skip-previous',
         label: 'Canción anterior',
         disabled: !hasPrevSong,
         live: isMaster,
@@ -436,7 +441,7 @@ export function useAtril({
     barLeading.push(
       {
         key: 'prev',
-        icon: 'chevron-left',
+        icon: 'skip-previous',
         label: 'Canción anterior',
         disabled: !hasPrevSong,
         live: isMaster,
@@ -465,14 +470,6 @@ export function useAtril({
       active: consoleOpen,
       pin: true,
       onPress: () => togglePanelOpen('console'),
-    });
-  }
-  if (layout.isWide) {
-    barTrailing.push({
-      key: 'reader',
-      icon: 'fit-screen',
-      label: 'Solo la letra',
-      onPress: enterReaderMode,
     });
   }
 
@@ -597,6 +594,8 @@ export function useAtril({
     onSheetMessage,
     barLeading,
     barTrailing,
+    /** Con ⏮ ⏭ en la barra del móvil no cabe el afinador: va en «⋯». */
+    tunerInMenu: phoneNav,
     renderWorkspace,
   };
 }

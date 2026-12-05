@@ -83,4 +83,9 @@ export const springs = {
   snap: { duration: 400, dampingRatio: 0.8 },
   /** Sheet / drawer. */
   sheet: { duration: 300, dampingRatio: 0.8 },
+  /**
+   * Pasar de página con el dedo (la letra al cambiar de canción): corto y sin
+   * rebote, «rapidón» (usuario, 05/12/2026). Pásale `velocity`.
+   */
+  swipe: { duration: 250, dampingRatio: 1 },
 } as const;

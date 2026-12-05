@@ -62,8 +62,11 @@ función** una vez (Claude deja el comando; o un workflow con el token).
    por `uid` (p. ej. 5 por hora).
 4. **El NAS no cambia**: sigue recibiendo un pase de Firebase y mirando
    `users/<uid>/isAdmin`. El editor de MCM App se hereda tal cual.
-5. Revocar = borrar `users/<uid>/isAdmin` desde la consola o el Panel, o
-   cambiar el código (los ya concedidos siguen hasta que se borren).
+5. Revocar = borrar el código o ponerle fecha de caducidad desde el Panel
+   (`/_config/cantoral/adminCodes/<id>`): cada hora, `expireCantoralAdmins`
+   quita la marca a todos los que entraron con él. El código para dirigir el
+   evento también hace administrador, hasta el final del día siguiente al
+   evento (usuario, 05/12/2026). Detalle de los nodos en `functions/README.md`.
 
 Por qué así y no «el código en Firebase y la app lo compara»: cualquier cosa
 que la app pueda leer, la puede leer cualquiera, y un código corto se

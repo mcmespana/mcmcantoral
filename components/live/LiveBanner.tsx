@@ -32,7 +32,7 @@ import { useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useOpenLiveNow } from '@/hooks/useOpenLiveNow';
 import { presenceSummary } from '@/services/live/protocol';
-import { confirmAsync } from '@/utils/confirmDialog';
+import { useLeaveLive } from '@/hooks/useLeaveLive';
 import { liveBannerText } from '@/utils/liveNowPlaying';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -50,6 +50,7 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
   const isMaster = live.role === 'master';
   // Cuántos te siguen: la presencia caduca, así que se recuenta cada 15 s.
   const now = useNow(isMaster, 15_000);
+  const { label: leaveLabel, leave } = useLeaveLive();
 
   if (live.role === 'off') return null;
 
@@ -67,22 +68,6 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
   const openNow = () => {
     h.tap();
     liveNow.open();
-  };
-
-  const leave = async () => {
-    h.tap();
-    if (isMaster) {
-      const ok = await confirmAsync({
-        title: choir.isOwner ? '¿Terminar el directo?' : '¿Dejar de dirigir?',
-        message: choir.isOwner
-          ? 'Quienes te siguen dejarán de ver tus canciones.'
-          : 'El directo sigue con quien lo abrió.',
-        confirmLabel: choir.isOwner ? 'Terminar' : 'Dejar de dirigir',
-        destructive: true,
-      });
-      if (!ok) return;
-    }
-    void live.end();
   };
 
   return (
@@ -118,13 +103,7 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
         onPress={() => void leave()}
         style={styles.close}
         accessibilityRole="button"
-        accessibilityLabel={
-          isMaster
-            ? choir.isOwner
-              ? 'Terminar el directo'
-              : 'Dejar de dirigir'
-            : 'Dejar de seguir el directo'
-        }
+        accessibilityLabel={leaveLabel}
       >
         <PressableFeedback.Highlight />
         <MaterialIcons name="close" size={20} color={t.textSecondary} />

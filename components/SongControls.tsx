@@ -103,7 +103,7 @@ interface SongControlsProps {
   onOverlayChange?: (open: boolean) => void;
   /**
    * Botones de la pantalla delante y detrás de los de la canción (en el
-   * Atril: «Lista», ‹ «Siguiente · …» ›, «Consola», «Solo la letra»).
+   * Atril: «Lista», ⏮ «Siguiente · …» ⏭, «Consola»).
    */
   leadingItems?: BottomBarItem[];
   trailingItems?: BottomBarItem[];
@@ -113,7 +113,7 @@ interface SongControlsProps {
   hidden?: boolean;
   /** Distancia del menú «⋯» al borde derecho de su contenedor. */
   menuRight?: number;
-  /** Quita los menús de en medio (en el menú «⋯»). */
+  /** Quita los menús de en medio (botón de la barra). */
   onReaderMode?: () => void;
   /** El afinador va en «⋯» y no en la barra (móvil con más botones). */
   tunerInMenu?: boolean;
@@ -431,9 +431,23 @@ const SongControls: React.FC<SongControlsProps> = ({
               style={largeText ? { maxHeight: menuMaxHeight } : undefined}
               showsVerticalScrollIndicator={largeText}
             >
-              {/* Lo frecuente (tono, letra y vista, acordes, apuntes,
-                afinador, pantalla completa) ya está en la barra: aquí, lo de
-                vez en cuando. */}
+              {/* Lo frecuente (tono, apuntes, letra y vista, quitar menús y
+                el afinador) ya está en la barra: aquí, lo de vez en cuando.
+                Primero, cómo se ve la hoja; luego, lo que se hace con ella. */}
+              <ActionButton
+                icon={chordsVisible ? 'music-off' : 'music-note'}
+                label={chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes'}
+                onPress={onToggleChords}
+                isActive={!chordsVisible}
+              />
+              <ActionButton
+                icon="translate"
+                label={
+                  notation === 'ES' ? 'Acordes en inglés' : 'Acordes en español'
+                }
+                onPress={onToggleNotation}
+                isActive={notation !== 'ES'}
+              />
               {hasRepeats && onToggleCompact && (
                 <ActionButton
                   icon={compactView ? 'unfold-more' : 'unfold-less'}
@@ -459,12 +473,12 @@ const SongControls: React.FC<SongControlsProps> = ({
                 />
               )}
               <ActionButton
-                icon="translate"
-                label={
-                  notation === 'ES' ? 'Acordes en inglés' : 'Acordes en español'
-                }
-                onPress={onToggleNotation}
-                isActive={notation !== 'ES'}
+                icon="fullscreen"
+                label="Pantalla completa (atril)"
+                onPress={() => {
+                  setMenuOpen(false);
+                  onNavigateToFullscreen();
+                }}
               />
 
               {/* El afinador, en hoja encima de la canción. */}
@@ -491,16 +505,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                   toast.show({ label: 'Letra copiada al portapapeles' });
                 }}
               />
-              {onReaderMode ? (
-                <ActionButton
-                  icon="fit-screen"
-                  label="Solo la letra (quitar menús)"
-                  onPress={() => {
-                    setMenuOpen(false);
-                    onReaderMode();
-                  }}
-                />
-              ) : null}
               {Platform.OS === 'web' && !!songContent && (
                 <ActionButton
                   icon="print"
@@ -558,12 +562,13 @@ const SongControls: React.FC<SongControlsProps> = ({
         </View>
       )}
 
-      {/* Barra inferior (T-05: sin FAB). Lo frecuente, a un toque: tono,
-          letra y vista, acordes, apuntes, afinador y pantalla completa; lo de
-          la pantalla (lista, siguiente, consola, solo la letra) delante y
-          detrás, y el resto en «⋯», que no se mueve aunque la barra se
-          deslice (05/12/2026: en el móvil ya no cabía). Sin palabras: lo
-          cambiado de ESTA canción va en la insignia del icono. */}
+      {/* Barra inferior (T-05: sin FAB). Lo frecuente, a un toque y en este
+          orden (usuario, 05/12/2026): lo que tocas (tono y apuntes, juntos),
+          cómo lo ves (letra y vista, quitar menús) y el afinador. Lo de la
+          pantalla (lista, ⏮ ⏭, consola) delante y detrás, y el resto
+          (acordes, pantalla completa…) en «⋯», que no se mueve aunque la
+          barra se deslice. Sin palabras: lo cambiado de ESTA canción va en la
+          insignia del icono. */}
       {hidden ? null : (
         <BottomBar
           maxWidth={barMaxWidth}
@@ -577,20 +582,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                 : 'Tono y cejilla',
               badge: transposeBadge(currentTranspose, currentCapoOverride),
               onPress: handleOpenTransposeBottomSheet,
-            },
-            {
-              key: 'font',
-              icon: 'text-fields',
-              label: 'Letra y vista',
-              active: fontChanged,
-              onPress: handleOpenFontPanel,
-            },
-            {
-              key: 'chords',
-              icon: chordsVisible ? 'music-note' : 'music-off',
-              label: chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes',
-              active: !chordsVisible,
-              onPress: onToggleChords,
             },
             ...(onOpenNotes
               ? [
@@ -606,6 +597,26 @@ const SongControls: React.FC<SongControlsProps> = ({
                   },
                 ]
               : []),
+            {
+              key: 'font',
+              icon: 'text-fields',
+              label: 'Letra y vista',
+              active: fontChanged,
+              onPress: handleOpenFontPanel,
+            },
+            ...(onReaderMode
+              ? [
+                  {
+                    key: 'reader',
+                    icon: 'fit-screen' as const,
+                    label: 'Solo la letra: quitar los menús',
+                    onPress: () => {
+                      setMenuOpen(false);
+                      onReaderMode();
+                    },
+                  },
+                ]
+              : []),
             ...(tunerInMenu
               ? []
               : [
@@ -616,12 +627,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                     onPress: () => openCantoral('Tuner'),
                   },
                 ]),
-            {
-              key: 'fullscreen',
-              icon: 'fullscreen',
-              label: 'Pantalla completa (atril)',
-              onPress: onNavigateToFullscreen,
-            },
             {
               key: 'more',
               icon: showActionButtons ? 'close' : 'more-horiz',

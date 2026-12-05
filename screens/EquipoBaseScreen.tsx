@@ -58,6 +58,9 @@ export default function EquipoBaseScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      // En iOS la cabecera es transparente: sin esto, el aviso de arriba
+      // quedaba debajo de ella y la clave salía pegada (usuario, 05/12/2026).
+      contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={[
         styles.content,
         { paddingBottom: insets.bottom + spacing.xl },

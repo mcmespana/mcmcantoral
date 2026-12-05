@@ -9,17 +9,21 @@
  * **Se desliza cuando no cabe** (05/12/2026, el Atril del móvil tenía ya más
  * botones que ancho y los últimos salían cortados): los botones normales van
  * en una tira que se mueve de lado y los `pin` se quedan quietos al final
- * (el «⋯», la consola). Para que se note que hay más, el botón que asoma por
- * un borde se **desvanece** según sale: es la opacidad de cada botón, no una
- * máscara, así que funciona igual sobre el cristal de iOS que sobre la
- * superficie de Android y web. Si cabe todo, no se desliza ni se desvanece
- * nada y los botones se reparten como siempre.
+ * (el «⋯», la consola). Para que se note que hay más, el hueco entre botones
+ * se abre lo justo para que el último **asome por la mitad**, cortado por el
+ * borde redondo de la cápsula. Si cabe todo, no se desliza nada y los botones
+ * se reparten como siempre.
+ *
+ * Antes, además, cada botón se desvanecía según salía por un borde; en el
+ * iPhone las posiciones salían mal y se apagaban botones enteros que estaban
+ * a la vista (vídeo del usuario, 05/12/2026). Fuera: el corte ya lo dice.
  *
  * Con un botón `grow` («Buscar…», «Siguiente · …» en el iPad) la barra es la
  * de siempre, quieta: `grow` quiere decir «quédate con lo que sobre».
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,14 +31,6 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  type SharedValue,
-} from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
 import GlassSurface from '@/components/ui/GlassSurface';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -50,9 +46,6 @@ export const BOTTOM_BAR_SPACE = TouchTarget.min + spacing.md * 2;
 
 /** Hueco de serie entre botones. */
 const BASE_GAP = spacing.xs;
-
-/** Opacidad de un botón que ya casi ha salido por el borde. */
-const EDGE_OPACITY = 0.12;
 
 export interface BottomBarItem {
   key: string;
@@ -115,32 +108,6 @@ export function nextMeasure(
   return prev.gap === gap && Math.abs(prev.w - w) < 1 ? prev : { w, gap };
 }
 
-/**
- * Opacidad de un botón según cuánto asoma: 1 dentro; baja hasta
- * `EDGE_OPACITY` cuando el 60 % ya ha salido por un borde.
- */
-export function edgeOpacity(
-  left: number,
-  width: number,
-  viewport: number,
-): number {
-  'worklet';
-  const fade = Math.max(1, width * 0.6);
-  const fromLeft = interpolate(
-    left,
-    [-fade, 0],
-    [EDGE_OPACITY, 1],
-    Extrapolation.CLAMP,
-  );
-  const fromRight = interpolate(
-    left + width,
-    [viewport, viewport + fade],
-    [1, EDGE_OPACITY],
-    Extrapolation.CLAMP,
-  );
-  return Math.min(fromLeft, fromRight);
-}
-
 export default function BottomBar({
   items,
   style,
@@ -181,20 +148,6 @@ export default function BottomBar({
         ),
       )
     : BASE_GAP;
-  const scrollX = useSharedValue(0);
-  const viewport = useSharedValue(0);
-  // El ancho de cada botón de la tira: su posición sale de aquí y del hueco
-  // (en web `onLayout` no avisa cuando un botón solo se MUEVE, y al abrir el
-  // hueco del «peek» se mueven todos).
-  const widths = useSharedValue<number[]>([]);
-  const fading = useSharedValue(false);
-  useEffect(() => {
-    fading.set(overflow);
-  }, [fading, overflow]);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollX.set(e.contentOffset.x);
-  });
-
   const renderItem = (item: BottomBarItem) => (
     <BarButton key={item.key} item={item} t={t} />
   );
@@ -216,7 +169,7 @@ export default function BottomBar({
             `bottomBar.test` lo vigila. */}
         <GlassSurface variant="regular" style={styles.glass} />
         {scrolls ? (
-          <Animated.ScrollView
+          <ScrollView
             horizontal
             style={styles.strip}
             contentContainerStyle={[
@@ -228,32 +181,16 @@ export default function BottomBar({
             showsHorizontalScrollIndicator={false}
             scrollEnabled={overflow}
             bounces={overflow}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            onLayout={(e: LayoutChangeEvent) => {
-              const w = e.nativeEvent.layout.width;
-              viewport.set(w);
-              setViewportW(w);
-            }}
+            onLayout={(e: LayoutChangeEvent) =>
+              setViewportW(e.nativeEvent.layout.width)
+            }
             onContentSizeChange={(w: number) =>
               setMeasure((prev) => nextMeasure(prev, w, flowGap))
             }
             accessibilityRole="toolbar"
           >
-            {flow.map((item, index) => (
-              <EdgeFade
-                key={item.key}
-                index={index}
-                gap={flowGap}
-                widths={widths}
-                scrollX={scrollX}
-                viewport={viewport}
-                fading={fading}
-              >
-                {renderItem(item)}
-              </EdgeFade>
-            ))}
-          </Animated.ScrollView>
+            {flow.map(renderItem)}
+          </ScrollView>
         ) : (
           flow.map(renderItem)
         )}
@@ -269,47 +206,6 @@ export default function BottomBar({
         ) : null}
       </View>
     </View>
-  );
-}
-
-/** Un botón de la tira: se desvanece al asomar por un borde. */
-function EdgeFade({
-  index,
-  gap,
-  widths,
-  scrollX,
-  viewport,
-  fading,
-  children,
-}: {
-  index: number;
-  gap: number;
-  widths: SharedValue<number[]>;
-  scrollX: SharedValue<number>;
-  viewport: SharedValue<number>;
-  fading: SharedValue<boolean>;
-  children: React.ReactNode;
-}) {
-  const style = useAnimatedStyle(() => {
-    if (!fading.get()) return { opacity: 1 };
-    const all = widths.get();
-    let x = index * gap;
-    for (let i = 0; i < index; i++) x += all[i] ?? 0;
-    return {
-      opacity: edgeOpacity(x - scrollX.get(), all[index] ?? 0, viewport.get()),
-    };
-  });
-  return (
-    <Animated.View
-      style={style}
-      onLayout={(e) => {
-        const next = [...widths.get()];
-        next[index] = e.nativeEvent.layout.width;
-        widths.set(next);
-      }}
-    >
-      {children}
-    </Animated.View>
   );
 }
 
@@ -412,8 +308,7 @@ const styles = StyleSheet.create({
   },
   strip: {
     flex: 1,
-    // Los botones de los bordes no se cortan contra la cápsula: el borde
-    // redondo ya recorta, y así el que asoma se ve desvanecerse.
+    // El borde redondo recorta al que asoma: así se ve que hay más.
     borderRadius: radii.pillFull,
   },
   flow: {

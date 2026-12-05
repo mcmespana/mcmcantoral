@@ -117,7 +117,7 @@ export class AdminStore {
       if (!auth.currentUser) await signInAnonymously(auth);
       const call = httpsCallable<
         { code: string },
-        { ok: boolean; reason?: string }
+        { ok: boolean; reason?: string; expiresAt?: number | null }
       >(
         getFunctions(getFirebaseApp(), ADMIN_FUNCTION_REGION),
         'claimCantoralAdmin',
@@ -143,3 +143,14 @@ export class AdminStore {
 }
 
 export const adminStore = new AdminStore();
+
+/**
+ * Quien pone bien el código para dirigir el evento también puede editar
+ * canciones (usuario, 05/12/2026), hasta el día siguiente al del evento: lo
+ * decide el servidor (`functions/logic.js`). En segundo plano y sin avisar
+ * de nada: si no hay red o la función aún no está, no pasa nada.
+ */
+export function claimAdminWithEventCode(code: string): void {
+  if (adminStore.getState().isAdmin) return;
+  void adminStore.claim(code).catch(() => undefined);
+}

@@ -587,6 +587,19 @@ export default function BottomSheet({
             {children}
           </View>
         </Animated.View>
+        {/* Bajo la hoja, del color de la hoja, lo que mide el teclado: el de
+            iOS 26 es de cristal y tiene arriba una franja transparente (la del
+            «Go» flotante); sin esto, por ella se veía la pantalla de detrás,
+            como si la hoja estuviera cortada (usuario, 05/12/2026). */}
+        {kbHeight > 0 && sheetWidth === undefined ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.keyboardFill,
+              { height: kbHeight, backgroundColor: bgColor },
+            ]}
+          />
+        ) : null}
       </Animated.View>
     </Modal>
   );
@@ -601,6 +614,12 @@ const styles = StyleSheet.create({
   },
   sheetPositionerWide: {
     alignItems: 'center',
+  },
+  keyboardFill: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
   },
   sheet: {
     borderTopLeftRadius: radii.xl,
