@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 01:55 — Consola del maestro: Maestros, Equipo base y el bloque
+
+- **Maestros** en la consola (`LiveConsolePanel`): quién dirige, por orden de
+  llegada, con tu nombre marcado («David (tú) · Ana · otro»). El contexto del
+  directo expone `masters` (`utils/liveConsole.ts → liveMasters`).
+- **Equipo base**: quién sirve la wifi del coro («Este dispositivo · no lo
+  bloquees», «Otro dispositivo», o «Nadie» en rojo si el directo iba por la
+  wifi y no hay servidor); tocarlo abre el modo equipo base. Sin wifi en el
+  directo, no sale.
+- La fila del maestro en el móvil dice por dónde te siguen («34 wifi · 4
+  nube») en vez de por dónde vas tú, en cuanto te sigue alguien.
+- La **Lista** de un bloque lleva su hora y cuánto suma: «3 de 24 ·
+  10:00–11:00», «59 de 60 min».
+
 ## 2026-12-05 01:50 — Inicio de Navidad como la maqueta
 
 - **Una sola tarjeta del evento** (`components/home/HomeSections.tsx`): si

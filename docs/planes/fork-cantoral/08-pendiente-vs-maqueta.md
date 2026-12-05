@@ -88,9 +88,14 @@ iPad en el atril es justo el caso para el que está pensada.
 - [x] **Empieza y solos** (`utils/songLeads.ts`): el 🎺 / 🎸 de la hoja de
       papel, de cada canción (sus `{arr:}` y apuntes), pegado al título en la
       Lista (también siguiendo), el repertorio y «Siguiente · …».
-- [ ] Falta: **Maestros** («David (tú) · Ana») y **Equipo base** en la
-      consola; la cabecera del bloque con hora y «Cambio de bloque en 12:40»;
-      cuenta atrás visible en la barra; probarlo en simulador y en un iPad.
+- [x] **Maestros** («David (tú) · Ana · otro», por orden de llegada) y
+      **Equipo base** («Este dispositivo / Otro dispositivo / Nadie», que
+      lleva a su modo) en la consola (5/12, `utils/liveConsole.ts`).
+- [x] La cabecera del bloque en la Lista: «3 de 24 · 10:00–11:00» y «59 de
+      60 min» (con el `start` nuevo de `songs/packs`, `02` §6).
+- [ ] Falta: «Cambio de bloque en 12:40» en la cabecera de la Lista (hoy la
+      cuenta atrás sale en la capa del directo y en la consola); probarlo en
+      simulador y en un iPad.
 
 ### Cómo se planteó (propuesta original)
 
@@ -150,7 +155,9 @@ atrás. **Por verificar en la build** que se ven como la maqueta:
 
 ## 4. Maestro en móvil
 
-Maqueta: píldora «● Diriges · PIN 4721» y «👥 38 · 34 wifi · 4 nube»; hoja de
+Maqueta: píldora «● Diriges · PIN 4721» y «👥 38 · 34 wifi · 4 nube»
+(hecho el 5/12: la fila del maestro dice «34 wifi · 4 nube» en cuanto
+alguien te sigue); hoja de
 **Avisos** con «Para: Todos ▾», rejilla de dos columnas, «Escribir otro
 aviso…» + Enviar; barra **‹ · ¶ Ahora hacemos… · ›**.
 

@@ -36,6 +36,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import { viaBreakdown } from '@/utils/liveConsole';
 
 /** Cuánto se queda «Ahora: …» en pantalla. */
 const CUE_MS = 8_000;
@@ -176,7 +177,11 @@ export default function LiveLayer({
               </Text>
               <Text style={styles.rowMeta} numberOfLines={1}>
                 {live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}
-                {viaLabel(live.via)}
+                {/* Por dónde te siguen («34 wifi · 4 nube»); sin nadie
+                    aún, por dónde vas tú. */}
+                {presence?.total
+                  ? viaBreakdown(presence.byVia, { short: true })
+                  : viaLabel(live.via)}
               </Text>
             </View>
             <LiveButton

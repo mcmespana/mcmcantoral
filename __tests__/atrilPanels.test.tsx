@@ -40,6 +40,26 @@ describe('SetlistPanel', () => {
     expect(onSelect).toHaveBeenCalledWith(2);
   });
 
+  it('la cabecera de un bloque lleva su hora y cuánto suma', async () => {
+    await render(
+      <HeroUINativeProvider>
+        <SetlistPanel
+          title="Mañana 1"
+          kickerExtra="10:00–11:00"
+          caption="59 de 60 min · Tocar una la manda a todos"
+          rows={rows}
+          currentIndex={0}
+          onClose={() => {}}
+          width={280}
+        />
+      </HeroUINativeProvider>,
+    );
+    expect(screen.getByText('1 de 3 · 10:00–11:00')).toBeTruthy();
+    expect(
+      screen.getByText('59 de 60 min · Tocar una la manda a todos'),
+    ).toBeTruthy();
+  });
+
   it('sin onSelect (sigues un directo) es solo para mirar', async () => {
     await render(
       <HeroUINativeProvider>
@@ -173,7 +193,7 @@ describe('consola del directo ≥ 56 pt en lo de prisa', () => {
     src.match(new RegExp(`\\n    ${name}: \\{([\\s\\S]*?)\\n    \\}`))?.[1] ??
     '';
 
-  it.each(['tile', 'more'])('%s es TouchTarget.live', (name) => {
+  it.each(['tile', 'more', 'statButton'])('%s es TouchTarget.live', (name) => {
     expect(block(name)).toMatch(/minHeight: TouchTarget\.live/);
   });
 

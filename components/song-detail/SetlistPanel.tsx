@@ -52,6 +52,7 @@ const EDIT_WIDTH = 340;
 export default function SetlistPanel({
   title,
   caption,
+  kickerExtra,
   rows,
   currentIndex,
   anchorIndex = -1,
@@ -71,6 +72,8 @@ export default function SetlistPanel({
   title: string;
   /** Una línea debajo del título («Lo lleva quien dirige»). */
   caption?: string;
+  /** Tras «3 de 24» en la cabecera: la hora del bloque («10:00–11:00»). */
+  kickerExtra?: string;
   rows: SetlistRow[];
   currentIndex: number;
   /** Suena una suelta: dónde se dejó la lista (−1 si no se sabe). */
@@ -132,6 +135,7 @@ export default function SetlistPanel({
               : rows.length > 0 && currentIndex >= 0
                 ? `${currentIndex + 1} de ${rows.length}`
                 : `${rows.length} canciones`}
+            {kickerExtra ? ` · ${kickerExtra}` : ''}
           </Text>
           <Text style={styles.title} numberOfLines={1}>
             {title}

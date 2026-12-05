@@ -57,6 +57,7 @@ import {
 import type { IndexedSong } from '@/utils/songIndex';
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import { useRepertorios } from '@/hooks/useRepertorios';
+import { blockFillLine, blockTimeRange } from '@/utils/liveConsole';
 import { shortDate } from '@/utils/repertorioMeta';
 import { repertorioFromList } from '@/services/repertorios';
 import { useSongLeads } from '@/hooks/useSongLeads';
@@ -222,6 +223,21 @@ export function useAtril({
       voicings,
     ],
   );
+
+  // La cabecera del bloque en la Lista: su hora («10:00–11:00») y cuánto
+  // suma frente a lo que tiene que durar («59 de 60 min»), si la lista del
+  // directo es un bloque del cantoral.
+  const liveRepId =
+    following || listIsLive ? (liveState?.repertorio?.id ?? null) : null;
+  const block = useMemo(() => {
+    const pack = liveRepId ? reps.packs.find((p) => p.id === liveRepId) : null;
+    if (!pack) return null;
+    const d = reps.durationOf(pack);
+    return {
+      time: blockTimeRange(pack.start, pack.targetMinutes),
+      fill: blockFillLine(d.seconds, pack.targetMinutes, d.unknownSongs),
+    };
+  }, [liveRepId, reps]);
 
   // ── Los paneles ──
   const ws = songWorkspace({
@@ -491,7 +507,11 @@ export function useAtril({
           setlist && listOpen ? (
             <SetlistPanel
               title={setlist.title}
-              caption={setlist.caption}
+              kickerExtra={block?.time ?? undefined}
+              caption={
+                [block?.fill, setlist.caption].filter(Boolean).join(' · ') ||
+                undefined
+              }
               rows={setlist.rows}
               currentIndex={setlist.current}
               anchorIndex={setlist.anchor}

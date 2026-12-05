@@ -3,7 +3,8 @@
  * derecha de la maqueta del iPad): todo a un toque y sin hojas encima de la
  * letra. Avisos a todos, «Ahora hacemos…» con las secciones de la canción
  * que suena, cuenta atrás de bloque, quién está conectado (wifi del coro /
- * nube) y las reacciones. Arriba, si la canción las tiene, las **partes
+ * nube), quién dirige («Maestros»), quién sirve la wifi («Equipo base», que
+ * lleva a su modo) y las reacciones. Arriba, si la canción las tiene, las **partes
  * propias** por instrumento («🎹 Teclados · DO · 2 siguen», `consoleParts`). Lo de menos uso —aviso libre, a un instrumento,
  * compartir, dejar de dirigir— sigue en «Más» (`LiveAvisosSheet`).
  *
@@ -27,6 +28,12 @@ import LiveAvisosSheet, {
 import { countdownLabel } from '@/components/live/LiveLayer';
 import { sectionsForCue } from '@/utils/liveSections';
 import { consolePartText, consoleParts } from '@/utils/liveConsoleParts';
+import {
+  baseStationStatus,
+  mastersLine,
+  viaBreakdown,
+} from '@/utils/liveConsole';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { abcInstruments } from '@/utils/abcParts';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -104,12 +111,12 @@ export default function LiveConsolePanel({
   );
   const countdown = state?.countdown ?? null;
   const code = choir.code ?? live.localSession?.key ?? '';
-  const via = [
-    presence.byVia.local ? `${presence.byVia.local} por la wifi del coro` : '',
-    presence.byVia.cloud ? `${presence.byVia.cloud} por la nube` : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const via = viaBreakdown(presence.byVia);
+  const base = baseStationStatus({
+    transports: live.transports,
+    serving: live.serving,
+    localAlive: live.via.includes('local'),
+  });
 
   return (
     <View
@@ -247,16 +254,54 @@ export default function LiveConsolePanel({
 
         <View style={styles.divider} />
 
-        <View style={styles.stat}>
+        <View
+          style={styles.stat}
+          accessible
+          accessibilityLabel={`Conectados: ${presence.total}${via ? `. ${via}` : ''}`}
+        >
           <Text style={styles.statLabel}>Conectados</Text>
           <Text style={styles.statValue}>{presence.total}</Text>
           {via ? <Text style={styles.statMeta}>{via}</Text> : null}
-          {live.masterCount > 1 ? (
-            <Text style={styles.statMeta}>
-              {live.masterCount} dirigís a la vez
-            </Text>
-          ) : null}
         </View>
+
+        <View
+          style={styles.stat}
+          accessible
+          accessibilityLabel={`Maestros: ${mastersLine(live.masters)}`}
+        >
+          <Text style={styles.statLabel}>Maestros</Text>
+          <Text style={styles.statLine} numberOfLines={3}>
+            {mastersLine(live.masters)}
+          </Text>
+        </View>
+
+        {base ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              openCantoral('EquipoBase');
+            }}
+            style={[styles.stat, styles.statButton]}
+            accessibilityRole="button"
+            accessibilityLabel={`Equipo base: ${base.value}. ${base.meta}`}
+            accessibilityHint="Abre el modo equipo base"
+          >
+            <PressableFeedback.Highlight />
+            <View style={styles.flex}>
+              <Text style={styles.statLabel}>Equipo base</Text>
+              <Text
+                style={[styles.statLine, base.warn && styles.statWarn]}
+                numberOfLines={1}
+              >
+                {base.value}
+              </Text>
+              <Text style={styles.statMeta} numberOfLines={2}>
+                {base.meta}
+              </Text>
+            </View>
+            <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
+          </PressableFeedback>
+        ) : null}
 
         {reactions.length ? (
           <Text style={styles.reactions} accessibilityLabel="Reacciones">
@@ -432,6 +477,20 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     statLabel: { ...typography.sectionLabel, color: t.textSecondary },
     statValue: { ...typography.h1, color: t.text },
     statMeta: { ...typography.caption, color: t.textSecondary },
+    statLine: { ...typography.body, fontWeight: '600', color: t.text },
+    statWarn: { color: t.danger },
+    // El equipo base se toca (lleva a su modo): fila de 56 pt con chevron.
+    statButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.live,
+      marginHorizontal: -spacing.sm,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
     reactions: { ...typography.title, color: t.text, marginTop: spacing.md },
     more: {
       flexDirection: 'row',

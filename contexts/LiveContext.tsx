@@ -83,6 +83,7 @@ import {
   type SungEntry,
 } from '@/services/live/protocol';
 import { type ListEdit } from '@/utils/atrilList';
+import { liveMasters, type LiveMaster } from '@/utils/liveConsole';
 import {
   currentToLiveSong,
   editedRepertorio,
@@ -217,6 +218,11 @@ interface LiveContextValue {
   /** Presencia (para quien dirige). */
   presence: Record<string, PresenceEntry>;
   masterCount: number;
+  /**
+   * Quién dirige, por orden de llegada (para la consola: «David (tú) · Ana»).
+   * Por la nube se saben los nombres; si no, al menos tú.
+   */
+  masters: LiveMaster[];
   /** El maestro tiene un cantoral más nuevo que el de este dispositivo. */
   catalogNewer: boolean;
   updateCatalog: () => Promise<void>;
@@ -995,6 +1001,16 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [extras.presence, localPresence],
   );
 
+  const masters = useMemo(
+    () =>
+      liveMasters(extras.masters, {
+        deviceId: choir.deviceId,
+        name: myName,
+        leading: role === 'master',
+      }),
+    [extras.masters, choir.deviceId, myName, role],
+  );
+
   const value = useMemo<LiveContextValue>(
     () => ({
       role,
@@ -1006,6 +1022,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setFree,
       presence,
       masterCount: Math.max(1, Object.keys(extras.masters).length),
+      masters,
       catalogNewer,
       updateCatalog,
       prefs,
@@ -1048,6 +1065,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       setFree,
       presence,
       extras.masters,
+      masters,
       catalogNewer,
       updateCatalog,
       prefs,
@@ -1094,6 +1112,7 @@ const OFF: LiveContextValue = {
   setFree: noop,
   presence: {},
   masterCount: 0,
+  masters: [],
   catalogNewer: false,
   updateCatalog: noopAsync,
   prefs: DEFAULT_LIVE_PREFS,
