@@ -93,9 +93,10 @@ iPad en el atril es justo el caso para el que está pensada.
       lleva a su modo) en la consola (5/12, `utils/liveConsole.ts`).
 - [x] La cabecera del bloque en la Lista: «3 de 24 · 10:00–11:00» y «59 de
       60 min» (con el `start` nuevo de `songs/packs`, `02` §6).
-- [ ] Falta: «Cambio de bloque en 12:40» en la cabecera de la Lista (hoy la
-      cuenta atrás sale en la capa del directo y en la consola); probarlo en
-      simulador y en un iPad.
+- [x] «Cambio de bloque en 12:40» en la cabecera de la Lista (5/12): la
+      cuenta atrás del directo va delante de «59 de 60 min» y late sola
+      (`SetlistPanel` → `CaptionLine`).
+- [ ] Probar la cabecera en simulador y en un iPad.
 
 ### Cómo se planteó (propuesta original)
 
@@ -165,8 +166,7 @@ aviso…» + Enviar; barra **‹ · ¶ Ahora hacemos… · ›**.
       «Cambio de bloque», «Solo voces») no son los de serie
       (`DEFAULT_LIVE_PRESETS`): se ponen en `livePresets` de la config
       (candidato a editor en el Panel, §5).
-- [ ] Desglose «34 wifi · 4 nube» en la barra del maestro (hoy, una línea
-      «En directo · N te siguen»).
+- [x] Desglose «34 wifi · 4 nube» en la fila del maestro (5/12).
 - [ ] Verificar el resto contra `LiveAvisosSheet` (¿A quién? · Aviso libre ·
       Ahora hacemos · Cuenta atrás · Reacciones · Mandados).
 

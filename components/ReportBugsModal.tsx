@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, Platform, ScrollView } from 'react-native';
 import BottomSheet from './BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import AppTextField from '@/components/ui/AppTextField';
+import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import { Colors, themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -15,6 +16,12 @@ import {
 } from '@/utils/songUtils';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import typography from '@/constants/typography';
+import { useTheme } from '@/hooks/useTheme';
+import {
+  FAULT_LABEL,
+  lineFaultDescription,
+  type LineFaultKind,
+} from '@/utils/lineFault';
 
 interface ReportBugsModalProps {
   visible: boolean;
@@ -28,6 +35,12 @@ interface ReportBugsModalProps {
   songContent?: string;
   firebaseCategory?: string;
   onSuccess?: () => void;
+  /**
+   * Desde una línea de la hoja (toque largo → apunte → «Avisa del fallo»):
+   * su número en el ChordPro y su letra. Se elige qué falla y el texto pasa
+   * a ser opcional.
+   */
+  line?: { index: number; text: string } | null;
 }
 
 export default function ReportBugsModal({
@@ -37,16 +50,19 @@ export default function ReportBugsModal({
   songFilename,
   firebaseCategory,
   onSuccess,
+  line = null,
 }: ReportBugsModalProps) {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const theme = Colors[scheme ?? 'light'];
+  const t = useTheme();
   const { settings } = useAppSettings();
   const [bugDescription, setBugDescription] = useState('');
+  const [kind, setKind] = useState<LineFaultKind>('acorde');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!bugDescription.trim()) return;
+    if (!line && !bugDescription.trim()) return;
     setIsSubmitting(true);
     try {
       const category = firebaseCategory
@@ -54,7 +70,10 @@ export default function ReportBugsModal({
         : 'catZotros';
       const cleanTitle = songTitle ? cleanSongTitle(songTitle) : 'Sin título';
       await pushWithRetry(`songs/fallitos/${category}/${cleanTitle}`, {
-        description: bugDescription.trim(),
+        description: line
+          ? lineFaultDescription(kind, line.text, bugDescription)
+          : bugDescription.trim(),
+        ...(line ? { line: line.index, lineText: line.text, kind } : {}),
         timestamp: Date.now(),
         songTitle: songTitle || 'Sin título',
         songFilename: songFilename || 'Sin archivo',
@@ -65,6 +84,7 @@ export default function ReportBugsModal({
         app: 'mcm-cantoral',
       });
       setBugDescription('');
+      setKind('acorde');
       onClose();
       if (onSuccess) onSuccess();
     } catch (error) {
@@ -76,10 +96,12 @@ export default function ReportBugsModal({
 
   const handleClose = () => {
     setBugDescription('');
+    setKind('acorde');
     onClose();
   };
 
-  const canSubmit = bugDescription.trim().length > 0 && !isSubmitting;
+  const canSubmit =
+    (!!line || bugDescription.trim().length > 0) && !isSubmitting;
 
   return (
     <BottomSheet
@@ -110,9 +132,37 @@ export default function ReportBugsModal({
           </View>
         )}
 
-        <Text style={[styles.label, { color: theme.text }]}>¿Qué falla?</Text>
+        {line ? (
+          <>
+            <Text style={[styles.lineQuote, { color: theme.text }]}>
+              {line.text.trim() ? `«${line.text.trim()}»` : 'Línea sin letra'}
+            </Text>
+            <SegmentedControl<LineFaultKind>
+              options={[
+                { value: 'acorde', label: FAULT_LABEL.acorde, icon: 'piano' },
+                { value: 'letra', label: FAULT_LABEL.letra, icon: 'notes' },
+                {
+                  value: 'otro',
+                  label: FAULT_LABEL.otro,
+                  icon: 'help-outline',
+                },
+              ]}
+              value={kind}
+              onChange={setKind}
+              accentColor={t.accent}
+              accessibilityLabel="Qué falla en esta línea"
+              style={styles.kinds}
+            />
+          </>
+        ) : null}
+
+        <Text style={[styles.label, { color: theme.text }]}>
+          {line ? 'Cuéntalo (si quieres)' : '¿Qué falla?'}
+        </Text>
         <Text style={[styles.sublabel, { color: theme.icon }]}>
-          Acordes incorrectos, letra con errores, formato roto...
+          {line
+            ? 'P. ej. «es un Sol, no un Do» o «va en la sílaba de antes».'
+            : 'Acordes incorrectos, letra con errores, formato roto...'}
         </Text>
 
         <AppTextField
@@ -165,6 +215,14 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontStyle: 'italic',
     flex: 1,
+  },
+  lineQuote: {
+    ...typography.body,
+    fontStyle: 'italic',
+    marginBottom: 12,
+  },
+  kinds: {
+    marginBottom: 20,
   },
   label: {
     ...typography.body,

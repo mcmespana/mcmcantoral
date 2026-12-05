@@ -118,9 +118,10 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] **Fotos del material o de cómo se conecta algo** en el área técnica
       (usuario, 5/12: «algo muy interesante. Hacer»). Necesita dónde
       guardarlas (Storage) y su regla en `mcmapp`.
-- [ ] **Editar un acorde rápido en el ensayo** desde la hoja (el editor
+- [x] **Editar un acorde rápido en el ensayo** desde la hoja (el editor
       entero ya existe para admins) y **reportar un fallo desde la línea**.
-      `11` §1.
+      `11` §1 (hecho el 5/12: el atajo al editor y el aviso con la línea
+      puesta; queda la edición sin salir de la hoja, si hiciera falta).
 - [ ] **Tiempos de las canciones**: estimación por longitud y ritmo;
       guardar lo que dura cada una en el directo (hoy solo sale en el
       resumen) y sacar medias. `11` §2.

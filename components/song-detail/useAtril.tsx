@@ -505,6 +505,7 @@ export function useAtril({
             <SetlistPanel
               title={setlist.title}
               kickerExtra={block?.time ?? undefined}
+              countdown={following || listIsLive ? liveState?.countdown : null}
               caption={
                 [block?.fill, setlist.caption].filter(Boolean).join(' · ') ||
                 undefined

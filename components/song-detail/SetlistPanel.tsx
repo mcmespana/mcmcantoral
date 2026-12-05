@@ -17,7 +17,7 @@
  * (`components/song-detail/VoicingLine.tsx`).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -27,6 +27,9 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import VoicingLine from '@/components/song-detail/VoicingLine';
+import { countdownLabel } from '@/components/live/LiveLayer';
+import { useNow } from '@/hooks/useNow';
+import type { Countdown } from '@/services/live/protocol';
 import type { VoicingToken } from '@/utils/songVoicing';
 
 export interface SetlistRow {
@@ -53,6 +56,7 @@ export default function SetlistPanel({
   title,
   caption,
   kickerExtra,
+  countdown,
   rows,
   currentIndex,
   anchorIndex = -1,
@@ -74,6 +78,9 @@ export default function SetlistPanel({
   caption?: string;
   /** Tras «3 de 24» en la cabecera: la hora del bloque («10:00–11:00»). */
   kickerExtra?: string;
+  /** La cuenta atrás del directo, al principio de la línea de debajo
+   *  («Cambio de bloque en 12:40 · 59 de 60 min»). */
+  countdown?: Countdown | null;
   rows: SetlistRow[];
   currentIndex: number;
   /** Suena una suelta: dónde se dejó la lista (−1 si no se sabe). */
@@ -140,11 +147,11 @@ export default function SetlistPanel({
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-          {caption ? (
-            <Text style={styles.caption} numberOfLines={1}>
-              {caption}
-            </Text>
-          ) : null}
+          <CaptionLine
+            caption={caption}
+            countdown={countdown ?? null}
+            style={styles.caption}
+          />
         </View>
         {canEdit ? (
           <PressableFeedback
@@ -412,6 +419,35 @@ function EditButton({
     </PressableFeedback>
   );
 }
+
+/** La línea de debajo del título. Con cuenta atrás late cada segundo, y
+ *  solo ella: el panel (y la hoja) no se repintan. */
+function CaptionLine({
+  caption,
+  countdown,
+  style,
+}: {
+  caption?: string;
+  countdown: Countdown | null;
+  style: TextStyle;
+}) {
+  const now = useNow(!!countdown);
+  const left = countdown ? countdown.endsAt - now : 0;
+  const clock =
+    countdown && left > 0
+      ? `${countdown.label} en ${countdownLabel(left)}`
+      : null;
+  if (!clock && !caption) return null;
+  return (
+    <Text style={style} numberOfLines={1}>
+      {clock ? <Text style={TABULAR}>{clock}</Text> : null}
+      {clock && caption ? ' · ' : ''}
+      {caption}
+    </Text>
+  );
+}
+
+const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({

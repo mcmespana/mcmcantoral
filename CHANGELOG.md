@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 20:49 — Avisar de un fallo desde la línea y cuenta atrás en la Lista
+
+- **Avisar de un fallo desde la línea** (`11` §1): el apunte nuevo de una
+  línea (toque largo) trae «¿Está mal la canción? Avisa del fallo». Abre el
+  aviso de siempre (`songs/fallitos`) con la línea citada y «Acorde · Letra
+  · Otra cosa»; contarlo es opcional. Al Panel le llega en `description`
+  («Acorde · en «Alzad las puertas»: es un Sol») y, aparte, `line`,
+  `lineText` y `kind` (`utils/lineFault.ts`, `components/ReportBugsModal.tsx`,
+  `components/apuntes/ApunteSheet.tsx`). La hoja del aviso se abre al
+  acabar de cerrarse la del apunte (iOS no enseña dos a la vez).
+- **Cuenta atrás en la cabecera de la Lista** (`08` §1): «Cambio de bloque
+  en 12:40 · 59 de 60 min» mientras hay una cuenta atrás en el directo y la
+  Lista es la del directo. Solo esa línea late cada segundo
+  (`components/song-detail/SetlistPanel.tsx`).
+
 ## 2026-12-05 15:45 — Corregir los acordes desde la hoja
 
 - **Edición rápida** (`11` §1): a quien es admin, el toque largo en una

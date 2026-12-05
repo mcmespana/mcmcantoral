@@ -1,7 +1,9 @@
 /**
- * Edición rápida de acordes desde la hoja (`11` §1): a quien es admin, el
- * toque largo en una línea le ofrece «Corregir los acordes», que abre el
- * editor en Acordes con esa línea marcada. Quien no es admin no lo ve.
+ * Edición rápida desde la hoja (`11` §1):
+ *  - a quien es admin, el toque largo en una línea le ofrece «Corregir los
+ *    acordes», que abre el editor en Acordes con esa línea marcada;
+ *  - a cualquiera, el apunte nuevo de una línea le deja avisar de un fallo
+ *    con esa línea ya puesta.
  */
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
@@ -9,6 +11,7 @@ import { ChordProParser } from 'chordsheetjs';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { splitSongHeader } from '@/utils/songEditor';
+import { lineFaultDescription } from '@/utils/lineFault';
 import { bodyLineOf } from '@/utils/songEditorFocus';
 
 interface MenuAction {
@@ -25,9 +28,27 @@ jest.mock('@/components/ContextMenuSheet', () => ({
     return null;
   },
 }));
+let apunteSheet: { onReport?: (line: number) => void } | null = null;
+let report: {
+  visible: boolean;
+  songTitle?: string;
+  line?: { index: number; text: string } | null;
+} | null = null;
 jest.mock('@/components/apuntes/ApunteSheet', () => ({
   __esModule: true,
-  default: () => null,
+  linePreview: jest.requireActual('@/components/apuntes/ApunteSheet')
+    .linePreview,
+  default: (props: { onReport?: (line: number) => void }) => {
+    apunteSheet = props;
+    return null;
+  },
+}));
+jest.mock('@/components/ReportBugsModal', () => ({
+  __esModule: true,
+  default: (props: typeof report) => {
+    report = props;
+    return null;
+  },
 }));
 jest.mock('@/components/apuntes/ApuntesSheet', () => ({
   __esModule: true,
@@ -137,4 +158,23 @@ it('la línea que marca la hoja es la que marca el editor', () => {
     expect(i).not.toBeNull();
     expect(body[i!]).toContain(text);
   }
+});
+
+it('desde el apunte de una línea se avisa del fallo con la línea puesta', async () => {
+  await longPress(false);
+  expect(report?.visible).toBe(false);
+  await act(async () => apunteSheet!.onReport!(3));
+  expect(report?.visible).toBe(true);
+  expect(report?.songTitle).toBe('Alzad');
+  expect(report?.line).toEqual({ index: 3, text: 'Alzad las puertas' });
+});
+
+it('al Panel le llega qué falla y dónde', () => {
+  expect(
+    lineFaultDescription('acorde', ' Alzad las puertas ', 'es un Sol'),
+  ).toBe('Acorde · en «Alzad las puertas»: es un Sol');
+  expect(lineFaultDescription('letra', 'oh', '')).toBe('Letra · en «oh»');
+  expect(lineFaultDescription('otro', '', 'se corta')).toBe(
+    'Otra cosa: se corta',
+  );
 });

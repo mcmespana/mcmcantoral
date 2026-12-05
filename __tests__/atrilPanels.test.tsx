@@ -6,7 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { HeroUINativeProvider } from 'heroui-native';
 import SetlistPanel from '@/components/song-detail/SetlistPanel';
 
@@ -58,6 +58,44 @@ describe('SetlistPanel', () => {
     expect(
       screen.getByText('59 de 60 min · Tocar una la manda a todos'),
     ).toBeTruthy();
+  });
+
+  it('la cuenta atrás del directo va delante y late sola', async () => {
+    jest.useFakeTimers({ now: 1_000_000 });
+    try {
+      await render(
+        <HeroUINativeProvider>
+          <SetlistPanel
+            title="Mañana 1"
+            caption="59 de 60 min"
+            countdown={{
+              label: 'Cambio de bloque',
+              endsAt: 1_000_000 + 12 * 60_000 + 40_000,
+            }}
+            rows={rows}
+            currentIndex={0}
+            onClose={() => {}}
+            width={280}
+          />
+        </HeroUINativeProvider>,
+      );
+      expect(
+        screen.getByText('Cambio de bloque en 12:40 · 59 de 60 min'),
+      ).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(2_000);
+      });
+      expect(
+        screen.getByText('Cambio de bloque en 12:38 · 59 de 60 min'),
+      ).toBeTruthy();
+      // Llegada a cero, se va y queda lo demás.
+      await act(async () => {
+        jest.advanceTimersByTime(13 * 60_000);
+      });
+      expect(screen.getByText('59 de 60 min')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('sin onSelect (sigues un directo) es solo para mirar', async () => {

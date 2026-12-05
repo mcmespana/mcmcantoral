@@ -8,7 +8,7 @@
  * sale al lado del título en la Lista y en «Siguiente» (`utils/songLeads.ts`):
  * ahí «Para» pasa a ser «¿Quién toca?».
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
@@ -83,6 +83,7 @@ export default function ApunteSheet({
   onSave,
   onDelete,
   onMove,
+  onReport,
 }: {
   draft: ApunteDraft | null;
   onClose: () => void;
@@ -92,6 +93,8 @@ export default function ApunteSheet({
   onDelete: (id: string) => void;
   /** Llevarlo a otra línea: el siguiente toque largo dice dónde. */
   onMove?: (id: string) => void;
+  /** «¿Está mal la canción?»: avisar del fallo con esta línea ya puesta. */
+  onReport?: (line: number) => void;
 }) {
   const t = useTheme();
   const v = useListVocab();
@@ -99,6 +102,7 @@ export default function ApunteSheet({
   const live = useLive();
   const choir = useChoirSession();
   const { settings } = useAppSettings();
+  const afterClose = useRef<(() => void) | null>(null);
   const editing = draft?.mode === 'edit' ? draft.apunte : null;
   const line = editing ? editing.line : draft?.mode === 'new' ? draft.line : 0;
 
@@ -161,6 +165,11 @@ export default function ApunteSheet({
     <BottomSheet
       visible={!!draft}
       onClose={onClose}
+      onCloseComplete={() => {
+        const fn = afterClose.current;
+        afterClose.current = null;
+        fn?.();
+      }}
       title={editing ? 'Apunte' : 'Nuevo apunte'}
     >
       <ScrollView keyboardShouldPersistTaps="handled">
@@ -246,6 +255,25 @@ export default function ApunteSheet({
           <MaterialIcons name="check" size={22} color={t.onAccent} />
           <Text style={styles.primaryText}>Guardar</Text>
         </PressableFeedback>
+        {!editing && onReport ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              // iOS no enseña dos `Modal` a la vez: el aviso se abre cuando
+              // esta hoja ha terminado de cerrarse.
+              afterClose.current = () => onReport(line);
+              onClose();
+            }}
+            style={styles.secondary}
+            accessibilityRole="button"
+            accessibilityLabel="Avisar de un fallo en esta línea"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={styles.move}>
+              ¿Está mal la canción? Avisa del fallo
+            </Text>
+          </PressableFeedback>
+        ) : null}
         {editing && onMove ? (
           <PressableFeedback
             onPress={() => {

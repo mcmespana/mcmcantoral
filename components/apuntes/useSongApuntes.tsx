@@ -7,10 +7,12 @@
  */
 import React, { useMemo, useState } from 'react';
 import ApunteSheet, {
+  linePreview,
   type ApunteDraft,
 } from '@/components/apuntes/ApunteSheet';
 import ApuntesSheet from '@/components/apuntes/ApuntesSheet';
 import ContextMenuSheet from '@/components/ContextMenuSheet';
+import ReportBugsModal from '@/components/ReportBugsModal';
 import { useApuntes } from '@/hooks/useApuntes';
 import { anchorFor, type ApunteSong } from '@/services/apuntes';
 import { apuntesScript, toPainted } from '@/utils/apuntesScript';
@@ -37,6 +39,8 @@ export function useSongApuntes({
   const [listOpen, setListOpen] = useState(false);
   const [adminLine, setAdminLine] = useState<number | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  // Avisar de un fallo desde una línea (`11` §1), con la línea ya puesta.
+  const [reportLine, setReportLine] = useState<number | null>(null);
 
   const script = useMemo(() => apuntesScript(toPainted(visible)), [visible]);
 
@@ -91,6 +95,19 @@ export function useSongApuntes({
           onSave={save}
           onDelete={(id) => remove(id)}
           onMove={(id) => setMoving(id)}
+          onReport={setReportLine}
+        />
+        <ReportBugsModal
+          visible={reportLine !== null}
+          onClose={() => setReportLine(null)}
+          songTitle={titleOf(content)}
+          songFilename={song.filename}
+          firebaseCategory={song.category || undefined}
+          line={
+            reportLine !== null
+              ? { index: reportLine, text: linePreview(content, reportLine) }
+              : null
+          }
         />
         <ApuntesSheet
           visible={listOpen}
@@ -164,4 +181,10 @@ export function useSongApuntes({
     moving: moving !== null,
     openList: () => setListOpen(true),
   };
+}
+
+/** El `{title:}` del ChordPro (para el aviso de fallo). */
+function titleOf(content: string): string | undefined {
+  const m = content.match(/\{\s*(?:title|t)\s*:\s*([^}]*)\}/i);
+  return m?.[1].trim() || undefined;
 }

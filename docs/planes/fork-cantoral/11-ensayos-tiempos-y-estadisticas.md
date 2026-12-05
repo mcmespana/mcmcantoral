@@ -33,6 +33,12 @@ y, si quien dirige lo tiene abierto, lo reenvía al coro al momento.
   qué está mal (acorde, letra, otra cosa) + texto corto. Ya existe
   `songs/fallitos` (`ReportBugsModal`); hacer que salga de la línea, con la
   línea ya puesta.
+  - ✅ **Hecho (05/12/2026)**: el apunte nuevo de una línea (toque largo)
+    lleva «¿Está mal la canción? Avisa del fallo», que abre el aviso con la
+    línea citada y «Acorde · Letra · Otra cosa»; el texto es opcional. Al
+    Panel le llega «Acorde · en «…»: es un Sol» en `description`, y además
+    `line`, `lineText` y `kind` (`utils/lineFault.ts`,
+    `__tests__/quickChordEdit.test.tsx`).
 
 ## 2. Tiempos de las canciones
 
