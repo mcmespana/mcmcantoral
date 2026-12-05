@@ -4,6 +4,34 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 01:36 — Barra del Atril que se desliza y banda del directo nueva
+
+- **Barra de la canción** (`components/ui/BottomBar.tsx`): si los botones no
+  caben, **se desliza de lado**; el botón que asoma por el borde se desvanece
+  y el hueco se reparte para que siempre asome uno por la mitad (si no, no se
+  notaba que había más). El «⋯» y la consola del directo se quedan quietos al
+  final (`pin`). Con un botón `grow` (iPad) la barra es la de siempre.
+- **Tono y cejilla sin palabras**: icono con una insignia («+5», o «C2» si
+  solo cambia la cejilla); antes «Tono y cejilla · +5 · C2» se comía media
+  barra y empujaba fuera el resto. Insignias nuevas (`badge`) también en
+  Apuntes (cuántos hay).
+- **A la barra lo frecuente**: acordes (mostrar/ocultar), apuntes y pantalla
+  completa salen del menú «⋯», que se queda con lo de vez en cuando (plegar
+  estribillos, arreglos, notación, copiar, solo la letra, imprimir, editar,
+  reportar) y con los colores de la casa (antes blanco y azul de MCM App).
+- **Quien dirige en el móvil** ya no tiene ‹ › dos veces (fila del directo a
+  56 pt y barra); la consola del directo cambia el 📣 (que es el de los
+  avisos de un toque) por su propio icono.
+- **Banda del directo** (`components/live/LiveBanner.tsx`, sustituye a
+  `ChoirSessionBanner`): en el repertorio, discreta y con el idioma del
+  directo: «● Diriges · Ensayos 2026 / Ahora: Feliz Navidad · 12 te siguen»
+  o «Sigues a David». Fuera la clave del directo (`ensayos-2026`), el «Tono:
+  original», el QR y compartir (a un directo se entra eligiendo el coro o el
+  evento). Tocarla lleva a la canción que suena; ✕ termina (con
+  confirmación) o deja de seguir. Token nuevo `liveSoft` (halo del punto).
+- Tests: `bottomBar.test.tsx` (deslizar, desvanecer, `peekGap`, `pin`,
+  insignia del tono) y `liveBanner.test.ts`.
+
 ## 2026-12-04 18:15 — Versiones al día para la build (Expo 58.1)
 
 - **Dependencias** a lo que pide el SDK 58 (`expo install --fix`): `expo`

@@ -88,7 +88,7 @@ import CodeInputModal, {
 import ConfirmChoiceModal from '@/components/playlist/ConfirmChoiceModal';
 import ShareQrModal from '@/components/playlist/ShareQrModal';
 import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
-import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
+import LiveBanner from '@/components/live/LiveBanner';
 import ChoirSheet from '@/components/playlist/ChoirSheet';
 
 import {
@@ -1860,7 +1860,7 @@ const SelectedSongsScreen: React.FC = () => {
     <View style={styles.container}>
       {isEmpty ? (
         <>
-          <ChoirSessionBanner />
+          <LiveBanner />
           {renderEmptyState()}
         </>
       ) : viewMode === 'manual' ? (

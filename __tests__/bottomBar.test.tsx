@@ -56,3 +56,85 @@ describe('BottomBar', () => {
     expect(mockGlass[0].children).toBeUndefined();
   });
 });
+
+describe('BottomBar que se desliza (05/12/2026)', () => {
+  const { barOverflows, edgeOpacity } = jest.requireActual(
+    '@/components/ui/BottomBar',
+  );
+
+  it('solo desliza si los botones no caben', () => {
+    expect(barOverflows(300, 320)).toBe(false);
+    expect(barOverflows(320.4, 320)).toBe(false);
+    expect(barOverflows(420, 320)).toBe(true);
+    // Aún sin medir: nunca.
+    expect(barOverflows(420, 0)).toBe(false);
+  });
+
+  it('el botón que asoma por un borde se desvanece; dentro, entero', () => {
+    expect(edgeOpacity(100, 44, 300)).toBe(1);
+    // Medio botón fuera por la derecha: tenue, no invisible.
+    const half = edgeOpacity(300 - 22, 44, 300);
+    expect(half).toBeLessThan(0.5);
+    expect(half).toBeGreaterThan(0.1);
+    // Medio botón fuera por la izquierda, igual.
+    expect(edgeOpacity(-22, 44, 300)).toBeCloseTo(half, 5);
+  });
+
+  it('el «⋯» y la consola (`pin`) no van en la tira que se desliza', () => {
+    const { ScrollView } = jest.requireActual('react-native');
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(
+        <BottomBar
+          items={[
+            { key: 'a', icon: 'search', label: 'Tono', onPress: () => {} },
+            { key: 'b', icon: 'add', label: 'Letra', onPress: () => {} },
+            {
+              key: 'more',
+              icon: 'more-horiz',
+              label: 'Más',
+              pin: true,
+              onPress: () => {},
+            },
+          ]}
+        />,
+      );
+    });
+    const strip = tree.root.findAll(
+      (n) => n.type === ScrollView || n.props?.horizontal === true,
+    )[0];
+    expect(strip).toBeDefined();
+    const inStrip = strip
+      .findAll((n) => typeof n.props?.accessibilityLabel === 'string')
+      .map((n) => n.props.accessibilityLabel);
+    expect(inStrip).toEqual(expect.arrayContaining(['Tono', 'Letra']));
+    expect(inStrip).not.toContain('Más');
+  });
+});
+
+describe('Tono en la barra: icono e insignia, sin palabras', () => {
+  const { transposeBadge } = jest.requireActual('@/components/SongControls');
+  it('lo cambiado de la canción, corto', () => {
+    expect(transposeBadge(0, null)).toBeUndefined();
+    expect(transposeBadge(5, 2)).toBe('+5');
+    expect(transposeBadge(-3, null)).toBe('-3');
+    expect(transposeBadge(0, 2)).toBe('C2');
+    expect(transposeBadge(0, 0)).toBe('C0');
+  });
+});
+
+describe('peekGap: el último botón asoma por la mitad', () => {
+  const { peekGap } = jest.requireActual('@/components/ui/BottomBar');
+  it('reparte el hueco para que se vean k enteros y medio más', () => {
+    // 9 botones de 44 en 290 pt: 5 enteros y el 6.º por la mitad.
+    const gap = peekGap(9 * 44, 9, 290);
+    const visible = 5 * (44 + gap) + 22;
+    expect(visible).toBeCloseTo(290, 5);
+    expect(gap).toBeGreaterThanOrEqual(4);
+  });
+  it('si caben todos o no hay medida, el hueco de siempre', () => {
+    expect(peekGap(3 * 44, 3, 290)).toBe(4);
+    expect(peekGap(0, 9, 290)).toBe(4);
+    expect(peekGap(9 * 44, 9, 0)).toBe(4);
+  });
+});

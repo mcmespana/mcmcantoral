@@ -35,17 +35,13 @@ import type { VoicingScopeProps } from '@/components/song-sheet/VoicingScope';
 import ReportBugsModal from './ReportBugsModal';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTheme } from '@/hooks/useTheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useTabBarClearance } from '@/hooks/useTabBarClearance';
 import useLargeText from '@/hooks/useLargeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardShortcut } from '@/hooks/useKeyboardShortcut';
-import {
-  KeyPillColors,
-  SwipeColors,
-  SystemGray,
-  themeColors,
-} from '@/constants/colors';
+import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
@@ -124,6 +120,20 @@ interface SongControlsProps {
 }
 
 /**
+ * La insignia del botón de tono: lo que cambia de ESTA canción, corto
+ * («+5»; si solo cambia la cejilla, «C2»). Sin cambios, nada.
+ */
+export function transposeBadge(
+  transpose: number,
+  capoOverride: number | null | undefined,
+): string | undefined {
+  if (transpose) return transposeLabel(transpose);
+  if (capoOverride !== null && capoOverride !== undefined)
+    return `C${capoOverride}`;
+  return undefined;
+}
+
+/**
  * Botón del menú de acciones.
  *
  * Vive FUERA de `SongControls` a propósito: definido dentro, React lo trataba
@@ -136,44 +146,38 @@ function ActionButton({
   label,
   onPress,
   isActive = false,
-  isDark,
 }: {
   icon: keyof typeof MaterialIcons.glyphMap;
   label: string;
   onPress: () => void;
   isActive?: boolean;
-  isDark: boolean;
 }) {
+  const t = useTheme();
   return (
     <PressableFeedback
       style={[
         styles.actionButton,
-        isActive &&
-          (isDark ? styles.actionButtonActiveDark : styles.actionButtonActive),
+        isActive && { backgroundColor: t.accentSoft },
       ]}
       onPress={() => {
         h.tap();
         onPress();
       }}
+      accessibilityRole="menuitem"
+      accessibilityLabel={label}
+      accessibilityState={isActive ? { selected: true } : undefined}
     >
       <PressableFeedback.Highlight />
       <MaterialIcons
         name={icon}
-        size={18}
-        color={
-          isActive
-            ? themeColors(isDark).link
-            : themeColors(isDark).textSecondary
-        }
+        size={20}
+        color={isActive ? t.accentText : t.textSecondary}
       />
       <Text
         style={[
           styles.actionButtonText,
-          isDark && styles.actionButtonTextDark,
-          isActive &&
-            (isDark
-              ? styles.actionButtonTextActiveDark
-              : styles.actionButtonTextActive),
+          { color: isActive ? t.accentText : t.text },
+          isActive && styles.actionButtonTextActive,
         ]}
       >
         {label}
@@ -234,6 +238,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   const scheme = useColorScheme();
   const { toast } = useToast();
   const isDark = scheme === 'dark';
+  const t = useTheme();
   // El FAB va por encima de la barra de pestañas flotante.
   const tabBarClearance = useTabBarClearance();
   const largeText = useLargeText();
@@ -271,6 +276,10 @@ const SongControls: React.FC<SongControlsProps> = ({
   // ve al bajar por ella: el tono y la cejilla cambiados, con su valor.
   const hasCapoOverride =
     currentCapoOverride !== null && currentCapoOverride !== undefined;
+  const fontChanged =
+    currentFontSizeEm !== DEFAULT_FONT_SIZE_EM ||
+    (availableFonts.length > 0 &&
+      currentFontFamily !== availableFonts[0].cssValue);
   const songBadge = [
     currentTranspose !== 0 ? transposeLabel(currentTranspose) : null,
     hasCapoOverride ? `C${currentCapoOverride}` : null,
@@ -400,6 +409,10 @@ const SongControls: React.FC<SongControlsProps> = ({
           <Animated.View
             style={[
               styles.menuContainer,
+              {
+                backgroundColor: t.cardRaised,
+                borderColor: t.separator,
+              },
               isDark && styles.menuContainerDark,
               menuStyle,
             ]}
@@ -418,16 +431,11 @@ const SongControls: React.FC<SongControlsProps> = ({
               style={largeText ? { maxHeight: menuMaxHeight } : undefined}
               showsVerticalScrollIndicator={largeText}
             >
-              <ActionButton
-                isDark={isDark}
-                icon={chordsVisible ? 'music-off' : 'music-note'}
-                label={chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes'}
-                onPress={onToggleChords}
-                isActive={!chordsVisible}
-              />
+              {/* Lo frecuente (tono, letra y vista, acordes, apuntes,
+                afinador, pantalla completa) ya está en la barra: aquí, lo de
+                vez en cuando. */}
               {hasRepeats && onToggleCompact && (
                 <ActionButton
-                  isDark={isDark}
                   icon={compactView ? 'unfold-more' : 'unfold-less'}
                   label={
                     compactView
@@ -440,7 +448,6 @@ const SongControls: React.FC<SongControlsProps> = ({
               )}
               {hasArrangements && onToggleArrangements && (
                 <ActionButton
-                  isDark={isDark}
                   icon="auto-awesome"
                   label={
                     arrangementsVisible
@@ -452,7 +459,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                 />
               )}
               <ActionButton
-                isDark={isDark}
                 icon="translate"
                 label={
                   notation === 'ES' ? 'Acordes en inglés' : 'Acordes en español'
@@ -460,31 +466,10 @@ const SongControls: React.FC<SongControlsProps> = ({
                 onPress={onToggleNotation}
                 isActive={notation !== 'ES'}
               />
-              <ActionButton
-                isDark={isDark}
-                icon="swap-vert"
-                label={
-                  songBadge ? `Tono y cejilla · ${songBadge}` : 'Tono y cejilla'
-                }
-                onPress={handleOpenTransposeBottomSheet}
-                isActive={!!songBadge}
-              />
-              <ActionButton
-                isDark={isDark}
-                icon="text-fields"
-                label="Letra y vista"
-                onPress={handleOpenFontPanel}
-                isActive={
-                  currentFontSizeEm !== DEFAULT_FONT_SIZE_EM ||
-                  (availableFonts.length > 0 &&
-                    currentFontFamily !== availableFonts[0].cssValue)
-                }
-              />
 
               {/* El afinador, en hoja encima de la canción. */}
               {tunerInMenu ? (
                 <ActionButton
-                  isDark={isDark}
                   icon="graphic-eq"
                   label="Afinar la guitarra"
                   onPress={() => {
@@ -495,11 +480,10 @@ const SongControls: React.FC<SongControlsProps> = ({
               ) : null}
 
               <View
-                style={[styles.menuDivider, isDark && styles.menuDividerDark]}
+                style={[styles.menuDivider, { backgroundColor: t.separator }]}
               />
 
               <ActionButton
-                isDark={isDark}
                 icon="content-copy"
                 label="Copiar letra"
                 onPress={() => {
@@ -509,7 +493,6 @@ const SongControls: React.FC<SongControlsProps> = ({
               />
               {onReaderMode ? (
                 <ActionButton
-                  isDark={isDark}
                   icon="fit-screen"
                   label="Solo la letra (quitar menús)"
                   onPress={() => {
@@ -518,15 +501,8 @@ const SongControls: React.FC<SongControlsProps> = ({
                   }}
                 />
               ) : null}
-              <ActionButton
-                isDark={isDark}
-                icon="fullscreen"
-                label="Pantalla completa (atril)"
-                onPress={onNavigateToFullscreen}
-              />
               {Platform.OS === 'web' && !!songContent && (
                 <ActionButton
-                  isDark={isDark}
                   icon="print"
                   label="Imprimir"
                   onPress={() => {
@@ -561,7 +537,6 @@ const SongControls: React.FC<SongControlsProps> = ({
               )}
               {isAdmin && !!songFilename && !!firebaseCategory && (
                 <ActionButton
-                  isDark={isDark}
                   icon="edit"
                   label="Editar canción"
                   onPress={() => {
@@ -573,19 +548,7 @@ const SongControls: React.FC<SongControlsProps> = ({
                   }}
                 />
               )}
-              {onOpenNotes ? (
-                <ActionButton
-                  isDark={isDark}
-                  icon="edit-note"
-                  label={notesCount ? `Apuntes (${notesCount})` : 'Apuntes'}
-                  onPress={() => {
-                    setMenuOpen(false);
-                    onOpenNotes();
-                  }}
-                />
-              ) : null}
               <ActionButton
-                isDark={isDark}
                 icon="bug-report"
                 label="Reportar error"
                 onPress={() => setShowReportBugsModal(true)}
@@ -596,8 +559,11 @@ const SongControls: React.FC<SongControlsProps> = ({
       )}
 
       {/* Barra inferior (T-05: sin FAB). Lo frecuente, a un toque: tono,
-          letra y vista y afinador; lo de la pantalla (lista, siguiente,
-          consola, solo la letra) delante y detrás, y el resto en «⋯». */}
+          letra y vista, acordes, apuntes, afinador y pantalla completa; lo de
+          la pantalla (lista, siguiente, consola, solo la letra) delante y
+          detrás, y el resto en «⋯», que no se mueve aunque la barra se
+          deslice (05/12/2026: en el móvil ya no cabía). Sin palabras: lo
+          cambiado de ESTA canción va en la insignia del icono. */}
       {hidden ? null : (
         <BottomBar
           maxWidth={barMaxWidth}
@@ -609,15 +575,37 @@ const SongControls: React.FC<SongControlsProps> = ({
               label: songBadge
                 ? `Tono y cejilla · ${songBadge}`
                 : 'Tono y cejilla',
-              showLabel: !!songBadge,
+              badge: transposeBadge(currentTranspose, currentCapoOverride),
               onPress: handleOpenTransposeBottomSheet,
             },
             {
               key: 'font',
               icon: 'text-fields',
               label: 'Letra y vista',
+              active: fontChanged,
               onPress: handleOpenFontPanel,
             },
+            {
+              key: 'chords',
+              icon: chordsVisible ? 'music-note' : 'music-off',
+              label: chordsVisible ? 'Ocultar acordes' : 'Mostrar acordes',
+              active: !chordsVisible,
+              onPress: onToggleChords,
+            },
+            ...(onOpenNotes
+              ? [
+                  {
+                    key: 'notes',
+                    icon: 'edit-note' as const,
+                    label: notesCount ? `Apuntes (${notesCount})` : 'Apuntes',
+                    badge: notesCount ? String(notesCount) : undefined,
+                    onPress: () => {
+                      setMenuOpen(false);
+                      onOpenNotes();
+                    },
+                  },
+                ]
+              : []),
             ...(tunerInMenu
               ? []
               : [
@@ -629,11 +617,19 @@ const SongControls: React.FC<SongControlsProps> = ({
                   },
                 ]),
             {
+              key: 'fullscreen',
+              icon: 'fullscreen',
+              label: 'Pantalla completa (atril)',
+              onPress: onNavigateToFullscreen,
+            },
+            {
               key: 'more',
               icon: showActionButtons ? 'close' : 'more-horiz',
               label: showActionButtons
                 ? 'Cerrar opciones de la canción'
                 : 'Más opciones de la canción',
+              active: showActionButtons,
+              pin: true,
               onPress: toggleMenu,
             },
             ...trailingItems,
@@ -694,143 +690,55 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     zIndex: 1000,
   },
+  // El menú «⋯»: la superficie elevada de la casa con su contorno (antes,
+  // blanco con el azul de MCM App al marcar algo).
   menuContainer: {
-    marginBottom: 12,
-    backgroundColor: '#fff',
+    marginBottom: spacing.sm,
     borderRadius: radii.lg,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    minWidth: 200,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    minWidth: 236,
     ...Platform.select({
       web: {
-        boxShadow: '0 4px 24px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.08)',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.18), 0 1px 4px rgba(0,0,0,0.08)',
       },
       default: {
         shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.18,
+        shadowRadius: 24,
         elevation: 8,
       },
     }),
   },
-  // En oscuro el menú y el FAB tienen el mismo relleno que la pantalla
-  // (`background`): sin sombra visible en Android oscuro, solo los separa un
-  // contorno fino.
+  // En oscuro la sombra no separa: la hace el contorno, y la sombra se
+  // oscurece para que el menú «flote» sobre la letra.
   menuContainerDark: {
-    backgroundColor: themeColors(true).background,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SystemGray.dark.gray3,
     ...Platform.select({
-      web: {
-        boxShadow: '0 4px 24px rgba(0,0,0,0.4)',
-      },
-      default: {
-        shadowOpacity: 0.4,
-      },
+      web: { boxShadow: '0 8px 32px rgba(0,0,0,0.5)' },
+      default: { shadowOpacity: 0.5 },
     }),
   },
   menuDivider: {
     height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(0,0,0,0.08)',
-    marginVertical: 4,
-    marginHorizontal: 12,
-  },
-  menuDividerDark: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    marginVertical: spacing.xs,
+    marginHorizontal: spacing.md,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    gap: spacing.md,
+    minHeight: TouchTarget.min,
+    paddingHorizontal: spacing.md,
     borderRadius: radii.md,
-    marginHorizontal: 4,
-    marginVertical: 1,
-  },
-  actionButtonActive: {
-    backgroundColor: '#E8F0FE',
-  },
-  actionButtonActiveDark: {
-    backgroundColor: KeyPillColors.bgDark,
+    overflow: 'hidden',
   },
   actionButtonText: {
-    marginLeft: 10,
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#1C1C1E',
-  },
-  actionButtonTextDark: {
-    color: '#EBEBF0',
+    ...typography.body,
   },
   actionButtonTextActive: {
-    color: themeColors(false).link,
     fontWeight: '600',
-  },
-  actionButtonTextActiveDark: {
-    color: themeColors(true).link,
-    fontWeight: '600',
-  },
-  fabMain: {
-    backgroundColor: Platform.OS === 'ios' ? 'transparent' : '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    ...Platform.select({
-      web: {
-        width: 54,
-        height: 54,
-        borderRadius: radii.pillFull,
-        boxShadow: '0 3px 16px rgba(0,0,0,0.18), 0 1px 4px rgba(0,0,0,0.08)',
-        cursor: 'pointer',
-      },
-      default: {
-        width: 48,
-        height: 48,
-        borderRadius: radii.pillFull,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
-        elevation: 6,
-      },
-    }),
-  },
-  fabIconOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fabMainDark: {
-    backgroundColor: themeColors(true).background,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: SystemGray.dark.gray3,
-  },
-  fabMainOpen: {
-    backgroundColor: SwipeColors.remove,
-  },
-  // Píldora con el tono/cejilla de esta canción, montada sobre el borde del
-  // botón. Mismo azul que el tono transpuesto en la ficha y en la lista.
-  badge: {
-    position: 'absolute',
-    right: -6,
-    top: -8,
-    backgroundColor: themeColors(false).link,
-    borderRadius: radii.pillFull,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    zIndex: 10,
-    borderWidth: 2,
-    borderColor: '#F2F2F7',
-  },
-  badgeDark: {
-    backgroundColor: themeColors(true).link,
-    borderColor: '#1C1C1E',
-  },
-  badgeText: {
-    ...typography.micro,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
 });
 

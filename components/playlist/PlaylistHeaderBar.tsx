@@ -1,5 +1,5 @@
 /**
- * Cabecera del resumen de la playlist: banner de Modo Coro, cuenta de
+ * Cabecera del resumen de la playlist: la banda del directo, cuenta de
  * canciones, **estado de sincronización con el coro** y el conmutador
  * «Por categoría / Orden ajustado».
  *
@@ -19,7 +19,7 @@
 import React from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
-import ChoirSessionBanner from '@/components/playlist/ChoirSessionBanner';
+import LiveBanner from '@/components/live/LiveBanner';
 import { SungLegend } from '@/components/playlist/SungDots';
 import type { SelectedSongsStyles } from '@/components/playlist/selectedSongsStyles';
 import type { PlaylistLink } from '@/hooks/usePlaylistLink';
@@ -67,7 +67,7 @@ export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
   // «Cambios s…». Ahora el estado tiene la fila entera y el conmutador también.
   return (
     <View>
-      <ChoirSessionBanner />
+      <LiveBanner />
       <View style={styles.summaryRow}>
         <Text style={styles.selectionCount} numberOfLines={1}>
           {visibleCount} {visibleCount === 1 ? 'canción' : 'canciones'}

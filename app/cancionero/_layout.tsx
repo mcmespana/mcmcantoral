@@ -15,14 +15,13 @@ import {
 } from '@/utils/cantoralHeader';
 import { radii } from '@/constants/uiStyles';
 import { useLive } from '@/contexts/LiveContext';
-import { extractSongMedia } from '@/types/songMedia';
 import {
   CANTORAL_BASE,
   CANTORAL_SLUGS,
   cantoralHref,
   lastSegment,
 } from '@/utils/cantoralRoutes';
-import { songRouteParams } from '@/utils/songNavList';
+import { remoteSongRouteParams } from '@/utils/liveNowPlaying';
 
 // expo-router 58: el arranque del stack se declara así, no con `initialRouteName`.
 export const unstable_settings = { anchor: 'index' };
@@ -221,23 +220,7 @@ function useChoirFollower() {
     if (slug === CANTORAL_SLUGS.SongFullscreen) return;
     if (slug === CANTORAL_SLUGS.SongDetail && openFilename === remote.filename)
       return;
-    const params = songRouteParams({
-      filename: remote.filename,
-      list: [
-        {
-          filename: remote.filename,
-          title: remote.title ?? remote.filename,
-          author: remote.author,
-          key: remote.songKey,
-          capo: remote.capo,
-          content: remote.content ?? '',
-          media: extractSongMedia(remote) ?? undefined,
-        },
-      ],
-      currentIndex: 0,
-      source: 'selection',
-      firebaseCategory: remote.firebaseCategory,
-    });
+    const params = remoteSongRouteParams(remote);
     if (slug === CANTORAL_SLUGS.SongDetail) {
       router.setParams({ firebaseCategory: undefined, ...params });
     } else {

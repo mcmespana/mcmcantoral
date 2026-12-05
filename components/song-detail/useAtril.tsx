@@ -392,8 +392,11 @@ export function useAtril({
     });
   }
   // En el móvil (ensayos), ‹ › con iconos solos: sin título, que no cabe,
-  // pero a un toque (además de deslizar).
-  if (!layout.isWide && canNav) {
+  // pero a un toque (además de deslizar). Quien dirige ya los tiene a 56 pt
+  // en la fila del directo, justo encima: dos veces eran dos pares de flechas
+  // y empujaban fuera de la barra el resto de botones (05/12/2026).
+  const masterRowNav = isMaster && !consoleOpen;
+  if (!layout.isWide && canNav && !masterRowNav) {
     barLeading.push(
       {
         key: 'prev',
@@ -436,11 +439,15 @@ export function useAtril({
     );
   }
   if (isMaster && (layout.isWide || !ws.docked)) {
+    // Su propio icono: el 📣 es el de los avisos de un toque (fila del
+    // directo); la consola es un panel. Quieta al final aunque la barra se
+    // deslice: es de directo y va a un toque.
     barTrailing.push({
       key: 'console',
-      icon: 'campaign',
+      icon: 'space-dashboard',
       label: consoleOpen ? 'Cerrar la consola' : 'Consola del directo',
       active: consoleOpen,
+      pin: true,
       onPress: () => togglePanelOpen('console'),
     });
   }

@@ -57,6 +57,8 @@ export const Palette = {
     accentSoftSolid: '#2F250F',
     /** «En directo» (punto rojo de grabación). */
     live: '#FF5A4F',
+    /** Halo del punto de «en directo» (el mismo rojo, muy suave). */
+    liveSoft: 'rgba(255, 90, 79, 0.18)',
     danger: '#FF6B5E',
     success: '#4CD685',
     icon: '#C9C0AF',
@@ -79,6 +81,7 @@ export const Palette = {
     accentSoft: 'rgba(255, 190, 46, 0.22)',
     accentSoftSolid: '#FBEAC5',
     live: '#D63A2F',
+    liveSoft: 'rgba(214, 58, 47, 0.14)',
     danger: '#C62E23',
     success: '#1E8A4C',
     icon: '#4D4538',
