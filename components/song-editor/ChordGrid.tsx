@@ -61,6 +61,13 @@ interface Props {
   onSelect: (ref: ChordRef | null) => void;
   /** Tocar la letra: pedir un acorde para esa posición. */
   onAddAt: (line: number, pos: number) => void;
+  /**
+   * La línea que se viene a corregir desde la hoja (toque largo → «Corregir
+   * los acordes»): va marcada, y `onFocusLayout` dice dónde está (y, dentro
+   * de la rejilla) para llevar el scroll hasta ella.
+   */
+  focusLine?: number | null;
+  onFocusLayout?: (y: number) => void;
 }
 
 const SECTION_LABELS: [RegExp, string][] = [
@@ -86,6 +93,8 @@ export default function ChordGrid({
   selected,
   onSelect,
   onAddAt,
+  focusLine = null,
+  onFocusLayout,
 }: Props) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
@@ -105,6 +114,44 @@ export default function ChordGrid({
     onChange(out.join('\n'));
   };
 
+  function renderLine(line: EditorLine, i: number) {
+    if (line.kind === 'other') {
+      const label = otherLabel(line.raw);
+      if (label === null) return <View key={i} style={styles.gap} />;
+      return (
+        <Text
+          key={i}
+          style={[styles.other, { color: theme.textSecondary }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      );
+    }
+    if (!line.lyrics.trim() && line.chords.length === 0) {
+      return <View key={i} style={styles.gap} />;
+    }
+    return (
+      <LyricsLine
+        key={i}
+        line={line}
+        lineIndex={i}
+        cols={cols}
+        charW={charW}
+        notation={notation}
+        selectedIndex={selected?.line === i ? selected.index : -1}
+        onSelect={onSelect}
+        onAddAt={onAddAt}
+        onMove={(index, pos) => {
+          h.select();
+          commit(i, moveChord(line, index, pos));
+          onSelect({ line: i, index });
+        }}
+        isDark={isDark}
+      />
+    );
+  }
+
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -121,40 +168,19 @@ export default function ChordGrid({
       </Text>
       {cols > 0 &&
         lines.map((line, i) => {
-          if (line.kind === 'other') {
-            const label = otherLabel(line.raw);
-            if (label === null) return <View key={i} style={styles.gap} />;
-            return (
-              <Text
-                key={i}
-                style={[styles.other, { color: theme.textSecondary }]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
-            );
-          }
-          if (!line.lyrics.trim() && line.chords.length === 0) {
-            return <View key={i} style={styles.gap} />;
-          }
+          const node = renderLine(line, i);
+          if (i !== focusLine) return node;
           return (
-            <LyricsLine
+            <View
               key={i}
-              line={line}
-              lineIndex={i}
-              cols={cols}
-              charW={charW}
-              notation={notation}
-              selectedIndex={selected?.line === i ? selected.index : -1}
-              onSelect={onSelect}
-              onAddAt={onAddAt}
-              onMove={(index, pos) => {
-                h.select();
-                commit(i, moveChord(line, index, pos));
-                onSelect({ line: i, index });
-              }}
-              isDark={isDark}
-            />
+              onLayout={(e) => onFocusLayout?.(e.nativeEvent.layout.y)}
+              style={[
+                styles.focus,
+                { backgroundColor: theme.backgroundSunken },
+              ]}
+            >
+              {node}
+            </View>
           );
         })}
     </View>
@@ -368,6 +394,8 @@ const styles = StyleSheet.create({
   root: { width: '100%' },
   probe: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   gap: { height: spacing.md },
+  /** La línea que se viene a corregir desde la hoja. */
+  focus: { borderRadius: radii.sm },
   other: {
     ...typography.sectionLabel,
     marginTop: spacing.sm,

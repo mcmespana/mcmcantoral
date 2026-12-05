@@ -13,6 +13,7 @@ mano en la consola de Firebase).
 | Entrada | Qué abre |
 | ------- | -------- |
 | Menú de una canción (botón flotante) → **Editar canción** | El editor con esa canción |
+| MCM Cantoral: **toque largo en una línea** de la hoja → **Corregir los acordes** | El editor en Acordes, con esa línea marcada y a la vista |
 | Cantoral → **⋯** → **Nueva canción** | El editor en blanco, tras elegir de dónde sale la letra |
 
 Ruta: `/cancionero/editar` (`screens/SongEditorScreen.tsx`), a pantalla

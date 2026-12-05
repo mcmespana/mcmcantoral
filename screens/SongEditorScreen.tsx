@@ -16,7 +16,13 @@
  * Guardar: `services/songEditorService.ts`. Detalle en
  * `docs/funcionalidades/EDITOR_CANCIONES.md` (raíz del monorepo).
  */
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -25,6 +31,7 @@ import {
   StyleSheet,
   Text,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,6 +96,7 @@ import {
   type SongSnapshot,
 } from '@/utils/songEditor';
 import { lintChordPro } from '@/utils/chordProLint';
+import { bodyLineOf } from '@/utils/songEditorFocus';
 import { cleanSongTitle, stripSongNumber } from '@/utils/songUtils';
 import { toYouTubeEmbedUrl } from '@/utils/youtube';
 
@@ -154,6 +162,8 @@ export default function SongEditorScreen() {
     filename?: string;
     firebaseCategory?: string;
     nueva?: string;
+    /** Línea del ChordPro (`data-line` de la hoja) que se viene a corregir. */
+    line?: string;
   }>();
   const isNew = params.nueva === '1';
   const navigation = useNavigation();
@@ -184,6 +194,21 @@ export default function SongEditorScreen() {
     setDraft(original);
     setBody(splitSongHeader(original.content).body);
   }
+
+  // Desde la hoja (toque largo → «Corregir los acordes»): la línea va
+  // marcada en Acordes y el scroll la trae a la vista (una vez).
+  const focusLine = original ? bodyLineOf(original.content, params.line) : null;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const focusAt = useRef({ grid: -1, line: -1, done: false });
+  const scrollToFocus = (part?: { grid?: number; line?: number }) => {
+    const f = Object.assign(focusAt.current, part);
+    if (f.done || f.grid < 0 || f.line < 0) return;
+    f.done = true;
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, f.grid + f.line - spacing.xl * 3),
+      animated: true,
+    });
+  };
 
   const [tab, setTab] = useState<Tab>('chords');
   const [saving, setSaving] = useState(false);
@@ -502,6 +527,7 @@ export default function SongEditorScreen() {
         />
       ) : (
         <ScrollView
+          ref={scrollRef}
           style={styles.flex}
           contentContainerStyle={[
             styles.content,
@@ -513,17 +539,30 @@ export default function SongEditorScreen() {
             (body.trim() ? (
               <>
                 <Text style={[styles.hint, { color: theme.textSecondary }]}>
+                  {focusLine !== null
+                    ? 'La línea que tocaste va marcada. '
+                    : ''}
                   Toca la letra para poner un acorde. Arrastra un acorde para
                   moverlo.
                 </Text>
-                <ChordGrid
-                  body={body}
-                  onChange={setBody}
-                  notation={notation}
-                  selected={selected}
-                  onSelect={setSelected}
-                  onAddAt={(line, pos) => setPicker({ mode: 'add', line, pos })}
-                />
+                <View
+                  onLayout={(e) =>
+                    scrollToFocus({ grid: e.nativeEvent.layout.y })
+                  }
+                >
+                  <ChordGrid
+                    body={body}
+                    onChange={setBody}
+                    notation={notation}
+                    selected={selected}
+                    onSelect={setSelected}
+                    onAddAt={(line, pos) =>
+                      setPicker({ mode: 'add', line, pos })
+                    }
+                    focusLine={focusLine}
+                    onFocusLayout={(y) => scrollToFocus({ line: y })}
+                  />
+                </View>
               </>
             ) : (
               <EmptyState

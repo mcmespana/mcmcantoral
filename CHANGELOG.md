@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 15:45 — Corregir los acordes desde la hoja
+
+- **Edición rápida** (`11` §1): a quien es admin, el toque largo en una
+  línea de la hoja le ofrece ahora, lo primero, **«Corregir los acordes»**.
+  Abre el editor en Acordes con esa línea marcada y a la vista: tocar la
+  letra pone un acorde, arrastrar lo mueve, «Guardar» y listo
+  (`components/apuntes/useSongApuntes.tsx`, `screens/SongEditorScreen.tsx`,
+  `components/song-editor/ChordGrid.tsx`, `utils/songEditorFocus.ts`).
+- El editor acepta `line` en la ruta (la línea del ChordPro, como la marca
+  la hoja con `data-line`). Test: `__tests__/quickChordEdit.test.tsx`.
+
 ## 2026-12-05 14:04 — Atril más limpio, salir del directo y contraseña de edición con caducidad
 
 - **Barra de abajo del Atril** (`components/SongControls.tsx`): orden lógico

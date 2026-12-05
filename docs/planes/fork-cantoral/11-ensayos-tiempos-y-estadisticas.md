@@ -16,6 +16,12 @@ y, si quien dirige lo tiene abierto, lo reenvía al coro al momento.
   mal» → tocar el acorde → cambiarlo o moverlo de sílaba → guardar. Sin
   abrir el editor entero. Es un menú de dentro (distinto de los apuntes, que
   son el menú de fuera).
+  - ✅ **Hecho el atajo (05/12/2026)**: toque largo en la línea → «Corregir
+    los acordes» (lo primero del menú de admin) → el editor se abre en
+    Acordes con esa línea marcada y a la vista
+    (`utils/songEditorFocus.ts`, `__tests__/quickChordEdit.test.tsx`).
+    Corregir es tocar, arrastrar y «Guardar». Queda la versión sin salir de
+    la hoja, si con el atajo se queda corto.
 - **Cuidado con no perder ediciones**: guardado explícito, aviso si otro ha
   cambiado la misma canción mientras tanto, y deshacer.
 - Que llegue a todos al momento (en el directo ya pasa; fuera de él, con la

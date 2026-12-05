@@ -2,7 +2,8 @@
  * Los apuntes en el Atril (`05` §2-§3), en un solo sitio para no engordar la
  * pantalla: el script que los pinta en la hoja, qué hacer con los toques
  * largos y los toques en un apunte, y las dos hojas (crear/editar y la
- * lista con las capas).
+ * lista con las capas). A quien es admin, el toque largo le ofrece además
+ * corregir los acordes de esa línea (editor en Acordes) o un arreglo.
  */
 import React, { useMemo, useState } from 'react';
 import ApunteSheet, {
@@ -13,6 +14,7 @@ import ContextMenuSheet from '@/components/ContextMenuSheet';
 import { useApuntes } from '@/hooks/useApuntes';
 import { anchorFor, type ApunteSong } from '@/services/apuntes';
 import { apuntesScript, toPainted } from '@/utils/apuntesScript';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 
 export function useSongApuntes({
@@ -107,6 +109,27 @@ export function useSongApuntes({
             onClose={() => setAdminLine(null)}
             title="En esta línea"
             actions={[
+              // Edición rápida (`11` §1): el editor, en Acordes y con la
+              // línea marcada. Lo primero: es lo que se busca en un ensayo.
+              ...(song.category
+                ? [
+                    {
+                      key: 'chords',
+                      label: 'Corregir los acordes',
+                      icon: 'music-note' as const,
+                      onPress: () => {
+                        const line = adminLine;
+                        setAdminLine(null);
+                        if (line === null) return;
+                        openCantoral('SongEditor', {
+                          filename: song.filename,
+                          firebaseCategory: song.category,
+                          line: String(line),
+                        });
+                      },
+                    },
+                  ]
+                : []),
               {
                 key: 'apunte',
                 label: 'Un apunte',
