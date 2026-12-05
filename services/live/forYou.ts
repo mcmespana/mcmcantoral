@@ -69,13 +69,19 @@ export function choirLiveLine(live: ChoirLive): string {
 export type HomeLiveCard =
   | { kind: 'mine' }
   | { kind: 'choir'; live: ChoirLive }
-  | { kind: 'event'; choirLive: ChoirLive | null };
+  | {
+      kind: 'event';
+      choirLive: ChoirLive | null;
+      /** Estoy dentro del directo del evento (dirijo o sigo). */
+      mine: boolean;
+    };
 
 /**
  * Orden de Inicio (`09` §4): 1) el mío, si estoy dentro; 2) el de mi coro;
  * 3) el del evento. Si el de mi coro es el del evento (misma clave), sale
  * una sola tarjeta (la del evento, con quién dirige); si es el mío, no se
- * repite.
+ * repite. Y si el mío ES el del evento, también una sola: la del evento,
+ * que dice que estás dentro (la maqueta del 21/11 tiene una tarjeta, no dos).
  */
 export function homeLiveCards(o: {
   /** La clave del directo en el que estoy (null = en ninguno). */
@@ -87,14 +93,19 @@ export function homeLiveCards(o: {
   event: boolean;
 }): HomeLiveCard[] {
   const out: HomeLiveCard[] = [];
-  if (o.mine) out.push({ kind: 'mine' });
+  const mineIsEvent = !!o.mine && o.event && o.mine === o.eventKey;
+  if (o.mine && !mineIsEvent) out.push({ kind: 'mine' });
   const choir = o.choir && o.choir.key !== o.mine ? o.choir : null;
   const choirIsEvent = !!choir && !!o.eventKey && choir.key === o.eventKey;
   if (choir && !(choirIsEvent && o.event)) {
     out.push({ kind: 'choir', live: choir });
   }
   if (o.event) {
-    out.push({ kind: 'event', choirLive: choirIsEvent ? choir : null });
+    out.push({
+      kind: 'event',
+      choirLive: choirIsEvent ? choir : null,
+      mine: mineIsEvent,
+    });
   }
   return out;
 }
@@ -138,4 +149,51 @@ export function joinSheetForYou(o: {
     });
   }
   return out;
+}
+
+/**
+ * La línea «● …» de la tarjeta del evento: solo lo que se sabe. Cuántos
+ * siguen solo lo sabe quien dirige (la presencia le llega a él); a los
+ * demás no se les inventa una cifra.
+ */
+export function eventLiveStatus(o: {
+  role: 'master' | 'follower' | 'off';
+  /** Estoy dentro del directo del evento. */
+  mine: boolean;
+  masterName?: string | null;
+  /** El directo del evento anunciado en mi coro (se sabe que ha empezado). */
+  choirLive: ChoirLive | null;
+  /** Cuántos me siguen (solo si dirijo). */
+  following?: number;
+}): string | null {
+  if (o.mine && o.role === 'master') {
+    const n = o.following ?? 0;
+    return `Diriges · ${n} ${n === 1 ? 'te sigue' : 'te siguen'}`;
+  }
+  if (o.mine && o.role === 'follower') {
+    const who = o.masterName?.trim();
+    return who ? `Estás dentro · sigues a ${who}` : 'Estás dentro';
+  }
+  if (o.choirLive) {
+    const by = o.choirLive.by?.name;
+    return `En directo${by ? ` · dirige ${by}` : ''}`;
+  }
+  return null;
+}
+
+/**
+ * La nota de la wifi del coro (si el evento va también por la red local).
+ * Quien dirige ve por dónde le siguen; el resto, que le basta la wifi.
+ */
+export function eventWifiNote(o: {
+  /** El directo del evento puede ir por la wifi del coro. */
+  local: boolean;
+  /** Quien dirige: cuántos le siguen por cada vía (si dirige este). */
+  byVia?: { local: number; cloud: number } | null;
+}): string | null {
+  if (!o.local) return null;
+  if (o.byVia && o.byVia.local + o.byVia.cloud > 0) {
+    return `${o.byVia.local} por la wifi del coro · ${o.byVia.cloud} por la nube`;
+  }
+  return 'Wifi del coro · sin internet, solo hace falta eso';
 }

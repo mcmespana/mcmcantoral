@@ -2,6 +2,7 @@ import {
   groupBySubcategory,
   readSubcategories,
   songsForCategory,
+  subcategoryChipLabels,
   type Subcategory,
 } from '@/utils/songCategories';
 import { logger } from '@/utils/logger';
@@ -19,7 +20,6 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
-  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -27,6 +27,7 @@ import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import ListSkeleton from '@/components/ListSkeleton';
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { useLocalSearchParams } from 'expo-router';
+import FilterChip from '@/components/ui/FilterChip';
 import { useNavigation } from 'expo-router/react-navigation';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songRouteParams } from '@/utils/songNavList';
@@ -444,6 +445,8 @@ export default function SongsListScreen() {
   const params = useLocalSearchParams<{
     categoryId?: string;
     categoryName?: string;
+    /** Entrar ya filtrado por una subcategoría (chips de Inicio). */
+    sub?: string;
   }>();
   const categoryId = params.categoryId ?? '__ALL__';
   const categoryName = params.categoryName ?? '';
@@ -660,14 +663,26 @@ export default function SongsListScreen() {
     tagIndex,
   ]);
 
-  // Filtro por subcategoría (chips): `null` = todas.
-  const [subFilter, setSubFilter] = useState<string | null>(null);
+  // Filtro por subcategoría (chips): `null` = todas. Desde los chips de
+  // Inicio se entra ya con uno puesto (`sub`).
+  const [subFilter, setSubFilter] = useState<string | null>(params.sub ?? null);
   const hasSubcategories = !isTagMode && (subcategories?.length ?? 0) > 0;
+  // El nombre corto de cada una en su chip («Clásicos»): el título de la
+  // pantalla ya dice «Navidad».
+  const subLabels = useMemo(
+    () => subcategoryChipLabels(subcategories ?? []),
+    [subcategories],
+  );
+  // Un `sub` que ya no existe (enlace viejo) no deja la lista vacía.
+  const activeSub =
+    subFilter && subcategories?.some((x) => x.slug === subFilter)
+      ? subFilter
+      : null;
   const filteredSongs = useMemo(() => {
     const searchTerm = foldForSearch(search.trim());
     const bySub =
-      hasSubcategories && subFilter
-        ? visibleSongs.filter((s) => s.groupKey === subFilter)
+      hasSubcategories && activeSub
+        ? visibleSongs.filter((s) => s.groupKey === activeSub)
         : visibleSongs;
     if (!searchTerm) return bySub;
 
@@ -675,7 +690,7 @@ export default function SongsListScreen() {
       if (!song) return false;
       return song.searchableText?.includes(searchTerm);
     });
-  }, [visibleSongs, search, hasSubcategories, subFilter]);
+  }, [visibleSongs, search, hasSubcategories, activeSub]);
 
   // En modo etiqueta la lista lleva cabeceras de categoría intercaladas; en el
   // resto es UN solo grupo. Las dos se pintan igual —tarjeta con las esquinas
@@ -881,31 +896,22 @@ export default function SongsListScreen() {
             {[
               { slug: null, title: 'Todas', emoji: undefined },
               ...subcategories!,
-            ].map((sub) => {
-              const active = subFilter === sub.slug;
-              return (
-                <Pressable
-                  key={sub.slug ?? '__todas__'}
-                  onPress={() => {
-                    h.select();
-                    setSubFilter(sub.slug);
-                  }}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                  style={[styles.subChip, active && styles.subChipActive]}
-                >
-                  <Text
-                    style={[
-                      styles.subChipText,
-                      active && styles.subChipTextActive,
-                    ]}
-                  >
-                    {sub.emoji ? `${sub.emoji} ` : ''}
-                    {sub.title}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            ].map((sub) => (
+              <FilterChip
+                key={sub.slug ?? '__todas__'}
+                label={
+                  sub.slug ? (subLabels[sub.slug] ?? sub.title) : sub.title
+                }
+                accessibilityLabel={sub.title}
+                emoji={sub.emoji}
+                selected={activeSub === sub.slug}
+                accessibilityRole="tab"
+                onPress={() => {
+                  h.select();
+                  setSubFilter(sub.slug);
+                }}
+              />
+            ))}
           </ScrollView>
         )}
         {/* Conteo de canciones — siempre visible, muy sutil */}
@@ -955,7 +961,8 @@ export default function SongsListScreen() {
       layout.isWide,
       hasSubcategories,
       subcategories,
-      subFilter,
+      activeSub,
+      subLabels,
     ],
   );
 
@@ -1264,26 +1271,9 @@ const createStyles = (
       paddingHorizontal: spacing.xs,
     },
     subChips: {
-      gap: spacing.xs,
+      gap: spacing.sm,
       paddingHorizontal: spacing.md,
       paddingBottom: spacing.sm,
-    },
-    subChip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs + 2,
-      borderRadius: radii.pillFull,
-      backgroundColor: themeColors(scheme === 'dark').card,
-    },
-    subChipActive: {
-      backgroundColor: themeColors(scheme === 'dark').text,
-    },
-    subChipText: {
-      ...typography.footnote,
-      color: themeColors(scheme === 'dark').text,
-    },
-    subChipTextActive: {
-      color: themeColors(scheme === 'dark').background,
-      fontWeight: '600',
     },
     sectionHeader: {
       flexDirection: 'row',

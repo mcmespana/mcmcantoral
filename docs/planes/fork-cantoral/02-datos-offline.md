@@ -185,13 +185,18 @@ Formato resuelto ya definido en `PROMPT_APP_NAVIDAD.md` (Fase 2):
 "songs/packs": { "updatedAt": "...", "data": {
   "hucha-2026-manana-1": {
     "title": "Mañana 1", "event": "Villancicos Solidarios 2026 · Edificio Hucha",
-    "date": "2026-12-19", "targetMinutes": 60, "totalSeconds": 3540,
+    "date": "2026-12-19", "start": "10:00", "targetMinutes": 60, "totalSeconds": 3540,
     "items": [
       { "category": "navidad", "filename": "00.himno….cho", "title": "…",
         "key": "Am", "capo": 1, "notes": "🎺", "duration": "3:20" },
       { "type": "break", "title": "Presentación de la hucha", "minutes": 3 }
     ] } } }
 ```
+
+`start` (opcional, `HH:MM`, hora local; añadido el 5/12/2026): la hora a la
+que empieza el bloque. Inicio la pinta en «Bloques de hoy» y marca «EN CURSO»
+el que toca (`utils/eventBlocks.ts`); sin `start` sale «BLOQUE 2» y solo se
+marca en curso el que ha cargado quien dirige. MCM App lo ignora.
 
 Trabajo en el repo del cantoral (no en la app):
 

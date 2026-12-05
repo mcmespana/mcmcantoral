@@ -119,14 +119,20 @@ directo»** — y debajo **«Bloques de hoy»** como tarjetas en horizontal con
 
 Hoy (código):
 
-- [ ] El directo y el evento son **dos tarjetas** (`HomeSections.tsx`); en la
-      maqueta es una.
-- [ ] Los bloques son **una lista vertical** dentro de la tarjeta, sin hora ni
-      «EN CURSO», en vez del carrusel «Bloques de hoy».
-- [ ] Faltan «N conectados» en la tarjeta y la nota de la wifi del coro.
-- [ ] Los **chips de subcategoría** no salen en la fila de Navidad de
-      `CategoriesScreen`: las subcategorías solo se ven dentro de la lista
-      (`SongListScreen`, cabeceras pegajosas).
+- [x] **Una sola tarjeta** (5/12): si estás dentro del directo del evento o
+      el de tu coro es el del evento, la del evento lo dice («Diriges · 38 te
+      siguen», «Estás dentro · sigues a David», «En directo · dirige David») y
+      su botón pasa a «Volver al directo» (`homeLiveCards`, `eventLiveStatus`).
+- [x] **«Bloques de hoy»** en carrusel (5/12), con la hora (`start` nuevo y
+      opcional en `songs/packs`, `02` §6), «EN CURSO» y los pasados apagados;
+      se abre por el que toca (`utils/eventBlocks.ts`).
+- [x] **Wifi del coro** en la tarjeta si el evento va por la red local; quien
+      dirige ve «34 por la wifi del coro · 4 por la nube». «N conectados» solo
+      lo ve quien dirige (es quien lo sabe): a los demás no se les inventa.
+- [x] **Chips de subcategoría** bajo la fila de Navidad (5/12): «Clásicos ·
+      Actuales · …»; un toque y entras ya filtrado (`SongsList` con `sub`).
+- [ ] Falta: poner `start` en los bloques de 2026 al publicarlos (`packs.py`,
+      repo del cantoral) y verlo en la build.
 - [x] Navidad la primera y la tarjeta del evento existen; **solo se encienden
       con `songs/cantoralConfig`** (§5).
 

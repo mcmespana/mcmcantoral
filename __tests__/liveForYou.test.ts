@@ -9,6 +9,8 @@ import { __setMockNode } from '@/__mocks__/firebase';
 import {
   CHOIR_LIVE_MAX_AGE_MS,
   choirLiveLine,
+  eventLiveStatus,
+  eventWifiNote,
   homeLiveCards,
   isChoirLiveFresh,
   joinSheetForYou,
@@ -127,8 +129,28 @@ describe('orden en Inicio: el mío, el de mi coro, el del evento', () => {
       event: true,
     });
     expect(cards).toEqual([
-      { kind: 'event', choirLive: { ...coro, key: '1912' } },
+      { kind: 'event', choirLive: { ...coro, key: '1912' }, mine: false },
     ]);
+  });
+
+  it('si estoy dentro del directo del evento, una sola tarjeta que lo dice', () => {
+    expect(
+      homeLiveCards({
+        mine: '1912',
+        choir: null,
+        eventKey: '1912',
+        event: true,
+      }),
+    ).toEqual([{ kind: 'event', choirLive: null, mine: true }]);
+    // Fuera del modo Navidad no hay tarjeta del evento: sale la mía.
+    expect(
+      homeLiveCards({
+        mine: '1912',
+        choir: null,
+        eventKey: '1912',
+        event: false,
+      }),
+    ).toEqual([{ kind: 'mine' }]);
   });
 
   it('si estoy dentro del de mi coro, no se repite', () => {
@@ -289,6 +311,62 @@ describe('el código para dirigir del evento', () => {
     );
     expect(otherOwnLabel({ aOne: 'un repertorio', many: 'repertorios' })).toBe(
       'Otro de tus repertorios',
+    );
+  });
+});
+
+describe('la tarjeta del evento: solo lo que se sabe', () => {
+  it('quien dirige ve cuántos le siguen', () => {
+    expect(
+      eventLiveStatus({
+        role: 'master',
+        mine: true,
+        choirLive: null,
+        following: 1,
+      }),
+    ).toBe('Diriges · 1 te sigue');
+    expect(
+      eventLiveStatus({
+        role: 'master',
+        mine: true,
+        choirLive: null,
+        following: 38,
+      }),
+    ).toBe('Diriges · 38 te siguen');
+  });
+
+  it('quien sigue, a quién; los de fuera, quién dirige (sin cifras inventadas)', () => {
+    expect(
+      eventLiveStatus({
+        role: 'follower',
+        mine: true,
+        masterName: 'David',
+        choirLive: null,
+      }),
+    ).toBe('Estás dentro · sigues a David');
+    expect(
+      eventLiveStatus({
+        role: 'off',
+        mine: false,
+        choirLive: { ...coro, key: '1912' },
+      }),
+    ).toBe(`En directo · dirige ${coro.by!.name}`);
+    expect(
+      eventLiveStatus({ role: 'off', mine: false, choirLive: null }),
+    ).toBeNull();
+  });
+
+  it('la wifi del coro, solo si el directo va también por ella', () => {
+    expect(eventWifiNote({ local: false })).toBeNull();
+    expect(eventWifiNote({ local: true })).toBe(
+      'Wifi del coro · sin internet, solo hace falta eso',
+    );
+    expect(eventWifiNote({ local: true, byVia: { local: 34, cloud: 4 } })).toBe(
+      '34 por la wifi del coro · 4 por la nube',
+    );
+    // Aún nadie: la nota de siempre.
+    expect(eventWifiNote({ local: true, byVia: { local: 0, cloud: 0 } })).toBe(
+      'Wifi del coro · sin internet, solo hace falta eso',
     );
   });
 });

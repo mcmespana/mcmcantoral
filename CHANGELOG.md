@@ -4,6 +4,32 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 01:50 — Inicio de Navidad como la maqueta
+
+- **Una sola tarjeta del evento** (`components/home/HomeSections.tsx`): si
+  estás dentro de su directo ya no sale aparte «Tu directo»; la tarjeta dice
+  lo que se sabe («● Diriges · 38 te siguen», «● Estás dentro · sigues a
+  David», «● En directo · dirige David») y su botón pasa de «Unirme al
+  directo» a «Volver al directo», que lleva a la canción que suena
+  (`hooks/useOpenLiveNow.ts`, el mismo de la banda del directo). Cuántos
+  siguen solo lo ve quien dirige: a los demás no se les inventa la cifra.
+- **Wifi del coro** en la tarjeta si el evento va por la red local («Wifi del
+  coro · sin internet, solo hace falta eso»); quien dirige ve «34 por la wifi
+  del coro · 4 por la nube».
+- **«Bloques de hoy»**: los bloques salen de la tarjeta a un carrusel, con su
+  hora, el que está «EN CURSO» con borde ámbar y los pasados apagados; se abre
+  por el que toca (`utils/eventBlocks.ts`). En curso es el que ha cargado
+  quien dirige si estás dentro; si no, el de la hora (solo el día del evento).
+- **Datos**: `songs/packs/<id>/start` (`HH:MM`), **opcional y nuevo**: la
+  hora de cada bloque (`parsePacks`). Sin él, «BLOQUE 2». MCM App lo ignora.
+- **Chips de subcategoría** bajo la fila de Navidad («⭐ Clásicos · ✨
+  Actuales · …», sin la palabra que comparten): un toque abre la lista ya
+  filtrada (`SongsList` con `sub`). La lista usa los mismos chips
+  (`components/ui/FilterChip.tsx`: 36 pt que se tocan como 44, texto de 14;
+  antes eran de 12 y sin área mínima).
+- El punto de «en directo» con halo es una pieza (`components/live/LiveDot.tsx`)
+  y la banda del directo pasa su segunda línea a 13 (el mínimo para leer).
+
 ## 2026-12-05 01:36 — Barra del Atril que se desliza y banda del directo nueva
 
 - **Barra de la canción** (`components/ui/BottomBar.tsx`): si los botones no

@@ -4,17 +4,27 @@
  *
  *  1. **Tu directo**, si estás dentro.
  *  2. **Tu coro está en directo** (`choirs/<id>/live`): «Seguir» en 1 toque.
- *  3. **Evento** (modo Navidad, `songs/cantoralConfig`): título, sitio, fecha
- *     y sus bloques; «Unirme al directo» (si aún no ha empezado, espera y
- *     entra solo) y, discreto, «Dirigir» con el código del evento.
- *  4. **Repertorios**: el activo primero; «Ver todos».
+ *  3. **Evento** (modo Navidad, `songs/cantoralConfig`), UNA tarjeta como la
+ *     maqueta: fecha y sitio, título, «● En directo · dirige David» (solo lo
+ *     que se sabe), la nota de la wifi del coro y «Unirme al directo» (si aún
+ *     no ha empezado, espera y entra solo) o, si ya estás dentro, «Volver al
+ *     directo»; y, discreto, «Dirigir» con el código del evento.
+ *  4. **Bloques de hoy**: los del evento en un carrusel, con su hora y el que
+ *     está «EN CURSO» (`utils/eventBlocks.ts`).
+ *  5. **Repertorios**: el activo primero; «Ver todos».
  *
- * Si el directo de tu coro ES el del evento, sale una sola tarjeta. Funcional,
- * no decorativo (T-08): en modo normal solo salen los directos (si los hay) y
- * los repertorios.
+ * Si el directo de tu coro o el tuyo ES el del evento, sale una sola tarjeta.
+ * Funcional, no decorativo (T-08): en modo normal solo salen los directos (si
+ * los hay) y los repertorios.
  */
-import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -26,12 +36,29 @@ import { displayListName } from '@/utils/vocab';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
+import LiveDot from '@/components/live/LiveDot';
+import { useNow } from '@/hooks/useNow';
+import { useOpenLiveNow } from '@/hooks/useOpenLiveNow';
+import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
+import { presenceSummary } from '@/services/live/protocol';
+import { liveBannerText } from '@/utils/liveNowPlaying';
+import {
+  blockFocusIndex,
+  blockSchedule,
+  localDay,
+  type BlockSlot,
+} from '@/utils/eventBlocks';
 import EventLeadSheet from '@/components/live/EventLeadSheet';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { formatDuration } from '@/utils/songCategories';
 import { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 import { hasEventLead } from '@/services/live/eventLead';
-import { homeLiveCards, type ChoirLive } from '@/services/live/forYou';
+import {
+  eventLiveStatus,
+  eventWifiNote,
+  homeLiveCards,
+  type ChoirLive,
+} from '@/services/live/forYou';
 import type { Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
 import { TouchTarget } from '@/constants/theme';
@@ -72,12 +99,17 @@ export default function HomeSections() {
   const reps = useRepertorios();
   const live = useLive();
   const choirLive = useChoirLive();
+  const liveNow = useOpenLiveNow();
   const [joinKey, setJoinKey] = useState<string | null>(null);
   const [leading, setLeading] = useState(false);
 
   const event = config.event;
   const navidad = config.effectiveMode === 'navidad' && !!event;
   const { shown: eventPacks, own: eventBlocks } = useEventBlocks(event);
+  const isMaster = live.role === 'master';
+  // Un reloj lento: cuántos te siguen (la presencia caduca) y qué bloque
+  // está en curso. Solo late si hay algo que recontar.
+  const now = useNow(navidad || isMaster, isMaster ? 15_000 : 60_000);
 
   const ordered = useMemo(() => {
     const active = reps.list.find((r) => r.id === reps.activeId);
@@ -96,14 +128,22 @@ export default function HomeSections() {
     eventKey: event?.liveKey ?? null,
     event: navidad,
   });
-  const liveLabel =
-    live.role === 'master'
-      ? 'Estás dirigiendo'
-      : `Sigues a ${live.view.state?.by.name || choir.session?.master?.name || 'quien dirige'}`;
-  const liveTitle =
-    live.view.state?.repertorio.name ||
-    choir.session?.choirName ||
-    `Directo ${choir.code ?? live.localSession?.key ?? ''}`;
+  const presence = isMaster ? presenceSummary(live.presence, now) : null;
+  const state = live.view.state;
+  const liveText = liveBannerText({
+    role: isMaster ? 'master' : 'follower',
+    free: live.free,
+    name: state?.repertorio.name || choir.session?.choirName,
+    masterName: state?.by.name || choir.session?.master?.name,
+    nowTitle: state?.song?.title ?? live.remote?.title,
+    following: presence?.total ?? 0,
+  });
+
+  const openMine = () => {
+    h.tap();
+    if (liveNow.canOpen) liveNow.open();
+    else openCantoral('SelectedSongs');
+  };
 
   const follow = async (c: ChoirLive) => {
     h.tap();
@@ -120,19 +160,24 @@ export default function HomeSections() {
           return (
             <PressableFeedback
               key="mine"
-              onPress={() => openCantoral('SelectedSongs')}
+              onPress={openMine}
               style={[styles.card, styles.liveCard]}
               accessibilityRole="button"
-              accessibilityLabel={`En directo. ${liveLabel}`}
+              accessibilityLabel={liveText.a11y}
+              accessibilityHint={
+                liveNow.canOpen ? 'Abre la canción que suena' : undefined
+              }
             >
               <PressableFeedback.Highlight />
-              <View style={styles.liveDot} />
+              <LiveDot />
               <View style={styles.flex}>
                 <Text style={styles.kicker}>EN DIRECTO</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
-                  {liveTitle}
+                  {liveText.title}
                 </Text>
-                <Text style={styles.cardMeta}>{liveLabel}</Text>
+                <Text style={styles.cardMeta} numberOfLines={1}>
+                  {liveText.detail}
+                </Text>
               </View>
               <MaterialIcons
                 name="chevron-right"
@@ -146,7 +191,7 @@ export default function HomeSections() {
           const c = card.live;
           return (
             <View key="choir" style={[styles.card, styles.liveCard]}>
-              <View style={styles.liveDot} />
+              <LiveDot />
               <View style={styles.flex}>
                 <Text style={styles.kicker}>TU CORO ESTÁ EN DIRECTO</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
@@ -171,86 +216,46 @@ export default function HomeSections() {
           );
         }
         if (!event) return null;
-        const canLead = hasEventLead(event) && !inLive;
         return (
-          <View key="event" style={[styles.card, styles.eventCard]}>
-            <Text style={styles.kicker}>
-              {[shortDate(event.date), event.place]
-                .filter(Boolean)
-                .join(' · ')
-                .toUpperCase()}
-            </Text>
-            <Text style={styles.eventTitle}>{event.title}</Text>
-            {card.choirLive ? (
-              <View style={styles.eventLive}>
-                <View style={styles.liveDot} />
-                <Text style={styles.cardMeta}>
-                  Tu coro está en directo
-                  {card.choirLive.by?.name
-                    ? ` · dirige ${card.choirLive.by.name}`
-                    : ''}
-                </Text>
-              </View>
-            ) : null}
-            {event.liveKey && !inLive ? (
-              <PressableFeedback
-                onPress={() => {
-                  h.tap();
-                  setJoinKey(event.liveKey ?? null);
-                }}
-                style={styles.joinButton}
-                accessibilityRole="button"
-                accessibilityLabel="Unirme al directo del evento"
-              >
-                <PressableFeedback.Highlight />
-                <MaterialIcons name="sensors" size={22} color={t.onAccent} />
-                <Text style={styles.joinText}>Unirme al directo</Text>
-              </PressableFeedback>
-            ) : null}
-            {canLead ? (
-              <PressableFeedback
-                onPress={() => {
-                  h.tap();
-                  setLeading(true);
-                }}
-                style={styles.leadButton}
-                accessibilityRole="button"
-                accessibilityLabel="Dirigir el directo del evento (pide su código)"
-              >
-                <PressableFeedback.Highlight />
-                <Text style={styles.leadText}>Dirigir</Text>
-              </PressableFeedback>
-            ) : null}
-            {eventPacks.map((pack, i) => {
-              const d = reps.durationOf(pack);
-              return (
-                <PressableFeedback
-                  key={pack.id}
-                  onPress={() => openCantoral('Repertorio', { id: pack.id })}
-                  style={[styles.packRow, i > 0 && styles.packDivider]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Bloque ${pack.name}`}
-                >
-                  <PressableFeedback.Highlight />
-                  <View style={styles.flex}>
-                    <Text style={styles.packTitle} numberOfLines={1}>
-                      {pack.name}
-                    </Text>
-                    <Text style={styles.cardMeta}>
-                      {repertorioMeta(pack, d.seconds, d.unknownSongs)}
-                    </Text>
-                  </View>
-                  <MaterialIcons
-                    name="chevron-right"
-                    size={20}
-                    color={t.textMuted}
-                  />
-                </PressableFeedback>
-              );
+          <EventCard
+            key="event"
+            event={event}
+            mine={card.mine}
+            status={eventLiveStatus({
+              role: live.role,
+              mine: card.mine,
+              masterName: state?.by.name || choir.session?.master?.name,
+              choirLive: card.choirLive,
+              following: presence?.total,
             })}
-          </View>
+            wifi={eventWifiNote({
+              local: LOCAL_LIVE_AVAILABLE && event.liveTransport !== 'cloud',
+              byVia: card.mine ? presence?.byVia : null,
+            })}
+            canLead={hasEventLead(event) && !inLive}
+            onJoin={() => {
+              h.tap();
+              setJoinKey(event.liveKey ?? null);
+            }}
+            onOpenLive={openMine}
+            onLead={() => {
+              h.tap();
+              setLeading(true);
+            }}
+            styles={styles}
+          />
         );
       })}
+
+      {navidad && eventPacks.length > 0 ? (
+        <EventBlocks
+          blocks={eventPacks}
+          eventDate={event?.date}
+          liveRepId={inLive ? (state?.repertorio.id ?? null) : null}
+          now={now}
+          styles={styles}
+        />
+      ) : null}
 
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
@@ -318,6 +323,200 @@ export default function HomeSections() {
   );
 }
 
+type Styles = ReturnType<typeof createStyles>;
+
+/**
+ * La tarjeta del evento: una sola (maqueta del 21/11). Arriba, cuándo y
+ * dónde; el título; lo que se sabe del directo; la wifi; y UNA acción grande
+ * (el único relleno ámbar de Inicio).
+ */
+function EventCard({
+  event,
+  mine,
+  status,
+  wifi,
+  canLead,
+  onJoin,
+  onOpenLive,
+  onLead,
+  styles,
+}: {
+  event: CantoralEvent;
+  mine: boolean;
+  status: string | null;
+  wifi: string | null;
+  canLead: boolean;
+  onJoin: () => void;
+  onOpenLive: () => void;
+  onLead: () => void;
+  styles: Styles;
+}) {
+  const t = useTheme();
+  const action = mine
+    ? { label: 'Volver al directo', icon: 'play-arrow' as const }
+    : { label: 'Unirme al directo', icon: 'sensors' as const };
+  const showAction = mine || !!event.liveKey;
+  return (
+    <View style={[styles.card, styles.eventCard]}>
+      <Text style={styles.kicker}>
+        {[shortDate(event.date), event.place]
+          .filter(Boolean)
+          .join(' · ')
+          .toUpperCase()}
+      </Text>
+      <Text style={styles.eventTitle} accessibilityRole="header">
+        {event.title}
+      </Text>
+      {status ? (
+        <View style={styles.eventLine}>
+          <LiveDot size={8} />
+          <Text style={styles.eventStatus} numberOfLines={2}>
+            {status}
+          </Text>
+        </View>
+      ) : null}
+      {wifi ? (
+        <View style={styles.eventLine}>
+          <View style={styles.wifiIcon}>
+            <MaterialIcons name="wifi" size={16} color={t.textSecondary} />
+          </View>
+          <Text style={styles.eventNote} numberOfLines={2}>
+            {wifi}
+          </Text>
+        </View>
+      ) : null}
+      {showAction ? (
+        <PressableFeedback
+          onPress={mine ? onOpenLive : onJoin}
+          style={styles.joinButton}
+          accessibilityRole="button"
+          accessibilityLabel={
+            mine
+              ? 'Volver al directo del evento'
+              : 'Unirme al directo del evento'
+          }
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name={action.icon} size={22} color={t.onAccent} />
+          <Text style={styles.joinText}>{action.label}</Text>
+        </PressableFeedback>
+      ) : null}
+      {canLead ? (
+        <PressableFeedback
+          onPress={onLead}
+          style={styles.leadButton}
+          accessibilityRole="button"
+          accessibilityLabel="Dirigir el directo del evento (pide su código)"
+        >
+          <PressableFeedback.Highlight />
+          <Text style={styles.leadText}>Dirigir</Text>
+        </PressableFeedback>
+      ) : null}
+    </View>
+  );
+}
+
+const BLOCK_CARD_W = 168;
+
+/**
+ * «Bloques de hoy»: un carrusel con la hora de cada bloque, el que está
+ * «EN CURSO» marcado y los que ya han pasado apagados. Se abre por el que
+ * toca (`blockFocusIndex`).
+ */
+function EventBlocks({
+  blocks,
+  eventDate,
+  liveRepId,
+  now,
+  styles,
+}: {
+  blocks: Repertorio[];
+  eventDate?: string;
+  liveRepId: string | null;
+  now: number;
+  styles: Styles;
+}) {
+  const reps = useRepertorios();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const focused = useRef(false);
+  const slots = useMemo(
+    () =>
+      blockSchedule(blocks, {
+        now: new Date(now),
+        eventDate,
+        liveRepId,
+      }),
+    [blocks, eventDate, liveRepId, now],
+  );
+  const focus = blockFocusIndex(slots);
+  const today = eventDate === localDay(new Date(now));
+  return (
+    <>
+      <View style={styles.sectionHead}>
+        <Text style={styles.sectionLabel} accessibilityRole="header">
+          {today ? 'Bloques de hoy' : 'Bloques'}
+        </Text>
+      </View>
+      <ScrollView
+        ref={scroller}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.strip}
+        onContentSizeChange={() => {
+          // Una vez: abrir por el bloque que toca, sin animar.
+          if (focused.current || focus === 0) return;
+          focused.current = true;
+          scroller.current?.scrollTo({
+            x: focus * (BLOCK_CARD_W + spacing.sm),
+            animated: false,
+          });
+        }}
+      >
+        {blocks.map((pack, i) => {
+          const slot: BlockSlot = slots[i];
+          const d = reps.durationOf(pack);
+          const isNow = slot.status === 'now';
+          const done = slot.status === 'done';
+          return (
+            <PressableFeedback
+              key={pack.id}
+              onPress={() => openCantoral('Repertorio', { id: pack.id })}
+              style={[
+                styles.repCard,
+                styles.blockCard,
+                isNow && styles.repCardActive,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Bloque ${pack.name}, ${slot.a11y}, ${repertorioMeta(pack, d.seconds, d.unknownSongs)}`}
+            >
+              <PressableFeedback.Highlight />
+              <Text
+                style={[
+                  styles.blockKicker,
+                  isNow && styles.blockKickerNow,
+                  done && styles.blockDone,
+                ]}
+                numberOfLines={1}
+              >
+                {slot.label}
+              </Text>
+              <Text
+                style={[styles.repName, done && styles.blockDone]}
+                numberOfLines={2}
+              >
+                {pack.name}
+              </Text>
+              <Text style={styles.cardMeta} numberOfLines={1}>
+                {repertorioMeta(pack, d.seconds, d.unknownSongs)}
+              </Text>
+            </PressableFeedback>
+          );
+        })}
+      </ScrollView>
+    </>
+  );
+}
+
 /** Duración legible de un repertorio («38 min» o «1:02:05»). */
 export function repertorioDurationLabel(seconds: number): string {
   return seconds >= 3600
@@ -341,12 +540,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.md,
       minHeight: TouchTarget.live,
     },
-    liveDot: {
-      width: 12,
-      height: 12,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.live,
-    },
     kicker: {
       ...typography.overline,
       color: t.accentText,
@@ -368,6 +561,33 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.h2,
       color: t.text,
       marginTop: spacing.xs,
+      marginBottom: spacing.xs,
+    },
+    // «● En directo · dirige David» y la wifi: icono en una columna de 20 pt
+    // para que los textos arranquen alineados.
+    eventLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    eventStatus: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.text,
+      flex: 1,
+      fontVariant: ['tabular-nums'],
+    },
+    wifiIcon: {
+      width: 16,
+      marginHorizontal: 2,
+      alignItems: 'center',
+    },
+    eventNote: {
+      ...typography.caption,
+      color: t.textSecondary,
+      flex: 1,
+      fontVariant: ['tabular-nums'],
     },
     joinButton: {
       flexDirection: 'row',
@@ -399,12 +619,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.button,
       color: t.accentText,
     },
-    eventLive: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      marginTop: spacing.xs,
-    },
     followButton: {
       minHeight: TouchTarget.live,
       paddingHorizontal: spacing.lg,
@@ -417,21 +631,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.title,
       color: t.accentText,
       fontWeight: '700',
-    },
-    packRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: TouchTarget.min,
-      paddingVertical: spacing.sm,
-    },
-    packDivider: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: t.separator,
-    },
-    packTitle: {
-      ...typography.body,
-      fontWeight: '600',
-      color: t.text,
     },
     sectionHead: {
       flexDirection: 'row',
@@ -471,5 +670,22 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     repName: {
       ...typography.title,
       color: t.text,
+    },
+    blockCard: {
+      minHeight: 104,
+      gap: spacing.xs,
+      justifyContent: 'flex-start',
+    },
+    blockKicker: {
+      ...typography.overline,
+      color: t.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    blockKickerNow: {
+      color: t.accentText,
+    },
+    // Lo que ya pasó, apagado (no tachado: se puede volver a abrir).
+    blockDone: {
+      color: t.textMuted,
     },
   });

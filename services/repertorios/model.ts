@@ -79,6 +79,12 @@ export interface Repertorio {
   date?: string;
   choir?: { id: string; name: string };
   targetMinutes?: number;
+  /**
+   * Hora a la que empieza (`HH:MM`, hora local), solo en los bloques de un
+   * evento (`songs/packs/<id>/start`, opcional): Inicio la pinta y sabe cuál
+   * está «EN CURSO» (`utils/eventBlocks.ts`).
+   */
+  start?: string;
   items: RepertorioItem[];
   source?: { kind: 'pack' | 'cloud' | 'live' | 'file'; ref: string };
   /** Los bloques del cantoral no se editan: se duplican. */
@@ -238,6 +244,20 @@ function parseItem(raw: unknown): RepertorioItem | null {
 }
 
 /** Los bloques publicados en `songs/packs/data`, como repertorios de solo lectura. */
+/** Minutos desde medianoche de un «10:00» / «9:30» (null si no lo es). */
+export function parseClock(v: unknown): number | null {
+  if (typeof v !== 'string') return null;
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(v.trim());
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+/** «9:30» → «09:30»: siempre con dos cifras. */
+function clockText(v: unknown): string {
+  const min = parseClock(v) ?? 0;
+  const hh = String(Math.floor(min / 60)).padStart(2, '0');
+  return `${hh}:${String(min % 60).padStart(2, '0')}`;
+}
+
 export function parsePacks(raw: unknown): Repertorio[] {
   if (!raw || typeof raw !== 'object') return [];
   const out: Repertorio[] = [];
@@ -255,6 +275,7 @@ export function parsePacks(raw: unknown): Repertorio[] {
       ...(typeof v.targetMinutes === 'number'
         ? { targetMinutes: v.targetMinutes }
         : {}),
+      ...(parseClock(v.start) !== null ? { start: clockText(v.start) } : {}),
       items,
       source: { kind: 'pack', ref: id },
       readOnly: true,

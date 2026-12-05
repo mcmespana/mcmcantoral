@@ -78,6 +78,31 @@ export function readSubcategories(category: unknown): Subcategory[] {
   );
 }
 
+/**
+ * El nombre corto de cada subcategoría para un chip: sin la palabra con la
+ * que empiezan varias («Villancicos clásicos», «Villancicos actuales» →
+ * «Clásicos», «Actuales»); las demás, tal cual («Otras canciones»).
+ */
+export function subcategoryChipLabels(
+  subs: Pick<Subcategory, 'slug' | 'title'>[],
+): Record<string, string> {
+  const first = (t: string) => t.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  const count = new Map<string, number>();
+  for (const s of subs) {
+    if (s.title.trim().includes(' ')) {
+      count.set(first(s.title), (count.get(first(s.title)) ?? 0) + 1);
+    }
+  }
+  const out: Record<string, string> = {};
+  for (const s of subs) {
+    const title = s.title.trim();
+    const shared = (count.get(first(title)) ?? 0) >= 2 && title.includes(' ');
+    const rest = shared ? title.slice(title.indexOf(' ') + 1).trim() : title;
+    out[s.slug] = rest.charAt(0).toLocaleUpperCase('es') + rest.slice(1);
+  }
+  return out;
+}
+
 /** `alsoIn` de una canción, normalizado a `{ category, subcategory }`. */
 export function readAlsoIn(
   song: unknown,

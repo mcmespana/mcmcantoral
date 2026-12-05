@@ -2,12 +2,19 @@ import LiveJoinSheet from '@/components/live/LiveJoinSheet';
 import AjustesSheet from '@/components/AjustesSheet';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import HomeSections from '@/components/home/HomeSections';
-import { songsForCategory, sortCategoryKeys } from '@/utils/songCategories';
+import {
+  readSubcategories,
+  songsForCategory,
+  sortCategoryKeys,
+  subcategoryChipLabels,
+} from '@/utils/songCategories';
+import FilterChip from '@/components/ui/FilterChip';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useListVocab } from '@/hooks/useListVocab';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import {
   FlatList,
+  ScrollView,
   Text,
   StyleSheet,
   View,
@@ -77,6 +84,9 @@ const isIOS = Platform.OS === 'ios';
 /** Respiro tras elegir en el menú nativo, antes de abrir una hoja. */
 const NATIVE_MENU_SETTLE_MS = 300;
 
+/** Donde empieza el título de una fila: 14 de margen + 36 del icono + 12. */
+const FEATURED_INSET = 14 + 36 + 12;
+
 export default function CategoriesScreen() {
   const navigation = useNavigation();
   const scheme = useColorScheme();
@@ -107,7 +117,7 @@ export default function CategoriesScreen() {
   }, [refresh]);
   const config = useCantoralConfig();
   const v = useListVocab();
-  const { sortedCategories, baseCategoryItems } = useMemo(() => {
+  const { sortedCategories, baseCategoryItems, featuredSubs } = useMemo(() => {
     // Orden: `order` del generador si lo trae, si no la letra del título; en
     // modo Navidad la categoría destacada va la primera (`02` §7).
     const ordered = sortCategoryKeys(songsData);
@@ -128,7 +138,25 @@ export default function CategoriesScreen() {
       songCount: songsForCategory(songsData, cat).length,
     }));
 
-    return { sortedCategories: sortedCats, baseCategoryItems: mappedCats };
+    // Sus subcategorías, como chips bajo su fila (maqueta del 21/11:
+    // «Clásicos · Actuales · Versiones»): un toque y entras ya filtrado.
+    const subs = featured ? readSubcategories(songsData?.[featured]) : [];
+    const labels = subcategoryChipLabels(subs);
+    return {
+      sortedCategories: sortedCats,
+      baseCategoryItems: mappedCats,
+      featuredSubs: featured
+        ? {
+            id: featured,
+            chips: subs.map((sub) => ({
+              slug: sub.slug,
+              emoji: sub.emoji,
+              label: labels[sub.slug],
+              title: sub.title,
+            })),
+          }
+        : null,
+    };
   }, [songsData, config.effectiveMode, config.featuredCategory]);
 
   // «Tu selección» ya no es una fila: los repertorios van arriba, en Inicio
@@ -462,6 +490,8 @@ export default function CategoriesScreen() {
       // ── Layout móvil: UNA lista agrupada con separadores finos ─────────
       const isFirst = index === 0;
       const isLast = index === lastIndex;
+      const hasChips =
+        featuredSubs?.id === item.id && featuredSubs.chips.length > 0;
       const row = (
         <PressableFeedback
           onPress={onPress}
@@ -469,7 +499,7 @@ export default function CategoriesScreen() {
             styles.row,
             styles.groupRow,
             isFirst && styles.groupFirst,
-            isLast && styles.groupLast,
+            isLast && !hasChips && styles.groupLast,
           ]}
           accessibilityRole="button"
           accessibilityLabel={`${displayName}, ${item.songCount} ${
@@ -488,7 +518,12 @@ export default function CategoriesScreen() {
               </Text>
             </View>
           ) : null}
-          <View style={[styles.rowContent, !isLast && styles.rowDivider]}>
+          <View
+            style={[
+              styles.rowContent,
+              !isLast && !hasChips && styles.rowDivider,
+            ]}
+          >
             <Text style={styles.rowTitle} numberOfLines={large ? 3 : 1}>
               {displayName}
             </Text>
@@ -501,17 +536,52 @@ export default function CategoriesScreen() {
           </View>
         </PressableFeedback>
       );
-      if (!isFirst) return row;
+      const chips =
+        featuredSubs?.id === item.id && featuredSubs.chips.length > 0
+          ? featuredSubs.chips
+          : null;
+      const block = chips ? (
+        <View style={[styles.featuredChipsWrap, isLast && styles.groupLast]}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.featuredChips}
+          >
+            {chips.map((chip) => (
+              <FilterChip
+                key={chip.slug}
+                label={chip.label}
+                emoji={chip.emoji}
+                onCard
+                accessibilityLabel={`${displayName}: ${chip.title}`}
+                onPress={() => {
+                  h.tap();
+                  openCantoral('SongsList', {
+                    categoryId: item.id,
+                    categoryName: item.name,
+                    sub: chip.slug,
+                  });
+                }}
+              />
+            ))}
+          </ScrollView>
+          {!isLast ? <View style={styles.featuredDivider} /> : null}
+        </View>
+      ) : null;
+      if (!isFirst && !block) return row;
       return (
         <View>
-          <Text style={styles.groupLabel} accessibilityRole="header">
-            Categorías
-          </Text>
+          {isFirst ? (
+            <Text style={styles.groupLabel} accessibilityRole="header">
+              Categorías
+            </Text>
+          ) : null}
           {row}
+          {block}
         </View>
       );
     },
-    [isDark, isWideLayout, styles, lastIndex, large],
+    [isDark, isWideLayout, styles, lastIndex, large, featuredSubs],
   );
 
   const sectionLabel = useCallback(() => {
@@ -790,6 +860,23 @@ const createStyles = (
       paddingLeft: 14,
     },
     groupRow: {},
+    // Los chips de la categoría destacada, dentro de su fila: arrancan donde
+    // el título (14 + 36 del icono + 12) y el separador va debajo de ellos.
+    featuredChipsWrap: {
+      backgroundColor: themeColors(isDark).background,
+      marginTop: -spacing.xs,
+    },
+    featuredChips: {
+      gap: spacing.sm,
+      paddingLeft: FEATURED_INSET,
+      paddingRight: 14,
+      paddingBottom: spacing.sm + 2,
+    },
+    featuredDivider: {
+      marginLeft: FEATURED_INSET,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: themeColors(isDark).separator,
+    },
     groupFirst: {
       borderTopLeftRadius: radii.lg,
       borderTopRightRadius: radii.lg,

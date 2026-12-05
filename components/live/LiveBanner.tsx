@@ -25,18 +25,15 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
+import LiveDot from '@/components/live/LiveDot';
 import { useTheme } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
 import { useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
-import { useRepertorios } from '@/hooks/useRepertorios';
-import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
+import { useOpenLiveNow } from '@/hooks/useOpenLiveNow';
 import { presenceSummary } from '@/services/live/protocol';
-import { isSong } from '@/services/repertorios';
-import { openCantoral } from '@/utils/cantoralNavigation';
-import { songRouteParams } from '@/utils/songNavList';
 import { confirmAsync } from '@/utils/confirmDialog';
-import { liveBannerText, remoteSongRouteParams } from '@/utils/liveNowPlaying';
+import { liveBannerText } from '@/utils/liveNowPlaying';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -48,8 +45,8 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
   const styles = useMemo(() => createStyles(t), [t]);
   const live = useLive();
   const choir = useChoirSession();
-  const reps = useRepertorios();
-  const openRep = useOpenRepertorio();
+  const liveNow = useOpenLiveNow();
+  const canOpen = liveNow.canOpen;
   const isMaster = live.role === 'master';
   // Cuántos te siguen: la presencia caduca, así que se recuenta cada 15 s.
   const now = useNow(isMaster, 15_000);
@@ -67,45 +64,9 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
     following: isMaster ? presenceSummary(live.presence, now).total : 0,
   });
 
-  // A la canción que suena.
-  const canOpen = isMaster ? !!song : live.free || !!live.remote;
   const openNow = () => {
     h.tap();
-    if (!isMaster) {
-      // Volver con el maestro ya lleva a su canción (`useChoirFollower`).
-      if (live.free) return live.setFree(false);
-      if (live.remote)
-        openCantoral('SongDetail', remoteSongRouteParams(live.remote));
-      return;
-    }
-    if (!song || !state) return;
-    // Con su repertorio, para que ‹ › sigan la lista del directo.
-    const rep = [...reps.list, ...reps.packs].find(
-      (r) => r.id === state.repertorio.id,
-    );
-    const at = rep
-      ? rep.items.filter(isSong).findIndex((s) => s.filename === song.filename)
-      : -1;
-    if (rep && at >= 0) return openRep(rep, at);
-    openCantoral(
-      'SongDetail',
-      songRouteParams({
-        filename: song.filename,
-        list: [
-          {
-            filename: song.filename,
-            title: song.title ?? song.filename,
-            author: song.author,
-            key: song.key,
-            capo: song.capo,
-            content: song.content ?? '',
-          },
-        ],
-        currentIndex: 0,
-        source: 'selection',
-        firebaseCategory: song.category,
-      }),
-    );
+    liveNow.open();
   };
 
   const leave = async () => {
@@ -139,9 +100,7 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
         accessibilityHint={canOpen ? 'Abre la canción que suena' : undefined}
       >
         <PressableFeedback.Highlight />
-        <View style={styles.dotHalo}>
-          <View style={styles.dot} />
-        </View>
+        <LiveDot />
         <View style={styles.textBlock}>
           <Text style={styles.title} numberOfLines={1}>
             {text.title}
@@ -174,8 +133,6 @@ export default function LiveBanner({ style }: { style?: ViewStyle }) {
   );
 }
 
-const DOT = 10;
-
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     banner: {
@@ -200,22 +157,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       paddingRight: spacing.sm,
       paddingVertical: spacing.sm,
     },
-    // El punto con un halo suave del mismo rojo: se ve «encendido» sin
-    // latir (nada se mueve en la pantalla de editar).
-    dotHalo: {
-      width: DOT * 2,
-      height: DOT * 2,
-      borderRadius: radii.pillFull,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.liveSoft,
-    },
-    dot: {
-      width: DOT,
-      height: DOT,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.live,
-    },
     textBlock: { flex: 1, minWidth: 0 },
     title: {
       ...typography.subhead,
@@ -223,7 +164,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.text,
     },
     detail: {
-      ...typography.footnote,
+      ...typography.caption,
       color: t.textSecondary,
       marginTop: 1,
       fontVariant: ['tabular-nums'],
