@@ -47,6 +47,7 @@ realidad mínima:
 | `songs/fallitos`, `songs/solicitudes` | — | ✅ (push) | «Informar de un fallito» / «Sugerir canción» (se quedan, D-14) |
 | `choirSessions/<clave>` | ✅ | ✅ | Directo por la nube (`04`) |
 | `choirs`, `playlistShares/<código>` | ✅ | ✅ | Coros y repertorios compartidos (como MCM App) |
+| `montajes/lista`, `montajes/datos/<id>` (nuevo, 5/12) | ✅ | ✅ | Área técnica: material y montaje (`10` §0). Su regla está en `mcmapp` |
 
 Todo lo de directo y coros **ya está permitido** por las reglas de hoy
 (`choirSessions/$code` y `playlistShares/$code` con `.write: true` por clave;

@@ -1,8 +1,49 @@
 # 10 · Material y montaje (equipo técnico)
 
-> **Idea anotada el 4/12/2026. No empezar sin repasarla con el usuario.**
-> Es una primera pensada de diseño; los detalles se afinan antes de tocar
-> código.
+> **✅ Primera versión hecha el 5/12/2026** (idea del 4/12, repasada con el
+> usuario el 5/12). Lo de abajo (§1-§8) era la pensada de diseño y sigue
+> valiendo como especificación; lo decidido y dónde vive cada cosa, en §0.
+
+## 0. Cómo quedó (5/12/2026)
+
+**Decisiones del usuario (5/12):**
+
+- Vive **dentro de MCM Cantoral**, en un sitio discreto pero a mano:
+  **Ajustes → «Equipo técnico»**, con la contraseña **«cocos»** (se recuerda
+  en el móvil; se cambia sin publicar versión con `techKeyHash` en
+  `songs/cantoralConfig/data`, ver `utils/accessKeys.ts`).
+- Nodo nuevo en Firebase **`montajes`** («donde veas mejor»):
+  `montajes/lista/<id>` (el índice: título, fecha, sitio, archivado y lo que
+  lleva hecho) y `montajes/datos/<id>` (material, marcas, equipos, tareas,
+  enlaces y notas). La regla es de `mcmapp` (`mcm-app/database.rules.json`).
+- **No se pide nombre al entrar**: las marcas llevan las iniciales del
+  nombre del coro de Ajustes, si lo hay. Los equipos los configura
+  cualquiera («estas 10 personas son técnicas y van aquí»).
+- **Todo se saca en PDF** para mandarlo por WhatsApp: «Todo el montaje»,
+  «Lo que falta» (o «Lo que no ha vuelto»), «Lista de material» con
+  casillas y «Equipos y tareas»; y el material en CSV.
+- **Fotos del material**: ahora no; anotado en `TODO.md` como «muy
+  interesante, hacer».
+
+**Dónde está:**
+
+| Qué                                                                                                              | Dónde                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Modelo puro (estados, recuentos, CSV, duplicar, personas, fechas)                                                | `services/montaje/model.ts` (`__tests__/montajeModel.test.ts`)                                                                |
+| Almacén sin red (copia en disco, cola de cambios, una escritura multi-ruta, gana el último por hora de la marca) | `services/montaje/store.ts` (`__tests__/montajeStore.test.ts`)                                                                |
+| Firebase                                                                                                         | `services/montaje/firebase.ts` (único fichero que toca `montajes`; `firebaseNodesGuard`)                                      |
+| Informes PDF (HTML A4)                                                                                           | `services/montaje/report.ts` (`__tests__/montajeReport.test.ts`) + `utils/montajeShare.ts`                                    |
+| Llaves sencillas («cocos», «coco»)                                                                               | `utils/accessKeys.ts`, `hooks/useAccessKeys.ts` (`__tests__/accessKeys.test.ts`)                                              |
+| Pantallas                                                                                                        | `screens/MontajesScreen.tsx` (lista), `screens/MontajeScreen.tsx` (Material · Equipos · Panel · Docs) y `components/montaje/` |
+
+**Ojo al tocarlo:** las pantallas leen el almacén con `useMontajeRead`
+(`hooks/useMontajes.ts`), nunca `montajeStore.montaje(id)` a pelo en el
+render: el React Compiler lo memoriza por `id` y la pantalla no se entera de
+los cambios (pasó: el montaje recién creado se quedaba cargando). Lo vigila
+`__tests__/montajeReads.test.ts`.
+
+**La fase es de todos:** cambiar de montaje a desmontaje se confirma («cambia
+para todo el equipo»). A la vuelta solo se recoge lo que se llevó.
 
 ## 1. Qué es
 
@@ -126,9 +167,12 @@ quitar); las gordas, desde el CSV o el panel.
 - Panel de admin del cantoral: importar/exportar CSV, archivo de eventos y
   duplicar.
 
-## 9. Preguntas abiertas
+## 9. Preguntas abiertas (contestadas el 5/12)
 
-- ¿Dónde vive: dentro de MCM Cantoral (sección escondida) o como app/web
-  aparte del equipo técnico? (De momento: dentro, escondida.)
-- ¿Hace falta saber _quién_ eres (nombre al entrar) o basta con iniciales?
-- ¿Fotos del material o de cómo se conecta algo?
+- ¿Dónde vive? **Dentro de MCM Cantoral**, en Ajustes, con contraseña.
+- ¿Hace falta saber _quién_ eres? **No**: iniciales del nombre del coro.
+- ¿Fotos del material o de cómo se conecta algo? **Ahora no**; anotado en
+  `TODO.md` («muy interesante, hacer»).
+- Pendiente para otra vuelta: el panel de admin del cantoral (importar,
+  exportar y archivar desde el ordenador). En la app ya se importa y exporta
+  el CSV.

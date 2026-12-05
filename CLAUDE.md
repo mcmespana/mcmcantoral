@@ -47,8 +47,9 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 1. **Datos**: el fork **solo lee `songs/*`** (y las lecturas del domingo) y
    escribe únicamente en `songs/fallitos`, `songs/solicitudes`,
-   `choirSessions/<clave>`, `choirs` y `playlistShares/<código>` (y lee
-   `users/<uid>/isAdmin`, el admin por código). Lo vigila
+   `choirSessions/<clave>`, `choirs`, `playlistShares/<código>` y
+   `montajes` (área técnica, `10`) (y lee `users/<uid>/isAdmin`, el admin
+   por código, y `.info/connected`). Lo vigila
    `__tests__/firebaseNodesGuard.test.ts`. Las **reglas de Firebase y las
    Cloud Functions de MCM App son de `mcmapp`**: aquí no se despliegan reglas;
    las funciones propias van en `functions/` (codebase `cantoral`).
@@ -84,6 +85,7 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 | Directo (protocolo, nube, wifi local) | `services/live/`                                                                                                                          |
 | Configuración remota y modo Navidad   | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                        |
 | Hoja de canción (zona espejo)         | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                            |
+| Área técnica (material y montaje)     | `services/montaje/`, `screens/Montaje*.tsx`, `components/montaje/` (`10` §0)                                                              |
 | Tokens de diseño                      | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                   |
 | Funcionalidades heredadas             | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                 |
 | Tareas pendientes                     | `TODO.md`                                                                                                                                 |

@@ -1,0 +1,427 @@
+import {
+  categoryFromText,
+  copyTitle,
+  createMontaje,
+  dateLabel,
+  duplicateDoc,
+  importChanges,
+  initials,
+  materialToCsv,
+  myTeams,
+  normalizeUrl,
+  parseDayInput,
+  parseIndex,
+  parseMaterialCsv,
+  parseMontaje,
+  peopleSuggestions,
+  pctLabel,
+  progressOf,
+  removeTeam,
+  setIn,
+  siteGroups,
+  statsOf,
+  summaryLine,
+  teamStats,
+  tripItems,
+  unitsLabel,
+  healthOf,
+  type Change,
+  type Montaje,
+} from '@/services/montaje/model';
+
+/** Aplica cambios de `datos` a un JSON, como el almacén. */
+function applied(raw: unknown, changes: Change[]): unknown {
+  return changes
+    .filter((c) => c.scope === 'datos')
+    .reduce((acc, c) => setIn(acc, c.path, c.value), raw);
+}
+
+const RAW = {
+  v: 1,
+  phase: 'montaje',
+  items: {
+    a: {
+      name: 'Micro inalámbrico',
+      units: 4,
+      site: 'Iglesia',
+      cat: 'audio',
+      order: 1,
+    },
+    b: {
+      name: 'Mesa de mezclas',
+      units: 1,
+      site: 'Almacén',
+      cat: 'audio',
+      order: 2,
+    },
+    c: {
+      name: 'Cable XLR 10 m',
+      units: 12,
+      site: 'Iglesia',
+      cat: 'cables',
+      order: 3,
+    },
+    d: { name: 'Foco PAR', units: 6, site: 'Iglesia', cat: 'luces', order: 4 },
+    e: {
+      name: 'Tarima',
+      units: 2,
+      site: 'Almacén',
+      cat: 'escenario',
+      order: 5,
+    },
+    x: { units: 3 }, // sin nombre: fuera
+  },
+  marks: {
+    ida: {
+      a: { s: 'ok', n: 3, by: 'DP', at: 10 },
+      b: { s: 'lost', at: 11 },
+      d: { s: 'skip', at: 12 },
+      e: { s: 'ok', at: 13 },
+      zz: { s: 'raro' },
+    },
+  },
+  teams: {
+    t1: {
+      name: 'Escenario',
+      functions: 'Montar tarima',
+      people: ['Ana', 'David Pérez'],
+      order: 1,
+    },
+    t2: { name: 'FOH', people: { 0: 'Luis' }, order: 2 },
+  },
+  tasks: {
+    k1: { team: 't1', phase: 'montaje', text: 'Montar tarima', order: 1 },
+    k2: {
+      team: 't1',
+      phase: 'montaje',
+      text: 'Conectar al rack',
+      with: 't2',
+      order: 2,
+    },
+    k3: { team: 't1', phase: 'desmontaje', text: 'Recoger tarima', order: 3 },
+    k4: { team: 'nadie', phase: 'montaje', text: 'Huérfana', order: 4 },
+  },
+  taskMarks: { k1: { by: 'AN', at: 20 } },
+  docs: {
+    d1: { title: 'Rider', url: 'https://drive.example/rider', order: 1 },
+  },
+  notes: { n1: { text: 'El cuadro está detrás del altar', at: 5 } },
+};
+
+const m = (): Montaje => parseMontaje('vs26', RAW);
+
+describe('parseMontaje', () => {
+  it('lee sin fiarse: fuera lo que no tiene nombre, las marcas raras y las tareas sin equipo', () => {
+    const x = m();
+    expect(x.items.map((i) => i.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(x.marks.ida.zz).toBeUndefined();
+    expect(x.marks.ida.a).toEqual({ s: 'ok', n: 3, by: 'DP', at: 10 });
+    expect(x.tasks.map((t) => t.id)).toEqual(['k1', 'k2', 'k3']);
+    expect(x.tasks[1].with).toBe('t2');
+    // Las personas llegan como array o como objeto de RTDB.
+    expect(x.teams[1].people).toEqual(['Luis']);
+  });
+
+  it('nada o basura: un montaje vacío en montaje', () => {
+    expect(parseMontaje('z', null)).toMatchObject({
+      phase: 'montaje',
+      items: [],
+      teams: [],
+    });
+  });
+});
+
+describe('material', () => {
+  it('a la vuelta solo entra lo que se llevó, con las unidades cogidas', () => {
+    const x = m();
+    expect(tripItems(x, 'vuelta').map((i) => i.id)).toEqual(['a', 'c', 'e']);
+    const g = siteGroups(x, 'vuelta');
+    const micro = g[0].rows.find((r) => r.item.id === 'a');
+    expect(micro?.expected).toBe(3);
+  });
+
+  it('cuenta lo hecho sobre lo que hay que llevar', () => {
+    const s = statsOf(m(), 'ida');
+    expect(s).toMatchObject({
+      total: 5,
+      ok: 2,
+      lost: 1,
+      skip: 1,
+      pending: 1,
+      partial: 1,
+    });
+    expect(s.pct).toBeCloseTo(2 / 4);
+    expect(summaryLine(s, 'ida')).toBe(
+      'Falta 1 · 1 no encontrado · 1 no se lleva',
+    );
+  });
+
+  it('«Todo cogido» cuando no falta nada', () => {
+    expect(
+      summaryLine(
+        { total: 3, ok: 2, skip: 1, lost: 0, pending: 0, partial: 0, pct: 1 },
+        'ida',
+      ),
+    ).toBe('Todo cogido · 1 no se lleva');
+    expect(
+      summaryLine(
+        { total: 2, ok: 1, skip: 0, lost: 1, pending: 0, partial: 0, pct: 0.5 },
+        'vuelta',
+      ),
+    ).toBe('1 sin volver');
+  });
+
+  it('por sitio, con lo que no aparece arriba y lo cogido al final', () => {
+    const g = siteGroups(m(), 'ida');
+    expect(g.map((x) => x.site)).toEqual(['Iglesia', 'Almacén']);
+    expect(g[0].rows.map((r) => r.item.id)).toEqual(['c', 'a', 'd']);
+    expect(g[1].rows.map((r) => r.state)).toEqual(['lost', 'ok']);
+    expect(unitsLabel(g[0].rows[1])).toBe('3 de 4');
+    expect(unitsLabel(g[0].rows[0])).toBe('×12');
+  });
+
+  it('«solo lo que falta» deja lo pendiente y lo no encontrado', () => {
+    const g = siteGroups(m(), 'ida', { onlyMissing: true });
+    expect(g.map((x) => x.rows.map((r) => r.item.id))).toEqual([['c'], ['b']]);
+  });
+});
+
+describe('equipos', () => {
+  it('cuenta las tareas de cada fase', () => {
+    expect(teamStats(m(), 't1', 'montaje')).toEqual({
+      total: 2,
+      done: 1,
+      pct: 0.5,
+    });
+    expect(teamStats(m(), 't1', 'desmontaje').done).toBe(0);
+  });
+
+  it('va bien / justo / le falta mucho', () => {
+    expect(healthOf(0.85)).toBe('bien');
+    expect(healthOf(0.5)).toBe('justo');
+    expect(healthOf(0.1)).toBe('falta');
+  });
+
+  it('tu equipo por tu nombre del coro (sin tildes; vale el nombre de pila)', () => {
+    expect(myTeams(m(), 'david pérez').map((t) => t.id)).toEqual(['t1']);
+    expect(myTeams(m(), 'David').map((t) => t.id)).toEqual(['t1']);
+    expect(myTeams(m(), 'luis garcía').map((t) => t.id)).toEqual(['t2']);
+    expect(myTeams(m(), '')).toEqual([]);
+  });
+
+  it('quitar un equipo quita sus tareas y sus marcas', () => {
+    const raw = applied(RAW, removeTeam('vs26', m(), 't1'));
+    const x = parseMontaje('vs26', raw);
+    expect(x.teams.map((t) => t.id)).toEqual(['t2']);
+    expect(x.tasks).toEqual([]);
+    expect(x.taskMarks.k1).toBeUndefined();
+  });
+
+  it('autocompleta personas desde dos letras', () => {
+    const pool = ['Ana Ruiz', 'Andrés', 'David Pérez', 'Pere'];
+    expect(peopleSuggestions(pool, 'a')).toEqual([]);
+    expect(peopleSuggestions(pool, 'an')).toEqual(['Ana Ruiz', 'Andrés']);
+    expect(peopleSuggestions(pool, 'pe')).toEqual(['David Pérez', 'Pere']);
+    expect(peopleSuggestions(pool, 'an', ['ana ruiz'])).toEqual(['Andrés']);
+  });
+
+  it('iniciales', () => {
+    expect(initials('David Pérez Gil')).toBe('DP');
+    expect(initials('ana')).toBe('A');
+    expect(initials('  ')).toBeUndefined();
+  });
+});
+
+describe('duplicar', () => {
+  it('se lleva material, equipos sin personas, tareas, enlaces y notas; sin marcas', () => {
+    const x = parseMontaje('vs27', duplicateDoc(m()));
+    expect(x.items).toHaveLength(5);
+    expect(x.marks.ida).toEqual({});
+    expect(x.teams[0]).toMatchObject({
+      name: 'Escenario',
+      functions: 'Montar tarima',
+      people: [],
+    });
+    expect(x.tasks).toHaveLength(3);
+    expect(x.taskMarks).toEqual({});
+    expect(x.docs).toHaveLength(1);
+    expect(x.notes).toHaveLength(1);
+    expect(x.phase).toBe('montaje');
+  });
+
+  it('lo añadido sobre la marcha pasa a la lista', () => {
+    const raw = setIn(RAW, ['items', 'a', 'extra'], true);
+    expect(parseMontaje('v', raw).items[0].extra).toBe(true);
+    const copy = parseMontaje('w', duplicateDoc(parseMontaje('v', raw)));
+    expect(copy.items[0].extra).toBeUndefined();
+  });
+
+  it('crear: índice y datos', () => {
+    const c = createMontaje({
+      id: 'n',
+      title: 'Villancicos 2027',
+      archived: false,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    expect(c.map((x) => [x.scope, x.path])).toEqual([
+      ['lista', []],
+      ['datos', []],
+    ]);
+    expect(c[0].value).toEqual({
+      title: 'Villancicos 2027',
+      createdAt: 1,
+      updatedAt: 1,
+    });
+  });
+});
+
+describe('índice', () => {
+  it('vigentes por fecha y archivados aparte', () => {
+    const { active, archived } = parseIndex({
+      a: { title: 'Sin fecha', updatedAt: 3 },
+      b: { title: 'Navidad', date: '2026-12-19' },
+      c: { title: 'Pascua', date: '2026-04-05', archived: true },
+      d: { title: 'Samuel', date: '2026-12-08' },
+      e: { nada: 1 },
+    });
+    expect(active.map((x) => x.id)).toEqual(['d', 'b', 'a']);
+    expect(archived.map((x) => x.id)).toEqual(['c']);
+  });
+
+  it('lo hecho para pintar la lista', () => {
+    expect(progressOf(m())).toEqual({ mat: 0.5, tasks: 0.5 });
+    expect(pctLabel(0.996)).toBe('99 %');
+    expect(pctLabel(1)).toBe('100 %');
+  });
+});
+
+describe('fechas', () => {
+  const now = new Date(2026, 11, 5);
+  it('lee lo que se teclea', () => {
+    expect(parseDayInput('19/12/2026', now)).toBe('2026-12-19');
+    expect(parseDayInput('19-12-26', now)).toBe('2026-12-19');
+    expect(parseDayInput('19/12', now)).toBe('2026-12-19');
+    // Sin año y ya pasado: el que viene.
+    expect(parseDayInput('6/1', now)).toBe('2027-01-06');
+    expect(parseDayInput('31/2/2026', now)).toBeNull();
+    expect(parseDayInput('mañana', now)).toBeNull();
+  });
+  it('la pinta corta', () => {
+    expect(dateLabel('2026-12-19')).toBe('19 dic 2026');
+    expect(dateLabel('19/12')).toBeUndefined();
+  });
+});
+
+describe('CSV', () => {
+  it('con cabecera, en cualquier orden, con ; y comillas', () => {
+    const { rows, skipped } = parseMaterialCsv(
+      '﻿Nombre;Unidades;Sitio;Categoría;Notas\n' +
+        '"Micro ""SM58""";4;Iglesia;Sonido;con pinza\n' +
+        ';2;Iglesia;Luces;\n' +
+        'Regleta;x;Almacén;;\n',
+    );
+    expect(skipped).toBe(1);
+    expect(rows).toEqual([
+      {
+        site: 'Iglesia',
+        cat: 'audio',
+        name: 'Micro "SM58"',
+        units: 4,
+        note: 'con pinza',
+      },
+      { site: 'Almacén', cat: 'cables', name: 'Regleta', units: 1 },
+    ]);
+  });
+
+  it('sin cabecera: sitio, categoría, nombre, unidades, nota', () => {
+    const { rows } = parseMaterialCsv(
+      'Iglesia,Vídeo,Proyector,1,\r\nSala,,Atril,3,ojo',
+    );
+    expect(rows).toEqual([
+      { site: 'Iglesia', cat: 'video', name: 'Proyector', units: 1 },
+      { site: 'Sala', cat: 'escenario', name: 'Atril', units: 3, note: 'ojo' },
+    ]);
+  });
+
+  it('una columna: una lista de cosas', () => {
+    expect(
+      parseMaterialCsv('Tarima\nFoco LED\n').rows.map((r) => [r.name, r.cat]),
+    ).toEqual([
+      ['Tarima', 'escenario'],
+      ['Foco LED', 'luces'],
+    ]);
+  });
+
+  it('ida y vuelta: exportar e importar da lo mismo', () => {
+    const csv = materialToCsv(m());
+    const { rows } = parseMaterialCsv(csv);
+    expect(rows.map((r) => [r.site, r.cat, r.name, r.units])).toEqual(
+      m().items.map((i) => [i.site, i.cat, i.name, i.units]),
+    );
+  });
+
+  it('categorías de texto libre', () => {
+    expect(categoryFromText('Cables XLR')).toBe('cables');
+    expect(categoryFromText('Pantalla LED')).toBe('video');
+    expect(categoryFromText('Guitarra')).toBe('instrumentos');
+    expect(categoryFromText('Botiquín')).toBe('otros');
+  });
+
+  it('añadir actualiza lo que ya estaba; sustituir lo quita todo antes', () => {
+    let n = 0;
+    const makeId = () => `new${++n}`;
+    const rows = [
+      {
+        site: 'iglesia',
+        cat: 'audio' as const,
+        name: 'micro inalambrico',
+        units: 6,
+      },
+      { site: 'Sala', cat: 'otros' as const, name: 'Botiquín', units: 1 },
+    ];
+    const added = parseMontaje(
+      'v',
+      applied(RAW, importChanges('v', m(), rows, 'add', makeId)),
+    );
+    expect(added.items).toHaveLength(6);
+    expect(added.items.find((i) => i.id === 'a')?.units).toBe(6);
+    expect(added.marks.ida.a).toBeDefined();
+
+    const replaced = parseMontaje(
+      'v',
+      applied(RAW, importChanges('v', m(), rows, 'replace', makeId)),
+    );
+    expect(replaced.items.map((i) => i.name)).toEqual([
+      'micro inalambrico',
+      'Botiquín',
+    ]);
+    expect(replaced.marks.ida).toEqual({});
+  });
+});
+
+describe('copyTitle', () => {
+  it('el año que viene si lo lleva; si no, «(copia)»', () => {
+    expect(copyTitle('Villancicos Solidarios 2026')).toBe(
+      'Villancicos Solidarios 2027',
+    );
+    expect(copyTitle('Encuentro 2026 · Madrid')).toBe(
+      'Encuentro 2027 · Madrid',
+    );
+    expect(copyTitle('Samuel')).toBe('Samuel (copia)');
+  });
+});
+
+describe('enlaces de la documentación', () => {
+  it('añade https y rechaza lo que no se puede abrir', () => {
+    expect(normalizeUrl('drive.google.com/x')).toBe(
+      'https://drive.google.com/x',
+    );
+    expect(normalizeUrl(' https://a.es ')).toBe('https://a.es');
+    expect(normalizeUrl('mailto:a@b.es')).toBe('mailto:a@b.es');
+    expect(normalizeUrl('javascript:alert(1)')).toBeNull();
+    expect(normalizeUrl('hola que tal')).toBeNull();
+    expect(normalizeUrl('localhost')).toBeNull();
+    expect(normalizeUrl('')).toBeNull();
+  });
+});

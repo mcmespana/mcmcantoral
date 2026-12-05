@@ -4,6 +4,41 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 09:20 — Equipo técnico: material y montaje, con informes en PDF
+
+- **Área nueva** para el equipo técnico (`10-material-y-montaje.md` §0):
+  Ajustes → «Equipo técnico», con la contraseña «cocos» (se recuerda en el
+  móvil y se cambia desde `songs/cantoralConfig` con `techKeyHash`).
+- **Montajes** (`screens/MontajesScreen.tsx`): cada bolo con su fecha, su
+  sitio y cómo va; duplicar para el año que viene («… 2026» → «… 2027»: el
+  material, los equipos con sus funciones y las tareas, sin personas ni
+  marcas), archivar y borrar.
+- **Un montaje** (`screens/MontajeScreen.tsx`), con barra Material ·
+  Equipos · Panel · Docs:
+  - **Material** por sitio: check enorme (un toque = cogido), «Cogí 3 de
+    4», «No se lleva», «No lo encuentro» siempre en `danger` y arriba,
+    notas rápidas, quién marcó (iniciales), «Solo lo que falta», marcar
+    varias a la vez (mantener una fila) o todo un sitio, «Añadir algo que
+    también he cogido» y la vuelta (recoger lo que se llevó).
+  - **Equipos**: personas (autocompletado con las de otros montajes),
+    funciones y tareas de montaje y desmontaje; «Tu equipo» primero si tu
+    nombre del coro está en él.
+  - **Panel** legible a un metro: el material y cada equipo con su % y su
+    estado (sin empezar, le falta mucho, va justo, va bien, terminado).
+  - **Docs**: enlaces (rider, Drive…) y notas.
+- **Informes en PDF** para WhatsApp (`services/montaje/report.ts`): todo el
+  montaje, lo que falta, la lista de material con casillas y equipos y
+  tareas; y el material en **CSV**. Importar el material de un CSV (fichero
+  o pegado de una hoja de cálculo).
+- **Sin red**: copia en el móvil y cola de cambios que se manda en una sola
+  escritura al volver la conexión; si dos marcan lo mismo, gana la marca más
+  nueva.
+- **Datos**: nodo nuevo `montajes` (`lista` y `datos/<id>`); la regla va en
+  `mcmapp`. El guardarraíl lo deja escribir solo desde
+  `services/montaje/firebase.ts`.
+- `BottomBar`: la tira ya no tiembla en web cuando desliza (la medida y el
+  hueco se perseguían en décimas de píxel).
+
 ## 2026-12-05 01:55 — Consola del maestro: Maestros, Equipo base y el bloque
 
 - **Maestros** en la consola (`LiveConsolePanel`): quién dirige, por orden de

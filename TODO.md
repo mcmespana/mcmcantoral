@@ -112,12 +112,12 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 
 ## Ideas anotadas el 4/12 (repasar con el usuario antes de empezar)
 
-- [ ] **Material y montaje** (equipo técnico, sección escondida con
-      contraseña sencilla tipo «Cocos»): por evento, la lista de material
-      por sitios para coger y recoger (CSV, tiempo real, en bloque, «no lo
-      encuentro», notas), los equipos con personas, funciones y tareas de
-      montaje/desmontaje, documentos (rider, Drive) y un panel con
-      porcentajes. Todo en `docs/planes/fork-cantoral/10-material-y-montaje.md`.
+- [x] **Material y montaje** (equipo técnico): **hecho el 5/12** —
+      Ajustes → «Equipo técnico», contraseña «cocos», nodo `montajes`,
+      informes PDF. Cómo quedó: `10-material-y-montaje.md` §0.
+- [ ] **Fotos del material o de cómo se conecta algo** en el área técnica
+      (usuario, 5/12: «algo muy interesante. Hacer»). Necesita dónde
+      guardarlas (Storage) y su regla en `mcmapp`.
 - [ ] **Editar un acorde rápido en el ensayo** desde la hoja (el editor
       entero ya existe para admins) y **reportar un fallo desde la línea**.
       `11` §1.

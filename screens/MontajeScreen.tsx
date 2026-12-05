@@ -1,0 +1,565 @@
+/**
+ * Un montaje (`10-material-y-montaje.md`): Material · Equipos · Panel · Docs
+ * en la barra de abajo (una pila, sin pestañas). Si estás en un equipo, se
+ * abre en lo tuyo; si no, en el material.
+ *
+ * La fase (montaje / desmontaje) es de todo el equipo: cambiarla se confirma.
+ * Elegir varias cosas del material (mantener una fila) cambia la barra a
+ * «Cogido · No se lleva · No lo encuentro · Pendiente».
+ */
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import TechGate from '@/components/montaje/KeyPrompt';
+import MaterialView from '@/components/montaje/MaterialView';
+import TeamsView from '@/components/montaje/TeamsView';
+import PanelView from '@/components/montaje/PanelView';
+import DocsView from '@/components/montaje/DocsView';
+import ItemSheet from '@/components/montaje/ItemSheet';
+import ImportSheet from '@/components/montaje/ImportSheet';
+import ReportSheet from '@/components/montaje/ReportSheet';
+import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
+import { TaskSheet, TeamSheet } from '@/components/montaje/TeamSheets';
+import BottomBar, {
+  BOTTOM_BAR_SPACE,
+  type BottomBarItem,
+} from '@/components/ui/BottomBar';
+import EmptyState from '@/components/ui/EmptyState';
+import ContextMenuSheet, {
+  type ContextMenuAction,
+} from '@/components/ContextMenuSheet';
+import { MaterialIcons } from '@/components/ui/icons';
+import { useTheme } from '@/hooks/useTheme';
+import { useMontaje, useMontajes, usePeoplePool } from '@/hooks/useMontajes';
+import { useAppSettings } from '@/contexts/AppSettingsContext';
+import {
+  dateLabel,
+  myTeams,
+  sitesOf,
+  tripOf,
+  type ItemState,
+  type MaterialRow,
+  type Task,
+  type Team,
+  type WorkPhase,
+} from '@/services/montaje';
+import { confirmAsync } from '@/utils/confirmDialog';
+import { openCantoral } from '@/utils/cantoralNavigation';
+import { TouchTarget } from '@/constants/theme';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import { h } from '@/utils/haptics';
+
+type Section = 'material' | 'equipos' | 'panel' | 'docs';
+
+export default function MontajeScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return (
+    <TechGate>
+      {id ? (
+        <MontajeBody id={id} />
+      ) : (
+        <EmptyState icon="construction" title="Falta el montaje" />
+      )}
+    </TechGate>
+  );
+}
+
+function MontajeBody({ id }: { id: string }) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const insets = useSafeAreaInsets();
+  // Con la etiqueta del activo no caben las cuatro + «⋯» en un móvil de
+  // 390 pt (la tira desliza y «Docs» queda fuera): ahí, solo iconos.
+  const wide = useWindowDimensions().width >= 420;
+  const { settings } = useAppSettings();
+  const { montaje, meta, actions, online, pending, ready } = useMontaje(id);
+  const list = useMontajes();
+  const pool = usePeoplePool();
+
+  const [section, setSection] = useState<Section | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [itemSheet, setItemSheet] = useState<{
+    row: MaterialRow | null;
+    site?: string;
+  } | null>(null);
+  const [teamSheet, setTeamSheet] = useState<{ team: Team | null } | null>(
+    null,
+  );
+  const [taskSheet, setTaskSheet] = useState<{
+    task: Task | null;
+    teamId?: string;
+  } | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [form, setForm] = useState<'edit' | 'dup' | null>(null);
+  const [focusTeam, setFocusTeam] = useState<string | null>(null);
+
+  // Al llegar los datos: lo tuyo si estás en un equipo; si no, el material.
+  useEffect(() => {
+    if (section || !montaje) return;
+    setSection(
+      myTeams(montaje, settings.choirName).length ? 'equipos' : 'material',
+    );
+  }, [montaje, section, settings.choirName]);
+
+  // Lo elegido que ya no está (lo ha quitado otro) sale de la selección.
+  useEffect(() => {
+    if (!montaje || selected.size === 0) return;
+    const ids = new Set(montaje.items.map((i) => i.id));
+    if ([...selected].some((s) => !ids.has(s))) {
+      setSelected(new Set([...selected].filter((s) => ids.has(s))));
+    }
+  }, [montaje, selected]);
+
+  const bottomSpace =
+    BOTTOM_BAR_SPACE +
+    (TouchTarget.live - TouchTarget.min) +
+    insets.bottom +
+    spacing.lg;
+
+  const title = meta?.title ?? 'Montaje';
+  const screenOptions = <Stack.Screen options={{ title }} />;
+
+  if (!montaje) {
+    const gone = ready && online && !meta;
+    return (
+      <View style={styles.center}>
+        {screenOptions}
+        {gone ? (
+          <EmptyState
+            icon="construction"
+            title="Este montaje ya no está"
+            subtitle="Lo ha borrado alguien del equipo."
+          />
+        ) : (
+          <ActivityIndicator color={t.accentText} />
+        )}
+      </View>
+    );
+  }
+
+  const phase = montaje.phase;
+  const trip = tripOf(phase);
+  const selecting = selected.size > 0;
+
+  const changePhase = (p: WorkPhase) => {
+    if (p === phase) return;
+    void confirmAsync({
+      title:
+        p === 'desmontaje' ? '¿Pasar al desmontaje?' : '¿Volver al montaje?',
+      message:
+        p === 'desmontaje'
+          ? 'Cambia para todo el equipo: el material pasa a la vuelta (recoger) y las tareas, a las de desmontaje.'
+          : 'Cambia para todo el equipo: vuelve la lista de coger y las tareas de montaje.',
+      confirmLabel: p === 'desmontaje' ? 'Pasar' : 'Volver',
+    }).then((ok) => {
+      if (!ok) return;
+      h.toggle();
+      setSelected(new Set());
+      actions.setPhase(p);
+    });
+  };
+
+  const onSelect = (ids: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const x of ids) {
+        if (on) next.add(x);
+        else next.delete(x);
+      }
+      return next;
+    });
+
+  const markSelected = (s: ItemState | null) => {
+    if (s === 'ok') h.success();
+    else h.tap();
+    actions.markMany(trip, [...selected], s);
+    setSelected(new Set());
+  };
+
+  const go = (s: Section) => {
+    h.navigate();
+    setSelected(new Set());
+    if (s !== 'equipos') setFocusTeam(null);
+    setSection(s);
+  };
+
+  const syncLine =
+    !online || pending ? (
+      <View style={styles.sync} accessibilityLiveRegion="polite">
+        <MaterialIcons
+          name={online ? 'cloud-upload' : 'cloud-off'}
+          size={18}
+          color={t.textSecondary}
+        />
+        <Text style={styles.syncText}>
+          {online
+            ? `Mandando ${pending} cambio${pending === 1 ? '' : 's'}…`
+            : pending
+              ? `Sin conexión · ${pending} cambio${pending === 1 ? '' : 's'} se mandan al volver`
+              : 'Sin conexión · lo que marques se manda al volver'}
+        </Text>
+      </View>
+    ) : null;
+  const kicker = [dateLabel(meta?.date), meta?.place]
+    .filter(Boolean)
+    .join(' · ');
+  const header = (
+    <>
+      {kicker ? (
+        <Text style={styles.kicker} numberOfLines={1}>
+          {kicker}
+        </Text>
+      ) : null}
+      {syncLine}
+    </>
+  );
+
+  const menuActions: ContextMenuAction[] = [
+    {
+      key: 'report',
+      label: 'Compartir un informe en PDF',
+      icon: 'picture-as-pdf',
+      onPress: () => setReportOpen(true),
+    },
+    {
+      key: 'add',
+      label: 'Añadir material a la lista',
+      icon: 'playlist-add',
+      onPress: () => setItemSheet({ row: null }),
+    },
+    {
+      key: 'import',
+      label: 'Importar material (CSV)',
+      icon: 'upload-file',
+      onPress: () => setImportOpen(true),
+    },
+    {
+      key: 'team',
+      label: 'Nuevo equipo',
+      icon: 'group-add',
+      onPress: () => setTeamSheet({ team: null }),
+    },
+    {
+      key: 'edit',
+      label: 'Nombre, fecha y sitio',
+      icon: 'edit',
+      onPress: () => setForm('edit'),
+    },
+    {
+      key: 'dup',
+      label: 'Duplicar (para otro año)',
+      icon: 'content-copy',
+      onPress: () => setForm('dup'),
+    },
+    meta?.archived
+      ? {
+          key: 'unarchive',
+          label: 'Sacar del archivo',
+          icon: 'unarchive',
+          onPress: () => list.setArchived(id, false),
+        }
+      : {
+          key: 'archive',
+          label: 'Archivar',
+          icon: 'archive',
+          onPress: () => list.setArchived(id, true),
+        },
+  ];
+
+  const barItems: BottomBarItem[] = selecting
+    ? [
+        {
+          key: 'ok',
+          icon: 'check',
+          label: `${trip === 'ida' ? 'Cogido' : 'Recogido'} (${selected.size})`,
+          primary: true,
+          showLabel: true,
+          live: true,
+          onPress: () => markSelected('ok'),
+        },
+        {
+          key: 'skip',
+          icon: 'remove',
+          label: trip === 'ida' ? 'No se lleva' : 'No se recoge',
+          showLabel: true,
+          live: true,
+          onPress: () => markSelected('skip'),
+        },
+        {
+          key: 'lost',
+          icon: 'search-off',
+          label: trip === 'ida' ? 'No lo encuentro' : 'No ha vuelto',
+          showLabel: true,
+          live: true,
+          onPress: () => markSelected('lost'),
+        },
+        {
+          key: 'pending',
+          icon: 'undo',
+          label: 'Pendiente',
+          showLabel: true,
+          live: true,
+          onPress: () => markSelected(null),
+        },
+        {
+          key: 'cancel',
+          icon: 'close',
+          label: 'Dejar de elegir',
+          live: true,
+          pin: true,
+          onPress: () => {
+            h.tap();
+            setSelected(new Set());
+          },
+        },
+      ]
+    : [
+        {
+          key: 'material',
+          icon: 'inventory-2',
+          label: 'Material',
+          showLabel: wide && section === 'material',
+          live: true,
+          active: section === 'material',
+          onPress: () => go('material'),
+        },
+        {
+          key: 'equipos',
+          icon: 'groups',
+          label: 'Equipos',
+          showLabel: wide && section === 'equipos',
+          live: true,
+          active: section === 'equipos',
+          onPress: () => go('equipos'),
+        },
+        {
+          key: 'panel',
+          icon: 'dashboard',
+          label: 'Panel',
+          showLabel: wide && section === 'panel',
+          live: true,
+          active: section === 'panel',
+          onPress: () => go('panel'),
+        },
+        {
+          key: 'docs',
+          icon: 'description',
+          label: 'Docs',
+          showLabel: wide && section === 'docs',
+          live: true,
+          active: section === 'docs',
+          onPress: () => go('docs'),
+        },
+        {
+          key: 'more',
+          icon: 'more-horiz',
+          label: 'Más: informe, importar, duplicar…',
+          live: true,
+          pin: true,
+          onPress: () => {
+            h.menuOpen();
+            setMenuOpen(true);
+          },
+        },
+      ];
+
+  const row = itemSheet?.row ?? null;
+
+  return (
+    <View style={styles.screen}>
+      {screenOptions}
+      {section === 'material' ? (
+        <MaterialView
+          montaje={montaje}
+          actions={actions}
+          phase={phase}
+          onPhase={changePhase}
+          selected={selected}
+          onSelect={onSelect}
+          onOpenItem={(r) => setItemSheet({ row: r })}
+          onAddItem={(site) => setItemSheet({ row: null, site })}
+          onImport={() => setImportOpen(true)}
+          bottomSpace={bottomSpace}
+          header={header}
+        />
+      ) : section === 'equipos' ? (
+        <TeamsView
+          key={focusTeam ?? 'all'}
+          montaje={montaje}
+          actions={actions}
+          phase={phase}
+          onPhase={changePhase}
+          myName={settings.choirName}
+          onEditTeam={(team) => setTeamSheet({ team })}
+          onEditTask={(task, teamId) => setTaskSheet({ task, teamId })}
+          bottomSpace={bottomSpace}
+          focusTeam={focusTeam}
+          header={header}
+        />
+      ) : section === 'panel' ? (
+        <PanelView
+          montaje={montaje}
+          phase={phase}
+          onPhase={changePhase}
+          onOpenMaterial={() => go('material')}
+          onOpenTeam={(teamId) => {
+            h.navigate();
+            setFocusTeam(teamId);
+            setSection('equipos');
+          }}
+          onShare={() => setReportOpen(true)}
+          bottomSpace={bottomSpace}
+          header={header}
+        />
+      ) : section === 'docs' ? (
+        <DocsView
+          montaje={montaje}
+          actions={actions}
+          bottomSpace={bottomSpace}
+          header={header}
+        />
+      ) : null}
+
+      <BottomBar items={barItems} />
+
+      <ItemSheet
+        visible={!!itemSheet}
+        onClose={() => setItemSheet(null)}
+        trip={trip}
+        item={row?.item ?? null}
+        mark={row?.mark}
+        expected={row?.expected ?? 1}
+        sites={sitesOf(montaje)}
+        defaultSite={itemSheet?.site}
+        onMark={(s, extra) => {
+          if (row) actions.mark(trip, row.item.id, s, extra);
+        }}
+        onSave={(d) => {
+          if (row) actions.updateItem({ ...row.item, ...d });
+          else actions.addItem(d);
+        }}
+        onDelete={() => {
+          if (row) actions.deleteItem(row.item.id);
+        }}
+      />
+      <TeamSheet
+        visible={!!teamSheet}
+        onClose={() => setTeamSheet(null)}
+        team={teamSheet?.team ?? null}
+        pool={pool}
+        onSave={(d) => {
+          h.success();
+          actions.saveTeam(d);
+          setTeamSheet(null);
+        }}
+        onDelete={() => {
+          if (teamSheet?.team) actions.deleteTeam(teamSheet.team.id);
+          setTeamSheet(null);
+        }}
+      />
+      <TaskSheet
+        visible={!!taskSheet}
+        onClose={() => setTaskSheet(null)}
+        task={taskSheet?.task ?? null}
+        defaults={{
+          team: taskSheet?.teamId ?? montaje.teams[0]?.id ?? '',
+          phase,
+        }}
+        teams={montaje.teams}
+        done={!!(taskSheet?.task && montaje.taskMarks[taskSheet.task.id])}
+        onSave={(d) => {
+          h.success();
+          actions.saveTask(d);
+          setTaskSheet(null);
+        }}
+        onDelete={() => {
+          if (taskSheet?.task) actions.deleteTask(taskSheet.task.id);
+          setTaskSheet(null);
+        }}
+        onToggleDone={(done) => {
+          if (taskSheet?.task) actions.setTaskDone(taskSheet.task.id, done);
+        }}
+      />
+      <ImportSheet
+        visible={importOpen}
+        onClose={() => setImportOpen(false)}
+        hasItems={montaje.items.length > 0}
+        onImport={(rows, mode) => {
+          actions.importRows(rows, mode);
+          setImportOpen(false);
+          setSection('material');
+        }}
+      />
+      <ReportSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        meta={{ title, date: meta?.date, place: meta?.place }}
+        montaje={montaje}
+      />
+      <MontajeFormSheet
+        visible={!!form}
+        onClose={() => setForm(null)}
+        editing={form === 'edit' ? meta : null}
+        initialFrom={form === 'dup' ? id : undefined}
+        onSubmit={(v) => {
+          if (form === 'edit') {
+            actions.patchMeta({
+              title: v.title,
+              date: v.date ?? null,
+              place: v.place ?? null,
+            });
+            setForm(null);
+            h.success();
+            return;
+          }
+          const newId = list.create(
+            { title: v.title, date: v.date, place: v.place },
+            v.from,
+          );
+          setForm(null);
+          h.success();
+          openCantoral('Montaje', { id: newId });
+        }}
+      />
+      <ContextMenuSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={title}
+        actions={menuActions}
+      />
+    </View>
+  );
+}
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.background },
+    center: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.background,
+    },
+    kicker: {
+      ...typography.sectionLabel,
+      color: t.accentText,
+      marginTop: spacing.sm,
+    },
+    sync: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    syncText: { ...typography.caption, color: t.textSecondary, flex: 1 },
+  });

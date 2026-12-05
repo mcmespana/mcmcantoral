@@ -170,3 +170,18 @@ export const TouchTarget = {
   min: 44,
   live: 56,
 } as const;
+
+/**
+ * Categorías del material del equipo técnico (`10-material-y-montaje.md`
+ * §7): un color propio **solo para el icono**, nunca de fondo (el rojo sigue
+ * siendo del directo). Oscuro y claro, ≥ 3:1 sobre la tarjeta.
+ */
+export const MaterialCategoryHues = {
+  audio: { dark: '#8DB8FF', light: '#2F5FB3' },
+  luces: { dark: '#FFE07A', light: '#7D6200' },
+  cables: { dark: '#D2AE8A', light: '#7A5634' },
+  video: { dark: '#C9A3FF', light: '#6B3FB0' },
+  escenario: { dark: '#FF9A7A', light: '#A3471F' },
+  instrumentos: { dark: '#72D9B8', light: '#1F7A5E' },
+  otros: { dark: '#B5AC9C', light: '#6B6354' },
+} as const;

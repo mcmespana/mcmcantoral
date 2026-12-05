@@ -104,6 +104,18 @@ export function peekGap(itemsWidth: number, count: number, viewport: number) {
 }
 
 /**
+ * La medida nueva de la tira, o la de antes si no ha cambiado de verdad (el
+ * mismo hueco y menos de un píxel): así medir no vuelve a pintar en bucle.
+ */
+export function nextMeasure(
+  prev: { w: number; gap: number },
+  w: number,
+  gap: number,
+): { w: number; gap: number } {
+  return prev.gap === gap && Math.abs(prev.w - w) < 1 ? prev : { w, gap };
+}
+
+/**
  * Opacidad de un botón según cuánto asoma: 1 dentro; baja hasta
  * `EDGE_OPACITY` cuando el 60 % ya ha salido por un borde.
  */
@@ -158,11 +170,15 @@ export default function BottomBar({
   // Al deslizar, el hueco entre botones se abre lo justo para que el último
   // asome por la mitad: si el borde cae justo entre dos, no se nota que hay
   // más (pasaba en el iPhone con 6 botones enteros a la vista).
+  // Redondeado y con `nextMeasure`: si no, en web la medida y el hueco se
+  // perseguían en décimas de píxel y la barra temblaba sin parar (5/12/2026).
   const flowGap = overflow
-    ? peekGap(
-        contentW - (flow.length - 1) * measure.gap,
-        flow.length,
-        viewportW,
+    ? Math.round(
+        peekGap(
+          contentW - (flow.length - 1) * measure.gap,
+          flow.length,
+          viewportW,
+        ),
       )
     : BASE_GAP;
   const scrollX = useSharedValue(0);
@@ -219,7 +235,9 @@ export default function BottomBar({
               viewport.set(w);
               setViewportW(w);
             }}
-            onContentSizeChange={(w: number) => setMeasure({ w, gap: flowGap })}
+            onContentSizeChange={(w: number) =>
+              setMeasure((prev) => nextMeasure(prev, w, flowGap))
+            }
             accessibilityRole="toolbar"
           >
             {flow.map((item, index) => (

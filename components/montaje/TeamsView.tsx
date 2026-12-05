@@ -1,0 +1,365 @@
+/**
+ * Equipos y tareas (`10` §4): si estás en un equipo (por tu nombre del coro),
+ * lo tuyo arriba y abierto; los demás, plegados con su barra. Cada tarea con
+ * su check grande, quién la hizo y con qué equipo va.
+ */
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import EmptyState from '@/components/ui/EmptyState';
+import { MaterialIcons } from '@/components/ui/icons';
+import {
+  AddLine,
+  ByBadge,
+  CheckButton,
+  ProgressBar,
+} from '@/components/montaje/parts';
+import { useTheme } from '@/hooks/useTheme';
+import { TouchTarget } from '@/constants/theme';
+import { radii } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import {
+  myTeams,
+  teamStats,
+  teamTasks,
+  type Montaje,
+  type Task,
+  type Team,
+  type WorkPhase,
+} from '@/services/montaje';
+import type { useMontaje } from '@/hooks/useMontajes';
+import { h } from '@/utils/haptics';
+
+type Actions = ReturnType<typeof useMontaje>['actions'];
+
+export default function TeamsView({
+  montaje,
+  actions,
+  phase,
+  onPhase,
+  myName,
+  onEditTeam,
+  onEditTask,
+  bottomSpace,
+  focusTeam,
+  header,
+}: {
+  montaje: Montaje;
+  actions: Actions;
+  phase: WorkPhase;
+  onPhase: (p: WorkPhase) => void;
+  myName?: string;
+  /** `null`: equipo nuevo. */
+  onEditTeam: (team: Team | null) => void;
+  onEditTask: (task: Task | null, teamId?: string) => void;
+  bottomSpace: number;
+  /** Abrir ya este equipo (desde el panel). */
+  focusTeam?: string | null;
+  header?: React.ReactNode;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const mine = useMemo(() => myTeams(montaje, myName), [montaje, myName]);
+  const mineIds = new Set(mine.map((x) => x.id));
+  const others = montaje.teams.filter((x) => !mineIds.has(x.id));
+  // Abiertos de serie: los tuyos y el que se pida (o todos si no estás en
+  // ninguno). `toggled` guarda lo que se ha tocado a mano; así un equipo
+  // recién creado sale abierto.
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
+  const openByDefault = (id: string) =>
+    !mine.length || mineIds.has(id) || id === focusTeam;
+  const isOpenTeam = (id: string) => openByDefault(id) !== toggled.has(id);
+  const toggle = (id: string) =>
+    setToggled((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const teamName = (id?: string) =>
+    montaje.teams.find((x) => x.id === id)?.name;
+
+  const card = (team: Team) => {
+    const tasks = teamTasks(montaje, team.id, phase);
+    const st = teamStats(montaje, team.id, phase);
+    const isOpen = isOpenTeam(team.id);
+    return (
+      <View key={team.id} style={styles.card}>
+        <View style={styles.cardHead}>
+          <Pressable
+            onPress={() => {
+              h.select();
+              toggle(team.id);
+            }}
+            style={styles.cardTitleHit}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: isOpen }}
+            accessibilityLabel={`${team.name}: ${st.done} de ${st.total} tareas`}
+          >
+            <MaterialIcons
+              name={isOpen ? 'expand-more' : 'chevron-right'}
+              size={24}
+              color={t.textSecondary}
+            />
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {team.name}
+            </Text>
+            {st.total ? (
+              <Text style={styles.cardCount}>
+                {st.done}/{st.total}
+              </Text>
+            ) : null}
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              h.tap();
+              onEditTeam(team);
+            }}
+            style={styles.iconHit}
+            accessibilityRole="button"
+            accessibilityLabel={`Editar el equipo ${team.name}`}
+          >
+            <MaterialIcons name="edit" size={22} color={t.textSecondary} />
+          </Pressable>
+        </View>
+        {st.total ? (
+          <ProgressBar
+            pct={st.pct}
+            tone={st.pct >= 1 ? 'success' : 'accent'}
+            style={styles.bar}
+          />
+        ) : null}
+        {isOpen ? (
+          <>
+            {team.functions ? (
+              <Text style={styles.functions}>{team.functions}</Text>
+            ) : null}
+            <View style={styles.people}>
+              <MaterialIcons name="group" size={18} color={t.textMuted} />
+              <Text style={styles.peopleText}>
+                {team.people.length
+                  ? team.people.join(', ')
+                  : 'Sin personas todavía'}
+              </Text>
+            </View>
+            <View style={styles.tasks}>
+              {tasks.map((task, i) => {
+                const mark = montaje.taskMarks[task.id];
+                const withName = teamName(task.with);
+                const sub = [withName ? `con ${withName}` : '', task.note ?? '']
+                  .filter(Boolean)
+                  .join(' · ');
+                return (
+                  <Pressable
+                    key={task.id}
+                    onPress={() => onEditTask(task)}
+                    style={({ pressed }) => [
+                      styles.task,
+                      i > 0 && styles.taskSep,
+                      pressed && styles.pressed,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${task.text}${sub ? `, ${sub}` : ''}`}
+                    accessibilityHint="Toca para editarla"
+                  >
+                    <View style={styles.taskBody}>
+                      <Text style={[styles.taskText, mark && styles.taskDone]}>
+                        {task.text}
+                      </Text>
+                      {sub || mark?.by ? (
+                        <View style={styles.subRow}>
+                          {withName ? (
+                            <MaterialIcons
+                              name="handshake"
+                              size={15}
+                              color={t.textSecondary}
+                            />
+                          ) : null}
+                          {sub ? (
+                            <Text style={styles.sub} numberOfLines={2}>
+                              {sub}
+                            </Text>
+                          ) : null}
+                          <ByBadge by={mark?.by} />
+                        </View>
+                      ) : null}
+                    </View>
+                    <CheckButton
+                      state={mark ? 'ok' : 'pending'}
+                      label={task.text}
+                      onPress={() => actions.setTaskDone(task.id, !mark)}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+            <AddLine
+              label={tasks.length ? 'Añadir otra tarea' : 'Añadir una tarea'}
+              placeholder={`Qué tiene que hacer ${team.name}`}
+              onSubmit={(text) =>
+                actions.saveTask({ team: team.id, phase, text })
+              }
+            />
+          </>
+        ) : null}
+      </View>
+    );
+  };
+
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
+    >
+      {header}
+      <SegmentedControl<WorkPhase>
+        options={[
+          { value: 'montaje', label: 'Montaje' },
+          { value: 'desmontaje', label: 'Desmontaje' },
+        ]}
+        value={phase}
+        onChange={onPhase}
+        accentColor={t.accent}
+        accessibilityLabel="Fase del montaje (para todo el equipo)"
+        style={styles.phase}
+      />
+
+      {montaje.teams.length === 0 ? (
+        <EmptyState
+          icon="groups"
+          title="Aún no hay equipos"
+          subtitle="Un equipo es un grupo de personas con una función: Escenario, FOH, Luces… Cada uno con sus tareas de montaje y desmontaje."
+          actionLabel="Crear el primero"
+          onAction={() => onEditTeam(null)}
+          accentColor={t.accentText}
+        />
+      ) : (
+        <>
+          {mine.length ? (
+            <>
+              <Text style={styles.section}>
+                {mine.length === 1 ? 'Tu equipo' : 'Tus equipos'}
+              </Text>
+              {mine.map(card)}
+              {others.length ? (
+                <Text style={styles.section}>Los demás</Text>
+              ) : null}
+            </>
+          ) : !myName?.trim() ? (
+            <Text style={styles.hint}>
+              Pon tu nombre en Ajustes y, si estás en un equipo, lo verás aquí
+              primero.
+            </Text>
+          ) : null}
+          {others.map(card)}
+          <Pressable
+            onPress={() => onEditTeam(null)}
+            style={({ pressed }) => [styles.newTeam, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <MaterialIcons name="group-add" size={22} color={t.accentText} />
+            <Text style={styles.newTeamText}>Nuevo equipo</Text>
+          </Pressable>
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    content: {
+      padding: spacing.md,
+      gap: spacing.sm,
+      width: '100%',
+      maxWidth: 760,
+      alignSelf: 'center',
+    },
+    phase: { marginBottom: spacing.xs },
+    section: {
+      ...typography.sectionLabel,
+      color: t.textSecondary,
+      marginTop: spacing.md,
+    },
+    hint: { ...typography.caption, color: t.textMuted },
+    card: {
+      backgroundColor: t.card,
+      borderRadius: radii.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+    },
+    cardHead: { flexDirection: 'row', alignItems: 'center' },
+    cardTitleHit: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      minHeight: TouchTarget.live,
+      marginLeft: -spacing.xs,
+    },
+    cardTitle: { ...typography.h3, color: t.text, flexShrink: 1 },
+    cardCount: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      fontWeight: '600',
+      marginLeft: 'auto',
+      fontVariant: ['tabular-nums'],
+    },
+    iconHit: {
+      width: TouchTarget.min,
+      height: TouchTarget.min,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: -spacing.sm,
+    },
+    bar: { marginBottom: spacing.sm },
+    functions: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      marginBottom: spacing.xs,
+    },
+    people: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.xs,
+      marginBottom: spacing.xs,
+    },
+    peopleText: { ...typography.subhead, color: t.text, flex: 1 },
+    tasks: { marginTop: spacing.xs },
+    task: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: 64,
+      paddingVertical: spacing.xs,
+    },
+    taskSep: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.separator,
+    },
+    taskBody: { flex: 1, gap: 2 },
+    taskText: { ...typography.title, color: t.text },
+    taskDone: { color: t.textMuted, fontWeight: '500' },
+    subRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+    sub: { ...typography.caption, color: t.textSecondary, flexShrink: 1 },
+    newTeam: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      gap: spacing.sm,
+      minHeight: TouchTarget.live,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.md,
+      backgroundColor: t.card,
+      marginTop: spacing.sm,
+    },
+    newTeamText: { ...typography.button, color: t.accentText },
+    pressed: { opacity: 0.7 },
+  });

@@ -1,0 +1,255 @@
+/**
+ * Los montajes del equipo técnico para las pantallas
+ * (`services/montaje`). Cada acción es un cambio pequeño que se ve al
+ * momento y se manda cuando hay red; las marcas llevan las iniciales de tu
+ * nombre del coro (Ajustes).
+ */
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import {
+  createMontaje,
+  deleteMontaje,
+  duplicateDoc,
+  importChanges,
+  initials,
+  montajeStore,
+  newId,
+  nextOrder,
+  patchMeta,
+  putDoc,
+  putItem,
+  putNote,
+  putTask,
+  putTeam,
+  removeDoc,
+  removeItem,
+  removeNote,
+  removeTask,
+  removeTeam,
+  setMark,
+  setPhase,
+  setTaskDone,
+  type Change,
+  type CsvMaterialRow,
+  type DocLink,
+  type ItemMark,
+  type ItemState,
+  type MaterialItem,
+  type MontajeMeta,
+  type Task,
+  type Team,
+  type Trip,
+  type WorkPhase,
+} from '@/services/montaje';
+import { useAppSettings } from '@/contexts/AppSettingsContext';
+
+function useStoreState() {
+  const state = useSyncExternalStore(
+    montajeStore.subscribe,
+    montajeStore.getState,
+    montajeStore.getState,
+  );
+  useEffect(() => {
+    void montajeStore.init();
+  }, []);
+  return state;
+}
+
+/**
+ * Leer del almacén SIEMPRE por aquí: lo que devuelve `read` se vuelve a pedir
+ * con cada cambio. Llamar a `montajeStore.montaje(id)` a pelo en el render
+ * no vale: el React Compiler lo memoriza por `id` y no se entera de los
+ * cambios (pasó: la pantalla se quedaba cargando). `read` tiene que devolver
+ * lo mismo mientras no cambie el almacén (sus lecturas van memorizadas).
+ */
+export function useMontajeRead<T>(read: () => T): T {
+  return useSyncExternalStore(montajeStore.subscribe, read, read);
+}
+
+const makeId = () => newId(Date.now());
+
+export function useMontajes() {
+  const state = useStoreState();
+  const { active, archived } = useMontajeRead(() => montajeStore.index());
+
+  return {
+    ...state,
+    active,
+    archived,
+    /** Un montaje nuevo, vacío o copiado de otro (`from`). Devuelve su id. */
+    create(
+      meta: Pick<MontajeMeta, 'title' | 'date' | 'place'>,
+      from?: string,
+    ): string {
+      const id = makeId();
+      const now = Date.now();
+      const source = from ? montajeStore.montaje(from) : null;
+      montajeStore.apply(
+        createMontaje(
+          { id, ...meta, archived: false, createdAt: now, updatedAt: now },
+          source ? duplicateDoc(source) : undefined,
+        ),
+      );
+      return id;
+    },
+    setArchived(id: string, archived: boolean) {
+      montajeStore.apply(patchMeta(id, { archived }));
+    },
+    remove(id: string) {
+      montajeStore.apply(deleteMontaje(id));
+    },
+    /** Abrir uno para poder duplicarlo (sus datos tienen que estar cargados). */
+    preload(id: string) {
+      return montajeStore.open(id);
+    },
+  };
+}
+
+export function useMontaje(id: string) {
+  const state = useStoreState();
+  useEffect(() => montajeStore.open(id), [id]);
+  const { settings } = useAppSettings();
+  const by = initials(settings.choirName);
+  const montaje = useMontajeRead(() => montajeStore.montaje(id));
+  const meta = useMontajeRead(() => montajeStore.meta(id));
+
+  const actions = useMemo(() => {
+    const apply = (c: Change | Change[]) =>
+      montajeStore.apply(Array.isArray(c) ? c : [c]);
+    const current = () => montajeStore.montaje(id);
+    const stamp = (extra: Partial<ItemMark> = {}) => ({
+      ...(by ? { by } : {}),
+      at: Date.now(),
+      ...extra,
+    });
+
+    return {
+      mark(
+        trip: Trip,
+        itemId: string,
+        s: ItemState | null,
+        extra: { n?: number; note?: string } = {},
+      ) {
+        apply(setMark(id, trip, itemId, s ? { s, ...stamp(extra) } : null));
+      },
+      markMany(trip: Trip, itemIds: string[], s: ItemState | null) {
+        apply(
+          itemIds.map((itemId) =>
+            setMark(id, trip, itemId, s ? { s, ...stamp() } : null),
+          ),
+        );
+      },
+      /** Añadir material (con `markTrip`, ya marcado como cogido). */
+      addItem(
+        item: Omit<MaterialItem, 'id' | 'order'>,
+        markTrip?: Trip,
+      ): string {
+        const m = current();
+        const itemId = makeId();
+        apply([
+          putItem(id, {
+            ...item,
+            id: itemId,
+            order: nextOrder(m?.items ?? []),
+          }),
+          ...(markTrip
+            ? [setMark(id, markTrip, itemId, { s: 'ok', ...stamp() })]
+            : []),
+        ]);
+        return itemId;
+      },
+      updateItem(item: MaterialItem) {
+        apply(putItem(id, item));
+      },
+      deleteItem(itemId: string) {
+        apply(removeItem(id, itemId));
+      },
+      importRows(rows: CsvMaterialRow[], mode: 'add' | 'replace') {
+        const m = current();
+        if (!m) return;
+        apply(importChanges(id, m, rows, mode, makeId));
+      },
+      setPhase(phase: WorkPhase) {
+        apply(setPhase(id, phase));
+      },
+      saveTeam(
+        team: Omit<Team, 'id' | 'order'> & { id?: string; order?: number },
+      ) {
+        const m = current();
+        apply(
+          putTeam(id, {
+            ...team,
+            id: team.id ?? makeId(),
+            order: team.order ?? nextOrder(m?.teams ?? []),
+          }),
+        );
+      },
+      deleteTeam(teamId: string) {
+        const m = current();
+        if (m) apply(removeTeam(id, m, teamId));
+      },
+      saveTask(
+        task: Omit<Task, 'id' | 'order'> & { id?: string; order?: number },
+      ) {
+        const m = current();
+        apply(
+          putTask(id, {
+            ...task,
+            id: task.id ?? makeId(),
+            order: task.order ?? nextOrder(m?.tasks ?? []),
+          }),
+        );
+      },
+      deleteTask(taskId: string) {
+        apply(removeTask(id, taskId));
+      },
+      setTaskDone(taskId: string, done: boolean) {
+        apply(
+          setTaskDone(
+            id,
+            taskId,
+            done ? { ...(by ? { by } : {}), at: Date.now() } : null,
+          ),
+        );
+      },
+      saveDoc(
+        doc: Omit<DocLink, 'id' | 'order'> & { id?: string; order?: number },
+      ) {
+        const m = current();
+        apply(
+          putDoc(id, {
+            ...doc,
+            id: doc.id ?? makeId(),
+            order: doc.order ?? nextOrder(m?.docs ?? []),
+          }),
+        );
+      },
+      deleteDoc(docId: string) {
+        apply(removeDoc(id, docId));
+      },
+      addNote(text: string) {
+        apply(
+          putNote(id, {
+            id: makeId(),
+            text,
+            ...(by ? { by } : {}),
+            at: Date.now(),
+          }),
+        );
+      },
+      deleteNote(noteId: string) {
+        apply(removeNote(id, noteId));
+      },
+      patchMeta(patch: Parameters<typeof patchMeta>[1]) {
+        apply(patchMeta(id, patch));
+      },
+    };
+  }, [id, by]);
+
+  return { ...state, montaje, meta, by, actions };
+}
+
+/** Personas de otros montajes de este móvil, para autocompletar. */
+export function usePeoplePool(): string[] {
+  useStoreState();
+  return useMontajeRead(() => montajeStore.people());
+}

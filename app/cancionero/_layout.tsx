@@ -126,6 +126,14 @@ export default function CancioneroLayout() {
               options={{ title: 'Equipo base' }}
             />
             <Stack.Screen
+              name={CANTORAL_SLUGS.Montajes}
+              options={{ title: 'Equipo técnico' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Montaje}
+              options={{ title: 'Montaje' }}
+            />
+            <Stack.Screen
               name={CANTORAL_SLUGS.SundaySongs}
               options={{ title: 'Cantos del domingo' }}
             />

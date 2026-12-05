@@ -138,3 +138,17 @@ describe('peekGap: el último botón asoma por la mitad', () => {
     expect(peekGap(9 * 44, 9, 0)).toBe(4);
   });
 });
+
+describe('nextMeasure: medir la tira no repinta en bucle', () => {
+  const { nextMeasure } = jest.requireActual('@/components/ui/BottomBar');
+  it('con el mismo hueco y menos de un píxel, la medida de antes', () => {
+    const prev = { w: 376, gap: 9 };
+    expect(nextMeasure(prev, 376.4, 9)).toBe(prev);
+    expect(nextMeasure(prev, 375.2, 9)).toBe(prev);
+  });
+  it('si cambia el hueco o el ancho de verdad, la nueva', () => {
+    const prev = { w: 376, gap: 9 };
+    expect(nextMeasure(prev, 376.2, 10)).toEqual({ w: 376.2, gap: 10 });
+    expect(nextMeasure(prev, 420, 9)).toEqual({ w: 420, gap: 9 });
+  });
+});

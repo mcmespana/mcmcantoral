@@ -6,6 +6,7 @@
  */
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import BottomSheet from '@/components/BottomSheet';
@@ -25,6 +26,8 @@ import PedalSettings from '@/components/PedalSettings';
 import AdminCodeSettings from '@/components/AdminCodeSettings';
 import PreviewChannelSettings from '@/components/PreviewChannelSettings';
 import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
+import { MaterialIcons } from '@/components/ui/icons';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 
 export default function AjustesSheet({
@@ -87,6 +90,23 @@ export default function AjustesSheet({
       <PedalSettings />
       <AdminCodeSettings />
 
+      {/* El área del equipo técnico (`10`): discreta, con su contraseña. */}
+      <PressableFeedback
+        onPress={() => {
+          onClose();
+          openCantoral('Montajes');
+        }}
+        style={styles.row}
+        accessibilityRole="button"
+        accessibilityLabel="Equipo técnico: material y montaje"
+        accessibilityHint="Pide la contraseña del equipo"
+      >
+        <PressableFeedback.Highlight />
+        <MaterialIcons name="engineering" size={22} color={t.text} />
+        <Text style={styles.rowTitle}>Equipo técnico</Text>
+        <MaterialIcons name="lock-outline" size={18} color={t.textMuted} />
+      </PressableFeedback>
+
       {children}
 
       {alphaShown || alpha.enabled ? <PreviewChannelSettings /> : null}
@@ -110,6 +130,16 @@ export default function AjustesSheet({
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     block: { marginBottom: spacing.lg },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: TouchTarget.min,
+      marginBottom: spacing.lg,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    rowTitle: { ...typography.body, color: t.text, flex: 1 },
     label: {
       ...typography.sectionLabel,
       color: t.textSecondary,

@@ -20,6 +20,8 @@ const ALLOWED_PREFIXES = [
   'choirs', // coros
   'playlistShares', // repertorios compartidos
   'users', // `users/<uid>/isAdmin`, solo lectura, admin por código (`06`)
+  'montajes', // área técnica: `lista` y `datos/<id>` (`10-material-y-montaje.md`)
+  '.info/connected', // ruta del propio cliente: ¿hay conexión? (cola sin red)
 ];
 
 /** Ficheros que pueden hablar con Firebase directamente. */
@@ -35,6 +37,7 @@ const ALLOWED_FILES = new Set([
   'services/firebaseWrites.ts',
   'services/live/cloud.ts',
   'services/adminService.ts',
+  'services/montaje/firebase.ts',
 ]);
 
 function walk(dir: string): string[] {

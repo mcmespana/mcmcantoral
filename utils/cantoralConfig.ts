@@ -63,6 +63,12 @@ export interface CantoralConfig {
   minAppVersionSkips: number | null;
   /** Interruptor remoto de los botones de volumen como pedal (D-17). */
   volumeButtons: { ios: boolean; android: boolean };
+  /**
+   * Huellas de las llaves sencillas (`utils/accessKeys.ts`): el área del
+   * equipo técnico y la edición rápida. Sin ellas valen las de serie.
+   */
+  techKeyHash?: string;
+  editKeyHash?: string;
 }
 
 /** Avisos de 1 toque por defecto (`04` §6). */
@@ -191,6 +197,8 @@ export function parseCantoralConfig(raw: unknown): CantoralConfig {
       ios: vb.ios !== false,
       android: vb.android !== false,
     },
+    techKeyHash: str(r.techKeyHash),
+    editKeyHash: str(r.editKeyHash),
   };
 }
 
