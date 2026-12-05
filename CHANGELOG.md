@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 21:30 — Ajustes con scroll, modo alpha a la vista y Equipo técnico en el «⋯»
+
+- **Ajustes ya se puede deslizar** (`components/AjustesSheet.tsx`): la hoja
+  no tenía scroll y lo de abajo quedaba inalcanzable.
+- **«Equipo técnico» pasa al «⋯» de Inicio** (junto a Afinador), fuera de
+  Ajustes (`screens/CategoriesScreen.tsx`). Sigue pidiendo su contraseña.
+- **Modo alpha**: el interruptor «Recibir las versiones de prueba» está
+  siempre a la vista en Ajustes (antes, pulsación larga en la versión). Con
+  él encendido sale un indicador «Alpha · versión · OTA» en Inicio
+  (`components/AlphaBadge.tsx`) y el pie de Ajustes añade «· alpha».
+
 ## 2026-12-05 20:49 — Avisar de un fallo desde la línea y cuenta atrás en la Lista
 
 - **Avisar de un fallo desde la línea** (`11` §1): el apunte nuevo de una
