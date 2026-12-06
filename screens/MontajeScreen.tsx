@@ -7,7 +7,7 @@
  * Elegir varias cosas del material (mantener una fila) cambia la barra a
  * «Cogido · No se lleva · No lo encuentro · Pendiente».
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -23,6 +23,7 @@ import TeamsView from '@/components/montaje/TeamsView';
 import PanelView from '@/components/montaje/PanelView';
 import DocsView from '@/components/montaje/DocsView';
 import ItemSheet from '@/components/montaje/ItemSheet';
+import SiteNameSheet from '@/components/montaje/SiteNameSheet';
 import ImportSheet from '@/components/montaje/ImportSheet';
 import ReportSheet from '@/components/montaje/ReportSheet';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
@@ -43,6 +44,7 @@ import {
   dateLabel,
   myTeams,
   sitesOf,
+  withSite,
   tripOf,
   type ItemState,
   type MaterialRow,
@@ -98,27 +100,34 @@ function MontajeBody({ id }: { id: string }) {
     teamId?: string;
   } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  // Sitio del material: `new` (crear) o el nombre del que se renombra.
+  const [siteSheet, setSiteSheet] = useState<{ renaming?: string } | null>(
+    null,
+  );
+  // Sitio nuevo ya aceptado: al cerrarse su hoja se abre «Añadir a la
+  // lista» con él (iOS no presenta dos hojas a la vez).
+  const pendingSiteRef = useRef<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [form, setForm] = useState<'edit' | 'dup' | null>(null);
   const [focusTeam, setFocusTeam] = useState<string | null>(null);
 
   // Al llegar los datos: lo tuyo si estás en un equipo; si no, el material.
-  useEffect(() => {
-    if (section || !montaje) return;
+  // Ajustado en el render (patrón de React), no en un efecto: así no se pinta
+  // un fotograma sin sección.
+  if (!section && montaje) {
     setSection(
       myTeams(montaje, settings.choirName).length ? 'equipos' : 'material',
     );
-  }, [montaje, section, settings.choirName]);
+  }
 
   // Lo elegido que ya no está (lo ha quitado otro) sale de la selección.
-  useEffect(() => {
-    if (!montaje || selected.size === 0) return;
+  if (montaje && selected.size > 0) {
     const ids = new Set(montaje.items.map((i) => i.id));
     if ([...selected].some((s) => !ids.has(s))) {
       setSelected(new Set([...selected].filter((s) => ids.has(s))));
     }
-  }, [montaje, selected]);
+  }
 
   const bottomSpace =
     BOTTOM_BAR_SPACE +
@@ -388,6 +397,8 @@ function MontajeBody({ id }: { id: string }) {
           onSelect={onSelect}
           onOpenItem={(r) => setItemSheet({ row: r })}
           onAddItem={(site) => setItemSheet({ row: null, site })}
+          onNewSite={() => setSiteSheet({})}
+          onRenameSite={(site) => setSiteSheet({ renaming: site })}
           onImport={() => setImportOpen(true)}
           bottomSpace={bottomSpace}
           header={header}
@@ -439,7 +450,7 @@ function MontajeBody({ id }: { id: string }) {
         item={row?.item ?? null}
         mark={row?.mark}
         expected={row?.expected ?? 1}
-        sites={sitesOf(montaje)}
+        sites={withSite(sitesOf(montaje), itemSheet?.site)}
         defaultSite={itemSheet?.site}
         onMark={(s, extra) => {
           if (row) actions.mark(trip, row.item.id, s, extra);
@@ -450,6 +461,26 @@ function MontajeBody({ id }: { id: string }) {
         }}
         onDelete={() => {
           if (row) actions.deleteItem(row.item.id);
+        }}
+      />
+      <SiteNameSheet
+        visible={!!siteSheet}
+        onClose={() => setSiteSheet(null)}
+        onCloseComplete={() => {
+          const site = pendingSiteRef.current;
+          pendingSiteRef.current = null;
+          if (site) setItemSheet({ row: null, site });
+        }}
+        renaming={siteSheet?.renaming}
+        sites={sitesOf(montaje)}
+        onSubmit={(name) => {
+          if (siteSheet?.renaming) {
+            h.success();
+            actions.renameSite(siteSheet.renaming, name);
+          } else {
+            pendingSiteRef.current = name;
+          }
+          setSiteSheet(null);
         }}
       />
       <TeamSheet
