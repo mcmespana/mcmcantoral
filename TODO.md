@@ -10,7 +10,7 @@
 
 > **Empieza por el primer paso sin marcar y sigue en orden**, sin
 > re-preguntar lo decidido aquí. Cada paso = código + tests + CHANGELOG +
-> OTA de producción por tandas (`CLAUDE.md` regla 7). Detalle de cada idea:
+> OTA a `preview` por tandas, `production` no se toca (`CLAUDE.md` regla 7). Detalle de cada idea:
 > `docs/planes/fork-cantoral/11-ensayos-tiempos-y-estadisticas.md`.
 >
 > **Dónde va lo de administrar (decidido):** en la **propia app del
@@ -42,7 +42,7 @@
       pantalla (`services/live/protocol.ts`, resumen al cerrar). Al cerrar el
       directo (quien dirige), subir la pasada a `cantoralStats/runs/<id>`:
       `{ repId, repTitle, mode: 'directo'|'ensayo', startedAt, endedAt,
-    songs: [{ file, seconds, order }] , gaps: [...] }`. Descartar < 20 s
+  songs: [{ file, seconds, order }] , gaps: [...] }`. Descartar < 20 s
       (pasos de largo). Ensayo marcado aparte (no entra en medias).
       Sin red: cola local y se sube al volver.
 - [ ] **A3. Medias**: `services/stats/` lee `cantoralStats/runs` (con caché
