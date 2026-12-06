@@ -1,5 +1,6 @@
 import LiveJoinSheet from '@/components/live/LiveJoinSheet';
 import AjustesSheet from '@/components/AjustesSheet';
+import AlphaBadge from '@/components/AlphaBadge';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import HomeSections from '@/components/home/HomeSections';
 import {
@@ -296,6 +297,14 @@ export default function CategoriesScreen() {
         icon: 'graphic-eq',
         sfSymbol: 'waveform',
         onPress: () => openCantoral('Tuner'),
+      },
+      // El área del equipo técnico (`10`): discreta, con su contraseña.
+      {
+        key: 'technical',
+        label: 'Equipo técnico',
+        icon: 'engineering',
+        sfSymbol: 'wrench.and.screwdriver',
+        onPress: () => openCantoral('Montajes'),
       },
       ...(hasTags
         ? [
@@ -604,6 +613,7 @@ export default function CategoriesScreen() {
             ))}
           </View>
         )}
+        <AlphaBadge />
         <HomeSections />
         {sectionLabel()}
       </View>

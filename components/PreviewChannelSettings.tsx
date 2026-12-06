@@ -1,8 +1,9 @@
 /**
  * «Canal alpha» en Ajustes: suscribe este dispositivo al canal `preview` de
  * EAS Update para probar las OTA antes que nadie (como el «Laboratorio Alpha»
- * de MCM App). Está escondido: aparece al mantener pulsada la versión del pie
- * de Ajustes, y siempre mientras el canal esté activo (para poder salir).
+ * de MCM App). Siempre a la vista en Ajustes (modo alpha): con él encendido,
+ * Inicio enseña un indicador de versión (`AlphaBadge`) y el pie de Ajustes
+ * añade «· alpha».
  *
  * La mecánica y el porqué: `services/previewChannel.ts`.
  */

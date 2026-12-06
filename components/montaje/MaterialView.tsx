@@ -10,7 +10,14 @@
  * - «＋ Añadir algo que también he cogido» al final de cada sitio.
  */
 import React, { useMemo, useState } from 'react';
-import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import FilterChip from '@/components/ui/FilterChip';
 import EmptyState from '@/components/ui/EmptyState';
@@ -316,8 +323,16 @@ export default function MaterialView({
   };
 
   if (!montaje.items.length) {
+    // En un `ScrollView` con `contentInsetAdjustmentBehavior`, como la lista:
+    // en iOS la cabecera es transparente y un `View` suelto se pintaba POR
+    // DEBAJO de ella (el título pisaba el icono y la fecha quedaba bajo la
+    // isla), y sin margen a los lados.
     return (
-      <View style={[styles.flex, { paddingBottom: bottomSpace }]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
+      >
         {header}
         <EmptyState
           icon="inventory-2"
@@ -339,7 +354,7 @@ export default function MaterialView({
             })
           }
         />
-      </View>
+      </ScrollView>
     );
   }
 
@@ -498,7 +513,6 @@ export default function MaterialView({
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
-    flex: { flex: 1 },
     list: {
       paddingHorizontal: spacing.md,
       width: '100%',

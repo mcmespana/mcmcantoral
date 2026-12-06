@@ -4,6 +4,37 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-05 22:20 — Las hojas con scroll vuelven a bajar en iOS (Ajustes)
+
+- **Ajustes seguía sin bajar.** La causa no era Ajustes sino la hoja base
+  (`components/BottomSheet.tsx`): su contenedor del contenido se quedaba
+  todos los toques (`onStartShouldSetResponder`), y en iOS React Native
+  desactiva el scroll de un `ScrollView` cuando quien tiene el toque es un
+  antepasado suyo. Solo se podía bajar empezando el gesto encima de un
+  botón. Ahora eso solo pasa en web (`contentClaimsTouch`). Arregla también
+  el resto de hojas con scroll (montaje, apuntes, directo…). Test:
+  `__tests__/bottomSheetPlatform.test.ts`.
+
+## 2026-12-05 21:55 — Montaje: el material vacío ya no se mete bajo la cabecera
+
+- En iOS la cabecera del cantoral es transparente y el estado «Aún no hay
+  material» era un `View` suelto: se pintaba por debajo de ella (el título
+  pisaba el icono y la fecha del montaje quedaba bajo la isla) y sin margen
+  a los lados. Ahora va en un `ScrollView` con `contentInsetAdjustmentBehavior`,
+  como el resto (`components/montaje/MaterialView.tsx`). Revisadas las demás
+  pantallas del cantoral: o van en un scroll con ese inset o están centradas.
+
+## 2026-12-05 21:30 — Ajustes con scroll, modo alpha a la vista y Equipo técnico en el «⋯»
+
+- **Ajustes ya se puede deslizar** (`components/AjustesSheet.tsx`): la hoja
+  no tenía scroll y lo de abajo quedaba inalcanzable.
+- **«Equipo técnico» pasa al «⋯» de Inicio** (junto a Afinador), fuera de
+  Ajustes (`screens/CategoriesScreen.tsx`). Sigue pidiendo su contraseña.
+- **Modo alpha**: el interruptor «Recibir las versiones de prueba» está
+  siempre a la vista en Ajustes (antes, pulsación larga en la versión). Con
+  él encendido sale un indicador «Alpha · versión · OTA» en Inicio
+  (`components/AlphaBadge.tsx`) y el pie de Ajustes añade «· alpha».
+
 ## 2026-12-05 20:49 — Avisar de un fallo desde la línea y cuenta atrás en la Lista
 
 - **Avisar de un fallo desde la línea** (`11` §1): el apunte nuevo de una
