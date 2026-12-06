@@ -47,13 +47,19 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 
 ### Norma de ritmo (decisión del usuario, 2026-11-07)
 
-> **Hasta la v1.0 (decisión del usuario, 2026-12-04)**: las OTA salen
-> **solo a `production`**: `main` → `production` directamente
-> (`git push origin HEAD:main && git push origin HEAD:production`), **sin
-> tocar `preview`**. `preview` (y con él el canal alpha) solo se usa si el
-> usuario pide probar algo antes que nadie. Al sacar la v1.0 se decide si
-> vuelve la norma de abajo. (Sustituye a la del 2026-12-03, que publicaba en
-> los dos a la vez.)
+> **Hasta la publicación en tiendas (decisión del usuario, 2026-12-06)**:
+> las OTA salen **solo a `preview`**: `main` → `preview`
+> (`git push origin HEAD:main && git push origin HEAD:preview`), y
+> **`production` no se mueve**. El 06/12 se igualó `preview` con
+> `production` (`34bb651`) para partir del mismo sitio. Al publicar en
+> tiendas se decide cómo vuelve `production`. (Sustituye a la del
+> 2026-12-04, que publicaba solo en `production`.)
+>
+> Ojo: si el push a `preview` arrastra commits con `[skip-ota]` cuyo nativo
+> **ya está en el binario instalado**, el guard salta la OTA igual. Entonces
+> se lanza a mano el workflow «OTA Preview» con `force` (Actions → _Run
+> workflow_, o `gh api` a `actions/workflows/ota-preview.yml/dispatches`
+> con `ref=preview` e `inputs[force]=true`).
 
 - **Se trabaja en `main`.** Lo terminado se sube a `main` directamente.
 - **Si hay que probarlo, va a `preview`** y se deja ahí reposando. `preview`
@@ -63,12 +69,13 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
   salga la pantalla de actualizar.
 - **Al cerrar una tarea, el agente dice cuántas cosas hay en `main` sin
   sacar a `production`** (`git log --oneline --no-merges origin/production..origin/main`).
-- **En el Cantoral el agente saca la OTA de `production` él solo** (decisión
-  del usuario, 2026-12-05: «puedes salir con OTA producción cuando tengas
-  cosas para que las valide, unas cuantas obvio»): cuando hay **una tanda**
-  de cosas terminadas que el usuario pueda validar —varias, no cada arreglo—
-  y nada nativo pendiente de build en el rango (abajo, «Cuándo NO empujar»).
-  Lo dice al acabar: qué ha salido y qué tiene que mirar.
+- **En el Cantoral el agente saca la OTA él solo** (decisión del usuario,
+  2026-12-05: «puedes salir con OTA producción cuando tengas cosas para que
+  las valide, unas cuantas obvio»), **hoy al canal `preview`** (norma de
+  arriba, 2026-12-06): cuando hay **una tanda** de cosas terminadas que el
+  usuario pueda validar —varias, no cada arreglo— y nada nativo pendiente
+  de build en el rango (abajo, «Cuándo NO empujar»). Lo dice al acabar: qué
+  ha salido y qué tiene que mirar.
 
 Cada publicación pasa primero por `verify.yml` (typecheck, typecheck de tests,
 lint y tests): si está en rojo, **no se publica nada**. Los pushes se encolan
