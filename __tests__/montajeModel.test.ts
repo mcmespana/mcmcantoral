@@ -18,13 +18,16 @@ import {
   pctLabel,
   progressOf,
   removeTeam,
+  renameSite,
   setIn,
   siteGroups,
+  sitesOf,
   statsOf,
   summaryLine,
   teamStats,
   tripItems,
   unitsLabel,
+  withSite,
   healthOf,
   type Change,
   type ItemMark,
@@ -477,5 +480,39 @@ describe('nota rápida del material (usuario, 06/12/2026: no se guardaba)', () =
       parseMontaje('z', { marks: { ida: { a: { s: 'pending', at: 1 } } } })
         .marks.ida.a,
     ).toBeUndefined();
+  });
+});
+
+describe('sitios del material (usuario, 06/12/2026: ni crear ni renombrar)', () => {
+  it('renombrar reescribe el sitio en todas sus cosas y en nada más', () => {
+    const x = m();
+    const changes = renameSite('vs26', x, 'Iglesia', '  Templo ');
+    const ids = x.items.filter((i) => i.site === 'Iglesia').map((i) => i.id);
+    expect(changes).toHaveLength(ids.length);
+    expect(changes.length).toBeGreaterThan(0);
+    for (const c of changes) {
+      expect(c.path.slice(0, 2)).toEqual(['items', c.path[1]]);
+      expect(ids).toContain(c.path[1]);
+      expect((c.value as { site: string }).site).toBe('Templo');
+    }
+    const after = parseMontaje(
+      'vs26',
+      changes.reduce<unknown>((raw, c) => setIn(raw, c.path, c.value), RAW),
+    );
+    expect(sitesOf(after)).toContain('Templo');
+    expect(sitesOf(after)).not.toContain('Iglesia');
+    // Las marcas no se tocan: van por id de cosa.
+    expect(after.marks.ida).toEqual(x.marks.ida);
+  });
+
+  it('nombre vacío o igual: nada que escribir', () => {
+    expect(renameSite('vs26', m(), 'Iglesia', '  ')).toEqual([]);
+    expect(renameSite('vs26', m(), 'Iglesia', 'Iglesia')).toEqual([]);
+  });
+
+  it('un sitio recién creado sale entre los elegibles aunque no tenga cosas', () => {
+    expect(withSite(['Iglesia'], 'Furgo')).toEqual(['Iglesia', 'Furgo']);
+    expect(withSite(['Iglesia'], 'Iglesia')).toEqual(['Iglesia']);
+    expect(withSite(['Iglesia'])).toEqual(['Iglesia']);
   });
 });
