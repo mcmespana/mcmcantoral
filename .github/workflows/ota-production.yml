@@ -48,7 +48,7 @@ jobs:
             app.config.ts eas.json patches/ plugins/ modules/)
           if [ -n "$NATIVE_CHANGES" ]; then
             if git log --format=%B "$BEFORE".."$AFTER" | grep -q '\[skip-ota\]'; then
-              echo "Cambios en rutas nativas + [skip-ota] presente en el push → se salta la OTA."
+              echo "::warning::OTA SALTADA (no se publica nada): cambios nativos + [skip-ota] en el push."
               echo "skip=true" >> "$GITHUB_OUTPUT"
             else
               echo "::error::Cambios en rutas nativas SIN [skip-ota] en ningún commit del push:"

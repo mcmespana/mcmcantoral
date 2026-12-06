@@ -55,9 +55,14 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 > tiendas se decide cómo vuelve `production`. (Sustituye a la del
 > 2026-12-04, que publicaba solo en `production`.)
 >
-> Ojo: si el push a `preview` arrastra commits con `[skip-ota]` cuyo nativo
-> **ya está en el binario instalado**, el guard salta la OTA igual. Entonces
-> se lanza a mano el workflow «OTA Preview» con `force` (Actions → _Run
+> Ojo: si el push a `preview` arrastra commits con `[skip-ota]` pero lo
+> nativo del commit es **idéntico al de `production`** (ya está en el
+> binario de tienda), el guard de `ota-preview.yml` **publica igual** (desde
+> el 06/12/2026: antes la saltaba en verde y el canal alpha se quedó sin el
+> scroll de Ajustes). Si el nativo difiere de `production`, rige lo de
+> siempre. Una OTA saltada deja ahora un aviso (`::warning::`) en el run:
+> **tras cada push, mira que el job `publish-*` no salga «skipped»**. Para
+> forzarla a mano: workflow «OTA Preview» con `force` (Actions → _Run
 > workflow_, o `gh api` a `actions/workflows/ota-preview.yml/dispatches`
 > con `ref=preview` e `inputs[force]=true`).
 

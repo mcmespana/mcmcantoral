@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-06 21:35 — El scroll de Ajustes y el «Equipo técnico» llegan al modo alpha
+
+- **El arreglo estaba hecho pero no llegaba al canal alpha.** Al igualar
+  `preview` con `production` (06/12), la OTA de `preview` se **saltó** sin
+  avisar: el guard de nativo vio commits `[skip-ota]` (Expo 58.1, icono) en
+  el rango, aunque ese nativo ya está en el binario de tienda. Quien tenía
+  el modo alpha seguía con el JS del 04/12: Ajustes sin scroll y sin
+  «Equipo técnico» en el «⋯».
+- **Para que no vuelva a pasar** (`.github/workflows/ota-preview.yml`): si
+  lo nativo del commit es idéntico al de `production`, se publica. Y una OTA
+  saltada deja un aviso visible en el run (también en `ota-production.yml`).
+  Doc: `docs/desarrollo/OTA.md`.
+- Sale OTA a `preview` **y** a `production` (petición del usuario).
+
 ## 2026-12-05 22:20 — Las hojas con scroll vuelven a bajar en iOS (Ajustes)
 
 - **Ajustes seguía sin bajar.** La causa no era Ajustes sino la hoja base

@@ -36,12 +36,23 @@ jobs:
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE" 2>/dev/null; then
             BEFORE="$(git rev-parse "$AFTER"^)"
           fi
-          NATIVE_CHANGES=$(git diff --name-only "$BEFORE" "$AFTER" -- \
-            package.json package-lock.json app.json \
-            app.config.ts eas.json patches/ plugins/ modules/)
+          NATIVE_PATHS="package.json package-lock.json app.json app.config.ts eas.json patches/ plugins/ modules/"
+          # Si lo nativo de este commit es IDÉNTICO a lo de `production`, ya
+          # está en el binario de tienda (production no publica nativo sin
+          # binario): se publica aunque el rango arrastre `[skip-ota]`. Sin
+          # esto, igualar `preview` con `production` saltaba la OTA en verde y
+          # el canal alpha se quedaba sin nada (06/12/2026: el scroll de
+          # Ajustes no llegó a quien tenía el modo alpha).
+          git fetch --no-tags origin +refs/heads/production:refs/remotes/origin/production >/dev/null 2>&1 || true
+          if git rev-parse -q --verify refs/remotes/origin/production >/dev/null \
+            && [ -z "$(git diff --name-only refs/remotes/origin/production "$AFTER" -- $NATIVE_PATHS)" ]; then
+            echo "Lo nativo es igual que en production (ya en el binario) → se publica."
+            exit 0
+          fi
+          NATIVE_CHANGES=$(git diff --name-only "$BEFORE" "$AFTER" -- $NATIVE_PATHS)
           if [ -n "$NATIVE_CHANGES" ]; then
             if git log --format=%B "$BEFORE".."$AFTER" | grep -q '\[skip-ota\]'; then
-              echo "Cambios en rutas nativas + [skip-ota] presente en el push → se salta la OTA."
+              echo "::warning::OTA SALTADA (no se publica nada): cambios nativos + [skip-ota] en el push."
               echo "skip=true" >> "$GITHUB_OUTPUT"
             else
               echo "::error::Cambios en rutas nativas SIN [skip-ota] en ningún commit del push:"
