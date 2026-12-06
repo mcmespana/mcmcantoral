@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-06 21:55 — Material: la nota rápida se guarda y sale en la lista
+
+- **La nota de una cosa del material no se guardaba** si después no se
+  tocaba un estado: escrita en algo pendiente y cerrada la hoja, se perdía.
+  Ahora se guarda al cerrar la hoja (fondo, arrastre o «Hecho» del teclado)
+  y sale en pequeño debajo del nombre en la lista
+  (`components/montaje/ItemSheet.tsx`).
+- Una cosa pendiente puede tener nota: se guarda como marca `pending`
+  (`services/montaje/model.ts`, `nextMark`), que sigue contando como
+  pendiente. Marcar con el check de la fila, en bloque o «Dejarlo
+  pendiente» ya no borra la nota; vaciar el campo sí. Tests:
+  `__tests__/montajeModel.test.ts`.
+
 ## 2026-12-06 21:35 — El scroll de Ajustes y el «Equipo técnico» llegan al modo alpha
 
 - **El arreglo estaba hecho pero no llegaba al canal alpha.** Al igualar

@@ -137,7 +137,26 @@ export default function ItemSheet({
   const markAndClose = (s: ItemState | null, extra: { n?: number } = {}) => {
     if (s === 'ok') h.success();
     else h.tap();
-    onMark(s, { ...extra, ...(note.trim() ? { note: note.trim() } : {}) });
+    // La nota va siempre (`''` la borra): si no, quitarla no se guardaba.
+    onMark(s, { ...extra, note: note.trim() });
+    onClose();
+  };
+
+  // Estado actual (`null`: pendiente), para guardar solo la nota sin tocarlo.
+  const currentState: ItemState | null =
+    mark && mark.s !== 'pending' ? mark.s : null;
+
+  // Cerrar la hoja (fondo, arrastre, «Hecho») guarda la nota si ha cambiado.
+  // Antes solo se guardaba al tocar un estado: escrita en una cosa pendiente
+  // y cerrada, se perdía (usuario, 06/12/2026).
+  const saveNoteAndClose = () => {
+    if (item && note.trim() !== (mark?.note ?? '')) {
+      h.tap();
+      onMark(currentState, {
+        ...(mark?.n !== undefined ? { n: mark.n } : {}),
+        note: note.trim(),
+      });
+    }
     onClose();
   };
 
@@ -184,7 +203,7 @@ export default function ItemSheet({
   return (
     <BottomSheet
       visible={visible}
-      onClose={onClose}
+      onClose={saveNoteAndClose}
       title={creating ? 'Añadir a la lista' : item.name}
     >
       <ScrollView
@@ -262,7 +281,7 @@ export default function ItemSheet({
                   current: mark?.s === 'lost',
                 },
               )}
-              {mark
+              {currentState
                 ? option('undo', 'undo', 'Dejarlo pendiente', () =>
                     markAndClose(null),
                   )
@@ -278,17 +297,12 @@ export default function ItemSheet({
               style={styles.input}
               maxLength={200}
               accessibilityLabel="Nota rápida"
-              onSubmitEditing={() => {
-                if (mark)
-                  markAndClose(
-                    mark.s,
-                    mark.n !== undefined ? { n: mark.n } : {},
-                  );
-              }}
+              onSubmitEditing={saveNoteAndClose}
               returnKeyType="done"
             />
             <Text style={styles.help}>
-              Se guarda al marcar. Dicta con el micro del teclado.
+              Se guarda al cerrar y sale debajo del nombre en la lista. Dicta
+              con el micro del teclado.
             </Text>
 
             {!editing ? (

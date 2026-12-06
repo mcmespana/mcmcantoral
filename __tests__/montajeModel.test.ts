@@ -8,6 +8,7 @@ import {
   initials,
   materialToCsv,
   myTeams,
+  nextMark,
   normalizeUrl,
   parseDayInput,
   parseIndex,
@@ -26,6 +27,7 @@ import {
   unitsLabel,
   healthOf,
   type Change,
+  type ItemMark,
   type Montaje,
 } from '@/services/montaje/model';
 
@@ -423,5 +425,57 @@ describe('enlaces de la documentación', () => {
     expect(normalizeUrl('hola que tal')).toBeNull();
     expect(normalizeUrl('localhost')).toBeNull();
     expect(normalizeUrl('')).toBeNull();
+  });
+});
+
+describe('nota rápida del material (usuario, 06/12/2026: no se guardaba)', () => {
+  const stamp = { by: 'DP', at: 50 };
+
+  it('una cosa pendiente guarda la nota (marca `pending`) y sale en la lista', () => {
+    const mark = nextMark(
+      undefined,
+      null,
+      { note: ' Está en la furgo ' },
+      stamp,
+    );
+    expect(mark).toEqual({
+      s: 'pending',
+      by: 'DP',
+      at: 50,
+      note: 'Está en la furgo',
+    });
+    const x = parseMontaje('vs26', {
+      ...RAW,
+      marks: { ida: { ...RAW.marks.ida, c: mark } },
+    });
+    expect(x.marks.ida.c?.note).toBe('Está en la furgo');
+    const row = siteGroups(x, 'ida')
+      .flatMap((g) => g.rows)
+      .find((r) => r.item.id === 'c');
+    expect(row?.state).toBe('pending');
+    expect(row?.mark?.note).toBe('Está en la furgo');
+    // Sigue contando como pendiente.
+    expect(statsOf(x, 'ida').pending).toBe(1);
+  });
+
+  it('marcar desde el check de la fila o dejarla pendiente no se come la nota', () => {
+    const prev: ItemMark = { s: 'pending', note: 'Falta una pila', at: 1 };
+    expect(nextMark(prev, 'ok', {}, stamp)).toEqual({
+      s: 'ok',
+      by: 'DP',
+      at: 50,
+      note: 'Falta una pila',
+    });
+    const ok: ItemMark = { s: 'ok', n: 2, note: 'Falta una pila', at: 1 };
+    expect(nextMark(ok, null, {}, stamp)?.s).toBe('pending');
+  });
+
+  it('borrar la nota de una cosa pendiente quita la marca; sin nota no hay marca pendiente', () => {
+    const prev: ItemMark = { s: 'pending', note: 'x', at: 1 };
+    expect(nextMark(prev, null, { note: '' }, stamp)).toBeNull();
+    expect(
+      parseMontaje('z', { marks: { ida: { a: { s: 'pending', at: 1 } } } })
+        .marks.ida.a,
+    ).toBeUndefined();
   });
 });

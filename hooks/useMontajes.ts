@@ -25,6 +25,7 @@ import {
   removeNote,
   removeTask,
   removeTeam,
+  nextMark,
   setMark,
   setPhase,
   setTaskDone,
@@ -129,12 +130,14 @@ export function useMontaje(id: string) {
         s: ItemState | null,
         extra: { n?: number; note?: string } = {},
       ) {
-        apply(setMark(id, trip, itemId, s ? { s, ...stamp(extra) } : null));
+        const prev = current()?.marks[trip][itemId];
+        apply(setMark(id, trip, itemId, nextMark(prev, s, extra, stamp())));
       },
       markMany(trip: Trip, itemIds: string[], s: ItemState | null) {
+        const marks = current()?.marks[trip] ?? {};
         apply(
           itemIds.map((itemId) =>
-            setMark(id, trip, itemId, s ? { s, ...stamp() } : null),
+            setMark(id, trip, itemId, nextMark(marks[itemId], s, {}, stamp())),
           ),
         );
       },

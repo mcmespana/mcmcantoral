@@ -64,7 +64,11 @@ export interface MaterialItem {
 }
 
 export interface ItemMark {
-  s: ItemState;
+  /**
+   * `pending`: sin marcar pero con nota («está en la furgo»). Solo existe con
+   * `note`: sin nota, una cosa pendiente no tiene marca.
+   */
+  s: RowState;
   /** Unidades que se cogieron, si no fueron todas («3 de 4»). */
   n?: number;
   note?: string;
@@ -173,8 +177,13 @@ function parseCat(v: unknown): CategoryId {
 
 function parseMark(v: unknown): ItemMark | null {
   if (!isObj(v)) return null;
-  const s = v.s === 'ok' || v.s === 'skip' || v.s === 'lost' ? v.s : null;
+  const s =
+    v.s === 'ok' || v.s === 'skip' || v.s === 'lost' || v.s === 'pending'
+      ? v.s
+      : null;
   if (!s) return null;
+  // Una «marca» pendiente solo tiene sentido como soporte de una nota.
+  if (s === 'pending' && !str(v.note)) return null;
   const n = num(v.n);
   return {
     s,
@@ -416,6 +425,29 @@ const datos = (id: string, path: string[], value: unknown): Change => ({
   path,
   value,
 });
+
+/**
+ * La marca que queda al marcar una cosa como `s` (`null`: pendiente). La
+ * nota se conserva salvo que llegue una nueva (`''` la borra): marcar con el
+ * check de la fila o «Dejarlo pendiente» no se la come. Pendiente y con nota,
+ * queda una marca `pending` solo para guardarla; sin nota, no hay marca.
+ */
+export function nextMark(
+  prev: ItemMark | undefined,
+  s: ItemState | null,
+  extra: { n?: number; note?: string },
+  stamp: { by?: string; at: number },
+): ItemMark | null {
+  const note =
+    extra.note !== undefined ? extra.note.trim() || undefined : prev?.note;
+  if (!s) return note ? { s: 'pending', ...stamp, note } : null;
+  return {
+    s,
+    ...stamp,
+    ...(s === 'ok' && extra.n !== undefined ? { n: extra.n } : {}),
+    ...(note ? { note } : {}),
+  };
+}
 
 export function setMark(
   id: string,
@@ -678,8 +710,7 @@ export function statsOf(m: Montaje, trip: Trip, items = tripItems(m, trip)) {
   };
   for (const it of items) {
     const mark = m.marks[trip][it.id];
-    if (!mark) s.pending += 1;
-    else s[mark.s] += 1;
+    s[mark?.s ?? 'pending'] += 1;
     if (mark?.s === 'ok' && mark.n !== undefined) {
       if (mark.n < expectedUnits(m, trip, it)) s.partial += 1;
     }
