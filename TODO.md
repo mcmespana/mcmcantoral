@@ -6,6 +6,104 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## ▶▶ Cola del 6/12 (decidida con el usuario; la ejecuta otro agente)
+
+> **Empieza por el primer paso sin marcar y sigue en orden**, sin
+> re-preguntar lo decidido aquí. Cada paso = código + tests + CHANGELOG +
+> OTA de producción por tandas (`CLAUDE.md` regla 7). Detalle de cada idea:
+> `docs/planes/fork-cantoral/11-ensayos-tiempos-y-estadisticas.md`.
+>
+> **Dónde va lo de administrar (decidido):** en la **propia app del
+> Cantoral**, en su área de admin (la de la contraseña «coco» / código del
+> evento, `06-administracion.md`), **no en MCM Panel**. Motivo: son datos que
+> solo usa el Cantoral, se miran en el móvil o el iPad durante el evento (a
+> mediodía) y así no hace falta otro despliegue. MCM Panel, como mucho, más
+> adelante y solo para mirar el archivo.
+>
+> **Datos nuevos**: un solo nodo `cantoralStats/` (propuesta:
+> `cantoralStats/runs/<pushId>` = una pasada de un repertorio en directo o
+> ensayo, y `cantoralStats/escaleta/<repId>` si la escaleta se comparte).
+> Hay que: añadirlo a `__tests__/firebaseNodesGuard.test.ts` y a la regla 1
+> de `CLAUDE.md`; escribir su regla y su test en `mcmapp`
+> (`mcm-app/database.rules.json` + `__tests__/databaseRules.test.ts`, rama
+> `claude/…`), **sin desplegarla** (las despliega el usuario). Mientras no
+> esté desplegada, la escritura funciona igual (las reglas abiertas de hoy).
+
+### A. Tiempos de las canciones (`11` §2) — primero, el resto se apoya aquí
+
+- [ ] **A1. Estimación pura** `utils/songDuration.ts`: segundos estimados
+      de una canción por nº de líneas/secciones, repeticiones (`{c}`/coros) y
+      `{tempo}`; si tiene `{duration}`/`{duracion}`, manda esa. Test con
+      canciones reales de la semilla (`assets/cantoral/`). Sustituir donde hoy
+      se calcula la duración de un bloque (`reps.durationOf`,
+      `hooks/useRepertorios.ts`) para que «59 de 60 min» ya no tenga
+      «canciones sin duración».
+- [ ] **A2. Medición real**: el directo ya mide cuánto está cada canción en
+      pantalla (`services/live/protocol.ts`, resumen al cerrar). Al cerrar el
+      directo (quien dirige), subir la pasada a `cantoralStats/runs/<id>`:
+      `{ repId, repTitle, mode: 'directo'|'ensayo', startedAt, endedAt,
+    songs: [{ file, seconds, order }] , gaps: [...] }`. Descartar < 20 s
+      (pasos de largo). Ensayo marcado aparte (no entra en medias).
+      Sin red: cola local y se sube al volver.
+- [ ] **A3. Medias**: `services/stats/` lee `cantoralStats/runs` (con caché
+      offline como el catálogo) y da por canción «cantada N veces · media
+      3:40». La media real sustituye a la estimación cuando hay ≥ 2 pasadas.
+      Se ve en la ficha de la canción (⋯ → info) y en la fila del repertorio.
+
+### B. Escaleta en los repertorios (`11` §3)
+
+- [ ] **B1. Huecos de escaleta**: en un repertorio, entre canciones,
+      elementos que no son canción («Presentación», «Habla X», «Sorteo»)
+      con duración opcional. Modelo en `services/repertorios/` (tipo de
+      item nuevo, retrocompatible con los repertorios guardados y con el
+      protocolo del directo: quien no lo entienda lo salta). Se ven en la
+      Lista (`components/song-detail/SetlistPanel.tsx`), en el repertorio y
+      en la consola; cuentan en el total del bloque, no en las medias.
+- [ ] **B2. Himnos marcados**: los dos himnos (el «Feliz Navidad» y el de
+      Villancicos Solidarios) en color en el repertorio y con «Aquí va la
+      presentación del proyecto». Qué canciones son: configurable en
+      `songs/cantoralConfig` (`hymns: [filename…]`, `utils/cantoralConfig.ts`)
+      con valor por defecto.
+
+### C. Estadísticas (`11` §4-§5) — pantalla en el área de admin del Cantoral
+
+- [ ] **C1. Por evento**: qué se cantó, cuántas veces cada una, real vs.
+      estimada, lo previsto que **no** se cantó, total por bloque.
+- [ ] **C2. A mediodía**: con los bloques de la mañana, cuánto se va
+      desviando cada bloque de la tarde y sugerencias («quita 1 canción de
+      ~3 min de Tarde 1»); aplicarlo edita el repertorio.
+- [ ] **C3. Histórico entre años**: las más cantadas, medias.
+- [ ] **C4. Exportar** el resumen (PDF/WhatsApp, como los informes del área
+      técnica `components/montaje/`).
+
+### D. Coros (usuario, 6/12: «solo repertorios en cada coro y modo Navidad por coro»)
+
+- [ ] **D1. Repertorios dentro de cada coro** (`choirs`): los del coro se
+      ven al entrar en él y se sincronizan entre sus miembros.
+- [ ] **D2. Modo Navidad por coro**: el coro puede activarlo/desactivarlo
+      por encima del global de `songs/cantoralConfig`.
+
+### E. Explicar al usuario y esperar respuesta (no ejecutar)
+
+- [ ] **E1. Editor de los avisos rápidos del directo** (usuario: «no lo
+      entiendo, suena interesante, me vas diciendo»). Explícale: los
+      botones que el maestro toca para mandar un aviso a todos («¡Hucha!»,
+      «Entran todos», «Solo voces», «Cambio de bloque») hoy son fijos
+      (`DEFAULT_LIVE_PRESETS`); con el editor, cada evento tendría los suyos
+      (`livePresets` en `songs/cantoralConfig`), editables desde el área de
+      admin del Cantoral. Propón hacerlo ahí (encaja con lo de arriba).
+- [ ] **E2. «Pantalla completa» vs «Solo la letra»**: el usuario lo quiere
+      **debatir en breve** (ver «Aparcado»). Llévale la propuesta, no lo hagas.
+
+### Más adelante (el usuario lo dijo: no ahora)
+
+- Fotos del material técnico (Storage + regla en `mcmapp`).
+- QR con `ip:puerto` (no es necesario ya; si sobra tiempo, vale).
+- Portar a MCM App las filas 🟢 de `docs/DIVERGENCIAS.md`.
+- La pantalla de contraseñas en MCM Panel: el usuario cree que **ya está
+  hecha**; solo comprobar que escribe en `/_config/cantoral/adminCodes` y
+  `adminCodeHashes` (prompt en `functions/README.md`).
+
 ## ▶ Cola de código (en orden)
 
 > Ordenada con el usuario el 4/12. **«Ve haciendo» = el primer paso sin
