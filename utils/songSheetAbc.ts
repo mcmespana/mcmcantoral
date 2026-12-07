@@ -66,7 +66,16 @@ export const ABC_CSS = `
 export const ABC_DRAW_JS = `
 (function () {
   var doc = document;
-  var WRAP = { minSpacing: 1.8, maxSpacing: 2.7, preferredMeasuresPerLine: 4 };
+  // Compases por renglón según el hueco, como en cualquier partitura de
+  // móvil: 2 en un teléfono, 3 en tablet o apaisado, 4 a partir de ahí. Con
+  // 4 siempre, en un móvil salían las notas apelotonadas (usuario, 7/12/2026).
+  function wrapFor(width) {
+    return {
+      minSpacing: 1.8,
+      maxSpacing: 2.7,
+      preferredMeasuresPerLine: width < 480 ? 2 : width < 800 ? 3 : 4
+    };
+  }
 
   function raw(box, src) {
     box.textContent = '';
@@ -105,7 +114,7 @@ export const ABC_DRAW_JS = `
         responsive: 'resize',
         visualTranspose: tr,
         staffwidth: Math.max(200, width - 12),
-        wrap: WRAP,
+        wrap: wrapFor(width),
         add_classes: true,
         selectTypes: false,
         paddingleft: 0,

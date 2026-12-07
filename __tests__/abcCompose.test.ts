@@ -15,9 +15,9 @@ import { abcBlocks } from '@/utils/abcParts';
 
 describe('teclado → ABC', () => {
   it('la cabecera sale en el tono de la canción', () => {
-    expect(newAbc('Sol')).toBe('X:1\nL:1/8\nK:G\n');
-    expect(newAbc('Lam')).toBe('X:1\nL:1/8\nK:Am\n');
-    expect(newAbc(undefined)).toBe('X:1\nL:1/8\nK:C\n');
+    expect(newAbc('Sol')).toBe('X:1\nM:4/4\nL:1/8\nK:G\n');
+    expect(newAbc('Lam')).toBe('X:1\nM:4/4\nL:1/8\nK:Am\n');
+    expect(newAbc(undefined)).toBe('X:1\nM:4/4\nL:1/8\nK:C\n');
   });
 
   it('con la armadura y lo que arrastra el compás', () => {
@@ -53,15 +53,34 @@ describe('teclado → ABC', () => {
     x = appendBar(x);
     x = appendBar(x);
     x = appendNote(x, null, 1 / 2);
-    expect(x).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 | z4');
+    expect(x).toBe('X:1\nM:4/4\nL:1/8\nK:G\nGA Bc d2 | z4');
     x = undoLast(undoLast(x));
-    expect(x).toBe('X:1\nL:1/8\nK:G\nGA Bc d2');
+    expect(x).toBe('X:1\nM:4/4\nL:1/8\nK:G\nGA Bc d2');
     expect(undoLast(newAbc('C'))).toBe(newAbc('C'));
     expect(appendBar(newAbc('C'))).toBe(newAbc('C'));
     expect(hasMusic(newAbc('C'))).toBe(false);
     expect(hasMusic(x)).toBe(true);
-    expect(finishAbc(x)).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 |]');
-    expect(finishAbc(`${x} |`)).toBe('X:1\nL:1/8\nK:G\nGA Bc d2 |]');
+    expect(finishAbc(x)).toBe('X:1\nM:4/4\nL:1/8\nK:G\nGA Bc d2 |]');
+    expect(finishAbc(`${x} |`)).toBe('X:1\nM:4/4\nL:1/8\nK:G\nGA Bc d2 |]');
+  });
+
+  // «Ya es Navidad» (7/12/2026): sin barras, todo salía en un renglón.
+  it('con compás, la barra se pone sola al completarlo', () => {
+    let x = newAbc('F');
+    for (let i = 0; i < 10; i++) x = appendNote(x, 72, 1 / 8);
+    expect(x).toBe('X:1\nM:4/4\nL:1/8\nK:F\ncc cc cc cc | cc');
+    // ⌫ quita la nota y, si la barra la puso el teclado, la barra con ella.
+    x = undoLast(undoLast(x));
+    expect(x).toBe('X:1\nM:4/4\nL:1/8\nK:F\ncc cc cc cc |');
+    expect(undoLast(x)).toBe('X:1\nM:4/4\nL:1/8\nK:F\ncc cc cc c');
+    // En 3/4, cada tres negras.
+    let w = 'X:1\nM:3/4\nL:1/8\nK:C\n';
+    for (let i = 0; i < 4; i++) w = appendNote(w, 60, 1 / 4);
+    expect(w).toBe('X:1\nM:3/4\nL:1/8\nK:C\nC2 C2 C2 | C2');
+    // Sin M: (partituras antiguas), como antes: sin barras solas.
+    let v = 'X:1\nL:1/8\nK:C\n';
+    for (let i = 0; i < 4; i++) v = appendNote(v, 60, 1 / 4);
+    expect(v).toBe('X:1\nL:1/8\nK:C\nC2 C2 C2 C2');
   });
 
   it('lo grabado sustituye a la música y deja la cabecera', () => {

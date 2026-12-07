@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-07 20:30 — Partituras: compases por renglón según el ancho y barras solas en el teclado
+
+- La hoja reparte la partitura en 2 compases por renglón en el móvil, 3 en
+  tablet o apaisado y 4 a partir de ahí (antes, 4 siempre: en un teléfono
+  salía apelotonada). Igual en la partitura en grande (`abcViewerHtml`).
+- El teclado de la partitura escribe en 4/4 (`M:4/4` en la cabecera) y pone
+  la barra solo al completar cada compás; ⌫ la quita con la nota. Sin
+  compases (como en «Ya es Navidad»), abcjs no puede partir la línea y todo
+  cabía en un renglón. Las partituras sin `M:` se escriben como antes.
+
 ## 2026-12-07 19:40 — Partituras en el móvil: solo en su sitio, teclado con figuras y sonido en silencio
 
 - **Alerta al editar Feliz Navidad** (solo nativo, donde se usa el editor de

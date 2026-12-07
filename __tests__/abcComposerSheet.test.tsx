@@ -91,7 +91,7 @@ it('con el teclado escribe la partitura y la devuelve con su etiqueta', async ()
   pressText(tree, 'Poner en la canción');
   expect(done).toHaveBeenCalledWith({
     label: 'Violín · Final',
-    abc: 'X:1\nL:1/8\nK:G\nGA B2 F2 |]',
+    abc: 'X:1\nM:4/4\nL:1/8\nK:G\nGA B2 F2 |]',
     place: 'outro',
   });
 });

@@ -15,9 +15,33 @@ function headerValue(src: string, letter: string): string {
   return m ? m[1].trim() : '';
 }
 
-/** Cabecera de una partitura nueva, en el tono de la canción. */
+/**
+ * Cabecera de una partitura nueva, en el tono de la canción y en 4/4: con
+ * compás, el teclado pone las barras solo (`appendNote`) y la partitura
+ * reparte los compases por renglones en vez de apelotonarse en uno.
+ */
 export function newAbc(songKey: string | undefined): string {
-  return `X:1\nL:1/8\nK:${abcKey(songKey)}\n`;
+  return `X:1\nM:4/4\nL:1/8\nK:${abcKey(songKey)}\n`;
+}
+
+/** Lo que dura un compás, en redondas (`M:3/4` → 3/4); 0 si no hay compás. */
+function meterOf(src: string): number {
+  const m = headerValue(src, 'M');
+  if (m === 'C') return 1;
+  if (m === 'C|') return 1;
+  const f = /^(\d+)\s*\/\s*(\d+)/.exec(m);
+  return f ? Number(f[1]) / Number(f[2]) : 0;
+}
+
+/** Lo que llevamos del compás en curso (desde la última barra), en redondas. */
+function barSoFar(src: string): number {
+  const music = src
+    .split('\n')
+    .filter((l) => !isHeader(l))
+    .join(' ')
+    .replace(/"[^"]*"/g, '')
+    .replace(/![^!]*!/g, '');
+  return groupLength(music.slice(music.lastIndexOf('|') + 1), src);
 }
 
 /** Lo que va alterado en el compás en curso (desde la última barra). */
@@ -96,7 +120,10 @@ export function appendNote(
   const group = (/[^\s|]*$/.exec(lastLine) ?? [''])[0];
   const len = groupLength(group, base);
   const glue = group && dur < 1 / 4 && len > 0 && len < 1 / 4 - 1e-9;
-  return base + (glue ? '' : ' ') + token;
+  const out = base + (glue ? '' : ' ') + token;
+  // Compás completo: la barra va sola (quien no sabe solfeo no la pone).
+  const meter = meterOf(out);
+  return meter && barSoFar(out) >= meter - 1e-9 ? `${out} |` : out;
 }
 
 /** Fin de compás (nunca dos seguidos). */
@@ -110,7 +137,14 @@ export function appendBar(src: string): string {
 
 /** Quita lo último (nota, silencio o barra); la cabecera no se toca. */
 export function undoLast(src: string): string {
-  const base = src.replace(/\s+$/, '');
+  let base = src.replace(/\s+$/, '');
+  // Una barra que cierra un compás completo la puso el teclado: ⌫ quita la
+  // nota con ella (una barra puesta a mano a medio compás se quita sola).
+  if (/[^|\]\s]\s*\|$/.test(base)) {
+    const before = base.replace(/\s*\|$/, '');
+    const meter = meterOf(base);
+    if (meter && barSoFar(before) >= meter - 1e-9) base = before;
+  }
   if (isHeader(base.split('\n').pop() ?? '')) return `${base}\n`;
   const out = base
     .replace(/(\|\]?|(?:\^\^|\^|__|_|=)?[A-Ga-gz][,']*\d*\/*\d*-?)$/, '')
