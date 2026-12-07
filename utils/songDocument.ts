@@ -899,6 +899,13 @@ export function buildSongDocument(
   // Solo si cambia algo: al 100 % la hoja queda byte a byte como siempre.
   const sysPct = systemFontScalePercent(systemFontScale);
   const sysFontCss = sysPct === 100 ? '' : `html { font-size: ${sysPct}%; }`;
+  // Con toque largo (apuntes, arreglos, partituras) el toque largo es
+  // NUESTRO: sin esto iOS seleccionaba la palabra y sacaba su menú de
+  // copiar/pegar encima de la hoja del apunte (usuario, 7/12/2026). Copiar la
+  // letra sigue en el menú «…» de la canción.
+  const longPressCss = longPress
+    ? '[data-line] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }'
+    : '';
 
   const finalHtml = `
     <html>
@@ -907,6 +914,7 @@ export function buildSongDocument(
       <style>
         ${cssVars}
         ${sysFontCss}
+        ${longPressCss}
         * { box-sizing: border-box; }
         body {
           font-family: var(--song-font-family);

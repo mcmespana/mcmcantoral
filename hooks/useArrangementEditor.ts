@@ -12,6 +12,30 @@ import { pushWithRetry } from '@/services/firebaseWrites';
 import { logger } from '@/utils/logger';
 import { h } from '@/utils/haptics';
 
+/**
+ * Proponer a `songs/ediciones` un cambio del `.cho` hecho desde la hoja (un
+ * arreglo, una partitura). Sin identificadores no hace nada: el cambio local
+ * ya está hecho.
+ */
+export async function proposeSongEdit(
+  before: string,
+  after: string,
+  filename: string | undefined,
+  category: string | undefined,
+): Promise<void> {
+  if (!category || !filename) return;
+  await pushWithRetry('songs/ediciones', {
+    filename,
+    category,
+    contentOld: before,
+    contentNew: after,
+    editedAt: new Date().toISOString(),
+    timestamp: Date.now(),
+    platform: Platform.OS,
+    status: 'arrangement',
+  });
+}
+
 export function useArrangementEditor({
   chordPro,
   setChordPro,
@@ -53,20 +77,8 @@ export function useArrangementEditor({
     try {
       // 1) Render en vivo inmediato en el dispositivo.
       setChordPro(after);
-      // 2) Proponer la edición (solo con los identificadores; si no, el
-      //    cambio local ya está hecho).
-      if (category && filename) {
-        await pushWithRetry('songs/ediciones', {
-          filename,
-          category,
-          contentOld: before,
-          contentNew: after,
-          editedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'arrangement',
-        });
-      }
+      // 2) Proponer la edición.
+      await proposeSongEdit(before, after, filename, category);
       h.formSuccess();
       setVisible(false);
       setLineIndex(null);

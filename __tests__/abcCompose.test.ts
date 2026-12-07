@@ -7,6 +7,7 @@ import {
   newAbc,
   noteAt,
   placeAbcBlock,
+  lyricLines,
   replaceMusic,
   undoLast,
 } from '@/utils/abcCompose';
@@ -113,5 +114,30 @@ describe('placeAbcBlock', () => {
     expect(lines[5]).toBe('');
     expect(lines[6]).toBe('{start_of_abc: Violín · Final}');
     expect(lines[lines.length - 1]).toBe('');
+  });
+});
+
+describe('un solo en medio', () => {
+  const CHO =
+    '{title: Hoy}\n{start_of_abc: Violín · Intro}\nX:1\nK:G\nG |]\n{end_of_abc}\n[G]Hoy es Navi[D]dad\n{soc}\n[C]canta\n{eoc}';
+
+  it('lyricLines: solo la letra, sin acordes ni partituras', () => {
+    expect(lyricLines(CHO)).toEqual([
+      { line: 6, text: 'Hoy es Navidad' },
+      { line: 8, text: 'canta' },
+    ]);
+  });
+
+  it('here: justo antes de la línea elegida', () => {
+    const out = placeAbcBlock(
+      CHO,
+      'Trompeta · Solo',
+      'X:1\nK:G\nd2 B |]',
+      'here',
+      8,
+    ).split('\n');
+    expect(out[8]).toBe('{start_of_abc: Trompeta · Solo}');
+    expect(out[12]).toBe('{end_of_abc}');
+    expect(out[13]).toBe('[C]canta');
   });
 });

@@ -20,10 +20,18 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { WebView } from 'react-native-webview';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
+import NoteGlyph, { figureFor } from '@/components/song-editor/NoteGlyph';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -35,10 +43,12 @@ import { useTheme } from '@/hooks/useTheme';
 import { useAbcRecorder } from '@/hooks/useAbcRecorder';
 import { abcFromPitch } from '@/utils/abcFromPitch';
 import {
+  type AbcPlace,
   appendBar,
   appendNote,
   finishAbc,
   hasMusic,
+  lyricLines,
   newAbc,
   replaceMusic,
   undoLast,
@@ -56,14 +66,17 @@ const INSTRUMENTS = [
   'Guitarra',
   'Voz',
 ];
+// Las figuras van dibujadas (`NoteGlyph`): los caracteres 𝅝 𝅗𝅥 𝅘𝅥𝅯 salían
+// como «???» en iOS (usuario, 7/12/2026).
 const DURATIONS = [
-  { v: 1 / 16, label: '𝅘𝅥𝅯', name: 'Semicorchea' },
-  { v: 1 / 8, label: '♪', name: 'Corchea' },
-  { v: 1 / 4, label: '♩', name: 'Negra' },
-  { v: 3 / 8, label: '♩.', name: 'Negra con puntillo' },
-  { v: 1 / 2, label: '𝅗𝅥', name: 'Blanca' },
-  { v: 1, label: '𝅝', name: 'Redonda' },
+  { v: 1 / 16, name: 'Semicorchea' },
+  { v: 1 / 8, name: 'Corchea' },
+  { v: 1 / 4, name: 'Negra' },
+  { v: 3 / 8, name: 'Negra con puntillo' },
+  { v: 1 / 2, name: 'Blanca' },
+  { v: 1, name: 'Redonda' },
 ];
+const PLACE_NAME = { intro: 'Intro', here: 'Solo', outro: 'Final' } as const;
 const ES = [
   'Do',
   'Do♯',
@@ -83,7 +96,9 @@ const BLACK = [1, 3, 6, 8, 10];
 export interface AbcComposerResult {
   label: string;
   abc: string;
-  place: 'intro' | 'outro';
+  place: AbcPlace;
+  /** Con `place: 'here'`: antes de qué línea del `.cho`. */
+  line?: number;
 }
 
 interface Props {
@@ -91,6 +106,10 @@ interface Props {
   onClose: () => void;
   /** Tono de la canción (para la armadura). */
   songKey?: string;
+  /** El `.cho`: para elegir antes de qué línea va un solo. */
+  content?: string;
+  /** Abierta desde una línea de la hoja: el solo va ahí. */
+  line?: number;
   onDone: (r: AbcComposerResult) => void;
 }
 
@@ -106,10 +125,17 @@ export default function AbcComposerSheet(props: Props) {
   );
 }
 
-function Body({ songKey, onDone }: Props) {
+function Body({ songKey, content, line, onDone }: Props) {
   const t = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const [inst, setInst] = useState('Trompeta');
-  const [place, setPlace] = useState<'intro' | 'outro'>('intro');
+  const lyrics = useMemo(() => (content ? lyricLines(content) : []), [content]);
+  const [place, setPlace] = useState<AbcPlace>(
+    line !== undefined ? 'here' : 'intro',
+  );
+  const [at, setAt] = useState<number | undefined>(
+    line ?? lyrics[Math.min(1, lyrics.length - 1)]?.line,
+  );
   const [mode, setMode] = useState<'keys' | 'rec'>('keys');
   const [src, setSrc] = useState(() => newAbc(songKey));
   const [dur, setDur] = useState(1 / 8);
@@ -160,6 +186,14 @@ function Body({ songKey, onDone }: Props) {
   const key = (midi: number) => {
     h.tap();
     setSrc((s) => appendNote(s, midi, dur));
+    // Que se oiga la nota (como en el admin), también con el móvil en silencio.
+    if (Platform.OS === 'web') {
+      (frameRef.current?.contentWindow as AbcWindow | null)?.__abcBeep?.(midi);
+    } else {
+      webRef.current?.injectJavaScript(
+        `window.__abcBeep&&window.__abcBeep(${midi});true;`,
+      );
+    }
   };
   const toggleRec = () => {
     if (recording) {
@@ -204,8 +238,16 @@ function Body({ songKey, onDone }: Props) {
     else whites.push(m);
   }
 
+  const canHere = line !== undefined || lyrics.length > 0;
+  const atText = lyrics.find((l) => l.line === at)?.text;
+
   return (
-    <View style={styles.root}>
+    <ScrollView
+      style={{ maxHeight: windowHeight * 0.8 }}
+      contentContainerStyle={styles.root}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.row} accessibilityLabel="Instrumento">
         {INSTRUMENTS.map((i) => (
           <PressableFeedback
@@ -219,9 +261,10 @@ function Body({ songKey, onDone }: Props) {
           </PressableFeedback>
         ))}
       </View>
-      <SegmentedControl<'intro' | 'outro'>
+      <SegmentedControl<AbcPlace>
         options={[
           { value: 'intro', label: 'Intro' },
+          ...(canHere ? [{ value: 'here' as const, label: 'Solo' }] : []),
           { value: 'outro', label: 'Final' },
         ]}
         value={place}
@@ -229,6 +272,36 @@ function Body({ songKey, onDone }: Props) {
         accentColor={t.accent}
         accessibilityLabel="Dónde va"
       />
+      {place === 'here' && line === undefined && lyrics.length > 0 ? (
+        <View style={styles.lines} accessibilityLabel="Antes de qué línea">
+          <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
+            Va justo antes de:
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.lineRow}
+          >
+            {lyrics.map((l) => (
+              <PressableFeedback
+                key={l.line}
+                onPress={() => setAt(l.line)}
+                style={[chip(at === l.line), styles.lineChip]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: at === l.line }}
+              >
+                <Text numberOfLines={1} style={chipText(at === l.line)}>
+                  {l.text}
+                </Text>
+              </PressableFeedback>
+            ))}
+          </ScrollView>
+        </View>
+      ) : place === 'here' && atText ? (
+        <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
+          Va justo antes de «{atText}»
+        </Text>
+      ) : null}
 
       <View style={[styles.preview, { backgroundColor: t.backgroundSunken }]}>
         {Platform.OS === 'web' ? (
@@ -246,6 +319,10 @@ function Body({ songKey, onDone }: Props) {
             source={{ html }}
             originWhitelist={['*']}
             onLoadEnd={() => push(shownRef.current)}
+            // Suena con el móvil en silencio (`ABC_PLAYBACK_SESSION_JS`); las
+            // teclas no llegan como toque dentro de la página.
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
             style={{ flex: 1, backgroundColor: t.backgroundSunken }}
           />
         )}
@@ -265,21 +342,29 @@ function Body({ songKey, onDone }: Props) {
       {mode === 'keys' ? (
         <>
           <View style={styles.row} accessibilityLabel="Duración">
-            {DURATIONS.map((d) => (
-              <PressableFeedback
-                key={d.name}
-                onPress={() => setDur(d.v)}
-                style={[chip(dur === d.v), styles.dur]}
-                accessibilityRole="button"
-                accessibilityLabel={d.name}
-                accessibilityState={{ selected: dur === d.v }}
-              >
-                <Text style={[chipText(dur === d.v), styles.durText]}>
-                  {d.label}
-                </Text>
-              </PressableFeedback>
-            ))}
+            {DURATIONS.map((d) => {
+              const f = figureFor(d.v);
+              return (
+                <PressableFeedback
+                  key={d.name}
+                  onPress={() => setDur(d.v)}
+                  style={[chip(dur === d.v), styles.dur]}
+                  accessibilityRole="button"
+                  accessibilityLabel={d.name}
+                  accessibilityState={{ selected: dur === d.v }}
+                >
+                  <NoteGlyph
+                    figure={f.figure}
+                    dotted={f.dotted}
+                    color={dur === d.v ? t.accentText : t.text}
+                  />
+                </PressableFeedback>
+              );
+            })}
           </View>
+          <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
+            {DURATIONS.find((d) => d.v === dur)?.name}
+          </Text>
           <View style={styles.piano}>
             {whites.map((m, i) => (
               <PressableFeedback
@@ -406,19 +491,25 @@ function Body({ songKey, onDone }: Props) {
         onPress={() => {
           h.select();
           onDone({
-            label: `${inst} · ${place === 'intro' ? 'Intro' : 'Final'}`,
+            label: `${inst} · ${PLACE_NAME[place]}`,
             abc: finishAbc(src),
             place,
+            line: place === 'here' ? at : undefined,
           });
         }}
-        disabled={!hasMusic(src) || busy}
+        disabled={
+          !hasMusic(src) || busy || (place === 'here' && at === undefined)
+        }
         color={t.accent}
       />
-    </View>
+    </ScrollView>
   );
 }
 
-type AbcWindow = { __abcSet?: (abc: string) => void };
+type AbcWindow = {
+  __abcSet?: (abc: string) => void;
+  __abcBeep?: (midi: number) => void;
+};
 
 function Tool({
   icon,
@@ -479,7 +570,10 @@ const styles = StyleSheet.create({
   },
   chipText: { ...typography.button },
   dur: { minWidth: TouchTarget.min, paddingHorizontal: spacing.sm },
-  durText: { ...typography.h2, fontWeight: '400' },
+  left: { textAlign: 'left' },
+  lines: { gap: spacing.xs },
+  lineRow: { gap: spacing.sm, paddingRight: spacing.md },
+  lineChip: { maxWidth: 220 },
   preview: { height: 200, borderRadius: radii.md, overflow: 'hidden' },
   piano: { height: 150, position: 'relative' },
   white: {

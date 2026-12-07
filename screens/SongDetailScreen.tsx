@@ -82,6 +82,8 @@ import LiveFlash from '@/components/live/LiveFlash';
 import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
+import { useScoreEditor } from '@/hooks/useScoreEditor';
+import { plainLyrics } from '@/utils/plainLyrics';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
@@ -311,6 +313,14 @@ function SongDetailBody({
     setChordPro: setOriginalChordPro,
     filename,
     category: firebaseCategory,
+  });
+  // «Una partitura aquí» por toque largo (solo admin), sobre el mismo ChordPro.
+  const scoreEditor = useScoreEditor({
+    chordPro: originalChordPro,
+    setChordPro: setOriginalChordPro,
+    filename,
+    category: firebaseCategory,
+    songKey: key,
   });
   // Si la canción está en la selección, su `transpose` vive en el contexto
   // (single source of truth). Si no, usamos este estado local efímero.
@@ -738,25 +748,7 @@ function SongDetailBody({
 
   const handleCopyLyrics = async () => {
     if (!originalChordPro) return;
-    let text = originalChordPro
-      .replace(/\{soc\}/gi, '{start_of_chorus}')
-      .replace(/\{eoc\}/gi, '{end_of_chorus}')
-      .replace(
-        /\{start_of_chorus\}([\s\S]*?)\{end_of_chorus\}/gi,
-        (_match, inner) =>
-          `{start_of_chorus}` + String(inner).toUpperCase() + `{end_of_chorus}`,
-      )
-      .replace(/\[[^\]]+\]/g, '')
-      .replace(/\{[^}]+\}\n?/g, '')
-      .replace(/[ \t]+/g, ' ')
-      .replace(/ *\n */g, '\n');
-    text = text
-      .split('\n')
-      .map((line) => line.trim())
-      .join('\n')
-      .replace(/\n{2,}/g, '\n\n')
-      .trim();
-    await Clipboard.setStringAsync(text);
+    await Clipboard.setStringAsync(plainLyrics(originalChordPro));
   };
 
   // ── Arreglos por long-press (admin) ──
@@ -768,6 +760,7 @@ function SongDetailBody({
     content: originalChordPro,
     isAdmin,
     onArrangement: arrEditor.open,
+    onScore: scoreEditor.open,
   });
   // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
   const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
@@ -1169,6 +1162,7 @@ function SongDetailBody({
       <SongLinkViewer source={linkSource} onClose={() => setLinkSource(null)} />
       {extras.viewer}
       {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
+      {isAdmin ? scoreEditor.sheet : null}
     </View>
   );
 }

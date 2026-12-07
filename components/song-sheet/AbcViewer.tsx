@@ -138,6 +138,9 @@ export default function AbcViewer({
             <WebView
               source={{ html }}
               originWhitelist={['*']}
+              // ▶ Escuchar suena con el móvil en silencio (`ABC_PLAYBACK_SESSION_JS`).
+              allowsInlineMediaPlayback
+              mediaPlaybackRequiresUserAction={false}
               style={{ flex: 1, backgroundColor: pal.bg }}
             />
           )}

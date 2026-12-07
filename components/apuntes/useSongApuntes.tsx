@@ -3,7 +3,8 @@
  * pantalla: el script que los pinta en la hoja, qué hacer con los toques
  * largos y los toques en un apunte, y las dos hojas (crear/editar y la
  * lista con las capas). A quien es admin, el toque largo le ofrece además
- * corregir los acordes de esa línea (editor en Acordes) o un arreglo.
+ * corregir los acordes de esa línea (editor en Acordes), una partitura (un
+ * solo) o un arreglo.
  */
 import React, { useMemo, useState } from 'react';
 import ApunteSheet, {
@@ -24,12 +25,15 @@ export function useSongApuntes({
   content,
   isAdmin,
   onArrangement,
+  onScore,
 }: {
   song: ApunteSong | null;
   content: string | null;
   isAdmin: boolean;
   /** Admin: insertar un arreglo oficial `{arr:}` en esa línea. */
   onArrangement: (line: number) => void;
+  /** Admin: una partitura (un solo) justo antes de esa línea. */
+  onScore?: (line: number) => void;
 }) {
   const { notes, visible, hidden, setHidden, save, remove } = useApuntes(
     song,
@@ -157,6 +161,21 @@ export function useSongApuntes({
                   if (line !== null) setDraft({ mode: 'new', line });
                 },
               },
+              // Un solo con sus notas, tan a mano como un apunte (ensayos).
+              ...(onScore
+                ? [
+                    {
+                      key: 'score',
+                      label: 'Una partitura aquí (un solo)',
+                      icon: 'queue-music' as const,
+                      onPress: () => {
+                        const line = adminLine;
+                        setAdminLine(null);
+                        if (line !== null) onScore(line);
+                      },
+                    },
+                  ]
+                : []),
               {
                 key: 'arr',
                 label: 'Un arreglo oficial (para todos)',

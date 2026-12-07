@@ -4,6 +4,32 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-07 19:40 — Partituras en el móvil: solo en su sitio, teclado con figuras y sonido en silencio
+
+- **Alerta al editar Feliz Navidad** (solo nativo, donde se usa el editor de
+  texto): el revisor tomaba el `|]` de fin de pieza de una partitura ABC por
+  un «]» sin abrir. Lo de dentro de `{start_of_abc}`…`{end_of_abc}` (y
+  `tab`/`grid`, también `{soa}`/`{eoa}`) ya no se revisa y se pinta en su
+  color (`utils/chordProLint.ts`, `tokenizeBody`).
+- **Teclado de la partitura** (`AbcComposerSheet`): la hoja hace scroll; las
+  figuras (semicorchea … redonda) van dibujadas con SVG (`NoteGlyph`) en vez
+  de los caracteres musicales de Unicode que iOS pintaba como «???», con el
+  nombre de la elegida debajo; cada tecla suena; y además de Intro y Final,
+  **Solo**: la partitura va justo antes de la línea que se elija
+  (`placeAbcBlock(…, 'here', line)`, `lyricLines`).
+- **«Una partitura aquí (un solo)»** en el toque largo de la hoja para el
+  admin, junto a apunte y arreglo: abre el teclado con el solo ya colocado
+  en esa línea, se pinta al momento y se propone a `songs/ediciones` como un
+  arreglo (`hooks/useScoreEditor.tsx`, `proposeSongEdit`).
+- **Sin menú de copiar/pegar de iOS** al dejar pulsada una línea con los
+  apuntes activos: el toque largo es para el apunte (`[data-line]` sin
+  selección). Copiar la letra sigue en «…», ahora sin las notas de las
+  partituras (`utils/plainLyrics.ts`).
+- **Suena con el móvil en silencio**: ▶ Escuchar y las teclas usan la
+  sesión de audio de reproducción (`navigator.audioSession` en iOS 17+ y un
+  audio mudo en bucle antes), no la de avisos (`ABC_PLAYBACK_SESSION_JS`).
+- Para MCM App: `docs/DIVERGENCIAS.md` DIV-028.
+
 ## 2026-12-07 01:02 — Formato: Prettier → oxfmt
 
 - El formateador es **oxfmt** (`.oxfmtrc.json`, mismas opciones que el

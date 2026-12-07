@@ -142,16 +142,49 @@ export function replaceMusic(src: string, music: string): string {
 const META =
   /^\{\s*(title|t|subtitle|st|artist|author|key|capo|tempo|time|tags|subcategoria|tambien_en|duracion|comentario|youtube|audio|spotify|drive|link|ritmo|album|tiempo_liturgico|fuente)\s*:/i;
 
+/** Dónde va: al empezar, en un punto de la canción (un solo) o al final. */
+export type AbcPlace = 'intro' | 'here' | 'outro';
+
+const ABC_START = /^\{\s*(start_of_abc|soa)\b/i;
+const ABC_END = /^\{\s*(end_of_abc|eoa)\s*\}$/i;
+
+/**
+ * Las líneas de letra del `.cho` (sin acordes ni directivas), para elegir
+ * «antes de qué línea» va un solo. `line` es el índice en
+ * `content.split('\n')`, como `data-line` en la hoja.
+ */
+export function lyricLines(content: string): { line: number; text: string }[] {
+  const out: { line: number; text: string }[] = [];
+  let inAbc = false;
+  content.split('\n').forEach((raw, line) => {
+    const t = raw.trim();
+    if (ABC_START.test(t)) inAbc = true;
+    if (inAbc) {
+      if (ABC_END.test(t)) inAbc = false;
+      return;
+    }
+    if (!t || t.startsWith('{')) return;
+    const text = t
+      .replace(/\[[^\]]*\]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (text) out.push({ line, text });
+  });
+  return out;
+}
+
 /**
  * Mete el bloque en el `.cho`: `intro`, antes de la primera línea de letra
- * (después de la cabecera y de las partituras que ya haya); `outro`, al
- * final, separado por una línea en blanco.
+ * (después de la cabecera y de las partituras que ya haya); `here`, justo
+ * antes de la línea `line` (un solo en medio); `outro`, al final, separado
+ * por una línea en blanco.
  */
 export function placeAbcBlock(
   content: string,
   label: string,
   abc: string,
-  place: 'intro' | 'outro',
+  place: AbcPlace,
+  line?: number,
 ): string {
   const lines = content.split('\n');
   const block = [
@@ -160,14 +193,16 @@ export function placeAbcBlock(
     '{end_of_abc}',
   ];
   let at: number;
-  if (place === 'intro') {
+  if (place === 'here' && line !== undefined) {
+    at = Math.max(0, Math.min(line, lines.length));
+  } else if (place === 'intro' || place === 'here') {
     at = lines.length;
     let inAbc = false;
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].trim();
-      if (/^\{\s*(start_of_abc|soa)\b/i.test(t)) inAbc = true;
+      if (ABC_START.test(t)) inAbc = true;
       if (inAbc) {
-        if (/^\{\s*(end_of_abc|eoa)\s*\}$/i.test(t)) inAbc = false;
+        if (ABC_END.test(t)) inAbc = false;
         continue;
       }
       if (!t || META.test(t)) continue;

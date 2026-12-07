@@ -182,6 +182,8 @@ export const ChordProColors = {
     comment: '#B83F00',
     arr: '#B8323A',
     directive: '#6E6E73',
+    /** Partitura ABC dentro del `.cho`: tal cual, ni acordes ni errores. */
+    verbatim: '#2F6B3A',
     error: '#D70015',
     errorBg: 'rgba(215, 0, 21, 0.10)',
   },
@@ -191,6 +193,7 @@ export const ChordProColors = {
     comment: '#FDBA74',
     arr: '#F28B8F',
     directive: '#98989F',
+    verbatim: '#9BD8A6',
     error: '#FF8A80',
     errorBg: 'rgba(255, 138, 128, 0.16)',
   },
