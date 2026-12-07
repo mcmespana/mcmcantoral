@@ -15,7 +15,8 @@ export function useSongDuration(
     const cats = category && data[category] ? [category] : Object.keys(data);
     for (const c of cats) {
       const song = data[c]?.songs?.find((s) => s?.filename === filename) as
-        { duration?: unknown } | undefined;
+        | { duration?: unknown }
+        | undefined;
       if (song) {
         return typeof song.duration === 'string' ? song.duration : undefined;
       }

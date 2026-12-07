@@ -63,7 +63,8 @@ async function read(path) {
 function countSongs(data) {
   if (!data || typeof data !== 'object') return 0;
   return Object.values(data).reduce(
-    (n, c) => n + (Array.isArray(c?.songs) ? c.songs.filter(Boolean).length : 0),
+    (n, c) =>
+      n + (Array.isArray(c?.songs) ? c.songs.filter(Boolean).length : 0),
     0,
   );
 }
@@ -78,7 +79,8 @@ async function node(path) {
 
 async function main() {
   if (!base) {
-    const msg = 'Falta EXPO_PUBLIC_FIREBASE_DATABASE_URL: no se puede bajar la semilla.';
+    const msg =
+      'Falta EXPO_PUBLIC_FIREBASE_DATABASE_URL: no se puede bajar la semilla.';
     if (allowEmpty) {
       console.warn(`${msg} Se deja la que hay.`);
       return;
@@ -107,7 +109,9 @@ async function main() {
     generatedAt: new Date().toISOString(),
   };
   writeFileSync(OUT_META, `${JSON.stringify(meta, null, 2)}\n`);
-  console.log(`Semilla: ${count} canciones, ${(meta.bytes / 1024).toFixed(0)} KB.`);
+  console.log(
+    `Semilla: ${count} canciones, ${(meta.bytes / 1024).toFixed(0)} KB.`,
+  );
 }
 
 main().catch((e) => {

@@ -37,7 +37,8 @@ import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
 export type ApunteDraft =
-  { mode: 'new'; line: number } | { mode: 'edit'; apunte: Apunte };
+  | { mode: 'new'; line: number }
+  | { mode: 'edit'; apunte: Apunte };
 
 /**
  * La ayuda de «Para» en directo (`09` §6): quien dirige sabe que llega solo;

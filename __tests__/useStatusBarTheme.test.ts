@@ -10,9 +10,10 @@
  */
 import { renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
-import useStatusBarTheme, {
+import {
   getPageThemeColor,
   updateThemeColor,
+  useStatusBarTheme,
 } from '@/hooks/useStatusBarTheme';
 
 function makeMeta() {
@@ -83,9 +84,7 @@ describe('useStatusBarTheme', () => {
   });
 
   it('crea y actualiza los meta tags para la ruta actual', async () => {
-    await renderHook(() =>
-      useStatusBarTheme('/cancionero/pantalla-completa'),
-    );
+    await renderHook(() => useStatusBarTheme('/cancionero/pantalla-completa'));
     expect(fakeDocument.__metas['theme-color'].content).toBe('#000000');
     expect(
       fakeDocument.__metas['apple-mobile-web-app-status-bar-style'].content,

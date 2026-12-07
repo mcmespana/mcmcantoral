@@ -40,7 +40,11 @@ import { logger } from '@/utils/logger';
 import { sha256Hex } from '@/utils/sha256';
 
 export type LocalClientStatus =
-  'idle' | 'connecting' | 'online' | 'reconnecting' | 'stopped';
+  | 'idle'
+  | 'connecting'
+  | 'online'
+  | 'reconnecting'
+  | 'stopped';
 
 export interface LocalClientOptions {
   deviceId: string;

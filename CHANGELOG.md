@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-07 01:02 — Formato: Prettier → oxfmt
+
+- El formateador es **oxfmt** (`.oxfmtrc.json`, mismas opciones que el
+  `.prettierrc`). Fuera `prettier` y `eslint-plugin-prettier`: el formato
+  ya no va dentro de ESLint, lo comprueba `npm run lint` al final con
+  `oxfmt --check` (en ~0,1 s). `npm run lint` baja de ~19 s a ~15 s.
+- `npm run format` y `lint-staged` usan oxfmt; `build:abcjs` formatea el
+  módulo generado con la API de oxfmt.
+- Reformateados 17 ficheros: casi todo, tipos de unión uno por línea. Sin
+  cambios de comportamiento. Para MCM App: `docs/DIVERGENCIAS.md` DIV-027.
+
 ## 2026-12-06 23:45 — Material: sitios nuevos y cambiar el nombre de un sitio
 
 - **«Nuevo sitio»** al final de la lista del material (y en la pantalla
@@ -768,7 +779,7 @@ quitarle sitio a la letra (`08-pendiente-vs-maqueta.md` §1).
 ## 2026-11-21 23:40 — Fase 1: catálogo sin red, repertorios y Navidad
 
 - **Catálogo en ficheros** con semilla empaquetada (`npm run
-snapshot:cantoral`), escritura atómica y comparación numérica de
+  snapshot:cantoral`), escritura atómica y comparación numérica de
   `updatedAt`: las pantallas leen del catálogo, nunca de Firebase.
 - **Varios repertorios** (con fecha, evento, pausas y notas) y los **bloques**
   de villancicos (`songs/packs`) como repertorios de solo lectura. Compartir
