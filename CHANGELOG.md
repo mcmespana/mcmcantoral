@@ -4,17 +4,11 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-06 23:45 — Material: sitios nuevos y cambiar el nombre de un sitio
+## 2026-12-07 00:30 — Deshecho: sitios nuevos y renombrar sitios del material
 
-- **«Nuevo sitio»** al final de la lista del material (y en la pantalla
-  vacía): pides el nombre y se abre «Añadir a la lista» con ese sitio ya
-  elegido. Antes no había forma clara de crear otro sitio.
-- **«Cambiar el nombre del sitio»** en el «⋯» de cada sitio: cambia en
-  todas sus cosas; si el nombre ya existe, se juntan los dos.
-- El sitio sigue siendo el campo `site` de cada cosa: sin datos nuevos en
-  Firebase (`renameSite`, `withSite` en `services/montaje/model.ts`; hoja
-  `components/montaje/SiteNameSheet.tsx`). Tests:
-  `__tests__/montajeModel.test.ts`.
+- Se quita lo añadido en la entrada anterior («Nuevo sitio» y «Cambiar el
+  nombre del sitio»), a petición del usuario. El material vuelve a como
+  estaba tras la nota rápida.
 
 ## 2026-12-06 21:55 — Material: la nota rápida se guarda y sale en la lista
 

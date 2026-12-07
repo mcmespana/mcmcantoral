@@ -474,24 +474,6 @@ export function putItem(id: string, it: MaterialItem): Change {
   return datos(id, ['items', it.id], itemValue(it));
 }
 
-/**
- * Cambiar el nombre de un sitio: el sitio es el campo `site` de cada cosa,
- * así que se reescribe en todas las suyas. A un nombre que ya existe = juntar
- * los dos sitios. Sin cambios si el nombre nuevo está vacío o es el mismo.
- */
-export function renameSite(
-  id: string,
-  m: Montaje,
-  from: string,
-  to: string,
-): Change[] {
-  const name = to.trim().slice(0, 60);
-  if (!name || name === from) return [];
-  return m.items
-    .filter((it) => it.site === from)
-    .map((it) => putItem(id, { ...it, site: name }));
-}
-
 export function removeItem(id: string, itemId: string): Change[] {
   return [
     datos(id, ['items', itemId], null),
@@ -822,11 +804,6 @@ export function siteGroups(
 /** Los sitios que ya hay, en el orden de la lista. */
 export function sitesOf(m: Montaje): string[] {
   return [...new Set(m.items.map((it) => it.site))];
-}
-
-/** Los sitios más uno recién creado que aún no tiene cosas. */
-export function withSite(sites: string[], site?: string): string[] {
-  return site && !sites.includes(site) ? [...sites, site] : sites;
 }
 
 /** «3 de 4» si se cogieron menos; si no, las unidades. */

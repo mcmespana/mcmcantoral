@@ -64,8 +64,6 @@ export default function MaterialView({
   onSelect,
   onOpenItem,
   onAddItem,
-  onNewSite,
-  onRenameSite,
   onImport,
   bottomSpace,
   header,
@@ -78,9 +76,6 @@ export default function MaterialView({
   onSelect: (ids: string[], on: boolean) => void;
   onOpenItem: (row: MaterialRow) => void;
   onAddItem: (site?: string) => void;
-  /** Crear un sitio nuevo (nace con su primera cosa). */
-  onNewSite: () => void;
-  onRenameSite: (site: string) => void;
   onImport: () => void;
   bottomSpace: number;
   header?: React.ReactNode;
@@ -151,12 +146,6 @@ export default function MaterialView({
           label: 'Añadir a la lista en este sitio',
           icon: 'playlist-add',
           onPress: () => onAddItem(groupMenu.site),
-        },
-        {
-          key: 'rename',
-          label: 'Cambiar el nombre del sitio',
-          icon: 'edit',
-          onPress: () => onRenameSite(groupMenu.site),
         },
         {
           key: 'reset',
@@ -365,23 +354,6 @@ export default function MaterialView({
             })
           }
         />
-        <View style={styles.listFooter}>
-          <Pressable
-            onPress={onNewSite}
-            style={({ pressed }) => [
-              styles.footerBtn,
-              pressed && styles.rowPressed,
-            ]}
-            accessibilityRole="button"
-          >
-            <MaterialIcons
-              name="create-new-folder"
-              size={22}
-              color={t.accentText}
-            />
-            <Text style={styles.footerBtnText}>Nuevo sitio</Text>
-          </Pressable>
-        </View>
       </ScrollView>
     );
   }
@@ -510,21 +482,6 @@ export default function MaterialView({
                 color={t.accentText}
               />
               <Text style={styles.footerBtnText}>Añadir a la lista</Text>
-            </Pressable>
-            <Pressable
-              onPress={onNewSite}
-              style={({ pressed }) => [
-                styles.footerBtn,
-                pressed && styles.rowPressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <MaterialIcons
-                name="create-new-folder"
-                size={22}
-                color={t.accentText}
-              />
-              <Text style={styles.footerBtnText}>Nuevo sitio</Text>
             </Pressable>
             <Pressable
               onPress={onImport}

@@ -25,7 +25,6 @@ import {
   removeNote,
   removeTask,
   removeTeam,
-  renameSite,
   nextMark,
   setMark,
   setPhase,
@@ -163,11 +162,6 @@ export function useMontaje(id: string) {
       },
       updateItem(item: MaterialItem) {
         apply(putItem(id, item));
-      },
-      /** Cambiar el nombre de un sitio (en todas sus cosas). */
-      renameSite(from: string, to: string) {
-        const m = current();
-        if (m) apply(renameSite(id, m, from, to));
       },
       deleteItem(itemId: string) {
         apply(removeItem(id, itemId));
