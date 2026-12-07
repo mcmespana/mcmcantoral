@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 14:30 — «Soy administrador»: mensajes claros cuando falla
+
+- Si el servidor aún no está montado (la función `claimCantoralAdmin` sin
+  desplegar o el inicio de sesión anónimo sin activar), dice «La comprobación
+  de códigos aún no está activada en el servidor» en vez de «No se pudo
+  comprobar. Inténtalo luego».
+- Cada aviso lleva icono; en rojo solo el código mal puesto y el exceso de
+  intentos, y en gris lo de la red o el servidor. Lo vigila
+  `__tests__/useAdminStatus.test.ts`.
+- Venía de otra sesión del 7/12 que se quedó sin fusionar; se integra ahora.
+
 ## 2026-12-09 13:56 — El iPhone gira en la canción y en el mando
 
 - **Girar el móvil solo donde sirve**: la canción, su pantalla completa y

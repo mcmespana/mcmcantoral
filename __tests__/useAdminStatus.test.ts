@@ -8,7 +8,7 @@ import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { onValue } from 'firebase/database';
 import { httpsCallable } from 'firebase/functions';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
-import { AdminStore } from '@/services/adminService';
+import { AdminStore, claimErrorReason } from '@/services/adminService';
 
 const mockOnAuth = onAuthStateChanged as unknown as jest.Mock;
 const mockOnValue = onValue as unknown as jest.Mock;
@@ -84,5 +84,26 @@ describe('AdminStore', () => {
       ok: false,
       reason: 'bad-code',
     });
+  });
+});
+
+describe('claimErrorReason', () => {
+  it('explica el servidor sin montar en vez de un error genérico', () => {
+    // Función sin desplegar o inicio anónimo sin activar en la consola.
+    expect(claimErrorReason({ code: 'functions/not-found' })).toBe('not-ready');
+    expect(claimErrorReason({ code: 'functions/unauthenticated' })).toBe(
+      'not-ready',
+    );
+    expect(claimErrorReason({ code: 'auth/operation-not-allowed' })).toBe(
+      'not-ready',
+    );
+    expect(claimErrorReason({ code: 'auth/admin-restricted-operation' })).toBe(
+      'not-ready',
+    );
+    expect(claimErrorReason({ code: 'auth/network-request-failed' })).toBe(
+      'offline',
+    );
+    expect(claimErrorReason({ code: 'functions/unavailable' })).toBe('offline');
+    expect(claimErrorReason({ code: 'functions/internal' })).toBe('error');
   });
 });

@@ -24,14 +24,45 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
-const REASON_TEXT: Record<
-  Exclude<ClaimResult, { ok: true }>['reason'],
-  string
+type Reason = Exclude<ClaimResult, { ok: true }>['reason'];
+
+/**
+ * Qué se dice en cada caso. En rojo solo lo que es cosa de quien escribe (el
+ * código o los intentos); lo del servidor o la red va en gris, sin regañar.
+ */
+const REASON: Record<
+  Reason,
+  {
+    text: string;
+    icon: 'error-outline' | 'wifi-off' | 'info-outline';
+    tone: 'danger' | 'muted';
+  }
 > = {
-  'bad-code': 'Ese código no es.',
-  'too-many': 'Demasiados intentos. Prueba dentro de una hora.',
-  offline: 'Hace falta internet para comprobarlo.',
-  error: 'No se pudo comprobar. Inténtalo luego.',
+  'bad-code': {
+    text: 'Ese código no es correcto.',
+    icon: 'error-outline',
+    tone: 'danger',
+  },
+  'too-many': {
+    text: 'Demasiados intentos. Prueba otra vez dentro de una hora.',
+    icon: 'error-outline',
+    tone: 'danger',
+  },
+  offline: {
+    text: 'Sin conexión. Hace falta internet para comprobar el código.',
+    icon: 'wifi-off',
+    tone: 'muted',
+  },
+  'not-ready': {
+    text: 'La comprobación de códigos aún no está activada en el servidor.',
+    icon: 'info-outline',
+    tone: 'muted',
+  },
+  error: {
+    text: 'No hemos podido comprobar el código. Vuelve a probar en un rato.',
+    icon: 'info-outline',
+    tone: 'muted',
+  },
 };
 
 export default function AdminCodeSettings() {
@@ -41,7 +72,7 @@ export default function AdminCodeSettings() {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Reason | null>(null);
 
   if (isAdmin) {
     return (
@@ -64,7 +95,7 @@ export default function AdminCodeSettings() {
       setOpen(false);
     } else {
       h.error();
-      setError(REASON_TEXT[r.reason]);
+      setError(r.reason);
     }
   };
 
@@ -119,7 +150,23 @@ export default function AdminCodeSettings() {
           )}
         </PressableFeedback>
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <MaterialIcons
+            name={REASON[error].icon}
+            size={18}
+            color={REASON[error].tone === 'danger' ? t.danger : t.textSecondary}
+          />
+          <Text
+            style={[
+              styles.noticeText,
+              REASON[error].tone === 'danger' && styles.noticeDanger,
+            ]}
+          >
+            {REASON[error].text}
+          </Text>
+        </View>
+      ) : null}
       <Text style={styles.help}>
         Lo comprueba el servidor; el código no se guarda en el móvil.
       </Text>
@@ -165,6 +212,13 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     disabled: { opacity: 0.45 },
-    error: { ...typography.subhead, color: t.danger, marginTop: spacing.sm },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    noticeText: { ...typography.subhead, color: t.textSecondary, flex: 1 },
+    noticeDanger: { color: t.danger },
     help: { ...typography.caption, color: t.textMuted, marginTop: spacing.xs },
   });
