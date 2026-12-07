@@ -73,7 +73,11 @@ export interface AckMsg {
 }
 
 export type WireErrorCode =
-  'pin' | 'not-hello' | 'stale' | 'bad-session' | 'bad-message';
+  | 'pin'
+  | 'not-hello'
+  | 'stale'
+  | 'bad-session'
+  | 'bad-message';
 
 export interface ErrorMsg {
   op: 'error';

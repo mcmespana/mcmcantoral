@@ -23,8 +23,7 @@ const rel = (f: string) => path.relative(ROOT, f).split(path.sep).join('/');
 
 /** Ficheros donde un borde grueso NO es una raya decorativa. */
 const ALLOWED: Record<string, string> = {
-  'screens/WordleScreen.tsx':
-    'Wordle está congelado (CLAUDE.md): no se toca',
+  'screens/WordleScreen.tsx': 'Wordle está congelado (CLAUDE.md): no se toca',
   'components/SongFontBottomSheet.tsx':
     'la barra del estribillo es notación de la hoja de canción',
   'components/AddToHomeBanner.tsx': 'triángulo de la flecha del banner (CSS)',

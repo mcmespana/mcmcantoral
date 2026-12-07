@@ -32,7 +32,8 @@ La app vive en la **raíz** del repo (en MCM App está en `mcm-app/`).
 ```bash
 npm start              # Servidor de desarrollo
 npm run web            # Web
-npm run lint           # ESLint (0 errores; no añadir warnings: docs/desarrollo/WARNINGS.md)
+npm run lint           # ESLint + formato con oxfmt (0 errores; no añadir warnings: docs/desarrollo/WARNINGS.md)
+npm run format         # Formatea con oxfmt (.oxfmtrc.json; sustituye a Prettier)
 npm test               # Jest
 npx tsc --noEmit       # Typecheck (y `npm run typecheck:tests`)
 npm run snapshot:cantoral  # Semilla del catálogo (antes de cada build y OTA)
@@ -65,7 +66,7 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
    para cambios de funcionalidad, datos, navegación o dependencias.
 7. **OTA**: si un cambio lleva código nativo, `[skip-ota]` en el commit y una
    línea al final de la respuesta: `OTA: ❌ — requiere build nativo
-(paquetes: …). Commit con [skip-ota].` o `OTA: ✅ — solo JS.` Hasta la
+   (paquetes: …). Commit con [skip-ota].` o `OTA: ✅ — solo JS.` Hasta la
    publicación en tiendas se sube a `main` y de ahí **solo a `preview`**
    (`production` no se mueve; usuario, 6/12/2026), y **la OTA la saca el
    agente solo, por tandas**, si no hay nada nativo pendiente de build:

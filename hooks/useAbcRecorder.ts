@@ -24,7 +24,11 @@ const CHUNK_SIZE = 2048;
 const INTERVAL_MS = 45;
 
 export type RecorderStatus =
-  'idle' | 'starting' | 'recording' | 'denied' | 'unavailable';
+  | 'idle'
+  | 'starting'
+  | 'recording'
+  | 'denied'
+  | 'unavailable';
 
 export function useAbcRecorder() {
   const [status, setStatus] = useState<RecorderStatus>('idle');

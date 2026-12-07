@@ -9,8 +9,9 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "format": "prettier --write '**/*.{js,jsx,ts,tsx,json,md}'",
+    "lint": "expo lint && npm run format:check",
+    "format": "oxfmt '**/*.{js,jsx,ts,tsx,mjs,cjs,json,md}'",
+    "format:check": "oxfmt --check '**/*.{js,jsx,ts,tsx,mjs,cjs}'",
     "typecheck": "tsc --noEmit",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
     "test": "jest",
@@ -98,13 +99,12 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "lint-staged": "^17.6.2",
+    "oxfmt": "^0.81.0",
     "patch-package": "^8.0.1",
-    "prettier": "^3.10.1",
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
@@ -131,12 +131,12 @@
     "enableFFmpeg": false
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx}": [
-      "prettier --write",
+    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "oxfmt --no-error-on-unmatched-pattern",
       "eslint --max-warnings=0 --no-warn-ignored --fix"
     ],
     "*.{json,md}": [
-      "prettier --write"
+      "oxfmt --no-error-on-unmatched-pattern"
     ]
   }
 }

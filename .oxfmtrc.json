@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "trailingComma": "all",
+  "printWidth": 80,
+  "semi": true,
+  "experimentalSortPackageJson": false,
+  "ignorePatterns": ["assets/cantoral/semilla.json", "docs/icono/**"]
+}

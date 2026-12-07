@@ -5,7 +5,7 @@
 > perseguirlos empeora el código.
 >
 > Estado en MCM Cantoral: **12 warnings, 0 errores** (2026-11-22, `npm run
-lint`). Es el **techo**: es lo que hay y no debe subir. Historial (MCM App):
+> lint`). Es el **techo**: es lo que hay y no debe subir. Historial (MCM App):
 > 111 (2026-08-15) → 51 → 39 → 38 → 36 → 35 (2026-11-17); en el fork, 19 tras
 > la poda, 14 al quitar el FAB de la canción y 12 al arreglar los refs de
 > `SongDisplay` (y `useSongProcessor`, que ya compone la hoja al pintar). Las fichas de abajo que hablan
@@ -26,7 +26,7 @@ qué se queda.
 ## Cómo contarlos
 
 ```bash
-npm run lint 2>&1 | tail -3                       # total
+npx expo lint 2>&1 | tail -3                      # total (npm run lint acaba con oxfmt)
 # Reparto por regla (el grep sobre la salida de texto cuenta también las pistas
 # de cada mensaje; es más fiable el JSON, limitado a lo que lintea `expo lint`):
 npx eslint app screens components -f json | node -e "const c={};JSON.parse(require('fs').readFileSync(0)).forEach(f=>f.messages.forEach(m=>c[m.ruleId]=(c[m.ruleId]||0)+1));console.log(c)"

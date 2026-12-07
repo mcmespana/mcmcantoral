@@ -148,7 +148,8 @@ export type LiveEvent = Aviso | Reaccion | Fin | ApunteEvento;
 
 /** Lo que viaja por cualquiera de los dos caminos. */
 export type LiveMessage =
-  { type: 'state'; state: LiveState } | { type: 'event'; event: LiveEvent };
+  | { type: 'state'; state: LiveState }
+  | { type: 'event'; event: LiveEvent };
 
 // ─── Huellas ─────────────────────────────────────────────────────────────────
 

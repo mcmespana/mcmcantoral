@@ -58,7 +58,6 @@ export interface AnalyticsEvents {
     /** Número de canciones, en tramos, para que sea agrupable. */
     tamano: '1-5' | '6-15' | '16-30' | '30+';
   };
-
 }
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
