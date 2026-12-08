@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import BottomSheet from './BottomSheet';
+import SheetScroll from '@/components/ui/SheetScroll';
 import {
   HoldStepButton,
   SheetCard,
@@ -180,7 +181,7 @@ export default function SongFontBottomSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Letra y vista">
-      <View style={styles.container}>
+      <SheetScroll contentContainerStyle={styles.container}>
         {/* ━━━━━━━━━━━━━━ TAMAÑO ━━━━━━━━━━━━━━ */}
         <SheetCard
           palette={p}
@@ -352,7 +353,7 @@ export default function SongFontBottomSheet({
             </Text>
           </PressableFeedback>
         )}
-      </View>
+      </SheetScroll>
     </BottomSheet>
   );
 }

@@ -371,7 +371,12 @@ export function useAtril({
       dir?: number;
     } | null;
     if (d?.type === 'sheet-pages') {
-      setPages({ page: d.page ?? 0, count: d.count ?? 1 });
+      const page = d.page ?? 0;
+      const count = d.count ?? 1;
+      // El mismo aviso otra vez no vuelve a pintar la pantalla.
+      setPages((p) =>
+        p.page === page && p.count === count ? p : { page, count },
+      );
       return true;
     }
     if (d?.type === 'sheet-nav') {

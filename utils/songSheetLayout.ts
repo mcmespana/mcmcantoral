@@ -695,8 +695,13 @@ export const SHEET_LAYOUT_JS = `
 
   // La pantalla necesita saber si la hoja va en páginas (para el número de
   // página y para no pasar de canción al deslizar entre páginas).
-  var lastPages = '';
+  // Durante un \`refit\` la hoja pasa por estados de paso (sin páginas y
+  // luego con ellas): solo se avisa del final, al acabar. Avisar del de paso
+  // («1 página» y enseguida «3») hacía que la pantalla cambiara dos veces de
+  // modo en cada maquetación, y eso disparaba otra (usuario, 8/12/2026).
+  var lastPages = '', fitting = false;
   function notifyPages() {
+    if (fitting) return;
     var paged = document.body.classList.contains('paged');
     var key = paged ? page + '/' + pageCount : '0/1';
     if (key === lastPages) return;
@@ -771,6 +776,16 @@ export const SHEET_LAYOUT_JS = `
   }
 
   function refit() {
+    fitting = true;
+    try {
+      refitNow();
+    } finally {
+      fitting = false;
+      notifyPages();
+    }
+  }
+
+  function refitNow() {
     var sheet = document.querySelector('.sheet');
     if (!sheet) return;
     var body = document.body;
@@ -799,6 +814,9 @@ export const SHEET_LAYOUT_JS = `
       body.classList.add('autopaged');
       body.classList.add('paged');
       setRotateHint(false);
+      // En páginas no hay scroll: si la hoja venía desplazada, arriba (si
+      // no, en iOS la página podía quedar fuera de la vista, sin letra).
+      if (window.scrollY && window.scrollTo) window.scrollTo(0, 0);
       paginate(sheet);
       return;
     }
@@ -827,7 +845,15 @@ export const SHEET_LAYOUT_JS = `
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;
-  window.addEventListener('resize', schedule);
+  // Solo si de verdad cambia el tamaño: iOS manda «resize» también sin
+  // cambio (al animar la pantalla, al entrar un panel…) y cada maquetación
+  // de más se ve como un parpadeo de la letra.
+  var lastW = window.innerWidth, lastH = window.innerHeight;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW && window.innerHeight === lastH) return;
+    lastW = window.innerWidth; lastH = window.innerHeight;
+    schedule();
+  });
   // Pasar de canción: lo decide quien pinta la hoja (la pantalla completa
   // escucha «sheet-nav»; el resto lo ignora). Se avisa al pasar de la última
   // página o de la primera, y al deslizar en horizontal con scroll.
