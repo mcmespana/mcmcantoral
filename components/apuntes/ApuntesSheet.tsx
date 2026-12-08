@@ -37,6 +37,7 @@ export default function ApuntesSheet({
   hidden,
   onHiddenChange,
   onEdit,
+  onCloseComplete,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -44,6 +45,8 @@ export default function ApuntesSheet({
   hidden: ApunteLayer[];
   onHiddenChange: (h: ApunteLayer[]) => void;
   onEdit: (a: Apunte) => void;
+  /** Ya se ha ido del todo (para abrir otra hoja detrás). */
+  onCloseComplete?: () => void;
 }) {
   const t = useTheme();
   const v = useListVocab();
@@ -62,7 +65,12 @@ export default function ApuntesSheet({
   );
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Apuntes">
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      onCloseComplete={onCloseComplete}
+      title="Apuntes"
+    >
       <ScrollView>
         <Text style={styles.label}>Ver</Text>
         {layers.map((l) => (

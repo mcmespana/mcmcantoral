@@ -876,7 +876,8 @@ export const SHEET_LAYOUT_JS = `
   // que mandan los pedales Bluetooth); y también se puede deslizar.
   document.addEventListener('click', function (e) {
     if (!document.body.classList.contains('paged')) return;
-    if (e.target && e.target.closest && e.target.closest('summary, a, button')) return;
+    // Ni un apunte ni una partitura: tocarlos abre lo suyo, no pasa página.
+    if (e.target && e.target.closest && e.target.closest('summary, a, button, [data-ap], .abc-lbl, .abc-box')) return;
     // Soltar tras un toque largo (apunte, arreglo) no pasa página.
     if (window.__SONG_LONGPRESS_AT__ && Date.now() - window.__SONG_LONGPRESS_AT__ < 900) return;
     pageOrNav(e.clientX < window.innerWidth / 3 ? -1 : 1);

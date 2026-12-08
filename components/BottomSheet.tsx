@@ -28,6 +28,9 @@ import { useEscapeToClose } from '@/hooks/useEscapeToClose';
 import { keyboardEventsFor } from '@/hooks/useKeyboardVisible';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { h } from '@/utils/haptics';
+import NativeSheet, {
+  nativeSheetsAvailable,
+} from '@/components/sheet/NativeSheet';
 
 // ⚠️ Estas animaciones van con el `Animated` de React Native A PROPÓSITO, NO
 // con Reanimated. Dentro de un `Modal` TRANSPARENTE de RN los estilos animados
@@ -132,7 +135,89 @@ export function dragOffsetFor(dy: number): number {
   return dy > 0 ? dy : dy * UPWARD_RESISTANCE;
 }
 
-interface BottomSheetProps {
+/**
+ * El arrastre de la hoja (`PanResponder`), creado UNA vez por hoja: los
+ * handlers solo cierran sobre `dragAnim` (estable) y sobre este objeto, que
+ * guarda el `onClose` del último render y la velocidad con la que se soltó.
+ * Un objeto propio y no refs leídos al crear los `PanResponder`, que es lo
+ * que el compilador de React no puede garantizar.
+ */
+class SheetDrag {
+  onClose: () => void = () => {};
+  /** px/ms con la que se soltó al cerrarla con el dedo (0 = sin gesto). */
+  releaseVy = 0;
+  readonly header: ReturnType<typeof PanResponder.create>;
+  readonly content: ReturnType<typeof PanResponder.create>;
+
+  constructor(dragAnim: Animated.Value) {
+    // La velocidad del gesto se ARRASTRA al muelle de vuelta (`velocity`): si
+    // no, el rebote arranca de cero y se siente como si la hoja se hubiera
+    // soltado sola en vez de haberla soltado tú. `velocity` va en px/s, y el
+    // `vy` de PanResponder en px/ms.
+    const snapBack = (vy = 0) => {
+      // Vuelta rápida (`springs.snap`): un regreso lento se siente como si la
+      // interfaz le llevara la contraria al usuario a cámara lenta.
+      Animated.spring(dragAnim, {
+        toValue: 0,
+        velocity: vy * 1000,
+        ...toCoreSpring(springs.snap),
+        useNativeDriver: nativeDriver,
+      }).start();
+    };
+    // Soltar arrastrando lo bastante (o rápido) cierra; si no, vuelve a su sitio.
+    const onRelease = (dy: number, vy: number) => {
+      if (shouldCloseOnRelease(dy, vy)) {
+        // Háptica en el instante en que el gesto se compromete, no al acabar la
+        // animación: un toque que llega tarde se lee como un fallo, no como
+        // respuesta. Y nunca es el único feedback — la hoja se va igual.
+        h.menuClose();
+        this.releaseVy = Math.max(0, vy);
+        this.onClose();
+      } else {
+        snapBack(vy);
+      }
+    };
+    const shared = {
+      onPanResponderMove: (_: unknown, { dy }: { dy: number }) => {
+        dragAnim.setValue(dragOffsetFor(dy));
+      },
+      onPanResponderRelease: (
+        _: unknown,
+        { dy, vy }: { dy: number; vy: number },
+      ) => onRelease(dy, vy),
+      onPanResponderTerminate: () => snapBack(),
+    };
+    [this.header, this.content] = [
+      // La cabecera arrastra desde el primer toque: ahí no hay nada que scrollear.
+      PanResponder.create({
+        ...shared,
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+      }),
+      // El contenido solo secuestra el gesto si es claramente vertical y hacia
+      // abajo, para no robarle el scroll a la lista de dentro.
+      PanResponder.create({
+        ...shared,
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_, { dy, dx }) =>
+          Math.abs(dy) > Math.abs(dx) && dy > 5,
+      }),
+    ];
+  }
+
+  setOnClose(fn: () => void) {
+    this.onClose = fn;
+  }
+
+  /** La velocidad del último cierre con el dedo, y a cero para el siguiente. */
+  takeReleaseVy(): number {
+    const v = this.releaseVy;
+    this.releaseVy = 0;
+    return v;
+  }
+}
+
+export interface BottomSheetProps {
   visible: boolean;
   onClose: () => void;
   children: React.ReactNode;
@@ -156,7 +241,7 @@ interface BottomSheetProps {
   safeAreaBottom?: boolean;
 }
 
-export default function BottomSheet({
+function JsBottomSheet({
   visible,
   onClose,
   children,
@@ -178,12 +263,6 @@ export default function BottomSheet({
   // Ref so the animation callback always calls the latest version of the prop
   // without needing it in the useEffect dependency array.
   const onCloseCompleteRef = useRef(onCloseComplete);
-  onCloseCompleteRef.current = onCloseComplete;
-
-  // Igual con `onClose`: los `PanResponder` se crean UNA vez, así que sin este
-  // ref se quedarían con el `onClose` del primer render.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   // El `Modal` de RN tiene que seguir MONTADO mientras se reproduce la
   // animación de salida: por eso no basta con `visible`.
@@ -233,7 +312,14 @@ export default function BottomSheet({
   // cierre la hereda: la hoja sale a la velocidad que llevaba, en vez de
   // frenar en seco y arrancar una curva fija de 300 ms. 0 = cierre sin gesto
   // (botón, fondo, Escape), que va con la curva de siempre.
-  const releaseVyRef = useRef(0);
+  // Lo guarda el arrastre (`drag.takeReleaseVy()`).
+  const [drag] = useState(() => new SheetDrag(dragAnim));
+
+  // Al día tras cada render (en efecto, no en render: regla de los refs).
+  useEffect(() => {
+    onCloseCompleteRef.current = onCloseComplete;
+    drag.setOnClose(onClose);
+  });
 
   // `visible` del render anterior: al montar con `visible` a false no hay nada
   // que cerrar, así que no se dispara la animación de salida (que además
@@ -280,7 +366,9 @@ export default function BottomSheet({
         clearTimeout(closeSafetyRef.current);
         closeSafetyRef.current = null;
       }
-      setClosing(false);
+      // `closing` no se toca aquí: con `visible` a true el Modal está montado
+      // de todas formas, y el `setValue` de abajo para la animación de
+      // salida, cuyo final (`finishClose`) ya lo pone a false.
       dragAnim.setValue(0);
       keyboardOffsetAnim.setValue(0);
       slideAnim.setValue(offScreenRef.current);
@@ -338,8 +426,7 @@ export default function BottomSheet({
       dismissFallbackRef.current = setTimeout(fireCloseComplete, 400);
     };
     closeSafetyRef.current = setTimeout(finishClose, DURATION + 150);
-    const releaseVy = releaseVyRef.current;
-    releaseVyRef.current = 0;
+    const releaseVy = drag.takeReleaseVy();
     Animated.parallel([
       // Cerrada con un flick: muelle sembrado con la velocidad del dedo y sin
       // pasarse del destino (`overshootClamping`: fuera de pantalla no hay
@@ -372,6 +459,7 @@ export default function BottomSheet({
     dragAnim,
     keyboardOffsetAnim,
     fireCloseComplete,
+    drag,
   ]);
 
   // Shift the sheet up when the keyboard appears — en iOS y también en
@@ -425,65 +513,9 @@ export default function BottomSheet({
     };
   }, [keyboardOffsetAnim]);
 
-  // `useMemo` y no `useRef(...).current`: el patrón del ref construía un
-  // PanResponder NUEVO en cada render para tirarlo acto seguido. Los handlers
-  // solo cierran sobre `dragAnim` (estable) y sobre refs, así que una sola
-  // instancia vale para toda la vida del sheet.
-  const [headerPanResponder, contentPanResponder] = useMemo(() => {
-    // La velocidad del gesto se ARRASTRA al muelle de vuelta (`velocity`): si
-    // no, el rebote arranca de cero y se siente como si la hoja se hubiera
-    // soltado sola en vez de haberla soltado tú. `velocity` va en px/s, y el
-    // `vy` de PanResponder en px/ms.
-    const snapBack = (vy = 0) => {
-      // Vuelta rápida (`springs.snap`): un regreso lento se siente como si la
-      // interfaz le llevara la contraria al usuario a cámara lenta.
-      Animated.spring(dragAnim, {
-        toValue: 0,
-        velocity: vy * 1000,
-        ...toCoreSpring(springs.snap),
-        useNativeDriver: nativeDriver,
-      }).start();
-    };
-    // Soltar arrastrando lo bastante (o rápido) cierra; si no, vuelve a su sitio.
-    const onRelease = (dy: number, vy: number) => {
-      if (shouldCloseOnRelease(dy, vy)) {
-        // Háptica en el instante en que el gesto se compromete, no al acabar la
-        // animación: un toque que llega tarde se lee como un fallo, no como
-        // respuesta. Y nunca es el único feedback — la hoja se va igual.
-        h.menuClose();
-        releaseVyRef.current = Math.max(0, vy);
-        onCloseRef.current();
-      } else {
-        snapBack(vy);
-      }
-    };
-    const shared = {
-      onPanResponderMove: (_: unknown, { dy }: { dy: number }) => {
-        dragAnim.setValue(dragOffsetFor(dy));
-      },
-      onPanResponderRelease: (
-        _: unknown,
-        { dy, vy }: { dy: number; vy: number },
-      ) => onRelease(dy, vy),
-      onPanResponderTerminate: () => snapBack(),
-    };
-    return [
-      // La cabecera arrastra desde el primer toque: ahí no hay nada que scrollear.
-      PanResponder.create({
-        ...shared,
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-      }),
-      // El contenido solo secuestra el gesto si es claramente vertical y hacia
-      // abajo, para no robarle el scroll a la lista de dentro.
-      PanResponder.create({
-        ...shared,
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_, { dy, dx }) =>
-          Math.abs(dy) > Math.abs(dx) && dy > 5,
-      }),
-    ];
-  }, [dragAnim]);
+  // Una sola instancia para toda la vida de la hoja (ver `SheetDrag`).
+  const headerPanResponder = drag.header;
+  const contentPanResponder = drag.content;
 
   const handleColor = isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.18)';
   const translateY = Animated.add(slideAnim, dragAnim);
@@ -621,6 +653,29 @@ export default function BottomSheet({
     </Modal>
   );
 }
+
+/**
+ * La hoja de abajo de toda la app (las ~50 hojas pasan por aquí).
+ *
+ * En iOS y Android es la **hoja del sistema** (`NativeSheet`, de `@expo/ui`):
+ * la de SwiftUI y la `ModalBottomSheet` de Material, con su asa, su arrastre
+ * arriba y abajo, su alto según el contenido y su cierre al bajarla o tocar
+ * fuera. «Tienen que ser nativas y deslizarse bien» (usuario e Izan,
+ * 08/12/2026): la hecha a mano con `Modal` + `PanResponder` no se deslizaba
+ * como las del sistema y encadenar dos (cerrar una y abrir otra) fallaba en
+ * iOS. En web —y en una build sin `@expo/ui`, p. ej. si llega una OTA antes
+ * que la build nativa— sigue la de siempre (`JsBottomSheet`).
+ */
+export default function BottomSheet(props: BottomSheetProps) {
+  return USE_NATIVE_SHEETS ? (
+    <NativeSheet {...props} />
+  ) : (
+    <JsBottomSheet {...props} />
+  );
+}
+
+/** Se decide una vez: cambiar de motor en caliente remontaría las hojas. */
+const USE_NATIVE_SHEETS = nativeSheetsAvailable();
 
 const styles = StyleSheet.create({
   sheetPositioner: {
