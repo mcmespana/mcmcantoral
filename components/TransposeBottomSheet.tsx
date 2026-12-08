@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { h } from '@/utils/haptics';
 import BottomSheet from './BottomSheet';
+import SheetScroll from '@/components/ui/SheetScroll';
 import {
   HoldStepButton,
   SheetCard,
@@ -113,7 +114,7 @@ export default function TransposeBottomSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Tono y cejilla">
-      <View style={styles.container}>
+      <SheetScroll contentContainerStyle={styles.container}>
         {scope ? <VoicingScope {...scope} /> : null}
         {/* ━━━━━━━━━━━━━━ TONO ━━━━━━━━━━━━━━ */}
         <SheetCard
@@ -294,7 +295,7 @@ export default function TransposeBottomSheet({
             </View>
           </SheetCard>
         )}
-      </View>
+      </SheetScroll>
     </BottomSheet>
   );
 }

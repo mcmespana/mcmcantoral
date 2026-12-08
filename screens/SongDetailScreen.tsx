@@ -1072,10 +1072,17 @@ function SongDetailBody({
 
   const gestureContent = (
     <View style={[styles.container, { backgroundColor: screenBg }]}>
-      {canSwipe ? (
-        <GestureDetector gesture={songSwipe}>{lyricsView}</GestureDetector>
-      ) : (
+      {/* En el móvil y el iPad, SIEMPRE dentro del detector (el gesto se
+          apaga con `.enabled(canSwipe)`): alternar entre «con detector» y
+          «sin él» cambia el árbol y React desmonta y vuelve a montar el
+          WebView. Al pasar la hoja a páginas solas (iPad, ciertos tamaños de
+          letra) `canSwipe` cambiaba, la hoja recargada volvía a avisar y
+          volvía a cambiar: la letra parpadeaba en bucle o no salía nunca
+          (usuario, 8/12/2026). En web no se desliza: sin detector. */}
+      {Platform.OS === 'web' ? (
         lyricsView
+      ) : (
+        <GestureDetector gesture={songSwipe}>{lyricsView}</GestureDetector>
       )}
       {chromeView}
     </View>

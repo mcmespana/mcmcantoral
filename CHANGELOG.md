@@ -30,6 +30,28 @@
   `services/live/publicView.ts` y la letra, ya partida, de `lyricSlides`
   (`utils/publicLyrics.ts`). Ficha: `docs/funcionalidades/LETRA_PUBLICO.md`.
 
+## 2026-12-08 13:50 — La letra ya no parpadea en el iPad y «Letra y vista» se desplaza
+
+- **Letra que parpadeaba o no salía** (iPad, con columnas o páginas solas a
+  ciertos tamaños de letra; el Himno de los Villancicos Solidarios se quedaba
+  en blanco): al pasar la hoja a páginas solas cambiaba si se podía deslizar
+  entre canciones, y el detalle metía o sacaba la letra del
+  `GestureDetector`. Eso cambia el árbol: React **desmontaba y volvía a montar
+  el WebView**, la hoja recargada avisaba otra vez de sus páginas (primero
+  «1», luego «3»), volvía a cambiar el deslizar… y así en bucle. Ahora la
+  letra va siempre dentro del detector (el gesto se apaga con
+  `.enabled(canSwipe)`), la hoja solo avisa del resultado final de cada
+  maquetación (`sheet-pages`, sin el estado de paso), el mismo aviso no
+  vuelve a pintar la pantalla, un `resize` sin cambio de tamaño no
+  remaqueta y, al pasar a páginas, la hoja vuelve arriba.
+- **«Letra y vista» no se podía desplazar** en el iPad (con columnas, tema,
+  estribillo… no cabe en horizontal y se cortaba por abajo). Su contenido va
+  ahora en `SheetScroll` (`components/ui/SheetScroll.tsx`), un `ScrollView`
+  con el alto que deja la hoja: si cabe se ve igual, si no se desplaza. Lo
+  llevan también «Tono y cejilla» y «Compartir un informe».
+- Tests: `songSheetPagesNotify.dom`, `songSheetRemountGuard`,
+  `sheetScroll`.
+
 ## 2026-12-07 20:30 — Partituras: compases por renglón según el ancho y barras solas en el teclado
 
 - La hoja reparte la partitura en 2 compases por renglón en el móvil, 3 en

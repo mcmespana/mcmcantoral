@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import BottomSheet from '@/components/BottomSheet';
+import SheetScroll from '@/components/ui/SheetScroll';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { TouchTarget } from '@/constants/theme';
@@ -138,7 +139,7 @@ export default function ReportSheet({
       onClose={onClose}
       title="Compartir un informe"
     >
-      <View style={styles.content}>
+      <SheetScroll contentContainerStyle={styles.content}>
         <Text style={styles.lead}>
           En PDF, para mandarlo al grupo por WhatsApp o imprimirlo.
         </Text>
@@ -160,7 +161,7 @@ export default function ReportSheet({
             {error}
           </Text>
         ) : null}
-      </View>
+      </SheetScroll>
     </BottomSheet>
   );
 }
