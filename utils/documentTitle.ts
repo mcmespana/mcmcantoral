@@ -23,6 +23,7 @@ const ROUTES: Record<string, string> = {
   playlist: 'Playlist',
   coro: 'Directo',
   cancion: 'Cantoral',
+  letra: 'Letra en directo',
 };
 
 /** «Etiqueta · MCM Cantoral» según el primer segmento; la raíz, el nombre. */

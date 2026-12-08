@@ -18,7 +18,8 @@ import { describeDiff } from '@/services/catalog/logic';
 import { useToast } from '@/contexts/AppToastContext';
 import { useCatalogState } from '@/hooks/useCatalog';
 
-export default function CatalogUpdater() {
+/** `quiet`: sin el aviso de «Cantoral actualizado» (la letra para el público). */
+export default function CatalogUpdater({ quiet = false }: { quiet?: boolean }) {
   const { toast } = useToast();
   const state = useCatalogState();
   const shownDiff = useRef<unknown>(null);
@@ -55,9 +56,10 @@ export default function CatalogUpdater() {
   useEffect(() => {
     if (!diff || shownDiff.current === diff) return;
     shownDiff.current = diff;
+    if (quiet) return;
     if (!diff.added.length && !diff.changed.length) return;
     toast.show({ label: describeDiff(diff) });
-  }, [diff, toast]);
+  }, [diff, toast, quiet]);
 
   return null;
 }

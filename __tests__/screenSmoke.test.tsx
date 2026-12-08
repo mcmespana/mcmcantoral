@@ -38,6 +38,7 @@
  * literalmente el caso que se quería cazar. El mensaje trae la pantalla, el
  * escenario y el error.
  */
+/* eslint-disable @typescript-eslint/no-require-imports, import/first -- los jest.mock van antes de los import (como en router/routeFoldersWalk.test.tsx) */
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -140,6 +141,7 @@ import CategoriesScreen from '@/screens/CategoriesScreen';
 import SelectedSongsScreen from '@/screens/SelectedSongsScreen';
 import SongListScreen from '@/screens/SongListScreen';
 import SundaySongsScreen from '@/screens/SundaySongsScreen';
+import PublicLyricsScreen from '@/screens/PublicLyricsScreen';
 
 const INITIAL_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -169,6 +171,7 @@ const PANTALLAS: [string, React.ComponentType<any>][] = [
   ['Cantoral (canciones)', SongListScreen],
   ['Tu selección', SelectedSongsScreen],
   ['Cantos del domingo', SundaySongsScreen],
+  ['Letra para el público', PublicLyricsScreen],
 ];
 
 type Escenario = 'vacía' | 'con datos' | 'offline';

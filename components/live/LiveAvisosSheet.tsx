@@ -33,6 +33,7 @@ import {
   type AvisoKind,
 } from '@/services/live/protocol';
 import { WEB_BASE_URL } from '@/constants/appLinks';
+import { publicLyricsUrl } from '@/services/live/publicView';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -80,6 +81,7 @@ export default function LiveAvisosSheet({
   const [text, setText] = useState('');
   const [cdLabel, setCdLabel] = useState('Cambio de bloque');
   const [showQr, setShowQr] = useState(false);
+  const [showPublicQr, setShowPublicQr] = useState(false);
 
   const state = live.view.state;
   const code = choir.code ?? live.localSession?.key ?? '';
@@ -109,6 +111,21 @@ export default function LiveAvisosSheet({
       toast.show({ label: 'Enlace copiado' });
     } else {
       Share.share({ message: `Sigue el directo:\n${url}` }).catch(() => {});
+    }
+  };
+
+  // La letra para el público (`/letra`): solo si el directo va por la nube
+  // (la wifi del coro no llega a los móviles de la calle).
+  const cloud = !!choir.code;
+  const publicUrl = publicLyricsUrl(code, config.event?.liveKey);
+  const sharePublic = () => {
+    if (Platform.OS === 'web') {
+      void Clipboard.setStringAsync(publicUrl);
+      toast.show({ label: 'Enlace de la letra copiado' });
+    } else {
+      Share.share({
+        message: `La letra de lo que está sonando:\n${publicUrl}`,
+      }).catch(() => {});
     }
   };
 
@@ -323,12 +340,54 @@ export default function LiveAvisosSheet({
           </>
         ) : null}
 
+        {code && cloud ? (
+          <>
+            <Text style={styles.label}>Para el público</Text>
+            <Text style={styles.help}>
+              Quien escanee este QR ve en su móvil la letra de lo que suena, sin
+              acordes y sin tocar nada. Imprímelo en un cartel o ponlo en la
+              pantalla.
+            </Text>
+            <Chip
+              label={showPublicQr ? 'Ocultar el QR' : 'Ver el QR de la letra'}
+              active={showPublicQr}
+              onPress={() => {
+                h.select();
+                setShowPublicQr((v) => !v);
+              }}
+              styles={styles}
+            />
+            {showPublicQr ? (
+              <View style={styles.qr}>
+                <QRCode
+                  value={publicUrl}
+                  size={QR_SIZE}
+                  color="#000"
+                  backgroundColor="#fff"
+                />
+                <Text style={styles.qrUrl} selectable>
+                  {publicUrl.replace(/^https:\/\//, '')}
+                </Text>
+              </View>
+            ) : null}
+          </>
+        ) : null}
+
         <View style={styles.actions}>
           {code ? (
             <Action
               icon="ios-share"
               label={`Compartir el directo (${code})`}
               onPress={share}
+              styles={styles}
+              color={t.text}
+            />
+          ) : null}
+          {code && cloud ? (
+            <Action
+              icon="lyrics"
+              label="Compartir la letra para el público"
+              onPress={sharePublic}
               styles={styles}
               color={t.text}
             />
@@ -510,6 +569,13 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.md,
       backgroundColor: '#fff',
       borderRadius: radii.lg,
+    },
+    qrUrl: {
+      ...typography.caption,
+      color: '#000',
+      textAlign: 'center',
+      marginTop: spacing.sm,
+      maxWidth: QR_SIZE,
     },
     actions: { marginTop: spacing.lg, gap: spacing.xs },
     action: {

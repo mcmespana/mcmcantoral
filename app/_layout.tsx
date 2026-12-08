@@ -38,6 +38,7 @@ import FirebaseConfigErrorScreen from '@/components/FirebaseConfigErrorScreen';
 import { useToast } from '@/contexts/AppToastContext';
 import { useVersionGate } from '@/contexts/VersionGateContext';
 import { getFirebaseApp } from '@/utils/firebaseApp';
+import { isPublicPath } from '@/services/live/publicView';
 // Importar iconos para asegurar que se incluyan en el build
 import '@/constants/iconAssets';
 import AppProviders from '@/components/AppProviders';
@@ -149,6 +150,7 @@ function InnerLayout() {
   }, []);
 
   const navigationTheme = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const publicPage = isPublicPath(pathname);
 
   if (firebaseConfigError) {
     return <FirebaseConfigErrorScreen error={firebaseConfigError} />;
@@ -178,12 +180,22 @@ function InnerLayout() {
         <Stack.Screen name="coro" />
         {/* Enlace a una canción (`/cancion?f=…`): puente al cantoral. */}
         <Stack.Screen name="cancion" />
+        {/* La letra para el público del concierto (`/letra`): sola, sin
+            salidas al resto de la app. */}
+        <Stack.Screen name="letra" />
       </Stack>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <CatalogUpdater />
-      <AddToHomeBanner />
-      <CommandPalette />
-      <LiveSummarySheet />
+      <StatusBar style={publicPage || scheme === 'dark' ? 'light' : 'dark'} />
+      {/* En `/letra`, nada de la app por encima: ni «instala», ni paleta de
+          comandos, ni avisos del cantoral. El catálogo sí (de ahí sale la
+          letra), pero callado. */}
+      <CatalogUpdater quiet={publicPage} />
+      {publicPage ? null : (
+        <>
+          <AddToHomeBanner />
+          <CommandPalette />
+          <LiveSummarySheet />
+        </>
+      )}
     </NavThemeProvider>
   );
 }

@@ -4,6 +4,32 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-08 22:40 — Letra para el público: `/letra`, con QR, nieve y luces
+
+- **Nueva página web `/letra?c=<clave>`** (`app/letra.tsx`,
+  `screens/PublicLyricsScreen.tsx`): la gente de la calle escanea un QR y ve
+  en su móvil la letra de lo que suena, grande y sin acordes, sin tocar
+  nada. Cambia sola con cada canción; si quien dirige marca «Ahora:
+  Estribillo», se resalta y se lleva a la vista. Se puede mirar **una
+  canción arriba y una abajo** («Antes sonó…» / «Después va…») y volver a lo
+  que suena; nada más: sin barras, menús ni salidas al resto de la app (en
+  `/letra` tampoco salen el «instala», la paleta de comandos ni los avisos
+  del cantoral). La pantalla no se apaga mientras se lee.
+- **`/letra` a secas** sigue al directo del evento (`event.liveKey` de
+  `songs/cantoralConfig`): un cartel impreso vale aunque cambie la clave.
+- **QR para el público** en la hoja «Directo» de quien dirige (solo si el
+  directo va por la nube), y «Compartir la letra para el público».
+- **Nieve y guirnalda de luces** (web, CSS puro): de serie en modo Navidad o
+  del 1/12 al 6/1; quien mira lo apaga con el ❄ (se recuerda) y el flag
+  remoto `publicFx` (`auto` · `on` · `off`) lo fuerza para todos. Con
+  «reducir movimiento», ni nieve ni parpadeo.
+- Datos: **solo lectura** de `choirSessions/<clave>/state`, `current` y
+  `expiresAt` (`watchPublicLive` en `services/live/cloud.ts`): ni el nodo
+  entero ni presencia, para que puedan mirar cientos de móviles.
+- Preparado para unas diapositivas 16:9: la vista sale de
+  `services/live/publicView.ts` y la letra, ya partida, de `lyricSlides`
+  (`utils/publicLyrics.ts`). Ficha: `docs/funcionalidades/LETRA_PUBLICO.md`.
+
 ## 2026-12-07 20:30 — Partituras: compases por renglón según el ancho y barras solas en el teclado
 
 - La hoja reparte la partitura en 2 compases por renglón en el móvil, 3 en

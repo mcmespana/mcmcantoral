@@ -20,6 +20,7 @@ import {
   get,
   getDatabase,
   onDisconnect,
+  onValue,
   ref,
   remove,
   runTransaction,
@@ -28,6 +29,8 @@ import {
 } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { logger } from '@/utils/logger';
+import type { ChoirCurrentSong } from '@/services/choirSessionService';
+import type { PublicFeed } from './publicView';
 import {
   MAX_AVISOS,
   type ApunteEvento,
@@ -252,4 +255,73 @@ export function presenceEntry(o: {
   via?: LiveTransport;
 }): Omit<PresenceEntry, 'at'> {
   return { name: o.name, inst: o.inst, via: o.via ?? 'cloud', app: 'cantoral' };
+}
+
+/**
+ * La letra para el público (`/letra`, `services/live/publicView.ts`): SOLO
+ * LECTURA de lo justo —`state`, `current` y `expiresAt`—, nunca del nodo
+ * entero (puede traer 300 apuntes y la presencia de todo el coro, y aquí
+ * pueden mirar cientos de móviles a la vez). No escribe nada: ni presencia.
+ */
+export function watchPublicLive(
+  key: string,
+  onChange: (feed: PublicFeed) => void,
+): () => void {
+  const seen = { state: false, current: false, expiresAt: false };
+  const feed: PublicFeed = {
+    loaded: false,
+    state: null,
+    current: null,
+    expiresAt: null,
+    error: false,
+  };
+  const emit = () => {
+    feed.loaded = seen.state && seen.current && seen.expiresAt;
+    onChange({ ...feed });
+  };
+  const fail = (e: Error) => {
+    logger.warn('[letra] lectura del directo', e);
+    feed.error = true;
+    feed.loaded = true;
+    onChange({ ...feed });
+  };
+  const offs = [
+    onValue(
+      nodeRef(key, 'state'),
+      (snap) => {
+        const v = snap.val() as unknown;
+        feed.state =
+          v && typeof v === 'object' && 'seq' in (v as object)
+            ? (v as LiveState)
+            : null;
+        seen.state = true;
+        emit();
+      },
+      fail,
+    ),
+    onValue(
+      nodeRef(key, 'current'),
+      (snap) => {
+        const v = snap.val() as unknown;
+        feed.current =
+          v && typeof v === 'object' && 'filename' in (v as object)
+            ? (v as ChoirCurrentSong)
+            : null;
+        seen.current = true;
+        emit();
+      },
+      fail,
+    ),
+    onValue(
+      nodeRef(key, 'expiresAt'),
+      (snap) => {
+        const v = snap.val() as unknown;
+        feed.expiresAt = typeof v === 'number' ? v : null;
+        seen.expiresAt = true;
+        emit();
+      },
+      fail,
+    ),
+  ];
+  return () => offs.forEach((off) => off());
 }

@@ -20,6 +20,12 @@ export type LiveTransportChoice = 'both' | 'local' | 'cloud';
 /** Cómo se ve un aviso del maestro en quien sigue (`04` §6). */
 export type AvisoKind = 'cinta' | 'destello' | 'cuenta';
 
+/**
+ * Nieve y luces de la letra para el público (`/letra`): `auto` = en modo
+ * Navidad o del 1/12 al 6/1; `on` / `off` lo fuerzan (`christmasFxDefault`).
+ */
+export type ChristmasFx = 'auto' | 'on' | 'off';
+
 export interface LivePreset {
   id: string;
   text: string;
@@ -69,6 +75,8 @@ export interface CantoralConfig {
    */
   techKeyHash?: string;
   editKeyHash?: string;
+  /** Decoración navideña de la letra para el público (`/letra`). */
+  publicFx: ChristmasFx;
 }
 
 /** Avisos de 1 toque por defecto (`04` §6). */
@@ -95,6 +103,7 @@ export const DEFAULT_CANTORAL_CONFIG: CantoralConfig = {
   minAppVersion: '0.0.0',
   minAppVersionSkips: null,
   volumeButtons: { ios: true, android: true },
+  publicFx: 'auto',
 };
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -199,6 +208,7 @@ export function parseCantoralConfig(raw: unknown): CantoralConfig {
     },
     techKeyHash: str(r.techKeyHash),
     editKeyHash: str(r.editKeyHash),
+    publicFx: r.publicFx === 'on' || r.publicFx === 'off' ? r.publicFx : 'auto',
   };
 }
 
