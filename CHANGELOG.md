@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 13:56 — El iPhone gira en la canción y en el mando
+
+- **Girar el móvil solo donde sirve**: la canción, su pantalla completa y
+  el modo mando dejan girar el iPhone; el resto de la app sigue fija en
+  vertical (`utils/orientation.ts`, `hooks/useAllowRotation.ts`; retenciones
+  con cuenta, al salir de la pantalla se vuelve a vertical). El iPad gira
+  como siempre en todas partes.
+- **Letra en horizontal**: con la pantalla baja (`isShort`, < 560 de alto)
+  la hoja no se pagina (antes salían «1 / 22» páginas diminutas) y entra
+  sola en «Solo la letra», sin tocar el ajuste guardado; la píldora saca los
+  menús mientras siga girado.
+- **Dependencia nueva**: `expo-screen-orientation` (~58.0.4), `app.json` →
+  `orientation: default` con el plugin fijando vertical al arrancar.
+  **Requiere build nativa** (sin OTA hasta entonces).
+
 ## 2026-12-09 13:12 — Modo mando: dirigir desde otro aparato, y menos directo encima de la letra
 
 - **Modo mando** (`components/live/LiveMando.tsx`): botón ⤢ junto a la ✕

@@ -267,11 +267,11 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [x] ~~Páginas en iPad: volver a la primera sin deslizar~~ (4/12): en la
       última, tocar la insignia «6 / 6» vuelve a la 1.
 
-- [ ] **Modo mando en el iPhone en horizontal**: la app está fijada en
-      vertical en el iPhone (`app.json` → `orientation: portrait`); el mando
-      ya se reparte en dos columnas si hay ancho, pero girar el iPhone exige
-      build nativa: `expo-screen-orientation`, `orientation: default` y
-      bloquear en vertical todo menos el mando (y la partitura en grande).
+- [ ] **Build nativa para girar el iPhone** (hecho en código el 09/12/2026:
+      `expo-screen-orientation`, `orientation: default`, `utils/orientation.ts`):
+      sacar build de preview y probar en un iPhone de verdad que gira en la
+      canción, su pantalla completa y el mando, y que todo lo demás sigue en
+      vertical (también al volver atrás estando girado).
 - [ ] Probar el modo mando con dos aparatos de verdad (iPad con la letra
       siguiendo + iPhone dirigiendo) en un ensayo.
 

@@ -15,7 +15,7 @@
  * Las flechas van siempre abajo, a 56 pt (zona del pulgar). La pantalla no
  * se apaga mientras está abierto.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   StyleSheet,
@@ -25,6 +25,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
+import { allowRotation } from '@/utils/orientation';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import LiveDot from '@/components/live/LiveDot';
@@ -91,6 +92,8 @@ function MandoScreen({
   hasNext,
 }: LiveMandoProps) {
   useKeepAwake('modo-mando');
+  // En el móvil también se puede girar (dos columnas en horizontal).
+  useEffect(() => allowRotation(), []);
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();

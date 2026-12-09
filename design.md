@@ -93,6 +93,10 @@ tocar pantallas.
   pantalla completa, sin letra, para dirigir desde otro aparato. Dos
   columnas desde 640 de ancho; en el móvil en vertical, «Directo | Lista».
   ‹ Ahora › abajo, en la zona del pulgar.
+- **Girar el móvil**: solo en la canción, su pantalla completa y el mando
+  (`useAllowRotation()` / `allowRotation()`); lo demás, fijo en vertical.
+  Con la pantalla baja (`isShort`) la hoja no se pagina y entra sola en
+  «Solo la letra».
 - La hoja (`utils/songSheet*.ts`, `songDocument.ts`) es **zona espejo** con
   MCM App: cambios pensando en las dos (`docs/DIVERGENCIAS.md`).
 

@@ -1,5 +1,5 @@
 import { useWindowDimensions } from 'react-native';
-import { breakpoints } from '@/constants/breakpoints';
+import { breakpoints, SHORT_HEIGHT } from '@/constants/breakpoints';
 
 /**
  * Tamaño efectivo de pantalla, agnóstico de plataforma.
@@ -24,6 +24,8 @@ export interface ResponsiveLayout {
   isLandscape: boolean;
   /** True si la orientación actual es vertical. */
   isPortrait: boolean;
+  /** Pantalla baja (< `SHORT_HEIGHT`): un móvil en horizontal. */
+  isShort: boolean;
   /** Número de columnas recomendado para grids de categorías. */
   gridColumns: number;
   /** Max-width pensado para listas legibles. */
@@ -63,6 +65,7 @@ export function useResponsiveLayout(): ResponsiveLayout {
     isExtraWide,
     isLandscape,
     isPortrait: !isLandscape,
+    isShort: height < SHORT_HEIGHT,
     gridColumns,
     readableMaxWidth,
     contentMaxWidth,
