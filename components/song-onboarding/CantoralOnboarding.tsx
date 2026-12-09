@@ -33,6 +33,13 @@ import ChoirStep from '@/components/song-onboarding/ChoirStep';
 import WelcomeStep from '@/components/song-onboarding/WelcomeStep';
 import TagChip from '@/components/song-tags/TagChip';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
+import {
+  CapoChoice,
+  InstrumentPicker,
+  TuningChoice,
+} from '@/components/live/LivePrefsSettings';
+import { useLive } from '@/contexts/LiveContext';
+import { resolveVoicing } from '@/utils/songVoicing';
 import { ChorusPreview } from '@/components/SongFontBottomSheet';
 import {
   sheetPalette,
@@ -88,7 +95,7 @@ const STEP_SCROLL: Record<OnboardingStepId, string | null> = {
 
 const STEP_TEXT: Record<OnboardingStepId, { title: string; hint: string }> = {
   role: {
-    title: '¿Tocas o cantas?',
+    title: '¿Qué tocas?',
     hint: 'Mira la canción: cambia al momento.',
   },
   repeats: {
@@ -147,12 +154,19 @@ export default function CantoralOnboarding({
   const isLast = index >= steps.length - 1;
 
   const preview = useMemo(() => pickPreviewSong(songsData), [songsData]);
+  // La muestra, como la verá con su instrumento (tono real, transporte…).
+  const { prefs } = useLive();
+  const previewView = resolveVoicing(
+    { transpose: 0, capo: preview?.capo ?? 0 },
+    null,
+    prefs,
+  );
   const { songHtml, isLoadingSong, styleState } = useSongProcessor({
     // En la bienvenida no se ve la canción: se procesa al pasar a las
     // preguntas (y mientras tanto no compite con el arranque de la app).
     originalChordPro:
       visible && !showWelcome ? (preview?.content ?? null) : null,
-    currentTranspose: 0,
+    currentTranspose: previewView.transpose,
     chordsVisible: settings.chordsVisible,
     arrangementsVisible: false,
     compact: settings.compactView,
@@ -166,7 +180,7 @@ export default function CantoralOnboarding({
     title: preview?.title,
     author: preview?.author,
     key: preview?.key,
-    capo: preview?.capo,
+    capo: previewView.capo,
     isDark,
   });
 
@@ -362,22 +376,7 @@ function StepBody({
   if (step === 'role') {
     return (
       <View style={styles.group}>
-        <OptionRow
-          palette={p}
-          icon="queue-music"
-          title="Toco"
-          desc="Con los acordes encima de la letra"
-          active={settings.chordsVisible}
-          onPress={() => setSettings({ chordsVisible: true })}
-        />
-        <OptionRow
-          palette={p}
-          icon="mic-none"
-          title="Canto"
-          desc="Solo la letra, más limpia"
-          active={!settings.chordsVisible}
-          onPress={() => setSettings({ chordsVisible: false })}
-        />
+        <InstrumentPicker />
         {settings.chordsVisible ? (
           <View style={styles.inline}>
             <Text style={[styles.inlineLabel, { color: p.label }]}>
@@ -395,6 +394,8 @@ function StepBody({
             />
           </View>
         ) : null}
+        <CapoChoice />
+        <TuningChoice />
       </View>
     );
   }

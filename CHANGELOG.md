@@ -4,6 +4,22 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 12:00 — «¿Qué tocas?»: un instrumento y la hoja lista, también dentro de cada canción
+
+- **Elegir instrumento deja la hoja preparada** (`utils/instrumentPresets.ts`):
+  voz y batería, solo letra; guitarra y teclado, con cejilla; bajo, tono
+  real (se puede cambiar); violín y vientos, tono real siempre y, si
+  transportan, ya transportados (trompeta, clarinete y saxo tenor en Si♭,
+  saxo alto en Mi♭; «Afinado en» para cambiarlo). Sustituye en Ajustes a
+  «¿Qué tocas?» + «Cejilla» + «Mi instrumento está en», que iban por
+  separado. Lo de antes se entiende solo (sin migrar nada).
+- **Dentro de cada canción, en Tono y cejilla**, una tarjeta «Tú»: lo que
+  ves («Ves DO»), tu instrumento con «Cambiar» que despliega, y «Con
+  cejilla / Tono real» a un toque si la canción lleva cejilla.
+- **El onboarding empieza por «¿Qué tocas?»** (antes «¿Tocas o cantas?») y
+  la canción de muestra ya se ve como la verá tu instrumento.
+- Ajustes: «¿Qué tocas?» va en su propio bloque, antes de «Directo».
+
 ## 2026-12-09 10:00 — Hojas nativas, segunda vuelta: TrueSheet
 
 - Las hojas del sistema de la build 6 (`@expo/ui`) fallaban en el móvil:

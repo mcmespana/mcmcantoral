@@ -1,6 +1,6 @@
 /**
- * Bloque «Directo» de Ajustes (`04-directo.md` §6-§7, §5.6): qué tocas (los
- * avisos dirigidos a tu instrumento solo te llegan si lo marcas), esconder
+ * Bloque «Directo» de Ajustes (`04-directo.md` §6-§7, §5.6): qué tocas (de
+ * ahí, cómo ves los acordes y qué avisos te llegan), esconder
  * las reacciones y aplicar sin preguntar el cantoral más nuevo de quien
  * dirige.
  */
@@ -9,47 +9,78 @@ import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { useTheme } from '@/hooks/useTheme';
 import { useLive } from '@/contexts/LiveContext';
-import {
-  INSTRUMENTOS,
-  INSTRUMENTO_LABEL,
-  type Instrumento,
-} from '@/services/live/protocol';
+import { useSettings } from '@/contexts/SettingsContext';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
-import { usesCapo, type CapoMode } from '@/utils/songVoicing';
+import { usesCapo } from '@/utils/songVoicing';
+import {
+  MIS_INSTRUMENTOS,
+  PRESETS,
+  TUNINGS,
+  applyPreset,
+  canChooseCapo,
+  currentInstrument,
+  type MiInstrumento,
+} from '@/utils/instrumentPresets';
 
-/** «¿Qué tocas?»: los instrumentos de este dispositivo (Ajustes y Unirme). */
-export function InstrumentPicker() {
+/**
+ * «¿Qué tocas?» de este aparato (`utils/instrumentPresets.ts`): elegir uno
+ * deja la hoja lista (acordes, cejilla o tono real, transporte).
+ */
+export function useMyInstrument() {
+  const { prefs, setPrefs } = useLive();
+  const { setSettings } = useSettings();
+  const id = currentInstrument(prefs);
+  const preset = id ? PRESETS[id] : null;
+  return {
+    id,
+    preset,
+    capo: usesCapo(prefs),
+    canChooseCapo: canChooseCapo(prefs),
+    shift: prefs.shift ?? 0,
+    choose: (next: MiInstrumento) => {
+      const patch = applyPreset(next);
+      setPrefs(patch.prefs);
+      setSettings({ chordsVisible: patch.chordsVisible });
+    },
+    setCapo: (on: boolean) => setPrefs({ capoMode: on ? 'capo' : 'real' }),
+    setShift: (shift: number) => setPrefs({ shift }),
+  };
+}
+
+/** «¿Qué tocas?»: un instrumento (Ajustes, Unirme, onboarding y la canción). */
+export function InstrumentPicker({ onPick }: { onPick?: () => void } = {}) {
   const t = useTheme();
   const styles = createStyles(t);
-  const { prefs, setPrefs } = useLive();
-  const toggle = (i: Instrumento) => {
-    h.select();
-    setPrefs({
-      inst: prefs.inst.includes(i)
-        ? prefs.inst.filter((x) => x !== i)
-        : [...prefs.inst, i],
-    });
-  };
+  const mine = useMyInstrument();
   return (
-    <View style={styles.chips}>
-      {INSTRUMENTOS.map((i) => {
-        const on = prefs.inst.includes(i);
+    <View
+      style={styles.chips}
+      accessibilityRole="radiogroup"
+      accessibilityLabel="¿Qué tocas?"
+    >
+      {MIS_INSTRUMENTOS.map((i) => {
+        const on = mine.id === i;
+        const pr = PRESETS[i];
         return (
           <PressableFeedback
             key={i}
-            onPress={() => toggle(i)}
+            onPress={() => {
+              h.select();
+              mine.choose(i);
+              onPick?.();
+            }}
             style={[styles.chip, on && styles.chipOn]}
-            accessibilityRole="checkbox"
+            accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={INSTRUMENTO_LABEL[i]}
+            accessibilityLabel={pr.label}
           >
             <PressableFeedback.Highlight />
             <Text style={[styles.chipText, on && styles.chipTextOn]}>
-              {INSTRUMENTO_LABEL[i]}
+              {pr.mark} {pr.label}
             </Text>
           </PressableFeedback>
         );
@@ -90,7 +121,7 @@ function Choice<T extends string | number>({
             style={[styles.chip, on && styles.chipOn]}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={o.text}
+            accessibilityLabel={`${label}: ${o.text}`}
           >
             <PressableFeedback.Highlight />
             <Text style={[styles.chipText, on && styles.chipTextOn]}>
@@ -103,58 +134,54 @@ function Choice<T extends string | number>({
   );
 }
 
-const CAPO_OPTIONS: readonly { v: CapoMode; text: string }[] = [
-  { v: 'auto', text: 'Automático' },
+const CAPO_OPTIONS: readonly { v: 'capo' | 'real'; text: string }[] = [
   { v: 'capo', text: 'Con cejilla' },
   { v: 'real', text: 'Tono real' },
 ];
 
-const SHIFT_OPTIONS: readonly { v: number; text: string }[] = [
-  { v: 0, text: 'En DO' },
-  { v: 2, text: 'Si♭ (+2)' },
-  { v: -3, text: 'Mi♭ (−3)' },
-  { v: -5, text: 'Fa (+7)' },
-];
+/** Cejilla o tono real (guitarra, teclado, bajo). */
+export function CapoChoice() {
+  const mine = useMyInstrument();
+  if (!mine.canChooseCapo || mine.preset?.chords === false) return null;
+  return (
+    <Choice
+      label="Cejilla"
+      options={CAPO_OPTIONS}
+      value={mine.capo ? 'capo' : 'real'}
+      onChange={(v) => mine.setCapo(v === 'capo')}
+    />
+  );
+}
+
+/** En qué está afinado (los vientos). */
+export function TuningChoice() {
+  const t = useTheme();
+  const styles = createStyles(t);
+  const mine = useMyInstrument();
+  if (!mine.preset?.tuningChoice) return null;
+  return (
+    <>
+      <Text style={[styles.rowTitle, styles.gapTop]}>Afinado en</Text>
+      <Choice
+        label="Afinado en"
+        options={TUNINGS}
+        value={mine.shift}
+        onChange={mine.setShift}
+      />
+    </>
+  );
+}
 
 /**
  * Cómo ve el tono ESTE aparato (`utils/songVoicing.ts`): manda «para
  * todos», y cada uno lo ve en lo suyo sin tocar nada canción a canción.
  */
 export function VoicingPrefs() {
-  const t = useTheme();
-  const styles = createStyles(t);
-  const { prefs, setPrefs } = useLive();
-  const capo = usesCapo(prefs);
   return (
     <>
-      <Text style={[styles.rowTitle, styles.gapTop]}>Cejilla</Text>
-      <Choice
-        label="Cejilla"
-        options={CAPO_OPTIONS}
-        value={prefs.capoMode ?? 'auto'}
-        onChange={(capoMode) => setPrefs({ capoMode })}
-      />
-      <Text style={styles.help}>
-        {capo
-          ? 'Ves la cejilla: SOL C/5 sale como SOL C/5.'
-          : 'Ves el tono real, sin cejilla: SOL C/5 sale como DO.'}
-        {prefs.capoMode === 'auto' || !prefs.capoMode
-          ? ' Automático: solo la guitarra usa cejilla.'
-          : ''}
-      </Text>
-      <Text style={[styles.rowTitle, styles.gapTop]}>
-        Mi instrumento está en
-      </Text>
-      <Choice
-        label="Mi instrumento está en"
-        options={SHIFT_OPTIONS}
-        value={prefs.shift ?? 0}
-        onChange={(shift) => setPrefs({ shift })}
-      />
-      <Text style={styles.help}>
-        Trompeta, clarinete, saxo…: los acordes ya te salen transportados en
-        todas las canciones.
-      </Text>
+      <InstrumentPicker />
+      <CapoChoice />
+      <TuningChoice />
     </>
   );
 }
@@ -165,42 +192,44 @@ export default function LivePrefsSettings() {
   const { prefs, setPrefs } = useLive();
 
   return (
-    <View style={styles.block}>
-      <Text style={styles.label}>Directo</Text>
-      <Text style={styles.rowTitle}>¿Qué tocas?</Text>
-      <InstrumentPicker />
-      <Text style={styles.help}>
-        Los avisos para un instrumento («Bajos: fuera») solo te llegan si lo
-        marcas aquí.
-      </Text>
-      <VoicingPrefs />
+    <>
+      <View style={styles.block}>
+        <Text style={styles.label}>¿Qué tocas?</Text>
+        <VoicingPrefs />
+        <Text style={styles.help}>
+          También en cada canción, en Tono y cejilla.
+        </Text>
+      </View>
+      <View style={styles.block}>
+        <Text style={styles.label}>Directo</Text>
 
-      <Row
-        title="Esconder las reacciones"
-        value={prefs.reactionsMuted}
-        onChange={(reactionsMuted) => setPrefs({ reactionsMuted })}
-        styles={styles}
-        t={t}
-      />
-      <Row
-        title="Actualizar el cantoral sin preguntar"
-        help="Si quien dirige tiene uno más nuevo, se aplica solo."
-        value={prefs.autoCatalog}
-        onChange={(autoCatalog) => setPrefs({ autoCatalog })}
-        styles={styles}
-        t={t}
-      />
-      {Platform.OS !== 'web' ? (
         <Row
-          title="Subir el brillo en directo"
-          help="Al máximo con la canción delante; al salir vuelve el de antes."
-          value={prefs.brightUp}
-          onChange={(brightUp) => setPrefs({ brightUp })}
+          title="Esconder las reacciones"
+          value={prefs.reactionsMuted}
+          onChange={(reactionsMuted) => setPrefs({ reactionsMuted })}
           styles={styles}
           t={t}
         />
-      ) : null}
-    </View>
+        <Row
+          title="Actualizar el cantoral sin preguntar"
+          help="Si quien dirige tiene uno más nuevo, se aplica solo."
+          value={prefs.autoCatalog}
+          onChange={(autoCatalog) => setPrefs({ autoCatalog })}
+          styles={styles}
+          t={t}
+        />
+        {Platform.OS !== 'web' ? (
+          <Row
+            title="Subir el brillo en directo"
+            help="Al máximo con la canción delante; al salir vuelve el de antes."
+            value={prefs.brightUp}
+            onChange={(brightUp) => setPrefs({ brightUp })}
+            styles={styles}
+            t={t}
+          />
+        ) : null}
+      </View>
+    </>
   );
 }
 
