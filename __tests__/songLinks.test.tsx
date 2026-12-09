@@ -15,15 +15,6 @@ import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { Linking, TouchableOpacity } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-
-jest.mock('react-native-webview', () => {
-  const ReactLocal = require('react');
-  return {
-    WebView: (props: Record<string, unknown>) =>
-      ReactLocal.createElement('MockWebView', props),
-  };
-});
-
 import SongMediaSheet from '@/components/song-media/SongMediaSheet';
 import SongLinkViewer, {
   toViewerUrl,
@@ -34,6 +25,14 @@ import {
   songExtraLinks,
   type SongMedia,
 } from '@/types/songMedia';
+
+jest.mock('react-native-webview', () => {
+  const ReactLocal = jest.requireActual('react');
+  return {
+    WebView: (props: Record<string, unknown>) =>
+      ReactLocal.createElement('MockWebView', props),
+  };
+});
 
 const INITIAL_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

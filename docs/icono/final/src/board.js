@@ -1,4 +1,3 @@
-/* global __dirname */
 // board.js — final check board (rendered at DPR 1 so every export is shown at real pixel size)
 const { chromium } = require('playwright');
 const fs = require('fs'),

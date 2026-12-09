@@ -2,12 +2,12 @@
  * Salir del directo se dice igual en Inicio, en la tarjeta del evento y en la
  * consola (`hooks/useLeaveLive.ts`), y quien dirige siempre confirma.
  */
+import { leaveLiveCopy } from '@/hooks/useLeaveLive';
+
 jest.mock('@/contexts/LiveContext', () => ({ useLive: jest.fn() }));
 jest.mock('@/contexts/ChoirSessionContext', () => ({
   useChoirSession: jest.fn(),
 }));
-
-import { leaveLiveCopy } from '@/hooks/useLeaveLive';
 
 describe('leaveLiveCopy', () => {
   it('quien lo abrió lo termina para todos, y se le pregunta', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useLayoutEffect } from 'react';
 import { Platform } from 'react-native';
 
 export interface KeyboardShortcutOptions {
@@ -49,7 +49,9 @@ export function useKeyboardShortcut(
   options: KeyboardShortcutOptions = {},
 ): void {
   const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+  useLayoutEffect(() => {
+    handlerRef.current = handler;
+  });
 
   const {
     meta = false,

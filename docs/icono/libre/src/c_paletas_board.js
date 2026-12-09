@@ -4,12 +4,6 @@ const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path');
 const FINAL = path.join(__dirname, '..', 'final');
 const OUTDIR = path.join(__dirname, '..', 'board');
-const concepts = [
-  ['a-coro', 'A · Coro', 'Un coro cuyas alturas dibujan una melodía; el del centro (amarillo) dirige.'],
-  ['b-fogata', 'B · Fogata', 'Tres lenguas de fuego, un solo fuego: Pentecostés y la hoguera del campamento.'],
-  ['c-cuerdas', 'C · Seis cuerdas', 'Una C hecha con las seis cuerdas de la guitarra, en colores de atardecer.'],
-  ['d-pajaro', 'D · Pájaro cantor', 'Un pajarito que canta a pleno pico: la mascota del cantoral.'],
-];
 const uri = f => 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.join(FINAL, f), 'utf8')).toString('base64');
 // iOS-like continuous corner: superellipse n=5
 function squirclePath(n = 5, N = 200) {

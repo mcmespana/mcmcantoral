@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useLayoutEffect,
+} from 'react';
 import { Platform } from 'react-native';
 import type { WebView } from 'react-native-webview';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -163,8 +169,10 @@ export function useAutoScroller({
   // Refs siempre actualizados — evita closures obsoletos dentro del rAF
   const isPlayingRef = useRef(isPlaying);
   const pxPerSecRef = useRef(speed.pxPerSec);
-  isPlayingRef.current = isPlaying;
-  pxPerSecRef.current = speed.pxPerSec;
+  useLayoutEffect(() => {
+    isPlayingRef.current = isPlaying;
+    pxPerSecRef.current = speed.pxPerSec;
+  });
 
   // ── Nativo: empujar la velocidad objetivo a la WebView ──────────────────
   useEffect(() => {

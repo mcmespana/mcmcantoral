@@ -32,7 +32,7 @@ La app vive en la **raíz** del repo (en MCM App está en `mcm-app/`).
 ```bash
 npm start              # Servidor de desarrollo
 npm run web            # Web
-npm run lint           # ESLint + formato con oxfmt (0 errores; no añadir warnings: docs/desarrollo/WARNINGS.md)
+npm run lint           # ESLint + formato con oxfmt (0 errores y 0 warnings en todo el repo: docs/desarrollo/WARNINGS.md)
 npm run format         # Formatea con oxfmt (.oxfmtrc.json; sustituye a Prettier)
 npm test               # Jest
 npx tsc --noEmit       # Typecheck (y `npm run typecheck:tests`)

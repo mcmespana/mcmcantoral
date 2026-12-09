@@ -4,6 +4,30 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 14:50 — Puesta a punto para la primera build de producción
+
+- **Lint a cero en todo el repo** (`npx eslint .`: 0 errores, 0 warnings;
+  antes 10 errores y 28 warnings). Sin `eslint-disable` nuevos: se han
+  quitado cinco viejos. Cómo se arregla cada caso: `docs/desarrollo/WARNINGS.md`.
+- **`SelectedSongsScreen` partida** (1838 → 723 líneas, sin cambiar lo que
+  hace): tipos, catálogo de la playlist, texto para compartir, ficheros
+  `.mcm`/PDF, acciones de la nube y del coro, parámetros de los enlaces y el
+  menú «⋯» en `screens/selected-songs/`; estado vacío, modal de exportar y
+  menú contextual en `components/playlist/`. Los efectos de «solo al montar»
+  usan `useEffectEvent` (React 19.3).
+- **`SongListScreen` partida** (1141 → 820): datos y estilos en
+  `screens/song-list/`.
+- **Dependencias al día** con lo que pide Expo 58 (`expo install --check` en
+  verde): `expo` 58.1.2, `expo-file-system` 58.0.17, `expo-router` 58.0.35,
+  `expo-status-bar` 58.0.6, `react-native-screens` 4.31.0, y parches dentro
+  de rango (Babel, tipos, Testing Library, lint-staged,
+  `react-native-audio-api` 1.0.2, `react-native-qrcode-svg`, uniwind).
+  `react-test-renderer` fijado a 19.3.0, igual que `react` (Expo lo fija).
+  `npm audit fix` sin cambios rompedores. `expo-doctor`: 20/20 (se excluye
+  del aviso de la «New Architecture» a `react-native-tcp-socket`, la wifi del
+  coro, que ya funciona en las builds).
+- Semilla del catálogo regenerada: 288 canciones.
+
 ## 2026-12-09 14:30 — «Soy administrador»: mensajes claros cuando falla
 
 - Si el servidor aún no está montado (la función `claimCantoralAdmin` sin

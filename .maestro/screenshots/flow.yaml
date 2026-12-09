@@ -4,24 +4,24 @@ appId: com.familiaconsolacion.mcmcantoral
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Quedarme como viene y empezar"
+    visible: 'Quedarme como viene y empezar'
     timeout: 30000
     optional: true
 - tapOn:
-    text: "Quedarme como viene y empezar"
+    text: 'Quedarme como viene y empezar'
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
-- tapOn: ".*Canciones Entrada.*"
+- tapOn: '.*Canciones Entrada.*'
 - waitForAnimationToEnd
 - takeScreenshot: 02-lista
-- tapOn: ".*Dios Est.*Aqu.*"
+- tapOn: '.*Dios Est.*Aqu.*'
 - extendedWaitUntil:
-    visible: ".*tan cierto como.*"
+    visible: '.*tan cierto como.*'
     timeout: 30000
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 03-cancion
-- tapOn: "Tono y cejilla.*"
+- tapOn: 'Tono y cejilla.*'
 - waitForAnimationToEnd
 - takeScreenshot: 04-tono

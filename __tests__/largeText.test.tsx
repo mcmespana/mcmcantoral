@@ -8,10 +8,6 @@
  *    letra al ×2 no cabía en la barra), y ese techo nunca baja de ×1.3
  *    (`design.md` §4).
  */
-import React from 'react';
-import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
-
 import {
   CHROME_MAX_FONT_SCALE,
   LARGE_TEXT_FONT_SCALE,

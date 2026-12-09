@@ -16,7 +16,6 @@
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useFirebaseData } from '@/hooks/useFirebaseData';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
 import { useSongTagIndex } from '@/hooks/useSongTags';
