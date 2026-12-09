@@ -4,6 +4,25 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 00:04 — Android: avisos de Google Play
+
+- **R8 con reducción de recursos** (`expo-build-properties`:
+  `enableShrinkResourcesInReleaseBuilds`; la minificación ya venía activa
+  por defecto). Quita el aviso «La reducción de recursos no está
+  habilitada».
+- **`expo-system-ui`** (`~58.0.7`): sin él, `userInterfaceStyle: automatic`
+  no llegaba a Android (el prebuild lo avisaba).
+- **`react-native` 0.88.1 → 0.88.2**, el parche que pide Expo 58.1
+  (`expo-doctor` 20/20).
+- Las APIs obsoletas de pantalla completa que señala Play
+  (`setStatusBarColor`, `setNavigationBarColor`, `LAYOUT_IN_DISPLAY_CUTOUT_*`)
+  salen de React Native (`WindowUtil.enableEdgeToEdge`) y del recortador de
+  `expo-image-picker`, como compatibilidad con Android antiguos; no se pueden
+  quitar desde la app y no bloquean la publicación. Se irán cuando las
+  librerías las retiren.
+- Test nuevo: `__tests__/androidRelease.test.ts`.
+- Nativo: hace falta build nueva (commit con `[skip-ota]`).
+
 ## 2026-12-09 17:50 — Editor de capturas y banners de las tiendas
 
 - **`store-assets/`**: editor (Next.js, de la skill

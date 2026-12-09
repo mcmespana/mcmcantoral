@@ -144,7 +144,15 @@
         }
       ],
       "expo-asset",
-      ["expo-build-properties"],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
       [
         "expo-font",
         {
