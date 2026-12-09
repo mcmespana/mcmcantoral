@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 17:50 — Editor de capturas y banners de las tiendas
+
+- **`store-assets/`**: editor (Next.js, de la skill
+  `ParthJadhav/app-store-screenshots`) con el carrusel de la App Store ya
+  montado: 5 capturas de iPhone y 5 de iPad, en tinta y ámbar, con los
+  titulares en español. También sirve para Google Play (móvil, tabletas,
+  feature graphic) y los banners horizontales nuevos de Apple. Cómo se usa:
+  `store-assets/LEEME.md`.
+- Es un proyecto aparte: lo ignoran ESLint, oxfmt, Jest, Metro, Tailwind
+  (`@source not`) y EAS (`.easignore`). La app no cambia.
+
 ## 2026-12-09 14:50 — Puesta a punto para la primera build de producción
 
 - **Lint a cero en todo el repo** (`npx eslint .`: 0 errores, 0 warnings;

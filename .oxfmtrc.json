@@ -5,5 +5,9 @@
   "printWidth": 80,
   "semi": true,
   "experimentalSortPackageJson": false,
-  "ignorePatterns": ["assets/cantoral/semilla.json", "docs/icono/**"]
+  "ignorePatterns": [
+    "assets/cantoral/semilla.json",
+    "docs/icono/**",
+    "store-assets/**"
+  ]
 }

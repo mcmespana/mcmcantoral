@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const prettierConfig = require('eslint-config-prettier');
 
 module.exports = defineConfig([
-  { ignores: ['dist/**', 'functions/**'] },
+  { ignores: ['dist/**', 'functions/**', 'store-assets/**'] },
   expoConfig,
   {
     // El formato ya no pasa por ESLint: lo comprueba `oxfmt --check` en

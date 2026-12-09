@@ -54,7 +54,13 @@ const native = {
   },
   testMatch: ['**/__tests__/**/*.(test|spec).(ts|tsx|js|jsx)'],
   // Los `*.dom.test.*` corren en su propio proyecto (jsdom, sin React Native).
-  testPathIgnorePatterns: ['/node_modules/', '\\.dom\\.test\\.'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '\\.dom\\.test\\.',
+    '/store-assets/',
+  ],
+  // El editor de capturas de las tiendas es otro proyecto (Next.js).
+  modulePathIgnorePatterns: ['<rootDir>/store-assets/'],
 };
 
 /**
@@ -67,6 +73,8 @@ const dom = {
   displayName: 'dom',
   testEnvironment: 'jsdom',
   testMatch: ['**/__tests__/**/*.dom.test.(ts|tsx)'],
+  testPathIgnorePatterns: ['/node_modules/', '/store-assets/'],
+  modulePathIgnorePatterns: ['<rootDir>/store-assets/'],
   transformIgnorePatterns: ['node_modules/(?!chordsheetjs)'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
