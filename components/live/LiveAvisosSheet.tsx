@@ -8,7 +8,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Platform,
-  ScrollView,
   Share,
   StyleSheet,
   Text,
@@ -42,6 +41,7 @@ import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { isChoirId } from '@/utils/choirIds';
 import { sectionsForCue } from '@/utils/liveSections';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** Lo que se anuncia con «Ahora:» (el orden lo decide quien dirige). */
 export const SECTION_CUES = [
@@ -131,12 +131,12 @@ export default function LiveAvisosSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Directo">
-      <ScrollView
+      <SheetScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
         <Text style={styles.label}>¿A quién?</Text>
-        <ScrollView
+        <SheetScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chips}
@@ -150,7 +150,7 @@ export default function LiveAvisosSheet({
               styles={styles}
             />
           ))}
-        </ScrollView>
+        </SheetScrollView>
 
         <View style={styles.grid}>
           {config.livePresets.map((p) => (
@@ -415,7 +415,7 @@ export default function LiveAvisosSheet({
             color={t.danger}
           />
         </View>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

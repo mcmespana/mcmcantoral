@@ -5,7 +5,6 @@ import {
   Dimensions,
   Linking,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -27,6 +26,7 @@ import type { ResolvedTag } from '@/utils/songTags';
 import type { FloatingMediaSource } from '@/components/song-media/FloatingMediaPlayer';
 import typography from '@/constants/typography';
 import type { SongLinkSource } from '@/components/song-media/SongLinkViewer';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface SongMediaSheetProps {
   visible: boolean;
@@ -317,7 +317,7 @@ export default function SongMediaSheet({
       onCloseComplete={onCloseComplete}
       title="Multimedia y ficha"
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: SCREEN_HEIGHT * 0.62 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -420,7 +420,7 @@ export default function SongMediaSheet({
               ))}
           </View>
         )}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

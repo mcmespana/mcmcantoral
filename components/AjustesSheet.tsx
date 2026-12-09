@@ -7,7 +7,6 @@
  */
 import React from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -32,6 +31,7 @@ import PedalSettings from '@/components/PedalSettings';
 import AdminCodeSettings from '@/components/AdminCodeSettings';
 import PreviewChannelSettings from '@/components/PreviewChannelSettings';
 import { usePreviewChannel } from '@/contexts/PreviewChannelContext';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export default function AjustesSheet({
   visible,
@@ -51,7 +51,7 @@ export default function AjustesSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Ajustes">
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: windowHeight * 0.72 }}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -103,7 +103,7 @@ export default function AjustesSheet({
           {APP_NAME} {versionLabel()}
           {alpha.enabled ? ' · alpha' : ''}
         </Text>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

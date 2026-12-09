@@ -4,6 +4,23 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 10:00 — Hojas nativas, segunda vuelta: TrueSheet
+
+- Las hojas del sistema de la build 6 (`@expo/ui`) fallaban en el móvil:
+  **«Un apunte» no abría nada**, **arrastrar el contenido hacia abajo no
+  cerraba la hoja** y **añadir una partitura o un apunte dejaba la app
+  bloqueada**. Se cambian por **TrueSheet**
+  (`@lodev09/react-native-true-sheet` 4.2): la hoja de UIKit
+  (`UISheetPresentationController`) en iOS y la de Material en Android, que
+  presenta encima de lo que haya y espera sola a que se vaya la anterior
+  (fuera la cola `sheetQueue`).
+- **Bajar la lista estando arriba del todo baja la hoja**, como en
+  cualquier hoja del sistema: las hojas usan `SheetScrollView`
+  (`components/sheet/sheetScroll.tsx`) en vez de `ScrollView`.
+- Dependencias: **sale `@expo/ui`, entra `@lodev09/react-native-true-sheet`
+  ^4.2.1** (nativa: necesita build). Perfil de EAS nuevo `simulator` para
+  probar en el simulador antes de mandar a TestFlight.
+
 ## 2026-12-08 23:30 — Hojas nativas del sistema y el apunte que no se abría
 
 - **Todas las hojas de abajo son ahora las del sistema** en iOS y Android

@@ -5,7 +5,7 @@
  * palabras que coinciden y se añade a la playlist con un toque.
  */
 import React, { useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -18,6 +18,7 @@ import { useDailyReadings } from '@/hooks/useDailyReadings';
 import { h } from '@/utils/haptics';
 import { cleanSongTitle } from '@/utils/songUtils';
 import { matchSongs, nextSundayIso } from '@/utils/sundayMatch';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface SongLite {
   title: string;
@@ -124,7 +125,7 @@ function Content({
   }, [parts, songs, readingsOnly]);
 
   return (
-    <ScrollView
+    <SheetScrollView
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
@@ -279,7 +280,7 @@ function Content({
           )}
         </>
       )}
-    </ScrollView>
+    </SheetScrollView>
   );
 }
 

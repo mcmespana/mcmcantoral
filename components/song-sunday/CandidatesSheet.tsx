@@ -4,7 +4,7 @@
  * del Universo»). Un toque la pone en la misa.
  */
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import EmptyState from '@/components/ui/EmptyState';
@@ -16,6 +16,7 @@ import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
 import { candidateWhy, type MomentSuggestion } from '@/utils/sundaySongs';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** Alto máximo de la lista dentro de la hoja. */
 const LIST_MAX_HEIGHT = 420;
@@ -52,7 +53,7 @@ export default function CandidatesSheet({
           title={suggestion.emptyReason ?? 'No hay canciones'}
         />
       ) : (
-        <ScrollView
+        <SheetScrollView
           style={styles.list}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -98,7 +99,7 @@ export default function CandidatesSheet({
               </PressableFeedback>
             );
           })}
-        </ScrollView>
+        </SheetScrollView>
       )}
     </BottomSheet>
   );

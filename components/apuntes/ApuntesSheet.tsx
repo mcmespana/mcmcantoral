@@ -4,7 +4,7 @@
  * («¿Dónde iba esto?») para recolocarlos.
  */
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { useTheme } from '@/hooks/useTheme';
@@ -15,6 +15,7 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 const ALL_LAYERS: ApunteLayer[] = [
   'todos',
@@ -71,7 +72,7 @@ export default function ApuntesSheet({
       onCloseComplete={onCloseComplete}
       title="Apuntes"
     >
-      <ScrollView>
+      <SheetScrollView>
         <Text style={styles.label}>Ver</Text>
         {layers.map((l) => (
           <View key={l} style={styles.row}>
@@ -118,7 +119,7 @@ export default function ApuntesSheet({
         <Text style={[styles.help, styles.footnote]}>
           {apuntesDeviceHelp(v.theOne)}
         </Text>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

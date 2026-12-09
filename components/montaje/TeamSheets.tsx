@@ -9,7 +9,6 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -34,6 +33,7 @@ import {
 } from '@/services/montaje';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export interface TeamDraft {
   id?: string;
@@ -108,7 +108,7 @@ export function TeamSheet({
       onClose={onClose}
       title={team ? 'Equipo' : 'Nuevo equipo'}
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * 0.75 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -229,7 +229,7 @@ export function TeamSheet({
             <Text style={styles.deleteText}>Borrar el equipo</Text>
           </Pressable>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }
@@ -297,7 +297,7 @@ export function TaskSheet({
       onClose={onClose}
       title={task ? 'Tarea' : 'Nueva tarea'}
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * 0.75 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -444,7 +444,7 @@ export function TaskSheet({
             <Text style={styles.deleteText}>Borrar la tarea</Text>
           </Pressable>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

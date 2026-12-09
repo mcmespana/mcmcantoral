@@ -5,13 +5,12 @@
  * de salirse de la pantalla. El asa, el fondo oscurecido, el arrastre y el
  * cierre son del sistema: aquí no hay nada de eso.
  */
-import React, { useEffect, useState } from 'react';
-import { Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { keyboardEventsFor } from '@/hooks/useKeyboardVisible';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import type { BottomSheetProps } from '@/components/BottomSheet';
 
@@ -27,32 +26,11 @@ export function nativeSheetMaxHeight(
   windowHeight: number,
   insetTop: number,
   insetBottom: number,
-  keyboard: number,
 ): number {
   return Math.max(
     160,
-    windowHeight - insetTop - insetBottom - keyboard - NATIVE_SHEET_CHROME,
+    windowHeight - insetTop - insetBottom - NATIVE_SHEET_CHROME,
   );
-}
-
-/** Alto del teclado abierto (0 si no hay), para que la hoja quepa encima. */
-function useKeyboardHeight(): number {
-  const [kb, setKb] = useState(0);
-  useEffect(() => {
-    const events = keyboardEventsFor(Platform.OS);
-    if (!events) return;
-    const show = Keyboard.addListener(
-      events.show,
-      (e: { endCoordinates: { height: number } }) =>
-        setKb(e.endCoordinates.height),
-    );
-    const hide = Keyboard.addListener(events.hide, () => setKb(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return kb;
 }
 
 export default function SheetBody({
@@ -68,13 +46,10 @@ export default function SheetBody({
   const theme = Colors[scheme ?? 'light'];
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useResponsiveLayout();
-  const kb = useKeyboardHeight();
   const maxHeight = nativeSheetMaxHeight(
     windowHeight,
     insets.top,
-    // El sistema ya deja fuera la barra de gestos / navegación.
     insets.bottom,
-    kb,
   );
   const hasHeader =
     title !== undefined ||

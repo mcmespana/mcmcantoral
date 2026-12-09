@@ -5,7 +5,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
   Dimensions,
 } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -13,6 +12,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import BottomSheet from '@/components/BottomSheet';
 import { KeyPillColors, SwipeColors, themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export interface PlaylistAction {
   id: string;
@@ -96,7 +96,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
       title={title}
       onCloseComplete={handleCloseComplete}
     >
-      <ScrollView
+      <SheetScrollView
         style={[styles.list, { maxHeight: maxListHeight }]}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -185,7 +185,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
             </TouchableOpacity>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 };

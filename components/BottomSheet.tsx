@@ -657,13 +657,13 @@ function JsBottomSheet({
 /**
  * La hoja de abajo de toda la app (las ~50 hojas pasan por aquí).
  *
- * En iOS y Android es la **hoja del sistema** (`NativeSheet`, de `@expo/ui`):
- * la de SwiftUI y la `ModalBottomSheet` de Material, con su asa, su arrastre
+ * En iOS y Android es la **hoja del sistema** (`NativeSheet`, con TrueSheet):
+ * la de UIKit (`UISheetPresentationController`) y la de Material, con su asa, su arrastre
  * arriba y abajo, su alto según el contenido y su cierre al bajarla o tocar
  * fuera. «Tienen que ser nativas y deslizarse bien» (usuario e Izan,
  * 08/12/2026): la hecha a mano con `Modal` + `PanResponder` no se deslizaba
  * como las del sistema y encadenar dos (cerrar una y abrir otra) fallaba en
- * iOS. En web —y en una build sin `@expo/ui`, p. ej. si llega una OTA antes
+ * iOS. En web —y en una build sin TrueSheet, p. ej. si llega una OTA antes
  * que la build nativa— sigue la de siempre (`JsBottomSheet`).
  */
 export default function BottomSheet(props: BottomSheetProps) {
