@@ -98,7 +98,8 @@ export default function SetlistPanel({
   onSaveCopy?: () => void;
   /** «Guardar como repertorio nuevo» / «… nueva playlist». */
   saveCopyText?: string;
-  onClose: () => void;
+  /** Sin ella no hay ✕ (dentro del modo mando, que se cierra entero). */
+  onClose?: () => void;
   width: number;
   topInset?: number;
   bottomInset?: number;
@@ -173,19 +174,21 @@ export default function SetlistPanel({
             />
           </PressableFeedback>
         ) : null}
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            onClose();
-          }}
-          style={styles.close}
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar la lista"
-          hitSlop={8}
-        >
-          <PressableFeedback.Highlight />
-          <MaterialIcons name="close" size={22} color={t.textSecondary} />
-        </PressableFeedback>
+        {onClose ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onClose();
+            }}
+            style={styles.close}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar la lista"
+            hitSlop={8}
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons name="close" size={22} color={t.textSecondary} />
+          </PressableFeedback>
+        ) : null}
       </View>
       {looseTitle ? (
         <View

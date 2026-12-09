@@ -99,6 +99,7 @@ import { logger } from '@/utils/logger';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
 import type { CapoMode } from '@/utils/songVoicing';
+import type { MiInstrumento } from '@/utils/instrumentPresets';
 
 export {
   currentToLiveSong,
@@ -123,6 +124,13 @@ export interface LivePrefs {
   capoMode: CapoMode;
   /** Mi instrumento transporta (Si♭: +2, Mi♭: −3). */
   shift: number;
+  /** «¿Qué tocas?» concreto (`utils/instrumentPresets.ts`); null = sin decir. */
+  instrument: MiInstrumento | null;
+  /**
+   * Quien dirige: la cinta de avisos de un toque debajo de la letra. Apagada
+   * de serie (ocupa sitio de letra); se enciende en la consola.
+   */
+  avisosRibbon: boolean;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -132,6 +140,8 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   brightUp: false,
   capoMode: 'auto',
   shift: 0,
+  instrument: null,
+  avisosRibbon: false,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

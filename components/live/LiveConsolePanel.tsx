@@ -11,9 +11,20 @@
  * Acoplada (iPad en horizontal) es una columna a la derecha de la letra;
  * flotando (iPad en vertical, móvil) es un cajón encima. Los controles son
  * de directo: 56 pt los que se tocan con prisa, 44 los chips.
+ *
+ * El cuerpo (`LiveConsoleBody`) es el mismo en el **modo mando** a pantalla
+ * completa (`LiveMando`, el botón ⤢ junto a la ✕): un aparato para la letra
+ * y otro para dirigir.
  */
 import React, { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
@@ -51,16 +62,95 @@ const COUNTDOWN_LABEL = 'Cambio de bloque';
 
 export default function LiveConsolePanel({
   onClose,
+  onExpand,
   width,
   topInset = 0,
   bottomInset = 0,
   floating = false,
 }: {
   onClose: () => void;
+  /** Abrir el modo mando a pantalla completa (botón ⤢ junto a la ✕). */
+  onExpand?: () => void;
   width: number;
   topInset?: number;
   bottomInset?: number;
   floating?: boolean;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const live = useLive();
+
+  if (live.role !== 'master') return null;
+
+  return (
+    <View
+      style={[
+        styles.panel,
+        { width, paddingTop: topInset + spacing.sm },
+        floating && styles.floating,
+      ]}
+    >
+      <View style={styles.header}>
+        <View style={styles.pill}>
+          <View style={styles.liveDot} />
+          <Text style={styles.pillText} numberOfLines={1}>
+            Diriges{live.masterPin ? ` · código ${live.masterPin}` : ''}
+          </Text>
+        </View>
+        <View style={styles.flex} />
+        {onExpand ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onExpand();
+            }}
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel="Modo mando a pantalla completa"
+            accessibilityHint="La consola y la lista, sin la letra: para dirigir desde otro aparato"
+            hitSlop={8}
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons
+              name="open-in-full"
+              size={20}
+              color={t.textSecondary}
+            />
+          </PressableFeedback>
+        ) : null}
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            onClose();
+          }}
+          style={styles.iconButton}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar la consola"
+          hitSlop={8}
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name="close" size={22} color={t.textSecondary} />
+        </PressableFeedback>
+      </View>
+
+      <LiveConsoleBody bottomInset={bottomInset} />
+    </View>
+  );
+}
+
+/**
+ * Lo de dentro de la consola: partes, avisos, «Ahora hacemos», cuenta atrás,
+ * quién está y «Más». Lo usan el panel y el modo mando.
+ */
+export function LiveConsoleBody({
+  bottomInset = 0,
+  showRibbonToggle = true,
+  contentStyle,
+}: {
+  bottomInset?: number;
+  /** El interruptor de la cinta de la letra (no en el mando sin letra). */
+  showRibbonToggle?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -121,41 +211,13 @@ export default function LiveConsolePanel({
   });
 
   return (
-    <View
-      style={[
-        styles.panel,
-        { width, paddingTop: topInset + spacing.sm },
-        floating && styles.floating,
-      ]}
-    >
-      <View style={styles.header}>
-        <View style={styles.pill}>
-          <View style={styles.liveDot} />
-          <Text style={styles.pillText} numberOfLines={1}>
-            Diriges{live.masterPin ? ` · código ${live.masterPin}` : ''}
-          </Text>
-        </View>
-        <View style={styles.flex} />
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            onClose();
-          }}
-          style={styles.iconButton}
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar la consola"
-          hitSlop={8}
-        >
-          <PressableFeedback.Highlight />
-          <MaterialIcons name="close" size={22} color={t.textSecondary} />
-        </PressableFeedback>
-      </View>
-
+    <>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.content,
           { paddingBottom: bottomInset + spacing.md },
+          contentStyle,
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -205,6 +267,28 @@ export default function LiveConsolePanel({
             </PressableFeedback>
           ))}
         </View>
+        {showRibbonToggle ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              live.setPrefs({ avisosRibbon: !live.prefs.avisosRibbon });
+            }}
+            style={styles.toggleRow}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: live.prefs.avisosRibbon }}
+            accessibilityLabel="Cinta de avisos debajo de la letra"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={styles.toggleText} numberOfLines={2}>
+              Cinta de avisos en la letra
+            </Text>
+            <MaterialIcons
+              name={live.prefs.avisosRibbon ? 'toggle-on' : 'toggle-off'}
+              size={40}
+              color={live.prefs.avisosRibbon ? t.accent : t.textMuted}
+            />
+          </PressableFeedback>
+        ) : null}
 
         <Text style={styles.label}>Ahora hacemos</Text>
         <View style={styles.chips}>
@@ -342,7 +426,7 @@ export default function LiveConsolePanel({
       </ScrollView>
 
       <LiveAvisosSheet visible={more} onClose={() => setMore(false)} />
-    </View>
+    </>
   );
 }
 
@@ -519,6 +603,16 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     moreText: { ...typography.button, color: t.text, flex: 1 },
+    toggleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+      marginTop: spacing.xs,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    toggleText: { ...typography.subhead, color: t.text, flex: 1 },
     leave: {
       flexDirection: 'row',
       alignItems: 'center',

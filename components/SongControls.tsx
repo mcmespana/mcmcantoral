@@ -95,6 +95,8 @@ interface SongControlsProps {
   onSetCapoOverride?: (capo: number | null) => void;
   /** «¿Para quién?» en la hoja de tono (`utils/songVoicing.ts`). */
   transposeScope?: VoicingScopeProps;
+  /** «Tú» en la hoja de Tono y cejilla (`MyVoicingCard`). */
+  transposeMine?: { youSee?: string; hasCapo: boolean };
   /**
    * Avisa cuando se abre o se cierra algo de lo suyo (el menú, una hoja o un
    * modal), para que la pantalla no reaccione a sus propios atajos de teclado
@@ -220,6 +222,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   currentCapoOverride,
   onSetCapoOverride,
   transposeScope,
+  transposeMine,
   onOverlayChange,
   leadingItems = [],
   trailingItems = [],
@@ -664,6 +667,7 @@ const SongControls: React.FC<SongControlsProps> = ({
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={onSetCapoOverride}
         scope={transposeScope}
+        mine={transposeMine}
       />
 
       <ReportBugsModal

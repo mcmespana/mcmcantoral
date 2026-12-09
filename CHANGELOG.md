@@ -4,6 +4,68 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 13:56 — El iPhone gira en la canción y en el mando
+
+- **Girar el móvil solo donde sirve**: la canción, su pantalla completa y
+  el modo mando dejan girar el iPhone; el resto de la app sigue fija en
+  vertical (`utils/orientation.ts`, `hooks/useAllowRotation.ts`; retenciones
+  con cuenta, al salir de la pantalla se vuelve a vertical). El iPad gira
+  como siempre en todas partes.
+- **Letra en horizontal**: con la pantalla baja (`isShort`, < 560 de alto)
+  la hoja no se pagina (antes salían «1 / 22» páginas diminutas) y entra
+  sola en «Solo la letra», sin tocar el ajuste guardado; la píldora saca los
+  menús mientras siga girado.
+- **Dependencia nueva**: `expo-screen-orientation` (~58.0.4), `app.json` →
+  `orientation: default` con el plugin fijando vertical al arrancar.
+  **Requiere build nativa** (sin OTA hasta entonces).
+
+## 2026-12-09 13:12 — Modo mando: dirigir desde otro aparato, y menos directo encima de la letra
+
+- **Modo mando** (`components/live/LiveMando.tsx`): botón ⤢ junto a la ✕
+  de la consola del Atril. La consola («En esta canción», avisos a todos,
+  «Ahora hacemos…», cuenta atrás, quién está) y la Lista (saltar, ordenar,
+  meter otra) a pantalla completa, sin la letra, con ‹ Ahora · Siguiente ›
+  abajo a 56 pt y la pantalla siempre encendida. iPad en vertical u
+  horizontal y móvil en horizontal: dos columnas; móvil en vertical:
+  «Directo | Lista» (`utils/liveMando.ts`). Pensado para un iPad con la
+  letra («Solo la letra», siguiendo) y otro aparato para mandar.
+- **Fuera el 📣 de la letra** de quien dirige: la cinta de avisos de un
+  toque solo sale si se enciende **«Cinta de avisos en la letra»** en la
+  consola (`LivePrefs.avisosRibbon`, apagada de serie).
+- **La fila del directo se pliega sola** (`hooks/useLiveRowFold.ts`):
+  «● 12 te siguen · wifi» (o «Sigues a Ana») empieza abierta y al minuto
+  queda en una píldora «● 👥 12» a la izquierda; se abre tocándola. Sigue
+  plegada al pasar de canción. ‹ › a la derecha, como estaban.
+
+## 2026-12-09 12:00 — Material: sitios nuevos y cambiar el nombre de un sitio (vuelve a aplicarse)
+
+- **«Nuevo sitio»** al final de la lista del material (y en la pantalla
+  vacía): pides el nombre y se abre «Añadir a la lista» con ese sitio ya
+  elegido. Antes no había forma clara de crear otro sitio.
+- **«Cambiar el nombre del sitio»** en el «⋯» de cada sitio: cambia en
+  todas sus cosas; si el nombre ya existe, se juntan los dos.
+- El sitio sigue siendo el campo `site` de cada cosa: sin datos nuevos en
+  Firebase (`renameSite`, `withSite` en `services/montaje/model.ts`; hoja
+  `components/montaje/SiteNameSheet.tsx`). Tests:
+  `__tests__/montajeModel.test.ts`.
+- Solo en `main`: sin OTA todavía (decisión del usuario, 09/12/2026).
+
+## 2026-12-09 12:00 — «¿Qué tocas?»: un instrumento y la hoja lista, también dentro de cada canción
+
+- **Elegir instrumento deja la hoja preparada** (`utils/instrumentPresets.ts`):
+  voz y batería, solo letra; guitarra y teclado, con cejilla; bajo, tono
+  real (se puede cambiar); violín y vientos, tono real siempre y, si
+  transportan, ya transportados (trompeta, clarinete y saxo tenor en Si♭,
+  saxo alto en Mi♭; «Afinado en» para cambiarlo). Sustituye en Ajustes a
+  «¿Qué tocas?» + «Cejilla» + «Mi instrumento está en», que iban por
+  separado. Lo de antes se entiende solo (sin migrar nada).
+- **Dentro de cada canción, en Tono y cejilla**, una tarjeta «Tú»: lo que
+  ves («Ves DO»), tu instrumento con «Cambiar» que despliega, y «Con
+  cejilla / Tono real» a un toque si la canción lleva cejilla.
+- **El onboarding empieza por «¿Qué tocas?»** (antes «¿Tocas o cantas?») y
+  la canción de muestra ya se ve como la verá tu instrumento.
+- Ajustes: «¿Qué tocas?» va en su propio bloque, antes de «Directo».
+
 ## 2026-12-09 10:00 — Hojas nativas, segunda vuelta: TrueSheet
 
 - Las hojas del sistema de la build 6 (`@expo/ui`) fallaban en el móvil:
