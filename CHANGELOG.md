@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 23:10 — Enlaces del cantoral: abren la app en iOS y Android
+
+- `public/.well-known/assetlinks.json`: huellas SHA-256 reales (las de la
+  firma de Play y la clave de subida de EAS). Antes tenía un marcador.
+- `public/.well-known/apple-app-site-association`: apuntaba a **MCM App**
+  (`com.familiaconsolacion.mcmapp`, heredado del fork); ahora a
+  `com.familiaconsolacion.mcmcantoral`, y cubre también `/cancion`.
+- Lo vigila `__tests__/wellKnownLinks.test.ts`. Hace efecto cuando se
+  despliegue la web (rama `production`).
+
 ## 2026-12-10 00:04 — Android: avisos de Google Play
 
 - **R8 con reducción de recursos** (`expo-build-properties`:

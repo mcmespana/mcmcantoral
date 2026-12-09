@@ -2,23 +2,33 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["5P53S6QB23.com.familiaconsolacion.mcmapp"],
+        "appIDs": [
+          "5P53S6QB23.com.familiaconsolacion.mcmcantoral"
+        ],
         "components": [
           {
             "/": "/playlist",
-            "comment": "Cloud playlist import"
+            "comment": "Repertorio en la nube"
           },
           {
             "/": "/playlist*",
-            "comment": "Cloud playlist import (con query)"
+            "comment": "Repertorio en la nube (con query)"
           },
           {
             "/": "/coro",
-            "comment": "Choir session join"
+            "comment": "Entrar en el coro"
           },
           {
             "/": "/coro*",
-            "comment": "Choir session join (con query)"
+            "comment": "Entrar en el coro (con query)"
+          },
+          {
+            "/": "/cancion",
+            "comment": "Canción"
+          },
+          {
+            "/": "/cancion*",
+            "comment": "Canción (con query)"
           }
         ]
       }
