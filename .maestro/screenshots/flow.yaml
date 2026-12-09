@@ -1,5 +1,6 @@
 # Capturas para la App Store (workflow `screenshots.yml`). Canciones de
-# siempre, nada navideño (usuario, 9/12/2026). appId: com.familiaconsolacion.mcmcantoral
+# siempre, nada navideño (usuario, 9/12/2026).
+appId: com.familiaconsolacion.mcmcantoral
 ---
 - launchApp
 - extendedWaitUntil:
