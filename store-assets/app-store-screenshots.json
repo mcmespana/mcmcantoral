@@ -8,7 +8,7 @@
     "es"
   ],
   "locale": "es",
-  "device": "iphone",
+  "device": "ipad",
   "orientation": "portrait",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
@@ -20,9 +20,19 @@
           "es": "CANTORAL MCM"
         },
         "headline": {
-          "es": "Todo el cantoral,\nen tu bolsillo."
+          "es": "Todo un cantoral\nen tu bolsillo."
         },
-        "screenshot": "/screenshots/apple/iphone/{locale}/01.png"
+        "screenshot": "/screenshots/apple/iphone/{locale}/01.png",
+        "transforms": {
+          "device": {
+            "x": 160,
+            "y": 720,
+            "width": 1000,
+            "height": 2037,
+            "rotation": 0,
+            "zIndex": 3
+          }
+        }
       },
       {
         "id": "s_iphone_2",
@@ -31,7 +41,7 @@
           "es": "POR MOMENTOS DE LA MISA"
         },
         "headline": {
-          "es": "Cada canto,\nen su momento."
+          "es": "Cada canción\nque necesitas."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/02.png"
       },
@@ -39,10 +49,10 @@
         "id": "s_iphone_3",
         "layout": "device-top",
         "label": {
-          "es": "LETRA Y ACORDES"
+          "es": "PARA ENSAYAR Y TOCAR"
         },
         "headline": {
-          "es": "Acordes claros,\nsin buscar."
+          "es": "Letra, acordes\ny arreglos\npara tu coro."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/03.png",
         "inverted": true
@@ -54,7 +64,7 @@
           "es": "TONO Y CEJILLA"
         },
         "headline": {
-          "es": "Cambia el tono\nen un toque."
+          "es": "Cambia el tono\ncon un toque."
         },
         "screenshot": "/screenshots/apple/iphone/{locale}/04.png"
       },
@@ -62,10 +72,10 @@
         "id": "s_iphone_5",
         "layout": "no-device",
         "label": {
-          "es": "EN DIRECTO · SIN RED"
+          "es": "MODO CORO"
         },
         "headline": {
-          "es": "Sigue al coro\nen directo."
+          "es": "Perfecta para\ncantar en grupo."
         },
         "screenshot": "",
         "inverted": true,
@@ -96,7 +106,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Letra, acordes y repertorios.\nTambién sin cobertura."
+              "es": "Registra tu coro: un móvil dirige\ny el resto le sigue.\nTambién funciona sin conexión."
             },
             "transform": {
               "x": 105,
@@ -180,7 +190,7 @@
           "es": "CANTORAL MCM"
         },
         "headline": {
-          "es": "Todo el cantoral,\nen tus manos."
+          "es": "Todo un cantoral\nen digital."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/01.png",
         "transforms": {
@@ -201,7 +211,7 @@
           "es": "POR MOMENTOS DE LA MISA"
         },
         "headline": {
-          "es": "Cada canto,\nen su momento."
+          "es": "Cada canción\nque necesitas."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/02.png"
       },
@@ -209,10 +219,10 @@
         "id": "s_ipad_3",
         "layout": "device-top",
         "label": {
-          "es": "LETRA Y ACORDES"
+          "es": "PARA ENSAYAR Y TOCAR"
         },
         "headline": {
-          "es": "Acordes claros,\nsin buscar."
+          "es": "Letra, acordes\ny arreglos\npara tu coro."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/03.png",
         "inverted": true
@@ -224,7 +234,7 @@
           "es": "TONO Y CEJILLA"
         },
         "headline": {
-          "es": "Cambia el tono\nen un toque."
+          "es": "Cambia el tono\ncon un toque."
         },
         "screenshot": "/screenshots/apple/ipad/{locale}/04.png"
       },
@@ -232,10 +242,10 @@
         "id": "s_ipad_5",
         "layout": "no-device",
         "label": {
-          "es": "EN DIRECTO · SIN RED"
+          "es": "MODO CORO"
         },
         "headline": {
-          "es": "Sigue al coro\nen directo."
+          "es": "Perfecta para\ncantar en grupo."
         },
         "screenshot": "",
         "inverted": true,
@@ -266,7 +276,7 @@
           {
             "id": "sub",
             "text": {
-              "es": "Letra, acordes y repertorios.\nTambién sin cobertura."
+              "es": "Registra tu coro: un iPad dirige\ny el resto le sigue.\nTambién funciona sin conexión."
             },
             "transform": {
               "x": 165,
