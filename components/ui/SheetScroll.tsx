@@ -1,11 +1,11 @@
 import React from 'react';
 import {
-  ScrollView,
   useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /**
  * Lo que ocupa el `BottomSheet` alrededor del contenido: el hueco de arriba
@@ -40,7 +40,7 @@ export default function SheetScroll({
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    <SheetScrollView
       style={{
         maxHeight: sheetScrollMaxHeight(height, insets.top, insets.bottom),
       }}
@@ -49,6 +49,6 @@ export default function SheetScroll({
       showsVerticalScrollIndicator={false}
     >
       {children}
-    </ScrollView>
+    </SheetScrollView>
   );
 }

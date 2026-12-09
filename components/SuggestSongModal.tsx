@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  ScrollView,
 } from 'react-native';
 import BottomSheet from './BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
@@ -18,6 +17,7 @@ import { pushWithRetry } from '@/services/firebaseWrites';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface SuggestSongModalProps {
   visible: boolean;
@@ -123,7 +123,7 @@ export default function SuggestSongModal({
       }}
       paddingHorizontal={0}
     >
-      <ScrollView
+      <SheetScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         bounces={false}
@@ -187,7 +187,7 @@ export default function SuggestSongModal({
         <Text style={[styles.fieldLabel, { color: theme.text }]}>
           Categoría
         </Text>
-        <ScrollView
+        <SheetScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.categoryScroll}
@@ -229,7 +229,7 @@ export default function SuggestSongModal({
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </SheetScrollView>
 
         {/* Error */}
         {errorMsg ? (
@@ -253,7 +253,7 @@ export default function SuggestSongModal({
           Recibiremos tu sugerencia y, con algo de tiempo y suerte, la
           añadiremos al cantoral. ¡Gracias!
         </Text>
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

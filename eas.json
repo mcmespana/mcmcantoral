@@ -50,6 +50,17 @@
         "EXPO_NO_CAPABILITY_SYNC": "1",
         "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
+    },
+    "simulator": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "channel": "simulator",
+      "env": {
+        "EXPO_NO_CAPABILITY_SYNC": "1",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      }
     }
   },
   "submit": {

@@ -13,7 +13,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -54,6 +53,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export default function EventLeadSheet({
   visible,
@@ -205,7 +205,7 @@ export default function EventLeadSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Dirigir el directo">
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <SheetScrollView keyboardShouldPersistTaps="handled">
         {picking ? (
           <>
             <Text style={styles.body}>
@@ -310,7 +310,7 @@ export default function EventLeadSheet({
           </>
         )}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

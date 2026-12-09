@@ -22,7 +22,6 @@ import React, {
 } from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -56,6 +55,7 @@ import {
 import { abcViewerHtml } from '@/utils/abcParts';
 import { ABCJS_JS } from '@/utils/songSheetAbcjs';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 const INSTRUMENTS = [
   'Violín',
@@ -242,7 +242,7 @@ function Body({ songKey, content, line, onDone }: Props) {
   const atText = lyrics.find((l) => l.line === at)?.text;
 
   return (
-    <ScrollView
+    <SheetScrollView
       style={{ maxHeight: windowHeight * 0.8 }}
       contentContainerStyle={styles.root}
       keyboardShouldPersistTaps="handled"
@@ -277,7 +277,7 @@ function Body({ songKey, content, line, onDone }: Props) {
           <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
             Va justo antes de:
           </Text>
-          <ScrollView
+          <SheetScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.lineRow}
@@ -295,7 +295,7 @@ function Body({ songKey, content, line, onDone }: Props) {
                 </Text>
               </PressableFeedback>
             ))}
-          </ScrollView>
+          </SheetScrollView>
         </View>
       ) : place === 'here' && atText ? (
         <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
@@ -502,7 +502,7 @@ function Body({ songKey, content, line, onDone }: Props) {
         }
         color={t.accent}
       />
-    </ScrollView>
+    </SheetScrollView>
   );
 }
 

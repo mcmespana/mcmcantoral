@@ -10,7 +10,6 @@ import {
   Platform,
   Pressable,
   BackHandler,
-  ScrollView,
   useWindowDimensions,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router/react-navigation';
@@ -46,6 +45,7 @@ import { radii } from '@/constants/uiStyles';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
 import { durations, motionEasings } from '@/constants/animations';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface FontOption {
   name: string;
@@ -429,7 +429,7 @@ const SongControls: React.FC<SongControlsProps> = ({
             {/* Con la letra del sistema grande las 8-10 opciones no caben
               encima del botón y las de arriba se salían de la pantalla: el
               menú pasa a hacer scroll dentro de la altura que queda. */}
-            <ScrollView
+            <SheetScrollView
               scrollEnabled={largeText}
               style={largeText ? { maxHeight: menuMaxHeight } : undefined}
               showsVerticalScrollIndicator={largeText}
@@ -560,7 +560,7 @@ const SongControls: React.FC<SongControlsProps> = ({
                 label="Reportar error"
                 onPress={() => setShowReportBugsModal(true)}
               />
-            </ScrollView>
+            </SheetScrollView>
           </Animated.View>
         </View>
       )}

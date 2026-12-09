@@ -9,7 +9,6 @@
 import React, { useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -35,6 +34,7 @@ import {
   type Trip,
 } from '@/services/montaje';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 type Glyph = keyof typeof MaterialIcons.glyphMap;
 
@@ -206,7 +206,7 @@ export default function ItemSheet({
       onClose={saveNoteAndClose}
       title={creating ? 'Añadir a la lista' : item.name}
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * 0.75 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -347,7 +347,7 @@ export default function ItemSheet({
             />
             <Text style={styles.label}>Dónde está</Text>
             {sites.length ? (
-              <ScrollView
+              <SheetScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chips}
@@ -361,7 +361,7 @@ export default function ItemSheet({
                     onCard
                   />
                 ))}
-              </ScrollView>
+              </SheetScrollView>
             ) : null}
             <TextInput
               value={draft.site}
@@ -437,7 +437,7 @@ export default function ItemSheet({
             ) : null}
           </View>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

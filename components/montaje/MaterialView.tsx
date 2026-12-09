@@ -10,14 +10,7 @@
  * - «＋ Añadir algo que también he cogido» al final de cada sitio.
  */
 import React, { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  SectionList,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import FilterChip from '@/components/ui/FilterChip';
 import EmptyState from '@/components/ui/EmptyState';
@@ -52,6 +45,7 @@ import {
 } from '@/services/montaje';
 import type { useMontaje } from '@/hooks/useMontajes';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 type Actions = ReturnType<typeof useMontaje>['actions'];
 
@@ -339,7 +333,7 @@ export default function MaterialView({
     // DEBAJO de ella (el título pisaba el icono y la fecha quedaba bajo la
     // isla), y sin margen a los lados.
     return (
-      <ScrollView
+      <SheetScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
@@ -382,7 +376,7 @@ export default function MaterialView({
             <Text style={styles.footerBtnText}>Nuevo sitio</Text>
           </Pressable>
         </View>
-      </ScrollView>
+      </SheetScrollView>
     );
   }
 

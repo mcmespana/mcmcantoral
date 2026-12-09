@@ -100,10 +100,11 @@ tocar pantallas.
 - Las listas reservan el hueco de la barra: `BOTTOM_BAR_SPACE` + área segura.
 - Menús: nativo en iOS (`Stack.Toolbar.Menu`), `ContextMenuSheet` en el
   resto. Hojas: `BottomSheet`, que en iOS y Android es **la hoja del
-  sistema** (SwiftUI / Material, `components/sheet/`): asa, arrastre y alto
-  los pone el sistema. No se hacen hojas a mano con `Modal` ni se pinta un
-  asa propia; para encadenar dos, se abre la segunda en `onCloseComplete`
-  (y en iOS la cola de `sheetQueue` lo garantiza igualmente).
+  sistema** (UIKit / Material con TrueSheet, `components/sheet/`): asa,
+  arrastre y alto los pone el sistema. La lista vertical de una hoja es
+  `SheetScrollView` (no `ScrollView`): así, bajar la lista desde arriba baja
+  la hoja. No se hacen hojas a mano con `Modal` ni se pinta un asa propia;
+  para encadenar dos, se abre la segunda en `onCloseComplete`.
 
 ## 6. Tamaños y toque
 

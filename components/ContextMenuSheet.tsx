@@ -1,7 +1,6 @@
 import React, { useRef } from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,6 +13,7 @@ import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
 import typography from '@/constants/typography';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** Respiro entre cerrar esta hoja y abrir lo siguiente (otro Modal). */
 const NEXT_MODAL_DELAY_MS = 250;
@@ -70,7 +70,7 @@ export default function ContextMenuSheet({
       title={title}
     >
       {/* Con muchas opciones (admin, coro, etiquetas…) no caben: scroll. */}
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: windowHeight * 0.62 }}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
@@ -106,7 +106,7 @@ export default function ContextMenuSheet({
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

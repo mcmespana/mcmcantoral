@@ -17,7 +17,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -65,6 +64,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { durations } from '@/constants/animations';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface Props {
   visible: boolean;
@@ -195,7 +195,7 @@ export default function CantoralOnboarding({
   const soloPanel = (step === 'tags' || step === 'choir') && !layout.isWide;
 
   const panel = (
-    <ScrollView
+    <SheetScrollView
       style={soloPanel ? styles.panelScrollFull : styles.panelScroll}
       contentContainerStyle={styles.panelContent}
       showsVerticalScrollIndicator={false}
@@ -232,7 +232,7 @@ export default function CantoralOnboarding({
           </Text>
         ) : null}
       </Animated.View>
-    </ScrollView>
+    </SheetScrollView>
   );
 
   return (

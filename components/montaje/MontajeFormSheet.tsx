@@ -4,7 +4,6 @@
  */
 import React, { useEffect, useState } from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -27,6 +26,7 @@ import {
   type MontajeMeta,
 } from '@/services/montaje';
 import { useMontajeRead, useMontajes } from '@/hooks/useMontajes';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export interface MontajeFormValue {
   title: string;
@@ -105,7 +105,7 @@ export default function MontajeFormSheet({
       onClose={onClose}
       title={editing ? 'Datos del montaje' : 'Nuevo montaje'}
     >
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * 0.72 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -159,7 +159,7 @@ export default function MontajeFormSheet({
               Copia el material, los equipos con sus funciones y las tareas; las
               personas y las marcas empiezan de cero.
             </Text>
-            <ScrollView
+            <SheetScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chips}
@@ -179,7 +179,7 @@ export default function MontajeFormSheet({
                   onCard
                 />
               ))}
-            </ScrollView>
+            </SheetScrollView>
           </>
         ) : null}
 
@@ -208,7 +208,7 @@ export default function MontajeFormSheet({
             });
           }}
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

@@ -8,7 +8,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -31,6 +30,7 @@ import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { getNativeFontFamily } from '@/utils/fontUtils';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 const EXAMPLE = `sitio;categoría;nombre;unidades;nota
 Almacén;audio;Micro inalámbrico;4;con pilas
@@ -109,7 +109,7 @@ export default function ImportSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title="Importar material">
-      <ScrollView
+      <SheetScrollView
         style={{ maxHeight: height * 0.78 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -224,7 +224,7 @@ export default function ImportSheet({
           style={styles.button}
           onPress={() => void submit()}
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

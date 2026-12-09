@@ -9,7 +9,7 @@
  * ahí «Para» pasa a ser «¿Quién toca?».
  */
 import React, { useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import SegmentedControl from '@/components/ui/SegmentedControl';
@@ -35,6 +35,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export type ApunteDraft =
   | { mode: 'new'; line: number }
@@ -173,7 +174,7 @@ export default function ApunteSheet({
       }}
       title={editing ? 'Apunte' : 'Nuevo apunte'}
     >
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <SheetScrollView keyboardShouldPersistTaps="handled">
         <Text style={styles.preview} numberOfLines={2}>
           {linePreview(content, line) || 'Línea sin letra'}
         </Text>
@@ -309,7 +310,7 @@ export default function ApunteSheet({
             <Text style={styles.danger}>Borrar</Text>
           </PressableFeedback>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

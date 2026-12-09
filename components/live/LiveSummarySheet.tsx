@@ -4,7 +4,7 @@
  * repertorio («lo que cantamos en 2026») para preparar el año siguiente.
  */
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -25,6 +25,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** El resumen como repertorio: lo cantado, en orden, con su categoría. */
 export function summaryToRepertorio(sum: LiveSummary, now: number): Repertorio {
@@ -74,7 +75,7 @@ export default function LiveSummarySheet() {
       title="Lo que habéis cantado"
     >
       {sum ? (
-        <ScrollView>
+        <SheetScrollView>
           <Text style={styles.head}>
             {sum.name} · {sum.songs} {sum.songs === 1 ? 'canción' : 'canciones'}{' '}
             · {formatDuration(Math.round(sum.totalMs / 1000))}
@@ -100,7 +101,7 @@ export default function LiveSummarySheet() {
             <MaterialIcons name="library-add" size={22} color={t.onAccent} />
             <Text style={styles.primaryText}>Guardar como {v.one}</Text>
           </PressableFeedback>
-        </ScrollView>
+        </SheetScrollView>
       ) : null}
     </BottomSheet>
   );

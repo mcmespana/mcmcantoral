@@ -1,6 +1,6 @@
 import { logger } from '@/utils/logger';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Platform, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import BottomSheet from './BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import AppTextField from '@/components/ui/AppTextField';
@@ -22,6 +22,7 @@ import {
   lineFaultDescription,
   type LineFaultKind,
 } from '@/utils/lineFault';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface ReportBugsModalProps {
   visible: boolean;
@@ -110,7 +111,7 @@ export default function ReportBugsModal({
       title="Reportar fallitos 🐛"
       paddingHorizontal={0}
     >
-      <ScrollView
+      <SheetScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
@@ -191,7 +192,7 @@ export default function ReportBugsModal({
           loading={isSubmitting}
           style={styles.submitBtn}
         />
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

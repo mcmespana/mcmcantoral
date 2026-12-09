@@ -16,7 +16,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -54,6 +53,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** Sin wifi del coro en este rato, se sugiere el QR o internet (§5.3). */
 const NEARBY_HINT_MS = 10_000;
@@ -291,7 +291,7 @@ export default function LiveJoinSheet({
       onClose={onClose}
       title={presetKey ? 'Unirme al directo' : 'Unirme a un directo'}
     >
-      <ScrollView keyboardShouldPersistTaps="handled">
+      <SheetScrollView keyboardShouldPersistTaps="handled">
         {waitKey ? (
           <View style={styles.wait} accessibilityLiveRegion="polite">
             <View style={styles.waitRow}>
@@ -507,7 +507,7 @@ export default function LiveJoinSheet({
             <Text style={styles.help}>{LEAD_CODE_HELP}</Text>
           </>
         ) : null}
-      </ScrollView>
+      </SheetScrollView>
     </BottomSheet>
   );
 }

@@ -16,20 +16,8 @@
  * decide algo, se cierra y llama al callback correspondiente. Quien ejecuta
  * (y quien pide la contraseña si hace falta) es `SelectedSongsScreen`.
  */
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import BottomSheet from '@/components/BottomSheet';
 import AppTextField from '@/components/ui/AppTextField';
@@ -56,6 +44,7 @@ import { defaultPlaylistName } from '@/utils/playlistCodes';
 import { formatRelativeDate } from '@/utils/playlistSync';
 import { accent, createStyles } from './choirSheetStyles';
 import EmptyState from '@/components/ui/EmptyState';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 
 export type ChoirSheetStep = 'choose' | 'create' | 'home' | 'browse' | 'save';
 
@@ -171,8 +160,13 @@ const ChoirSheet: React.FC<Props> = ({
 
   useEffect(() => {
     if (!visible) return;
-    if (step === 'choose') void loadChoirs();
-    else if (myChoir && choir?.id !== myChoir.id) void loadChoir(myChoir.id);
+    // La carga va en una promesa (no en el cuerpo del efecto) para no
+    // encadenar renders con el `setLoading(true)` del principio.
+    if (step === 'choose') void Promise.resolve().then(loadChoirs);
+    else if (myChoir && choir?.id !== myChoir.id) {
+      const id = myChoir.id;
+      void Promise.resolve().then(() => loadChoir(id));
+    }
     // `choir?.id` a propósito: si ya está cargado el coro correcto, no se
     // vuelve a pedir cada vez que se cambia de paso dentro de la hoja.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,16 +189,18 @@ const ChoirSheet: React.FC<Props> = ({
    * QR) mientras el primero sigue montado. Mismo patrón que
    * `PlaylistActionsBottomSheet`.
    */
-  const pendingActionRef = useRef<(() => void) | null>(null);
-  const close = (fn?: () => void) => {
-    pendingActionRef.current = fn ?? null;
-    onClose();
-  };
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const close = useCallback(
+    (fn?: () => void) => {
+      setPendingAction(() => fn ?? null);
+      onClose();
+    },
+    [onClose],
+  );
   const handleCloseComplete = useCallback(() => {
-    const fn = pendingActionRef.current;
-    pendingActionRef.current = null;
-    fn?.();
-  }, []);
+    setPendingAction(null);
+    pendingAction?.();
+  }, [pendingAction]);
 
   /**
    * Paso al que ir después de elegir/crear coro. Si la hoja se abrió para
@@ -311,7 +307,10 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        <SheetScrollView
+          style={styles.list}
+          keyboardShouldPersistTaps="handled"
+        >
           {(choirs ?? []).map((c) => (
             <TouchableOpacity
               key={c.id}
@@ -344,7 +343,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {renderRow('add-circle-outline', 'Crear un coro nuevo', undefined, () => {
@@ -576,7 +575,7 @@ const ChoirSheet: React.FC<Props> = ({
       {loading ? (
         <ActivityIndicator style={styles.loading} color={accent(isDark)} />
       ) : (
-        <ScrollView style={styles.list}>
+        <SheetScrollView style={styles.list}>
           {entries.map((e) => (
             <TouchableOpacity
               key={e.code}
@@ -607,7 +606,7 @@ const ChoirSheet: React.FC<Props> = ({
               accentColor={accent(isDark)}
             />
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       )}
     </>
   );
