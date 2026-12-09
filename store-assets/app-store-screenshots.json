@@ -8,7 +8,7 @@
     "es"
   ],
   "locale": "es",
-  "device": "ipad",
+  "device": "creative-search",
   "orientation": "portrait",
   "appIcon": "/app-icon.png",
   "slidesByDevice": {
@@ -747,28 +747,28 @@
     ],
     "creative-header": [
       {
-        "id": "s_mxgcucmn_1f",
+        "id": "s_creative-header",
         "layout": "split-landscape",
         "label": {
-          "en": "NEW"
+          "es": "MCM CANTORAL"
         },
         "headline": {
-          "en": "Your app,\nat a glance."
+          "es": "El cantoral\nde tu coro."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/iphone/{locale}/03.png"
       }
     ],
     "creative-search": [
       {
-        "id": "s_mxgcucmn_1g",
+        "id": "s_creative-search",
         "layout": "split-landscape",
         "label": {
-          "en": "NEW"
+          "es": "MCM CANTORAL"
         },
         "headline": {
-          "en": "Your app,\nat a glance."
+          "es": "El cantoral\nde tu coro."
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/iphone/{locale}/03.png"
       }
     ]
   },

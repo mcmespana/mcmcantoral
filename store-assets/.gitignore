@@ -17,3 +17,6 @@ public/fonts/imported/*
 # Tester Army output
 .e2e/
 
+
+# Salida de creatividades/generar.js (se regenera)
+creatividades/salida/
