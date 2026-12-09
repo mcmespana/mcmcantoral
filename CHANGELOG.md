@@ -4,6 +4,13 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 23:58 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba y
+descarga la OTA sin aplicarla. Dependencias nativas nuevas: hace falta build
+nativo y `[skip-ota]` al mergear. Pendiente en `TODO.md`.
+
 ## 2026-12-09 17:50 — Editor de capturas y banners de las tiendas
 
 - **`store-assets/`**: editor (Next.js, de la skill

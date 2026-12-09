@@ -6,6 +6,18 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## Preparado, a la espera de build nativo
+
+- [ ] **Descargar OTA con la app cerrada (si David lo pide)** — rama
+      `claude/project-thread-m836a8` de este repo (sin mergear): tarea de
+      `expo-background-task` que comprueba y descarga la OTA sin aplicarla
+      (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
+      `app.json`). Necesita **build nativo** (`expo-background-task` y
+      `expo-task-manager`), así que al mergear va con `[skip-ota]`. Mejor
+      esfuerzo: iOS decide cuándo despierta, Android mínimo ~15 min; no corre
+      con cierre forzado ni ahorro de batería. Probar en un build de
+      desarrollo antes. Misma pieza que en MCM App.
+
 ## ▶▶ Cola del 6/12 (decidida con el usuario; la ejecuta otro agente)
 
 > **Empieza por el primer paso sin marcar y sigue en orden**, sin

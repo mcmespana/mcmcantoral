@@ -6,6 +6,7 @@
 import { wrapRoot } from '@/utils/sentry';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { registerBackgroundOta } from '@/services/backgroundOta'; // defineTask al cargar el bundle
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -63,6 +64,9 @@ function readFirebaseConfigError(): string | null {
 }
 
 function RootLayout() {
+  useEffect(() => {
+    void registerBackgroundOta();
+  }, []);
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
