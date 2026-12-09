@@ -1,0 +1,46 @@
+# Capturas para la App Store (workflow `screenshots.yml`). Canciones de
+# siempre, nada navideño (usuario, 9/12/2026). `LINE_X`/`LINE_Y`: dónde está
+# la primera línea de la letra en este aparato (toque largo → apunte).
+appId: com.familiaconsolacion.mcmcantoral
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Quedarme como viene y empezar"
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: "Quedarme como viene y empezar"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/01-inicio
+- tapOn: ".*Canciones Entrada.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/02-lista
+- tapOn: ".*Dios Est.*Aqu.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/03-cancion
+- tapOn: "Tono y cejilla.*"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/04-tono
+- swipe:
+    start: "50%,70%"
+    end: "50%,99%"
+    duration: 400
+- waitForAnimationToEnd
+- longPressOn:
+    point: "${LINE_X},${LINE_Y}"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/debug-a-apunte
+- tapOn: ".*Respira aquí.*"
+- inputText: "Entra suave, todos juntos"
+- tapOn: "Guardar"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/05-apunte
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn: "Más opciones del cantoral"
+- waitForAnimationToEnd
+- tapOn: "Ajustes"
+- waitForAnimationToEnd
+- takeScreenshot: ${OUT}/06-ajustes
