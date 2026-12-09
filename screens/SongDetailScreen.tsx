@@ -70,7 +70,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
-import { useSongVoicing } from '@/hooks/useSongVoicing';
+import { useSongVoicing, voicingText } from '@/hooks/useSongVoicing';
 import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -999,6 +999,10 @@ function SongDetailBody({
         currentCapoOverride={currentCapoOverride}
         onSetCapoOverride={handleSetCapoOverride}
         transposeScope={voicing.scope}
+        transposeMine={{
+          youSee: voicingText(key, voicing.view, notation) || undefined,
+          hasCapo: (baseCapo ?? 0) > 0,
+        }}
         onOverlayChange={setControlsOverlayOpen}
         hidden={readerMode}
         onReaderMode={enterReaderMode}

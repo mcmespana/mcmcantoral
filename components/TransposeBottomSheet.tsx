@@ -20,6 +20,7 @@ import { transposeKey } from '@/utils/transposeKey';
 import VoicingScope, {
   type VoicingScopeProps,
 } from '@/components/song-sheet/VoicingScope';
+import MyVoicingCard from '@/components/song-sheet/MyVoicingCard';
 
 interface Props {
   visible: boolean;
@@ -44,6 +45,11 @@ interface Props {
    * quién se esté cambiando.
    */
   scope?: VoicingScopeProps;
+  /**
+   * «Tú» (MCM Cantoral): tu instrumento y cómo ves la canción, al final de
+   * la hoja. `youSee`: lo que ves («DO»); `hasCapo`: la canción la lleva.
+   */
+  mine?: { youSee?: string; hasCapo: boolean };
 }
 
 const semitonesLabel = (n: number) =>
@@ -56,6 +62,7 @@ export default function TransposeBottomSheet({
   notation = 'ES',
   originalCapo,
   scope,
+  mine,
   ...rest
 }: Props) {
   // Un instrumento elegido en «¿Para quién?»: la hoja es la suya.
@@ -295,6 +302,9 @@ export default function TransposeBottomSheet({
             </View>
           </SheetCard>
         )}
+
+        {/* ━━━━━━━━━━━━━━ TÚ ━━━━━━━━━━━━━━ */}
+        {mine ? <MyVoicingCard palette={p} {...mine} /> : null}
       </SheetScroll>
     </BottomSheet>
   );
