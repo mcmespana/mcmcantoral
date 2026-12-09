@@ -35,19 +35,19 @@
 Objetivo del usuario: **solo leer `songs`** (las reglas, con paciencia). La
 realidad mínima:
 
-| Nodo | Lee | Escribe | Para qué |
-| ---- | --- | ------- | -------- |
-| `songs/updatedAt`, `songs/data` | ✅ | — | El cantoral |
-| `songs/tags/*` | ✅ | — | Etiquetas |
-| `songs/packs/*` (nuevo, lo publica el cantoral) | ✅ | — | Bloques de villancicos |
-| `songs/cantoralConfig/*` (nuevo, lo publica el cantoral) | ✅ | — | Modo Navidad, evento, avisos predefinidos |
-| `songs/meta` (nuevo, opcional) | ✅ | — | Huella del catálogo (§3.4) |
-| `songs/editor/url`, `users/<uid>/isAdmin` | ✅ | — | Solo admin (admin por código, ver `06`) |
-| `seccion_oracion/lecturas/<fecha>` | ✅ | — | «Lecturas del domingo» al montar el repertorio (se queda, D-14). Es el único nodo fuera de `songs` que lee el cantoral de hoy |
-| `songs/fallitos`, `songs/solicitudes` | — | ✅ (push) | «Informar de un fallito» / «Sugerir canción» (se quedan, D-14) |
-| `choirSessions/<clave>` | ✅ | ✅ | Directo por la nube (`04`) |
-| `choirs`, `playlistShares/<código>` | ✅ | ✅ | Coros y repertorios compartidos (como MCM App) |
-| `montajes/lista`, `montajes/datos/<id>` (nuevo, 5/12) | ✅ | ✅ | Área técnica: material y montaje (`10` §0). Su regla está en `mcmapp` |
+| Nodo                                                     | Lee | Escribe   | Para qué                                                                                                                      |
+| -------------------------------------------------------- | --- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `songs/updatedAt`, `songs/data`                          | ✅  | —         | El cantoral                                                                                                                   |
+| `songs/tags/*`                                           | ✅  | —         | Etiquetas                                                                                                                     |
+| `songs/packs/*` (nuevo, lo publica el cantoral)          | ✅  | —         | Bloques de villancicos                                                                                                        |
+| `songs/cantoralConfig/*` (nuevo, lo publica el cantoral) | ✅  | —         | Modo Navidad, evento, avisos predefinidos                                                                                     |
+| `songs/meta` (nuevo, opcional)                           | ✅  | —         | Huella del catálogo (§3.4)                                                                                                    |
+| `songs/editor/url`, `users/<uid>/isAdmin`                | ✅  | —         | Solo admin (admin por código, ver `06`)                                                                                       |
+| `seccion_oracion/lecturas/<fecha>`                       | ✅  | —         | «Lecturas del domingo» al montar el repertorio (se queda, D-14). Es el único nodo fuera de `songs` que lee el cantoral de hoy |
+| `songs/fallitos`, `songs/solicitudes`                    | —   | ✅ (push) | «Informar de un fallito» / «Sugerir canción» (se quedan, D-14)                                                                |
+| `choirSessions/<clave>`                                  | ✅  | ✅        | Directo por la nube (`04`)                                                                                                    |
+| `choirs`, `playlistShares/<código>`                      | ✅  | ✅        | Coros y repertorios compartidos (como MCM App)                                                                                |
+| `montajes/lista`, `montajes/datos/<id>` (nuevo, 5/12)    | ✅  | ✅        | Área técnica: material y montaje (`10` §0). Su regla está en `mcmapp`                                                         |
 
 Todo lo de directo y coros **ya está permitido** por las reglas de hoy
 (`choirSessions/$code` y `playlistShares/$code` con `.write: true` por clave;
@@ -153,14 +153,23 @@ repertorios** con nombre, fecha, evento y coro.
 
 ```ts
 type Repertorio = {
-  id: string; name: string;
-  event?: string; date?: string;        // como los packs
+  id: string;
+  name: string;
+  event?: string;
+  date?: string; // como los packs
   choir?: { id: string; name: string };
   targetMinutes?: number;
   items: Array<
-    | { type?: 'song'; category: string; filename: string;   // de casa
-        key?: string; capo?: number; transpose?: number;
-        notes?: string; duration?: string }
+    | {
+        type?: 'song';
+        category: string;
+        filename: string; // de casa
+        key?: string;
+        capo?: number;
+        transpose?: number;
+        notes?: string;
+        duration?: string;
+      }
     | { type: 'break'; title: string; minutes?: number }
   >;
   source?: { kind: 'pack' | 'cloud' | 'live' | 'file'; ref: string };
@@ -221,28 +230,37 @@ Trabajo en el repo del cantoral (no en la app):
   "livePresets": [ { "id": "fuerte", "text": "¡Más fuerte!", "kind": "destello" }, "…" ],
   "reactions": ["🔥", "🙌", "👏", "😂", "🎄", "❤️"],
   "maintenance": false,
-  "minAppVersion": "1.0.0"                 // propios del fork: los de /profileConfig son de MCM App
+  "minAppVersion": "1.0.0",                // propios del fork: los de /profileConfig son de MCM App
+  "review": { "enabled": true, "tag": "consolacion", "since": 1765300000000 }  // opcional, ver abajo
 } }
 ```
 
-- **Revisado el 3/12/2026**: se edita desde **MCM Panel** (sección «Cantoral ·
-  Navidad», `mcmespana/mcmpanel`); el repo del cantoral **no** debe publicar
+- **Revisado el 3/12/2026**: se edita desde **MCM Panel** (sección «Cantoral»,
+  pestaña Navidad, `mcmespana/mcmpanel`); el repo del cantoral **no** debe publicar
   este nodo (pisaría lo del Panel). Antes iba a salir de un fichero
   versionado (`config/cantoral.json`) con el mismo workflow que el catálogo.
 - La app lo trata igual que el catálogo (semilla, fichero, comparación
   numérica). Fuera de `from`–`to` vuelve sola a `normal`.
+- **Modo revisión de tiendas** (`review`, 9/12/2026): lo enciende MCM Panel
+  (Cantoral → Revisión, o el interruptor de la barra lateral). Con
+  `enabled: true`, la app solo enseña las canciones con la etiqueta `tag`
+  (`filterByReviewTag` en `useCatalogSongs`, también en bruto) y se queda en
+  modo normal aunque Navidad esté encendido. **Sin ningún aviso**. Filtra en
+  memoria: `songs/data` no se toca, así que MCM App no se entera. Como viaja en
+  la semilla, si está encendido al sacar la build, la build sale filtrada
+  desde el primer arranque.
 - **El modo Navidad es funcional**: Navidad primero con subcategorías,
   tarjeta del evento con sus bloques, «Unirme al directo» destacado y los
   avisos predefinidos de villancicos. Ningún cambio estético obligado.
 
 ## 8. Arreglos para MCM App que salen de aquí (importables ya)
 
-| Qué | Por qué | Dónde |
-| --- | ------- | ----- |
-| Quitar `setWithRetry('songs/updatedAt', …)` de `SuggestSongModal` | Re-descarga forzada a todo el mundo en cada sugerencia | `components/SuggestSongModal.tsx:82` |
-| Comparar `updatedAt` numéricamente | Un valor más viejo no debe forzar descarga | `hooks/useFirebaseData.ts` |
-| Publicar `current` del coro por campos, no entero | El cambio de tono borra la letra a los seguidores (ver `04`) | `SongDetailScreen.tsx:661-666, 703-707` |
-| Documentar la caducidad real (12 h + 12 h) | `COROS.md` dice 24 h | `docs/funcionalidades/COROS.md` |
+| Qué                                                               | Por qué                                                      | Dónde                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------- |
+| Quitar `setWithRetry('songs/updatedAt', …)` de `SuggestSongModal` | Re-descarga forzada a todo el mundo en cada sugerencia       | `components/SuggestSongModal.tsx:82`    |
+| Comparar `updatedAt` numéricamente                                | Un valor más viejo no debe forzar descarga                   | `hooks/useFirebaseData.ts`              |
+| Publicar `current` del coro por campos, no entero                 | El cambio de tono borra la letra a los seguidores (ver `04`) | `SongDetailScreen.tsx:661-666, 703-707` |
+| Documentar la caducidad real (12 h + 12 h)                        | `COROS.md` dice 24 h                                         | `docs/funcionalidades/COROS.md`         |
 
 Son bugs de MCM App. **✅ Arreglados en `main` el 21/11/2026** (antes del
 fork, así que el fork ya nace con ellos): `SuggestSongModal` ya no toca
@@ -262,14 +280,14 @@ antes del evento.
 
 ## 9. Tareas
 
-| # | Tarea | Repo | Modelo |
-| - | ----- | ---- | ------ |
-| 2.0 | Arreglos de §8 (documentados en `mcm-app/TODO.md`) | donde llegue antes; parche al otro | Sonnet |
-| 2.1 | Fase 1 de `PROMPT_APP_NAVIDAD` (subcategorías, alsoIn, marcado, duración) — lógica pura y hoja (zona espejo) + UI en cada app | las dos (en MCM App, antes del 19/12) | Opus |
-| 2.2 | `songs/meta` + `order` en el generador; `packs.py publish` + workflow; `config/cantoral.json` publicado | mcmapp-cantoral | Sonnet |
-| 2.3 | `CatalogStore` (semilla, ficheros, atómico, comparación numérica, se aplica en directo sin mover la canción) + tests | fork | Opus |
-| 2.4 | `snapshot-cantoral.mjs` en el build y su test | fork | Sonnet |
-| 2.5 | Repertorios múltiples + compartir v3 compatible + `.mcm` v3 | fork | Opus |
-| 2.6 | Bloques (`songs/packs`) como repertorios de solo lectura | fork | Sonnet |
-| 2.7 | `cantoralConfig` y modo Navidad | fork | Sonnet |
-| 2.8 | Guardarraíl «solo estos nodos» | fork | Sonnet |
+| #   | Tarea                                                                                                                         | Repo                                  | Modelo |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------ |
+| 2.0 | Arreglos de §8 (documentados en `mcm-app/TODO.md`)                                                                            | donde llegue antes; parche al otro    | Sonnet |
+| 2.1 | Fase 1 de `PROMPT_APP_NAVIDAD` (subcategorías, alsoIn, marcado, duración) — lógica pura y hoja (zona espejo) + UI en cada app | las dos (en MCM App, antes del 19/12) | Opus   |
+| 2.2 | `songs/meta` + `order` en el generador; `packs.py publish` + workflow; `config/cantoral.json` publicado                       | mcmapp-cantoral                       | Sonnet |
+| 2.3 | `CatalogStore` (semilla, ficheros, atómico, comparación numérica, se aplica en directo sin mover la canción) + tests          | fork                                  | Opus   |
+| 2.4 | `snapshot-cantoral.mjs` en el build y su test                                                                                 | fork                                  | Sonnet |
+| 2.5 | Repertorios múltiples + compartir v3 compatible + `.mcm` v3                                                                   | fork                                  | Opus   |
+| 2.6 | Bloques (`songs/packs`) como repertorios de solo lectura                                                                      | fork                                  | Sonnet |
+| 2.7 | `cantoralConfig` y modo Navidad                                                                                               | fork                                  | Sonnet |
+| 2.8 | Guardarraíl «solo estos nodos»                                                                                                | fork                                  | Sonnet |

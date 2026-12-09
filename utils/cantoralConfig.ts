@@ -12,6 +12,8 @@
  * MCM Cantoral 1.0 (`01` §2.1).
  */
 
+import { slugifyTag } from '@/utils/songTags';
+
 export type CantoralMode = 'normal' | 'navidad';
 
 /** Por dónde va un directo (D-23, `04` §2 bis). */
@@ -77,6 +79,13 @@ export interface CantoralConfig {
   editKeyHash?: string;
   /** Decoración navideña de la letra para el público (`/letra`). */
   publicFx: ChristmasFx;
+  /**
+   * Modo revisión de tiendas (lo enciende MCM Panel): mientras dure, la app
+   * solo enseña las canciones con esta etiqueta (slug, p. ej. `consolacion`).
+   * Sin aviso de ningún tipo: para quien la usa, el cantoral es así.
+   * `undefined` = apagado. Ver `filterByReviewTag`.
+   */
+  reviewTag?: string;
 }
 
 /** Avisos de 1 toque por defecto (`04` §6). */
@@ -171,6 +180,18 @@ function parseEvent(v: unknown): CantoralEvent | undefined {
 }
 
 /**
+ * `review: { enabled: true, tag: 'consolacion' }` → `'consolacion'`. Apagado,
+ * sin etiqueta o con forma rara → `undefined` (se ve todo el cantoral).
+ */
+function parseReviewTag(v: unknown): string | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const r = v as Record<string, unknown>;
+  if (r.enabled !== true) return undefined;
+  const tag = str(r.tag);
+  return tag ? slugifyTag(tag) || undefined : undefined;
+}
+
+/**
  * Lee lo que haya en `songs/cantoralConfig/data` sin fiarse: cualquier campo
  * raro cae a su valor por defecto. Nunca lanza.
  */
@@ -209,6 +230,7 @@ export function parseCantoralConfig(raw: unknown): CantoralConfig {
     techKeyHash: str(r.techKeyHash),
     editKeyHash: str(r.editKeyHash),
     publicFx: r.publicFx === 'on' || r.publicFx === 'off' ? r.publicFx : 'auto',
+    reviewTag: parseReviewTag(r.review),
   };
 }
 
@@ -223,12 +245,15 @@ export function localIsoDate(d: Date): string {
 /**
  * Modo que manda HOY: `navidad` solo dentro de `from`–`to` (si vienen). Fuera
  * de la ventana vuelve solo a `normal`, sin que nadie tenga que tocar nada.
+ * Con el modo revisión encendido (`reviewTag`), siempre `normal`.
  */
 export function effectiveMode(
   config: CantoralConfig,
   today: string,
 ): CantoralMode {
   if (config.mode !== 'navidad') return 'normal';
+  // En revisión de tiendas no hay evento: sus bloques traen canciones de fuera.
+  if (config.reviewTag) return 'normal';
   if (config.from && today < config.from) return 'normal';
   if (config.to && today > config.to) return 'normal';
   return 'navidad';
