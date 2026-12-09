@@ -67,3 +67,6 @@ credentials.json
 # Documentación y herramientas del repo: no hacen falta para compilar
 docs/
 .github/
+
+# Editor de capturas de las tiendas (no va en la build)
+store-assets/
