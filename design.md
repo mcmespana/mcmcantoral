@@ -68,7 +68,7 @@ tocar pantallas.
   cuadra, ⚠.
 - **Empieza, solos y outro** (`utils/songLeads.ts`): el 🎺 / 🎸 de la hoja de
   papel. Es de la **canción** y no se teclea aparte: sale de sus `{arr:
-Intro: trompeta}` / `{arr: Solo: guitarra}` / `{arr: Outro: piano}` (el
+  Intro: trompeta}` / `{arr: Solo: guitarra}` / `{arr: Outro: piano}` (el
   admin de mcmapp-cantoral tiene botones para escribirlos) y de sus apuntes
   (marca «intro», «solo» u «outro» para un instrumento). El bajo, sin emoji
   propio, va con su nombre (nunca el de la guitarra).
@@ -99,7 +99,11 @@ Intro: trompeta}` / `{arr: Solo: guitarra}` / `{arr: Outro: piano}` (el
   botones en `accentText` (`utils/cantoralHeader.ts`).
 - Las listas reservan el hueco de la barra: `BOTTOM_BAR_SPACE` + área segura.
 - Menús: nativo en iOS (`Stack.Toolbar.Menu`), `ContextMenuSheet` en el
-  resto. Hojas: `BottomSheet`.
+  resto. Hojas: `BottomSheet`, que en iOS y Android es **la hoja del
+  sistema** (SwiftUI / Material, `components/sheet/`): asa, arrastre y alto
+  los pone el sistema. No se hacen hojas a mano con `Modal` ni se pinta un
+  asa propia; para encadenar dos, se abre la segunda en `onCloseComplete`
+  (y en iOS la cola de `sheetQueue` lo garantiza igualmente).
 
 ## 6. Tamaños y toque
 

@@ -4,6 +4,28 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-08 23:30 — Hojas nativas del sistema y el apunte que no se abría
+
+- **Todas las hojas de abajo son ahora las del sistema** en iOS y Android
+  (usuario e Izan: «no se deslizan bien, tienen que ser nativas»). La
+  `BottomSheet` compartida —la usan ~50 hojas: Ajustes, apuntes, menú del
+  toque largo, tono, letra y vista, directo, coro, montaje…— presenta la
+  `sheet` de SwiftUI en iOS y la `ModalBottomSheet` de Material 3 en
+  Android (`@expo/ui`, `components/sheet/`): asa, arrastre arriba y abajo,
+  alto según el contenido, cierre al bajarla, tocar fuera o con el atrás de
+  Android, y en iPad la hoja centrada del sistema. Por dentro, el mismo
+  contenido y la misma cabecera de siempre; ninguna hoja ha cambiado.
+- **Encadenar hojas ya no falla en iOS** (`sheetQueue`): «cierra esta y abre
+  aquella» espera a que el sistema confirme que la primera se ha ido. Era
+  el fallo de **mantener pulsado → «Un apunte»** y de **la lista de apuntes
+  → tocar uno**, que no sacaban ninguna hoja. La lista de apuntes además
+  abre el apunte en `onCloseComplete` (arregla también la hoja de siempre).
+- En el Atril por páginas (iPad), **tocar un apunte o una partitura ya no
+  pasa de página** (zona espejo, `utils/songSheetLayout.ts`).
+- En web, y en una app sin la build nueva (si le llega una OTA antes), sigue
+  la hoja de siempre: se decide por si el módulo nativo está.
+- Dependencia nueva: **`@expo/ui` ~58.1.0** (nativa: necesita build).
+
 ## 2026-12-08 22:40 — Letra para el público: `/letra`, con QR, nieve y luces
 
 - **Nueva página web `/letra?c=<clave>`** (`app/letra.tsx`,

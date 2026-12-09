@@ -6,7 +6,7 @@
  * corregir los acordes de esa línea (editor en Acordes), una partitura (un
  * solo) o un arreglo.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import ApunteSheet, {
   linePreview,
   type ApunteDraft,
@@ -41,6 +41,10 @@ export function useSongApuntes({
   );
   const [draft, setDraft] = useState<ApunteDraft | null>(null);
   const [listOpen, setListOpen] = useState(false);
+  // El apunte que se tocó en la lista: se abre cuando la lista se ha ido del
+  // todo. Abrirlo a la vez que se cierra la lista hacía que en iOS no saliera
+  // ninguna hoja (usuario, 8/12/2026).
+  const afterList = useRef<ApunteDraft | null>(null);
   const [adminLine, setAdminLine] = useState<number | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
   // Avisar de un fallo desde una línea (`11` §1), con la línea ya puesta.
@@ -120,8 +124,15 @@ export function useSongApuntes({
           hidden={hidden}
           onHiddenChange={setHidden}
           onEdit={(a) => {
+            afterList.current = { mode: 'edit', apunte: a };
             setListOpen(false);
-            setDraft({ mode: 'edit', apunte: a });
+          }}
+          onCloseComplete={() => {
+            const next = afterList.current;
+            afterList.current = null;
+            // Con la hoja de siempre (web, builds sin hojas nativas), un
+            // respiro para que el `Modal` anterior termine de irse.
+            if (next) setTimeout(() => setDraft(next), 250);
           }}
         />
         {isAdmin ? (
