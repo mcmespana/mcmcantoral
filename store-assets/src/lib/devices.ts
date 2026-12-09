@@ -32,6 +32,7 @@ type DeviceSpec = {
 const IPHONE_SIZES: ExportSize[] = [
   { label: '6.9"', w: 1320, h: 2868 },
   { label: '6.5"', w: 1284, h: 2778 },
+  { label: '6.5" (1242)', w: 1242, h: 2688 },
   { label: '6.3"', w: 1206, h: 2622 },
   { label: '6.1"', w: 1125, h: 2436 },
 ];
