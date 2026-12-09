@@ -28,7 +28,7 @@ on:
       profile:
         description: 'Perfil de eas.json'
         type: choice
-        options: [production, preview, development]
+        options: [production, preview, development, simulator]
         default: production
       submit:
         description: 'Enviar a TestFlight / Play al terminar (solo production)'
