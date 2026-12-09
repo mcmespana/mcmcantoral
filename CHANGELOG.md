@@ -22,6 +22,19 @@
   queda en una píldora «● 👥 12» a la izquierda; se abre tocándola. Sigue
   plegada al pasar de canción. ‹ › a la derecha, como estaban.
 
+## 2026-12-09 12:00 — Material: sitios nuevos y cambiar el nombre de un sitio (vuelve a aplicarse)
+
+- **«Nuevo sitio»** al final de la lista del material (y en la pantalla
+  vacía): pides el nombre y se abre «Añadir a la lista» con ese sitio ya
+  elegido. Antes no había forma clara de crear otro sitio.
+- **«Cambiar el nombre del sitio»** en el «⋯» de cada sitio: cambia en
+  todas sus cosas; si el nombre ya existe, se juntan los dos.
+- El sitio sigue siendo el campo `site` de cada cosa: sin datos nuevos en
+  Firebase (`renameSite`, `withSite` en `services/montaje/model.ts`; hoja
+  `components/montaje/SiteNameSheet.tsx`). Tests:
+  `__tests__/montajeModel.test.ts`.
+- Solo en `main`: sin OTA todavía (decisión del usuario, 09/12/2026).
+
 ## 2026-12-09 12:00 — «¿Qué tocas?»: un instrumento y la hoja lista, también dentro de cada canción
 
 - **Elegir instrumento deja la hoja preparada** (`utils/instrumentPresets.ts`):
