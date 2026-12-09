@@ -12,6 +12,14 @@
 #   - Para `submit` en iOS: una API key de App Store Connect guardada en EAS
 #     (la crea `eas submit` la primera vez, o `eas credentials` → App Store
 #     Connect API Key). Sin ella el build termina bien pero el envío falla.
+#   - Para `submit` en Android: una Google Service Account Key guardada en EAS
+#     (`npx eas-cli credentials -p android` → Google Service Account) y la
+#     PRIMERA versión subida a mano en Play Console (la API de Google no puede
+#     crear la primera). Sin la key, `--auto-submit` aborta el build entero
+#     en `--non-interactive` («Google Service Account Keys cannot be set up in
+#     --non-interactive mode»). Por eso Android NO se envía salvo que la
+#     variable del repo `EAS_ANDROID_SUBMIT` valga `true`: el build sale igual
+#     y el AAB se descarga de expo.dev.
 #
 # El build corre en los servidores de Expo (`--no-wait`): este job solo lo
 # encola y termina, no gasta minutos de Actions esperando.
@@ -87,13 +95,36 @@ jobs:
           PLATFORM: ${{ inputs.platform }}
           PROFILE: ${{ inputs.profile }}
           SUBMIT: ${{ inputs.submit }}
+          ANDROID_SUBMIT: ${{ vars.EAS_ANDROID_SUBMIT }}
         run: |
           # Los symlinks de las skills de Claude Code rompen la subida (lo que
           # hace `npm run eas:build` en local).
           rm -rf .agent .agents
-          ARGS=(--platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait)
+          BASE=(--profile "$PROFILE" --non-interactive --no-wait)
+          WANT_SUBMIT=false
           if [ "$SUBMIT" = "true" ] && [ "$PROFILE" = "production" ]; then
-            ARGS+=(--auto-submit)
+            WANT_SUBMIT=true
           fi
-          eas build "${ARGS[@]}"
+          build() { # $1 = plataforma, $2 = enviar (true/false)
+            local args=(--platform "$1" "${BASE[@]}")
+            if [ "$2" = "true" ]; then args+=(--auto-submit); fi
+            eas build "${args[@]}"
+          }
+          ANDROID_OK=false
+          if [ "$WANT_SUBMIT" = "true" ] && [ "$ANDROID_SUBMIT" = "true" ]; then
+            ANDROID_OK=true
+          fi
+          if [ "$WANT_SUBMIT" = "true" ] && [ "$ANDROID_OK" != "true" ] && [ "$PLATFORM" != "ios" ]; then
+            echo "::notice::Android se construye sin enviar a Play: falta la variable EAS_ANDROID_SUBMIT=true (y la Google Service Account Key en EAS)."
+          fi
+          case "$PLATFORM" in
+            ios) build ios "$WANT_SUBMIT" ;;
+            android) build android "$ANDROID_OK" ;;
+            all)
+              # Una sola llamada con --auto-submit enviaría las dos; se separan
+              # para poder enviar iOS sin bloquear Android.
+              build ios "$WANT_SUBMIT"
+              build android "$ANDROID_OK"
+              ;;
+          esac
           echo "Build encolada. Sigue el progreso en https://expo.dev (proyecto mcmcantoral)." >> "$GITHUB_STEP_SUMMARY"
