@@ -28,3 +28,11 @@ bun dev            # → http://localhost:3000
   `constants/theme.ts`) está añadido en `src/lib/constants.ts`.
 - Las capturas de la app se sacan con `.github/workflows/screenshots.yml`
   (Maestro en simuladores de GitHub).
+
+## Encabezado y resultados de búsqueda (App Store)
+
+`node creatividades/generar.js` (desde `store-assets/`) genera en
+`creatividades/salida/` el encabezado de la ficha (3840×1646) y los de
+resultados de búsqueda (3840×2560 y 1920×1280). Usa las capturas de iPhone de
+`public/screenshots/apple/iphone/es/`, el icono y el marco de Apple. El texto
+va dentro de la zona segura de Apple y los móviles, a los lados.
