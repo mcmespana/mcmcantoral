@@ -9,6 +9,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { catalogStore, type CatalogState } from '@/services/catalog';
 import {
+  filterByReviewTag,
   filterSongsData,
   preferMarkup,
   type SongsData,
@@ -57,8 +58,14 @@ export function useCatalogSongs(
   const state = useCatalogState();
   const refresh = useRefresh();
   const stored = state.catalog?.songs?.data ?? null;
+  // Modo revisión (MCM Panel → Cantoral → Ajustes): solo las de una etiqueta,
+  // también en bruto, para que no se cuele nada por ningún sitio.
+  const reviewTag = useCatalogConfig().reviewTag;
   // La versión CON marcado (2ª voz…) donde la haya: esta app sí lo pinta.
-  const raw = useMemo(() => preferMarkup(stored), [stored]);
+  const raw = useMemo(
+    () => filterByReviewTag(preferMarkup(stored), reviewTag),
+    [stored, reviewTag],
+  );
   const data = useMemo(
     () => (opts.raw ? raw : filterSongsData(raw)),
     [raw, opts.raw],

@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 00:09 — Modo revisión de tiendas: solo canciones de la Consolación
+
+- Nuevo campo opcional `songs/cantoralConfig/data.review = { enabled, tag }`,
+  que enciende MCM Panel. Con él, la app solo enseña las canciones con esa
+  etiqueta (`consolacion`) y quita las categorías que se quedan vacías, sin
+  ningún aviso. Filtra en memoria (`filterByReviewTag` en `useCatalogSongs`):
+  `songs/data` no cambia y MCM App no se entera.
+- Mientras está encendido, el modo Navidad queda apagado (`effectiveMode`):
+  los bloques del evento traen canciones de fuera.
+- Va en la semilla: encenderlo antes de `snapshot:cantoral` saca una build
+  filtrada desde el primer arranque.
+
 ## 2026-12-09 23:10 — Enlaces del cantoral: abren la app en iOS y Android
 
 - `public/.well-known/assetlinks.json`: huellas SHA-256 reales (las de la
