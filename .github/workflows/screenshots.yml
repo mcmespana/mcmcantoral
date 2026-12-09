@@ -1,0 +1,64 @@
+# Capturas para la App Store en simuladores de iOS (iPad 13" y, si se pide,
+# iPhone 6,9"), con la barra de estado limpia (9:41). Instala una build de
+# simulador de EAS (perfil `simulator`) y sigue `.maestro/screenshots/flow.yaml`.
+# Las capturas quedan como artefacto del run. Repo público: los minutos de
+# Actions no cuestan, pero el job tiene tope de 25 min.
+name: Capturas App Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: 'URL del .tar.gz de la build de simulador (EAS)'
+        required: false
+  push:
+    branches: ['claudito/**']
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - '.maestro/screenshots/**'
+
+env:
+  APP_URL: ${{ inputs.app_url || 'https://expo.dev/artifacts/eas/XKow4TudC1pZRvd5MYN9U5FYu_MeewKGK9f7Rt_EKbc.tar.gz' }}
+
+jobs:
+  capturas:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ipad-13
+            device: 'iPad Pro 13-inch (M4)'
+          - name: iphone-6.9
+            device: 'iPhone 16 Pro Max'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulador
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -F "${{ matrix.device }} (" | head -1 | grep -oE '[0-9A-F-]{36}')
+          if [ -z "$UDID" ]; then xcrun simctl list devices available; exit 1; fi
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          curl -sL -o app.tar.gz "$APP_URL" && tar xzf app.tar.gz
+          xcrun simctl install "$UDID" *.app
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+      - name: Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Capturas
+        continue-on-error: true
+        run: |
+          mkdir -p out
+          maestro --device "$UDID" test --test-output-dir "$PWD/out" \
+            .maestro/screenshots/flow.yaml
+      - name: Cómo quedó la pantalla
+        if: always()
+        run: xcrun simctl io "$UDID" screenshot out/zz-final.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.name }}
+          path: out/

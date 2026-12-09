@@ -35,7 +35,38 @@ export interface AdminState {
 
 export type ClaimResult =
   | { ok: true }
-  | { ok: false; reason: 'bad-code' | 'too-many' | 'offline' | 'error' };
+  | {
+      ok: false;
+      reason: 'bad-code' | 'too-many' | 'offline' | 'not-ready' | 'error';
+    };
+
+/**
+ * Traduce el error de Firebase a un motivo que se pueda explicar. «not-ready»
+ * es el servidor sin montar: la función sin desplegar (`not-found`) o el
+ * inicio de sesión anónimo sin activar en la consola (`functions/README.md`).
+ */
+export function claimErrorReason(
+  e: unknown,
+): Exclude<ClaimResult, { ok: true }>['reason'] {
+  const msg = String((e as { code?: string })?.code ?? e);
+  if (msg.includes('resource-exhausted')) return 'too-many';
+  if (
+    msg.includes('unavailable') ||
+    msg.includes('network') ||
+    msg.includes('deadline-exceeded')
+  ) {
+    return 'offline';
+  }
+  if (
+    msg.includes('not-found') ||
+    msg.includes('unauthenticated') ||
+    msg.includes('operation-not-allowed') ||
+    msg.includes('admin-restricted-operation')
+  ) {
+    return 'not-ready';
+  }
+  return 'error';
+}
 
 type Listener = () => void;
 
@@ -129,15 +160,8 @@ export class AdminStore {
         reason: res.data?.reason === 'too-many' ? 'too-many' : 'bad-code',
       };
     } catch (e) {
-      const msg = String((e as { code?: string })?.code ?? e);
       logger.warn('[admin] reclamar', e);
-      if (msg.includes('resource-exhausted')) {
-        return { ok: false, reason: 'too-many' };
-      }
-      if (msg.includes('unavailable') || msg.includes('network')) {
-        return { ok: false, reason: 'offline' };
-      }
-      return { ok: false, reason: 'error' };
+      return { ok: false, reason: claimErrorReason(e) };
     }
   }
 }
