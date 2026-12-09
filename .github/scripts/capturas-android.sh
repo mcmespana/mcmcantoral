@@ -3,6 +3,12 @@
 set -x
 mkdir -p out
 adb install -r universal.apk
+# Navegación por gestos: en tabletas con Android 14 esconde la barra de tareas.
+adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
+# Que el sistema termine de arrancar y cerrar avisos («… isn't responding»).
+sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+adb shell input keyevent KEYCODE_HOME
 adb shell wm size > out/tamano.txt
 # Barra de estado limpia (modo demo de SystemUI): 9:41, batería llena, wifi.
 adb shell settings put global sysui_demo_allowed 1

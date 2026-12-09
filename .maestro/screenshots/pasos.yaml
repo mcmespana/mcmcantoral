@@ -9,6 +9,13 @@ appId: ${APP_ID}
 - tapOn:
     text: 'Quedarme como viene y empezar'
     optional: true
+# Avisos del sistema de Android que a veces salen en el emulador.
+- tapOn:
+    text: 'Wait'
+    optional: true
+- tapOn:
+    text: 'Así me vale.*'
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 01-inicio
 - tapOn: '.*Canciones Entrada.*'
