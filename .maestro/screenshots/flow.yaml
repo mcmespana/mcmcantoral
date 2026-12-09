@@ -12,16 +12,16 @@ appId: com.familiaconsolacion.mcmcantoral
     text: "Quedarme como viene y empezar"
     optional: true
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/01-inicio
+- takeScreenshot: 01-inicio
 - tapOn: ".*Canciones Entrada.*"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/02-lista
+- takeScreenshot: 02-lista
 - tapOn: ".*Dios Est.*Aqu.*"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/03-cancion
+- takeScreenshot: 03-cancion
 - tapOn: "Tono y cejilla.*"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/04-tono
+- takeScreenshot: 04-tono
 - swipe:
     start: "50%,70%"
     end: "50%,99%"
@@ -30,12 +30,12 @@ appId: com.familiaconsolacion.mcmcantoral
 - longPressOn:
     point: "${LINE_X},${LINE_Y}"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/debug-a-apunte
+- takeScreenshot: debug-a-apunte
 - tapOn: ".*Respira aquí.*"
 - inputText: "Entra suave, todos juntos"
 - tapOn: "Guardar"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/05-apunte
+- takeScreenshot: 05-apunte
 - stopApp
 - launchApp
 - waitForAnimationToEnd
@@ -43,4 +43,4 @@ appId: com.familiaconsolacion.mcmcantoral
 - waitForAnimationToEnd
 - tapOn: "Ajustes"
 - waitForAnimationToEnd
-- takeScreenshot: ${OUT}/06-ajustes
+- takeScreenshot: 06-ajustes

@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir -p out
           maestro --device "$UDID" test .maestro/screenshots/flow.yaml \
-            -e OUT="$PWD/out" -e LINE_X="${{ matrix.line_x }}" -e LINE_Y="${{ matrix.line_y }}"
+            --test-output-dir "$PWD/out" -e LINE_X="${{ matrix.line_x }}" -e LINE_Y="${{ matrix.line_y }}"
       - name: Cómo quedó la pantalla
         if: always()
         run: xcrun simctl io "$UDID" screenshot out/zz-final.png || true
