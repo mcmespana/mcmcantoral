@@ -52,9 +52,10 @@ module.exports = defineConfig([
     },
   },
   {
-    // Scripts de build y tests corren en Node, fuera del bundle de la app: ahí
-    // console es la salida legítima (y algún test espía sobre console).
-    files: ['scripts/**', '__tests__/**'],
+    // Scripts de build, tests y los de `docs/` (el generador del icono) corren
+    // en Node, fuera del bundle de la app: ahí console es la salida legítima
+    // (y algún test espía sobre console).
+    files: ['scripts/**', '__tests__/**', 'docs/**/*.js'],
     languageOptions: {
       globals: {
         __dirname: 'readonly',

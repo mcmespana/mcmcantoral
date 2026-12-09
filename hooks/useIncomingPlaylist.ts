@@ -1,5 +1,5 @@
 import { logger } from '@/utils/logger';
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -13,7 +13,9 @@ type ImportCallback = (filenames: string[], raw?: unknown) => void;
  */
 export function useIncomingPlaylist(onImport: ImportCallback) {
   const onImportRef = useRef(onImport);
-  onImportRef.current = onImport;
+  useLayoutEffect(() => {
+    onImportRef.current = onImport;
+  });
 
   const handleUrl = useCallback(async (url: string) => {
     if (!url) return;

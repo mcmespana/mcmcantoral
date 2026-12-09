@@ -1,4 +1,3 @@
-/* global __dirname */
 // render.js — exact-size PNG exports with headless Chromium (sRGB). Opaque files are flattened to RGB later.
 const { chromium } = require('playwright');
 const fs = require('fs'),
