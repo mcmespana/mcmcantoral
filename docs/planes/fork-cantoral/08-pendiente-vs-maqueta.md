@@ -44,7 +44,7 @@ iPad en el atril es justo el caso para el que está pensada.
   **no hay ninguna disposición en columnas** para el directo.
 - Los avisos del maestro son una **hoja inferior** (`LiveAvisosSheet`), no
   una columna fija.
-- La presencia (cuántos te siguen) es **una línea** en `LiveLayer`.
+- La presencia (cuántos te siguen) es **una píldora** en `LiveLayer` que se pliega sola al minuto (09/12/2026); el detalle, en la consola y en el modo mando.
 - El **Equipo base** es otra pantalla (`EquipoBaseScreen`), no parte de la
   consola.
 - Piezas que **ya existen y se reutilizan**: rejilla de avisos y «Ahora

@@ -84,9 +84,15 @@ tocar pantallas.
   viene y pasa sin soltar el instrumento más de un instante. En el móvil,
   **‹ ⏭** con iconos (además de deslizar): adelante es lo normal, atrás a
   un toque.
-- En directo, los **avisos de un toque** de quien dirige van **plegados**
-  (📣 los abre abajo; también están en la consola de la derecha): el sitio
-  es de la letra.
+- En directo, los **avisos de un toque** de quien dirige están en la
+  consola; bajo la letra solo con «Cinta de avisos en la letra» encendida
+  (apagada de serie): el sitio es de la letra. La información del directo
+  («● 12 te siguen · wifi») es una **píldora que se pliega sola al minuto**
+  en «● 12» y se abre tocándola; ‹ › se quedan siempre a la derecha.
+- **Modo mando** (⤢ junto a la ✕ de la consola): la consola y la Lista a
+  pantalla completa, sin letra, para dirigir desde otro aparato. Dos
+  columnas desde 640 de ancho; en el móvil en vertical, «Directo | Lista».
+  ‹ Ahora › abajo, en la zona del pulgar.
 - La hoja (`utils/songSheet*.ts`, `songDocument.ts`) es **zona espejo** con
   MCM App: cambios pensando en las dos (`docs/DIVERGENCIAS.md`).
 

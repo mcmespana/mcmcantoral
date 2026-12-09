@@ -31,6 +31,7 @@ import AtrilWorkspace, {
   PageBadge,
 } from '@/components/song-detail/AtrilWorkspace';
 import LiveConsolePanel from '@/components/live/LiveConsolePanel';
+import LiveMando from '@/components/live/LiveMando';
 import { useLive } from '@/contexts/LiveContext';
 import { useToast } from '@/contexts/AppToastContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -144,6 +145,8 @@ export function useAtril({
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [pickerOpen, setPickerOpen] = useState(false);
+  // El modo mando (consola y Lista a pantalla completa, sin la letra).
+  const [mandoOpen, setMandoOpen] = useState(false);
   const reps = useRepertorios();
 
   // ── La Lista ──
@@ -498,6 +501,55 @@ export function useAtril({
     floating: !ws.docked,
   };
 
+  // La Lista: en su panel (con ✕) o dentro del modo mando (sin ✕).
+  const renderSetlist = (place: {
+    onClose?: () => void;
+    width: number;
+    topInset?: number;
+    bottomInset?: number;
+    floating?: boolean;
+  }) =>
+    setlist ? (
+      <SetlistPanel
+        title={setlist.title}
+        kickerExtra={block?.time ?? undefined}
+        countdown={following || listIsLive ? liveState?.countdown : null}
+        caption={
+          [block?.fill, setlist.caption].filter(Boolean).join(' · ') ||
+          undefined
+        }
+        rows={setlist.rows}
+        currentIndex={setlist.current}
+        anchorIndex={setlist.anchor}
+        looseTitle={setlist.loose}
+        onSelect={setlist.selectable ? goToIndex : undefined}
+        onMove={
+          editable && list
+            ? (from, to) => applyEdit({ t: 'move', from, to })
+            : undefined
+        }
+        onRemove={
+          editable && list ? (at) => applyEdit({ t: 'remove', at }) : undefined
+        }
+        onAdd={editable ? () => setPickerOpen(true) : undefined}
+        onSaveCopy={editable && list ? saveCopy : undefined}
+        saveCopyText={saveCopyText}
+        {...place}
+      />
+    ) : null;
+
+  // El buscador para meter canciones: dentro del mando si está abierto (si
+  // no, se abriría detrás de él).
+  const picker = (
+    <SongPickerSheet
+      visible={pickerOpen}
+      onClose={() => setPickerOpen(false)}
+      onPlay={playSong}
+      onAdd={editable ? addSong : undefined}
+      inList={(f) => !!list?.some((s) => s.filename === f)}
+    />
+  );
+
   const renderWorkspace = (
     sheet: React.ReactNode,
     requestPage: (dir: number) => void,
@@ -506,43 +558,22 @@ export function useAtril({
       <AtrilWorkspace
         docked={ws.docked}
         left={
-          setlist && listOpen ? (
-            <SetlistPanel
-              title={setlist.title}
-              kickerExtra={block?.time ?? undefined}
-              countdown={following || listIsLive ? liveState?.countdown : null}
-              caption={
-                [block?.fill, setlist.caption].filter(Boolean).join(' · ') ||
-                undefined
-              }
-              rows={setlist.rows}
-              currentIndex={setlist.current}
-              anchorIndex={setlist.anchor}
-              looseTitle={setlist.loose}
-              onSelect={setlist.selectable ? goToIndex : undefined}
-              onMove={
-                editable && list
-                  ? (from, to) => applyEdit({ t: 'move', from, to })
-                  : undefined
-              }
-              onRemove={
-                editable && list
-                  ? (at) => applyEdit({ t: 'remove', at })
-                  : undefined
-              }
-              onAdd={editable ? () => setPickerOpen(true) : undefined}
-              onSaveCopy={editable && list ? saveCopy : undefined}
-              saveCopyText={saveCopyText}
-              onClose={() => togglePanelOpen('list')}
-              width={ws.listWidth}
-              {...panelInsets}
-            />
-          ) : null
+          setlist && listOpen
+            ? renderSetlist({
+                onClose: () => togglePanelOpen('list'),
+                width: ws.listWidth,
+                ...panelInsets,
+              })
+            : null
         }
         right={
           isMaster && consoleOpen ? (
             <LiveConsolePanel
               onClose={() => togglePanelOpen('console')}
+              onExpand={() => {
+                setOverlayPanel(null);
+                setMandoOpen(true);
+              }}
               width={ws.consoleWidth}
               {...panelInsets}
             />
@@ -581,13 +612,20 @@ export function useAtril({
           pageLabel={paged ? `${pages.page + 1} / ${pages.count}` : undefined}
         />
       ) : null}
-      <SongPickerSheet
-        visible={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        onPlay={playSong}
-        onAdd={editable ? addSong : undefined}
-        inList={(f) => !!list?.some((s) => s.filename === f)}
-      />
+      <LiveMando
+        visible={mandoOpen && isMaster}
+        onClose={() => setMandoOpen(false)}
+        renderList={setlist ? (w) => renderSetlist({ width: w }) : null}
+        currentTitle={bareTitle(currentSong.title)}
+        nextTitle={hasNextSong ? nextSongTitle : undefined}
+        onPrev={onPrev}
+        onNext={onNext}
+        hasPrev={hasPrevSong}
+        hasNext={hasNextSong}
+      >
+        {picker}
+      </LiveMando>
+      {mandoOpen && isMaster ? null : picker}
     </>
   );
 

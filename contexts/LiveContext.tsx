@@ -126,6 +126,11 @@ export interface LivePrefs {
   shift: number;
   /** «¿Qué tocas?» concreto (`utils/instrumentPresets.ts`); null = sin decir. */
   instrument: MiInstrumento | null;
+  /**
+   * Quien dirige: la cinta de avisos de un toque debajo de la letra. Apagada
+   * de serie (ocupa sitio de letra); se enciende en la consola.
+   */
+  avisosRibbon: boolean;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -136,6 +141,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   capoMode: 'auto',
   shift: 0,
   instrument: null,
+  avisosRibbon: false,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

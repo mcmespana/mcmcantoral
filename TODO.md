@@ -164,7 +164,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       portar la hoja con ABC (DIV-011). Mientras tanto **no bloquea**: con
       `APP_ABC = False` las partituras viajan en `contentMarkup`, que solo
       lee MCM Cantoral (como la 2ª voz). Cuando MCM App las pinte: `APP_ABC
-= True` en `mcmapp-cantoral/scripts/chordpro.py` y regenerar
+  = True` en `mcmapp-cantoral/scripts/chordpro.py` y regenerar
       `mcm-sheet.js` del admin. Ojo hasta entonces: una edición hecha desde
       MCM App borra las partituras de esa canción.
 - [x] **4b. Admin del cantoral** (4/12, mcmespana/mcmapp-cantoral#39):
@@ -267,6 +267,14 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [x] ~~Páginas en iPad: volver a la primera sin deslizar~~ (4/12): en la
       última, tocar la insignia «6 / 6» vuelve a la 1.
 
+- [ ] **Modo mando en el iPhone en horizontal**: la app está fijada en
+      vertical en el iPhone (`app.json` → `orientation: portrait`); el mando
+      ya se reparte en dos columnas si hay ancho, pero girar el iPhone exige
+      build nativa: `expo-screen-orientation`, `orientation: default` y
+      bloquear en vertical todo menos el mando (y la partitura en grande).
+- [ ] Probar el modo mando con dos aparatos de verdad (iPad con la letra
+      siguiendo + iPhone dirigiendo) en un ensayo.
+
 ## Fuera del código (usuario)
 
 - [x] `eas init` del proyecto EAS **nuevo** (24/11): `mcmespana/mcmcantoral`,
@@ -274,8 +282,8 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] Secreto `EXPO_TOKEN` en GitHub (expo.dev → Access tokens). Sin él no
       hay OTA, web ni builds desde el CI.
 - [ ] Las `EXPO_PUBLIC_FIREBASE_*` en EAS (`npx eas-cli env:push
---environment production --environment preview --environment
-development`, desde `.env.local`) para las builds en la nube, y en los
+  --environment production --environment preview --environment
+  development`, desde `.env.local`) para las builds en la nube, y en los
       secretos de GitHub para las OTA y la web.
 - [x] App en App Store Connect (`com.familiaconsolacion.mcmcantoral`), Apple ID
       `6838954378` en `eas.json` y `utils/storeLinks.ts` (25/11).

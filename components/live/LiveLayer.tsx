@@ -6,20 +6,30 @@
  *  - Quien SIGUE: la cinta del aviso (grande, se lee a un metro), la cuenta
  *    atrás, «Ahora: Puente», y una fila con por dónde le llega, «Ir por
  *    libre / Volver», «Tono del maestro» y las reacciones.
- *  - Quien DIRIGE: cuántos le siguen, ‹ › a 56 pt y 📣 para abrir aquí los
- *    avisos de 1 toque (plegados de serie: la letra manda; también están en
- *    la consola de la derecha).
+ *  - Quien DIRIGE: cuántos le siguen y ‹ › a 56 pt. Los avisos de un toque
+ *    están en la consola; aquí abajo solo si enciende «Cinta de avisos en la
+ *    letra» en la consola (apagada de serie: la letra manda, 09/12/2026).
+ *
+ * La información («● 12 te siguen · wifi», «Sigues a Ana · wifi») va en
+ * una píldora a la izquierda que empieza abierta y **se pliega sola al
+ * minuto** en «● 12» (`useLiveRowFold`); se abre tocándola. Los botones de la
+ * derecha (‹ ›, reacciones, ir por libre) se quedan siempre.
  *
  * El destello (`kind: 'destello'`) late además el borde de la pantalla
  * (`LiveFlash`, montado por la pantalla): nunca tapa la letra.
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
 import { useLiveBrightness } from '@/hooks/useLiveBrightness';
+import { useLiveRowFold } from '@/hooks/useLiveRowFold';
 import { useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
@@ -33,10 +43,12 @@ import {
 import LiveAvisosSheet from '@/components/live/LiveAvisosSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
+import { durations } from '@/constants/animations';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { viaBreakdown } from '@/utils/liveConsole';
+import { followersLine } from '@/utils/liveMando';
 
 /** Cuánto se queda «Ahora: …» en pantalla. */
 const CUE_MS = 8_000;
@@ -81,9 +93,8 @@ export default function LiveLayer({
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [showSheet, setShowSheet] = useState(false);
   const [tray, setTray] = useState(false);
-  // Los avisos de un toque de quien dirige: plegados de serie (ocupan sitio
-  // de letra). Se abren aquí abajo o en la consola de la derecha.
-  const [presetsOpen, setPresetsOpen] = useState(false);
+  // La píldora de información: abierta al empezar, plegada al minuto.
+  const fold = useLiveRowFold(live.role !== 'off');
 
   const { role, view, prefs } = live;
   const state = view.state;
@@ -169,25 +180,20 @@ export default function LiveLayer({
       {compact ? null : isMaster ? (
         <>
           <View style={styles.row}>
-            <View style={styles.liveDot} />
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                En directo · {presence?.total ?? 0}{' '}
-                {presence?.total === 1 ? 'te sigue' : 'te siguen'}
-              </Text>
-              <Text style={styles.rowMeta} numberOfLines={1}>
-                {live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}
-                {/* Por dónde te siguen («34 wifi · 4 nube»); sin nadie
-                    aún, por dónde vas tú. */}
-                {presence?.total
+            <StatusPill
+              open={fold.open}
+              onToggle={fold.toggle}
+              short={String(presence?.total ?? 0)}
+              shortIcon="group"
+              // El punto rojo ya dice «en directo»: aquí, cuántos.
+              title={followersLine(presence?.total ?? 0)}
+              meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
+                // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
+                // por dónde vas tú.
+                presence?.total
                   ? viaBreakdown(presence.byVia, { short: true })
-                  : viaLabel(live.via)}
-              </Text>
-            </View>
-            <LiveButton
-              icon={presetsOpen ? 'close' : 'campaign'}
-              label={presetsOpen ? 'Cerrar los avisos' : 'Avisos a todos'}
-              onPress={() => setPresetsOpen((v) => !v)}
+                  : viaLabel(live.via)
+              }`}
             />
             <LiveButton
               icon="chevron-left"
@@ -202,7 +208,7 @@ export default function LiveLayer({
               disabled={!hasNext}
             />
           </View>
-          {presetsOpen ? (
+          {prefs.avisosRibbon ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -253,19 +259,18 @@ export default function LiveLayer({
       ) : (
         <>
           <View style={styles.row}>
-            <View
-              style={[styles.liveDot, live.via.length === 0 && styles.offDot]}
-            />
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle} numberOfLines={1}>
-                {live.free
+            <StatusPill
+              open={fold.open}
+              onToggle={fold.toggle}
+              off={live.via.length === 0}
+              short={live.free ? 'Libre' : 'Sigues'}
+              title={
+                live.free
                   ? 'Vas por libre'
-                  : `Sigues a ${masterName || 'quien dirige'}`}
-              </Text>
-              <Text style={styles.rowMeta} numberOfLines={1}>
-                {viaLabel(live.via)}
-              </Text>
-            </View>
+                  : `Sigues a ${masterName || 'quien dirige'}`
+              }
+              meta={viaLabel(live.via)}
+            />
             {choir.overrideTranspose !== null ? (
               <LiveButton
                 icon="music-note"
@@ -337,6 +342,111 @@ export default function LiveLayer({
   );
 }
 
+/**
+ * La información del directo a la izquierda: abierta, «● 12 te siguen / 34
+ * wifi»; plegada, «● 👥 12». Un toque la abre o la pliega.
+ */
+function StatusPill({
+  open,
+  onToggle,
+  short,
+  shortIcon,
+  title,
+  meta,
+  off,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  short: string;
+  shortIcon?: React.ComponentProps<typeof MaterialIcons>['name'];
+  title: string;
+  meta: string;
+  off?: boolean;
+}) {
+  const t = useTheme();
+  const reducedMotion = useReducedMotion();
+  return (
+    <Animated.View
+      layout={
+        reducedMotion ? undefined : LinearTransition.duration(durations.quick)
+      }
+      style={open ? pillStyles.wrapOpen : pillStyles.wrap}
+    >
+      <PressableFeedback
+        onPress={() => {
+          h.tap();
+          onToggle();
+        }}
+        style={[pillStyles.pill, { backgroundColor: t.cardRaised }]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${title}. ${meta}`}
+        accessibilityHint={open ? 'Toca para plegarlo' : 'Toca para verlo'}
+      >
+        <PressableFeedback.Highlight />
+        <View
+          style={[
+            pillStyles.dot,
+            { backgroundColor: off ? t.textMuted : t.live },
+          ]}
+        />
+        {open ? (
+          <View style={pillStyles.texts}>
+            <Text
+              style={[pillStyles.title, { color: t.text }]}
+              numberOfLines={1}
+            >
+              {title}
+            </Text>
+            <Text
+              style={[pillStyles.meta, { color: t.textSecondary }]}
+              numberOfLines={1}
+            >
+              {meta}
+            </Text>
+          </View>
+        ) : (
+          <>
+            {shortIcon ? (
+              <MaterialIcons
+                name={shortIcon}
+                size={18}
+                color={t.textSecondary}
+              />
+            ) : null}
+            <Text style={[pillStyles.short, { color: t.text }]}>{short}</Text>
+          </>
+        )}
+      </PressableFeedback>
+    </Animated.View>
+  );
+}
+
+const pillStyles = StyleSheet.create({
+  // Plegada se queda en su sitio y deja el resto vacío (la letra respira).
+  wrap: { flex: 1, flexDirection: 'row' },
+  wrapOpen: { flex: 1 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: TouchTarget.live,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pillFull,
+    overflow: 'hidden',
+    flexShrink: 1,
+  },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: radii.pillFull,
+  },
+  texts: { flexShrink: 1 },
+  title: { ...typography.title },
+  meta: { ...typography.caption },
+  short: { ...typography.title, fontVariant: ['tabular-nums'] },
+});
+
 /** Botón de directo: 56 pt siempre (guantes y prisa, design.md §6). */
 function LiveButton({
   icon,
@@ -406,7 +516,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.xs,
       backgroundColor: t.background,
     },
-    flex: { flex: 1 },
     cinta: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -457,20 +566,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       alignItems: 'center',
       gap: spacing.sm,
       minHeight: TouchTarget.live,
-    },
-    liveDot: {
-      width: 12,
-      height: 12,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.live,
-      marginLeft: spacing.xs,
-    },
-    offDot: {
-      backgroundColor: t.textMuted,
-    },
-    rowTitle: {
-      ...typography.title,
-      color: t.text,
     },
     rowMeta: {
       ...typography.caption,

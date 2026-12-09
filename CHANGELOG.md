@@ -4,6 +4,24 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-09 13:12 — Modo mando: dirigir desde otro aparato, y menos directo encima de la letra
+
+- **Modo mando** (`components/live/LiveMando.tsx`): botón ⤢ junto a la ✕
+  de la consola del Atril. La consola («En esta canción», avisos a todos,
+  «Ahora hacemos…», cuenta atrás, quién está) y la Lista (saltar, ordenar,
+  meter otra) a pantalla completa, sin la letra, con ‹ Ahora · Siguiente ›
+  abajo a 56 pt y la pantalla siempre encendida. iPad en vertical u
+  horizontal y móvil en horizontal: dos columnas; móvil en vertical:
+  «Directo | Lista» (`utils/liveMando.ts`). Pensado para un iPad con la
+  letra («Solo la letra», siguiendo) y otro aparato para mandar.
+- **Fuera el 📣 de la letra** de quien dirige: la cinta de avisos de un
+  toque solo sale si se enciende **«Cinta de avisos en la letra»** en la
+  consola (`LivePrefs.avisosRibbon`, apagada de serie).
+- **La fila del directo se pliega sola** (`hooks/useLiveRowFold.ts`):
+  «● 12 te siguen · wifi» (o «Sigues a Ana») empieza abierta y al minuto
+  queda en una píldora «● 👥 12» a la izquierda; se abre tocándola. Sigue
+  plegada al pasar de canción. ‹ › a la derecha, como estaban.
+
 ## 2026-12-09 12:00 — «¿Qué tocas?»: un instrumento y la hoja lista, también dentro de cada canción
 
 - **Elegir instrumento deja la hoja preparada** (`utils/instrumentPresets.ts`):
