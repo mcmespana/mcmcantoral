@@ -139,21 +139,29 @@ export default function LiveLayer({
   const presence = isMaster ? presenceSummary(live.presence, now) : null;
   const masterName = state?.by.name || choir.session?.master?.name;
 
-  // Las reacciones que llegan, en la misma fila (sin otra línea).
+  // Las reacciones que llegan: AISLADAS de todo lo demás, en una columna
+  // pegada al margen derecho, encima de la letra y sin ocupar sitio. Antes
+  // iban en una fila más que empujaba la letra: cada reacción movía la hoja
+  // entera (usuario, 10/12/2026).
   const incoming = reactions.length ? (
-    <View style={styles.reactions} accessibilityLabel="Reacciones">
+    <View
+      pointerEvents="none"
+      style={[styles.reactions, { bottom: bottomOffset + TouchTarget.live + 24 }]}
+      accessibilityLabel="Reacciones"
+    >
       {reactions.map((r) => (
-        <Text key={r.e} style={styles.reaction}>
-          {r.e}
+        <View key={r.e} style={styles.reactionBubble}>
+          <Text style={styles.reaction}>{r.e}</Text>
           {r.n > 1 ? <Text style={styles.reactionN}>×{r.n}</Text> : null}
-        </Text>
+        </View>
       ))}
     </View>
-  ) : (
-    <View style={styles.spacer} />
-  );
+  ) : null;
+  const spacer = <View style={styles.spacer} />;
 
   return (
+    <>
+    {incoming}
     <View
       pointerEvents="box-none"
       style={[styles.wrap, { bottom: bottomOffset }]}
@@ -194,12 +202,6 @@ export default function LiveLayer({
         </PressableFeedback>
       ) : null}
 
-      {compact && reactions.length ? (
-        <View style={styles.row} pointerEvents="none">
-          {incoming}
-        </View>
-      ) : null}
-
       {compact ? null : isMaster ? (
         <>
           <View style={styles.row} pointerEvents="box-none">
@@ -218,7 +220,7 @@ export default function LiveLayer({
                   : viaLabel(live.via)
               }`}
             />
-            {fold.open ? null : incoming}
+            {fold.open ? null : spacer}
             <LiveButton
               icon="chevron-left"
               label="Canción anterior"
@@ -322,7 +324,7 @@ export default function LiveLayer({
                   }
                   meta={viaLabel(live.via)}
                 />
-                {fold.open ? null : incoming}
+                {fold.open ? null : spacer}
               </>
             )}
             {choir.overrideTranspose !== null ? (
@@ -388,6 +390,7 @@ export default function LiveLayer({
         </PressableFeedback>
       ) : null}
     </View>
+    </>
   );
 }
 
@@ -616,14 +619,22 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.accentText,
     },
     reactions: {
-      flex: 1,
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
+      position: 'absolute',
+      right: 2,
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: 2,
+    },
+    reactionBubble: {
+      alignItems: 'center',
+      paddingVertical: 2,
+      paddingHorizontal: 3,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+      opacity: 0.92,
     },
     reaction: {
-      ...typography.h2,
+      fontSize: 20,
+      lineHeight: 24,
     },
     reactionN: {
       ...typography.caption,
