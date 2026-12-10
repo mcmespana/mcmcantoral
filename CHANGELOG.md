@@ -4,6 +4,29 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 00:51 — Partituras: desplegar sin recolocar la canción, lupa y a tu gusto para siempre
+
+- Desplegar o plegar una partitura ya no vuelve a maquetar la hoja entera:
+  con la misma letra y las mismas columnas solo se recuentan las páginas, y
+  lo recién abierto queda a la vista. En el atril del iPad 6 (laboratorio,
+  CPU a ¼) pasa de 0,7–1,7 s con la pantalla parada, y la letra cambiando
+  de tamaño, a nada (la primera partitura de la canción, 0,2 s: arranca el
+  pintor). Si la canción estaba entera a columnas y ya no cabe, sí se
+  rehace una vez para pasar a páginas.
+- Botones claros en la etiqueta: «Desplegar» y una lupa que enseña la
+  partitura en una ficha (solo el pentagrama, sin «Escuchar» ni tocar la
+  hoja); abierta, un «Plegar» discreto. Salen ya al pintar: la hoja no
+  crece después.
+- Lo que despliegas o pliegas se guarda en el aparato, por canción y
+  partitura, para siempre; la hoja ya sale así. Volver a dejarla como venía
+  lo borra.
+- «Partituras abiertas» (Ajustes, en «¿Qué tocas?»): además de las de tu
+  instrumento, las de los que elijas (violín y trompeta a la vez).
+- Los apuntes: si llegan los mismos no se repintan; si cambian, la hoja
+  les hace sitio con lo justo. Antes no avisaban y, en páginas, el final
+  podía quedar fuera de la última.
+- Estribillo plegado que se abre en páginas: lo mismo, sin maquetar entera.
+
 ## 2026-12-11 00:37 — Deslizar de canción: la misma salida, sin aviso desde la animación
 
 - Al soltar el dedo, la letra sigue saliendo por su lado (220 ms, con

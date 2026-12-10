@@ -19,6 +19,9 @@ export const SHEET_PAGES_JS = `
   // secciones no se parten entre columnas (break-inside: avoid), así que una
   // página nunca corta una estrofa por la mitad salvo que no quepa entera.
   var page = 0, pageCount = 1, stride = 0;
+  // Cómo quedó la última \`paginate\` (tamaño, columnas, alto, ventana):
+  // lo reutiliza \`repage\`.
+  var lastLay = null;
 
   function pager() { return document.querySelector('.pager'); }
 
@@ -271,10 +274,36 @@ export const SHEET_PAGES_JS = `
     }
     stride = chosen.k * (chosen.colW + chosen.gap);
     pageCount = Math.max(1, chosen.pages);
+    lastLay = {
+      scale: chosen.scale, k: chosen.k, colW: chosen.colW, gap: chosen.gap,
+      pageH: pageH, w: window.innerWidth, h: window.innerHeight
+    };
+    showPage();
+  }
+
+  /**
+   * Las páginas otra vez, con las columnas y la letra de la última
+   * \`paginate\`: algo ha crecido o encogido dentro (una partitura que se
+   * abre o se pliega). Solo se recuentan las columnas y se mira que ninguna
+   * estrofa pase partida: nada de probar tamaños ni medir cada palabra.
+   */
+  function repage(sheet) {
+    var lay = lastLay;
+    clearTurns(sheet);
+    var cols = columnsUsed(sheet, lay.colW, lay.gap);
+    var now = {
+      scale: lay.scale, k: lay.k, colW: lay.colW, gap: lay.gap,
+      cols: cols, pages: Math.ceil(cols / lay.k)
+    };
+    if (keepWhole(sheet, now, lay.pageH).moved) {
+      now.pages = Math.ceil(columnsUsed(sheet, now.colW, now.gap) / now.k);
+    }
+    pageCount = Math.max(1, now.pages);
     showPage();
   }
 
   function unpaginate(sheet) {
+    lastLay = null;
     clearTurns(sheet);
     sheet.style.height = '';
     sheet.style.columnWidth = '';

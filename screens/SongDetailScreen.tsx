@@ -93,7 +93,7 @@ import FloatingMediaPlayer, {
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
-import { abcBlocks, abcFolded } from '@/utils/abcParts';
+import { useAbcFoldedScores } from '@/hooks/useAbcFoldChoices';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -452,10 +452,9 @@ function SongDetailBody({
   const songDuration = useSongDuration(firebaseCategory, filename);
   // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
   const [liveSpace, setLiveSpace] = useState(0);
-  const foldedScores = useMemo(
-    () => abcFolded(abcBlocks(originalChordPro), live.prefs.inst),
-    [originalChordPro, live.prefs.inst],
-  );
+  // Partituras plegadas: las que no son de tus instrumentos, con lo que
+  // hayas desplegado o plegado a mano en esta canción (guardado).
+  const foldedScores = useAbcFoldedScores(filename, originalChordPro);
   const {
     songHtml,
     isLoadingSong: isSongProcessing,
@@ -793,7 +792,12 @@ function SongDetailBody({
     onScore: scoreEditor.open,
   });
   // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
-  const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
+  const extras = useSheetExtras(
+    filename,
+    originalChordPro ?? content,
+    apuntes,
+    foldedScores,
+  );
 
   const animateAndSet = (
     params: Partial<SongRouteParams> & { filename: string },

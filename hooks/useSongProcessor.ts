@@ -1,4 +1,5 @@
 import { logger } from '@/utils/logger';
+import { prepareAbcHtml } from '@/utils/abcParts';
 import { useState, useMemo } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { Notation } from '../utils/chordNotation';
@@ -80,20 +81,11 @@ export interface UseSongProcessorParams {
   lineNotes?: boolean;
   /**
    * Partituras que salen plegadas (por posición, `abcFolded` de
-   * `utils/abcParts.ts`): van ya plegadas en el HTML, así no se ven abrirse
-   * y cerrarse al cargar (usuario, 10/12/2026).
+   * `utils/abcParts.ts`): van ya plegadas en el HTML, con sus botones
+   * (`prepareAbcHtml`), así no se ven abrirse y cerrarse al cargar ni la
+   * hoja crece después (usuario, 10/12/2026). Sin esto, ni botones.
    */
   abcFolded?: readonly number[];
-}
-
-/** Marca plegadas (`abc-folded`) las partituras `folded` del HTML. */
-export function foldAbcInHtml(html: string, folded: readonly number[]): string {
-  if (!folded.length) return html;
-  let i = -1;
-  return html.replace(/<div class="abc" data-abc=/g, (m) => {
-    i++;
-    return folded.includes(i) ? '<div class="abc abc-folded" data-abc=' : m;
-  });
 }
 
 // El detalle pasa su propio `bottomInset` (la barra inferior de vidrio flota
@@ -180,7 +172,8 @@ export const useSongProcessor = ({
   lineNotes = false,
   abcFolded,
 }: UseSongProcessorParams) => {
-  const foldKey = abcFolded?.join(',') ?? '';
+  // `null`: sin botones de partituras (la vista previa, el PDF…).
+  const foldKey = abcFolded ? abcFolded.join(',') : null;
   const parsed = useMemo<ParsedResult>(() => {
     if (!originalChordPro) return { song: null, error: null };
     return parseChordPro(originalChordPro);
@@ -302,10 +295,12 @@ export const useSongProcessor = ({
   const songHtml = useMemo(
     () =>
       builtHtml
-        ? foldAbcInHtml(
-            builtHtml,
-            foldKey ? foldKey.split(',').map(Number) : [],
-          )
+        ? foldKey === null
+          ? builtHtml
+          : prepareAbcHtml(
+              builtHtml,
+              foldKey ? foldKey.split(',').map(Number) : [],
+            )
         : 'Cargando…',
     [builtHtml, foldKey],
   );

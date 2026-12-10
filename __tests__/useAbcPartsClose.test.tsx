@@ -6,9 +6,10 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
 import { useAbcParts } from '@/components/song-sheet/useAbcParts';
+import { abcFoldChoicesFor } from '@/hooks/useAbcFoldChoices';
 
 jest.mock('@/contexts/LiveContext', () => ({
-  useLive: () => ({ prefs: { inst: 'trompeta' } }),
+  useLive: () => ({ prefs: { inst: ['viento'], scoreInst: [] } }),
 }));
 jest.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ settings: { notation: 'ES' } }),
@@ -17,7 +18,9 @@ jest.mock('@/components/song-sheet/AbcViewer', () => ({
   __esModule: true,
   default: () => null,
 }));
-jest.mock('@/utils/haptics', () => ({ h: { tap: jest.fn() } }));
+jest.mock('@/utils/haptics', () => ({
+  h: { tap: jest.fn(), select: jest.fn() },
+}));
 
 const song = (abc: string, extra = '') =>
   `{title: X}\n{start_of_abc: Trompeta · Intro}\nX:1\nK:G\n${abc} |]\n{end_of_abc}\n${extra}[G]Hoy`;
@@ -27,7 +30,7 @@ const isOpen = (r: { current: ReturnType<typeof useAbcParts> }) =>
   null;
 
 it('otra canción cierra la partitura en grande; la misma con más letra, no', async () => {
-  const hook = await renderHook((c: string) => useAbcParts(c), {
+  const hook = await renderHook((c: string) => useAbcParts('x.cho', c), {
     initialProps: song('G2 A2'),
   });
   await act(async () => {
@@ -38,4 +41,28 @@ it('otra canción cierra la partitura en grande; la misma con más letra, no', a
   expect(isOpen(hook.result)).toBe(true);
   await hook.rerender(song('d2 B2'));
   expect(isOpen(hook.result)).toBe(false);
+});
+
+it('la lupa abre el vistazo y desplegar o plegar se guarda', async () => {
+  const hook = await renderHook(() => useAbcParts('y.cho', song('G2 A2')));
+  const viewer = () =>
+    (hook.result.current.viewer as React.ReactElement<{ source: unknown }>)
+      .props.source;
+  await act(async () => {
+    hook.result.current.onMessage({ type: 'abc-peek', index: 0, tr: 2 });
+  });
+  expect(viewer()).toEqual(
+    expect.objectContaining({ label: 'Trompeta · Intro', tr: 2, peek: true }),
+  );
+  // Quien toca viento pliega la suya: se guarda (no es lo de serie).
+  let mine = false;
+  await act(async () => {
+    mine = hook.result.current.onMessage({
+      type: 'abc-fold',
+      index: 0,
+      folded: true,
+    });
+  });
+  expect(mine).toBe(true);
+  expect(abcFoldChoicesFor('y.cho')).toEqual({ 'trompeta · intro': true });
 });

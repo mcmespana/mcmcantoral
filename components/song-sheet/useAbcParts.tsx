@@ -1,34 +1,39 @@
 /**
  * Las partituras de la canción que se está viendo (`utils/abcParts.ts`): el
- * script que pliega las que no son de tu instrumento («¿Qué tocas?») y pone
- * sus acordes en tu notación, y el visor en grande que se abre tocando el
- * pentagrama.
+ * script que pliega las que no son de tus instrumentos (`folded`, de
+ * `useAbcFoldedScores`, el mismo que va en el HTML) y pone sus acordes en tu
+ * notación; lo que despliegas o pliegas a mano, guardado
+ * (`hooks/useAbcFoldChoices.ts`); la lupa (verla en un modal, sin tocar la
+ * hoja) y el visor en grande que se abre tocando el pentagrama.
  */
 import React, { useMemo, useState } from 'react';
 import AbcViewer, {
   type AbcViewerSource,
 } from '@/components/song-sheet/AbcViewer';
-import { useLive } from '@/contexts/LiveContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import {
-  abcBlocks,
-  abcChordsScript,
-  abcFoldScript,
-  abcFolded,
-} from '@/utils/abcParts';
+  rememberAbcFold,
+  useAbcFoldedScores,
+  useScoreInstruments,
+} from '@/hooks/useAbcFoldChoices';
+import { abcBlocks, abcChordsScript, abcFoldScript } from '@/utils/abcParts';
 import { h } from '@/utils/haptics';
 
-export function useAbcParts(content: string | null | undefined) {
-  const { prefs } = useLive();
+export function useAbcParts(
+  file: string,
+  content: string | null | undefined,
+  /** Las plegadas que van en el HTML; sin darlas, las calcula aquí. */
+  given?: readonly number[],
+) {
+  const own = useAbcFoldedScores(file, content);
+  const folded = given ?? own;
+  const mine = useScoreInstruments();
   const { notation } = useSettings().settings;
   const blocks = useMemo(() => abcBlocks(content), [content]);
   const script = useMemo(
     () =>
-      blocks.length
-        ? abcFoldScript(abcFolded(blocks, prefs.inst)) +
-          abcChordsScript(notation)
-        : null,
-    [blocks, prefs.inst, notation],
+      blocks.length ? abcFoldScript(folded) + abcChordsScript(notation) : null,
+    [blocks, folded, notation],
   );
   const [open, setOpen] = useState<AbcViewerSource | null>(null);
   // Otra canción (quien dirige pasa a la siguiente): la partitura en grande
@@ -42,21 +47,43 @@ export function useAbcParts(content: string | null | undefined) {
 
   /** `true` si el mensaje de la hoja era suyo. */
   const onMessage = (data: unknown): boolean => {
-    const d = data as { type?: string; index?: number; tr?: number } | null;
-    if (d?.type !== 'abc-open') return false;
-    const b = typeof d.index === 'number' ? blocks[d.index] : undefined;
-    if (b) {
-      h.tap();
-      setOpen({ label: b.label, abc: b.abc, tr: d.tr ?? 0, notation });
+    const d = data as {
+      type?: string;
+      index?: number;
+      tr?: number;
+      folded?: boolean;
+    } | null;
+    const b = typeof d?.index === 'number' ? blocks[d.index] : undefined;
+    switch (d?.type) {
+      case 'abc-fold':
+        if (b && typeof d.folded === 'boolean') {
+          h.select();
+          rememberAbcFold(file, blocks, mine, d.index as number, d.folded);
+        }
+        return true;
+      case 'abc-open':
+      case 'abc-peek':
+        if (b) {
+          h.tap();
+          setOpen({
+            label: b.label,
+            abc: b.abc,
+            tr: d.tr ?? 0,
+            notation,
+            peek: d.type === 'abc-peek',
+          });
+        }
+        return true;
+      default:
+        return false;
     }
-    return true;
   };
 
   const viewer = <AbcViewer source={open} onClose={() => setOpen(null)} />;
   /** Su script detrás de otro (los apuntes) para `overlayScript`. */
   const withScript = (other: string | null | undefined) =>
     [other, script].filter(Boolean).join('\n') || null;
-  return { script, withScript, onMessage, viewer };
+  return { script, withScript, onMessage, viewer, folded };
 }
 
 /** Los mensajes de la hoja: el primero que lo reconoce se lo queda. */

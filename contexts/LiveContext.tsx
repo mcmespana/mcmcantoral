@@ -146,6 +146,12 @@ export interface LivePrefs {
    * icono (usuario, 10/12/2026).
    */
   freeUses: number;
+  /**
+   * «Partituras abiertas»: además de las de lo que tocas, las de estos
+   * instrumentos salen desplegadas (el mismo iPad para violín y trompeta, o
+   * el violín que quiere ver también la trompeta; usuario, 10/12/2026).
+   */
+  scoreInst: Instrumento[];
 }
 
 /** Usos de «Ir por libre» con texto; después, solo el icono. */
@@ -164,6 +170,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   autoPage: true,
   cueOnTurn: true,
   freeUses: 0,
+  scoreInst: [],
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

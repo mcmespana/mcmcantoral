@@ -25,6 +25,11 @@ import {
   currentInstrument,
   type MiInstrumento,
 } from '@/utils/instrumentPresets';
+import {
+  INSTRUMENTOS,
+  INSTRUMENTO_LABEL,
+  type Instrumento,
+} from '@/services/live/protocol';
 
 /**
  * «¿Qué tocas?» de este aparato (`utils/instrumentPresets.ts`): elegir uno
@@ -182,6 +187,60 @@ export function ScoreChoice() {
   );
 }
 
+/**
+ * «Partituras abiertas»: de qué instrumentos salen desplegadas las
+ * partituras, además de las de lo que tocas (que siempre). El mismo iPad
+ * para violín y trompeta, o el violín que quiere ver también la trompeta
+ * (usuario, 10/12/2026). Lo que se despliega o pliega a mano en una
+ * canción se guarda aparte y manda sobre esto.
+ */
+export function ScoresOpenChoice() {
+  const t = useTheme();
+  const styles = createStyles(t);
+  const { prefs, setPrefs } = useLive();
+  const extra = prefs.scoreInst ?? [];
+  const toggle = (i: Instrumento) => {
+    h.select();
+    setPrefs({
+      scoreInst: extra.includes(i)
+        ? extra.filter((x) => x !== i)
+        : [...extra, i],
+    });
+  };
+  return (
+    <>
+      <Text style={[styles.rowTitle, styles.gapTop]}>Partituras abiertas</Text>
+      <View style={styles.chips} accessibilityLabel="Partituras abiertas">
+        {INSTRUMENTOS.map((i) => {
+          const own = prefs.inst.includes(i);
+          const on = own || extra.includes(i);
+          return (
+            <PressableFeedback
+              key={i}
+              onPress={() => toggle(i)}
+              isDisabled={own}
+              style={[styles.chip, on && styles.chipOn]}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on, disabled: own }}
+              accessibilityLabel={`Partituras de ${INSTRUMENTO_LABEL[i]}`}
+              accessibilityHint={own ? 'Es lo que tocas' : undefined}
+            >
+              <PressableFeedback.Highlight />
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                {INSTRUMENTO_LABEL[i]}
+              </Text>
+            </PressableFeedback>
+          );
+        })}
+      </View>
+      <Text style={styles.help}>
+        Las de lo que tocas, siempre. Viento: trompeta, flauta, saxo, clarinete.
+        Cuerda: violín.
+      </Text>
+    </>
+  );
+}
+
 /** En qué está afinado (los vientos). */
 export function TuningChoice() {
   const t = useTheme();
@@ -212,6 +271,7 @@ export function VoicingPrefs() {
       <CapoChoice />
       <TuningChoice />
       <ScoreChoice />
+      <ScoresOpenChoice />
     </>
   );
 }
