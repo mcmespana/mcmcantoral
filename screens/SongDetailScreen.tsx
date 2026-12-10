@@ -341,6 +341,37 @@ function SongDetailBody({
   // En modo coro:
   //  - el MAESTRO publica el transpose visible (local o seleccionado).
   //  - el ESCLAVO usa el transpose del maestro salvo que tenga override.
+  // Por libre, quien sigue ve cada canción del directo como suena en él: la
+  // que suena, en el tono y la cejilla de quien dirige; las demás, en los de
+  // su fila del repertorio. Antes «Ir por libre» devolvía la canción al tono
+  // original bajo los dedos (usuario, 10/12/2026: «no pasa nada»).
+  const liveToneOf = (f: string) => {
+    if (live.role !== 'follower') return null;
+    const r = live.remote;
+    if (r?.filename === f)
+      return {
+        transpose: choir.overrideTranspose ?? r.transpose ?? 0,
+        capo: typeof r.capoOverride === 'number' ? r.capoOverride : null,
+        parts: r.parts,
+      };
+    const it = live.view.state?.repertorio?.items.find((x) => x.filename === f);
+    return it
+      ? {
+          transpose: it.transpose ?? 0,
+          capo: typeof it.capo === 'number' ? it.capo : null,
+          parts: it.parts,
+        }
+      : null;
+  };
+  const [wasFree, setWasFree] = useState(live.free);
+  if (wasFree !== live.free) {
+    setWasFree(live.free);
+    const tone = live.free ? liveToneOf(filename) : null;
+    if (tone) {
+      setLocalTranspose(tone.transpose);
+      setLocalCapoOverride(tone.capo);
+    }
+  }
   const masterCurrent = live.free ? null : live.remote;
   const slaveTransposeFromChoir =
     live.role === 'follower' && masterCurrent?.filename === filename
@@ -369,7 +400,7 @@ function SongDetailBody({
     ? masterCurrent?.parts
     : selectedMeta
       ? getParts(filename)
-      : undefined;
+      : liveToneOf(filename)?.parts;
   const baseCapo =
     following && typeof masterCurrent?.capoOverride === 'number'
       ? masterCurrent.capoOverride
@@ -531,8 +562,9 @@ function SongDetailBody({
   // llega con el cantoral) conserva el tono y la cejilla con que se toca; si
   // no, quien dirige devolvería a todo el coro al tono original.
   if (lastSong.filename !== filename) {
-    setLocalTranspose(0);
-    setLocalCapoOverride(null);
+    const tone = live.free ? liveToneOf(filename) : null;
+    setLocalTranspose(tone?.transpose ?? 0);
+    setLocalCapoOverride(tone?.capo ?? null);
     setArrangementsVisible(true);
   }
   if (lastSong.filename !== filename || lastSong.content !== content) {
