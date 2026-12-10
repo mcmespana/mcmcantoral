@@ -474,6 +474,7 @@ function SongDetailBody({
     author,
     key,
     capo: voicing.view.capo,
+    abcFollowCapo: live.prefs.abcFollowCapo,
     ...voicing.header,
     duration: songDuration,
     sheetTheme: settings.sheetTheme,

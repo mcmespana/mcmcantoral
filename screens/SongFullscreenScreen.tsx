@@ -523,6 +523,7 @@ function SongFullscreenBody({
     author,
     key,
     capo: voicing.view.capo,
+    abcFollowCapo: live.prefs.abcFollowCapo,
     ...voicing.header,
     notation,
     isFullscreen: true,

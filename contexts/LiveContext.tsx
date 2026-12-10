@@ -115,6 +115,11 @@ export interface LivePrefs {
   capoMode: CapoMode;
   /** Mi instrumento transporta (Si♭: +2, Mi♭: −3). */
   shift: number;
+  /**
+   * Partituras, con la cejilla puesta: en lo que suena (de serie: violín,
+   * flauta…) o como los acordes que se ven (un teclado que transporta).
+   */
+  abcFollowCapo: boolean;
   /** «¿Qué tocas?» concreto (`utils/instrumentPresets.ts`); null = sin decir. */
   instrument: MiInstrumento | null;
   /**
@@ -143,6 +148,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   brightUp: false,
   capoMode: 'auto',
   shift: 0,
+  abcFollowCapo: true,
   instrument: null,
   avisosRibbon: false,
   autoPage: true,

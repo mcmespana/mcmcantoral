@@ -153,6 +153,35 @@ export function CapoChoice() {
   );
 }
 
+const SCORE_OPTIONS: readonly { v: 'suena' | 'acordes'; text: string }[] = [
+  { v: 'suena', text: 'En lo que suena' },
+  { v: 'acordes', text: 'Como los acordes' },
+];
+
+/**
+ * Partituras con cejilla: en lo que suena (Do con cejilla 2 → Re, de serie)
+ * o como los acordes que ves (un teclado que transporta solo). Sin cejilla
+ * (tono real) ya van en lo que suena: no se pregunta.
+ */
+export function ScoreChoice() {
+  const t = useTheme();
+  const styles = createStyles(t);
+  const { prefs, setPrefs } = useLive();
+  const mine = useMyInstrument();
+  if (!mine.capo) return null;
+  return (
+    <>
+      <Text style={[styles.rowTitle, styles.gapTop]}>Partituras</Text>
+      <Choice
+        label="Partituras"
+        options={SCORE_OPTIONS}
+        value={prefs.abcFollowCapo === false ? 'acordes' : 'suena'}
+        onChange={(v) => setPrefs({ abcFollowCapo: v === 'suena' })}
+      />
+    </>
+  );
+}
+
 /** En qué está afinado (los vientos). */
 export function TuningChoice() {
   const t = useTheme();
@@ -182,6 +211,7 @@ export function VoicingPrefs() {
       <InstrumentPicker />
       <CapoChoice />
       <TuningChoice />
+      <ScoreChoice />
     </>
   );
 }
