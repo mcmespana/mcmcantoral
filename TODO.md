@@ -43,7 +43,7 @@
 
 ### A. Tiempos de las canciones (`11` §2) — primero, el resto se apoya aquí
 
-- [ ] **A1. Estimación pura** `utils/songDuration.ts`: segundos estimados
+- [x] **A1. Estimación pura** (hecho 10/12) `utils/songDuration.ts`: segundos estimados
       de una canción por nº de líneas/secciones, repeticiones (`{c}`/coros) y
       `{tempo}`; si tiene `{duration}`/`{duracion}`, manda esa. Test con
       canciones reales de la semilla (`assets/cantoral/`). Sustituir donde hoy
@@ -346,4 +346,4 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 
 ## Rama sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 
-- [ ] **`claudito/relaxed-cerf-svk508`** (9/12): `eas-build.yml` no pasa `--auto-submit` en Android salvo que la variable del repo `EAS_ANDROID_SUBMIT` valga `true` (sin la Google Service Account Key, el build entero aborta en `--non-interactive`). `main` aún lo manda siempre. Fusionar cuando se vaya a lanzar un build de Android. Ojo: la rama parte de una base vieja y su diff borra cosas ajenas (capturas de Android, `.easignore`); trae solo el cambio del workflow.
+- [x] **`eas-build.yml` y Android** (10/12): ya en `main` (81ddb38). Android se construye sin `--auto-submit` salvo que la variable del repo `EAS_ANDROID_SUBMIT` valga `true`; para activarlo hace falta la Google Service Account Key en EAS y la primera versión subida a mano en Play Console. Revisado: `--platform all` separa iOS y Android; el YAML es válido.
