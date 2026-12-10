@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 23:58 — Directo: «Ahora: Estrofa 2» ya no mueve la canción
+
+- La cinta «Ahora: …» que sale al marcar quien dirige una sección flota
+  encima de la capa de abajo, algo transparente, y se va con un fundido.
+  Ya no cuenta en el alto que la hoja reserva abajo (`onHeight`): antes,
+  cada sección marcada recolocaba la letra entera (y en páginas, la
+  repaginaba). Con «reducir movimiento», sin fundidos.
+
 ## 2026-12-10 23:55 — Directo: repaso de pulido (avisos, cuenta atrás)
 
 - Un aviso a un instrumento dice su nombre («PERCUSIÓN», «VOCES»), no la

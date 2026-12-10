@@ -223,3 +223,26 @@ it('un aviso a un instrumento dice su nombre, no la clave', async () => {
   await showLayer();
   expect(screen.getByText('PERCUSIÓN')).toBeTruthy();
 });
+
+it('«Ahora: …» flota aparte: no cuenta en el alto de la capa (no mueve la letra)', async () => {
+  master({
+    role: 'follower',
+    view: {
+      ...EMPTY_VIEW,
+      state: {
+        by: { name: 'Ana' },
+        sectionCue: { label: 'Estrofa 2', section: 1, at: Date.now() },
+      },
+    },
+    setFree: jest.fn(),
+    setPrefs: jest.fn(),
+  });
+  await showLayer();
+  const band = screen.getByText('Ahora: Estrofa 2');
+  // Ningún antepasado es la capa que mide su alto (`onLayout` → `onHeight`).
+  let node: typeof band | null = band;
+  while (node) {
+    expect(node.props.onLayout).toBeUndefined();
+    node = node.parent;
+  }
+});
