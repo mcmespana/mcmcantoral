@@ -22,6 +22,8 @@
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  FadeIn,
+  FadeOut,
   LinearTransition,
   useReducedMotion,
 } from 'react-native-reanimated';
@@ -105,6 +107,9 @@ export default function LiveLayer({
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [showSheet, setShowSheet] = useState(false);
   const [tray, setTray] = useState(false);
+  // Alto de la capa de abajo: «Ahora: …» flota justo encima, sin contar.
+  const [wrapH, setWrapH] = useState(0);
+  const reduced = useReducedMotion();
   // La píldora de información: abierta al empezar, plegada al minuto.
   const fold = useLiveRowFold(live.role !== 'off');
 
@@ -164,13 +169,39 @@ export default function LiveLayer({
   ) : null;
   const spacer = <View style={styles.spacer} />;
 
+  // «Ahora: Estrofa 2»: también AISLADA, flotando encima de la capa de
+  // abajo, algo transparente, y se va suave. No cuenta en su alto
+  // (`onHeight`): antes cada sección marcada movía la canción entera
+  // (usuario, 10/12/2026).
+  const cueBand = cueLive ? (
+    <Animated.View
+      key={cueLive.at}
+      entering={reduced ? undefined : FadeIn.duration(durations.quick)}
+      exiting={reduced ? undefined : FadeOut.duration(durations.slow * 2)}
+      pointerEvents="none"
+      style={[styles.cueFloat, { bottom: bottomOffset + wrapH }]}
+      accessibilityLiveRegion="polite"
+    >
+      <View style={[styles.cinta, styles.cintaGhost]}>
+        <Text style={styles.cintaText} numberOfLines={1}>
+          Ahora: {cueLive.label}
+        </Text>
+      </View>
+    </Animated.View>
+  ) : null;
+
   return (
     <>
       {incoming}
+      {cueBand}
       <View
         pointerEvents="box-none"
         style={[styles.wrap, { bottom: bottomOffset }]}
-        onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
+        onLayout={(e) => {
+          const height = Math.round(e.nativeEvent.layout.height);
+          setWrapH(height);
+          onHeight?.(height);
+        }}
       >
         {countdown && countdownLeft > -5_000 ? (
           <View style={[styles.cinta, styles.cintaCuenta]}>
@@ -181,14 +212,6 @@ export default function LiveLayer({
               <Text style={styles.tabular}>
                 {countdownLabel(countdownLeft)}
               </Text>
-            </Text>
-          </View>
-        ) : null}
-
-        {cueLive ? (
-          <View style={styles.cinta}>
-            <Text style={styles.cintaText} numberOfLines={1}>
-              Ahora: {cueLive.label}
             </Text>
           </View>
         ) : null}
@@ -629,6 +652,14 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.xs,
     },
     spacer: { flex: 1 },
+    cueFloat: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      paddingHorizontal: spacing.sm,
+      paddingBottom: spacing.xs,
+    },
+    cintaGhost: { opacity: 0.9 },
     cinta: {
       flexDirection: 'row',
       alignItems: 'center',
