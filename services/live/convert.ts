@@ -111,6 +111,37 @@ export function editedRepertorio(
   return { repertorio: { ...state.repertorio, items }, index: pos.current };
 }
 
+/**
+ * Quien dirige cambia el tono, la cejilla o lo de un instrumento de una
+ * canción: se guarda en su repertorio, y el del directo lo copia para que la
+ * Lista de quien sigue (y quien va por libre) diga lo mismo. `null` si ya
+ * coinciden.
+ */
+export function liveVoicingFrom(
+  live: LiveState['repertorio'],
+  rep: Repertorio,
+): LiveState['repertorio'] | null {
+  const byFile = new Map(
+    rep.items.filter(isSong).map((s) => [s.filename, s] as const),
+  );
+  const num = (v: number | null | undefined) => v ?? 0;
+  const json = (v: unknown) => JSON.stringify(v ?? null);
+  let changed = false;
+  const items = live.items.map((it) => {
+    const s = byFile.get(it.filename);
+    if (!s) return it;
+    if (
+      num(it.transpose) === num(s.transpose) &&
+      (it.capo ?? null) === (s.capo ?? null) &&
+      json(it.parts) === json(s.parts)
+    )
+      return it;
+    changed = true;
+    return { ...it, transpose: s.transpose, capo: s.capo, parts: s.parts };
+  });
+  return changed ? { ...live, items } : null;
+}
+
 /** El repertorio como la playlist del coro (la que lee MCM App). */
 export function repertorioPlaylist(
   items: LiveRepertorioItem[],

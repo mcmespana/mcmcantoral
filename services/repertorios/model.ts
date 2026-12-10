@@ -528,6 +528,35 @@ export function materialize(
   };
 }
 
+/**
+ * Volver a abrir un bloque que ya tiene copia (`useRepertorios.activate`):
+ * el bloque manda en QUÉ canciones y en qué orden, pero lo que se cambió
+ * tocándolas —tono, cejilla, lo de cada instrumento— se queda («se persiste
+ * a muerte», usuario, 10/12/2026). Antes la copia se pisaba entera y cada
+ * ensayo empezaba de cero. Solo manda el bloque si cambia el tono del día
+ * de esa canción (`key`): entonces trae su tono nuevo.
+ */
+export function keepPlayedVoicing(
+  copy: RepertorioItem[],
+  fresh: RepertorioItem[],
+): RepertorioItem[] {
+  const mine = new Map(
+    copy.filter(isSong).map((s) => [s.filename, s] as const),
+  );
+  return fresh.map((it) => {
+    if (!isSong(it)) return it;
+    const prev = mine.get(it.filename);
+    if (!prev || (prev.key ?? '') !== (it.key ?? '')) return it;
+    const { transpose: _t, capo: _c, parts: _p, ...rest } = it;
+    return {
+      ...rest,
+      ...(prev.transpose !== undefined && { transpose: prev.transpose }),
+      ...(prev.capo !== undefined && { capo: prev.capo }),
+      ...(prev.parts !== undefined && { parts: prev.parts }),
+    };
+  });
+}
+
 /** Pone (o quita) la parte de un instrumento en una canción del repertorio. */
 export function setItemPart(
   rep: Repertorio,

@@ -94,6 +94,7 @@ import {
   withTimeout,
 } from '@/services/live/convert';
 import { toSelection, type Repertorio } from '@/services/repertorios';
+import { useLiveVoicingSync } from '@/hooks/useLiveVoicingSync';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
@@ -682,6 +683,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         );
     },
     [role, ensureMasterState, commit, choir],
+  );
+
+  useLiveVoicingSync(
+    role === 'master',
+    masterStateRef,
+    ensureMasterState,
+    commit,
   );
 
   const sendAviso = useCallback<LiveContextValue['sendAviso']>(
