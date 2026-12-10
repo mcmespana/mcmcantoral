@@ -336,9 +336,16 @@ export function LiveConsoleBody({
         </View>
 
         <Text style={styles.label}>
-          {countdown
-            ? `${countdown.label} · ${countdownLabel(countdown.endsAt - now)}`
-            : 'Cuenta atrás de bloque'}
+          {countdown ? (
+            <>
+              {countdown.label} ·{' '}
+              <Text style={styles.tabular}>
+                {countdownLabel(countdown.endsAt - now)}
+              </Text>
+            </>
+          ) : (
+            'Cuenta atrás de bloque'
+          )}
         </Text>
         <View style={styles.chips}>
           {COUNTDOWNS_MIN.map((m) => (
@@ -487,6 +494,7 @@ function Chip({
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
+    tabular: { fontVariant: ['tabular-nums'] },
     panel: {
       height: '100%',
       backgroundColor: t.card,

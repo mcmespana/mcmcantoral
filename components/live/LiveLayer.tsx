@@ -176,7 +176,11 @@ export default function LiveLayer({
           <View style={[styles.cinta, styles.cintaCuenta]}>
             <MaterialIcons name="timer" size={28} color={t.onAccent} />
             <Text style={styles.cintaTextOnAccent} numberOfLines={2}>
-              {countdown.label} · {countdownLabel(countdownLeft)}
+              {countdown.label} ·{' '}
+              {/* Cifras de ancho fijo: no bailan a cada segundo. */}
+              <Text style={styles.tabular}>
+                {countdownLabel(countdownLeft)}
+              </Text>
             </Text>
           </View>
         ) : null}
@@ -691,6 +695,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textSecondary,
     },
     grow: { flex: 1 },
+    tabular: { fontVariant: ['tabular-nums'] },
     presets: {
       gap: spacing.sm,
       paddingBottom: spacing.xs,
