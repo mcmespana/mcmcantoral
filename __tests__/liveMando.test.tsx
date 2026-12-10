@@ -111,13 +111,10 @@ describe('useLiveRowFold', () => {
     expect(foldRemaining(1000, 1000 + FOLD_AFTER_MS + 5)).toBe(0);
   });
 
-  it('empieza abierta, se pliega al minuto y un toque la vuelve a abrir', async () => {
+  it('empieza plegada; un toque la abre un minuto y se vuelve a plegar', async () => {
     jest.useFakeTimers({ now: 1_000_000 });
     const { result } = await renderHook(() => useLiveRowFold(true));
-    expect(result.current.open).toBe(true);
-    await act(async () => {
-      jest.advanceTimersByTime(FOLD_AFTER_MS + 10);
-    });
+    // De serie, plegada (usuario, 10/12/2026: la información, a un toque).
     expect(result.current.open).toBe(false);
     await act(async () => result.current.toggle());
     expect(result.current.open).toBe(true);
@@ -127,18 +124,18 @@ describe('useLiveRowFold', () => {
     expect(result.current.open).toBe(false);
   });
 
-  it('sigue plegada al cambiar de canción (otra pantalla) y se olvida al salir', async () => {
+  it('sigue como estaba al cambiar de canción (otra pantalla) y se olvida al salir', async () => {
     jest.useFakeTimers({ now: 1_000_000 });
     const first = await renderHook(() => useLiveRowFold(true));
     await act(async () => first.result.current.toggle());
-    expect(first.result.current.open).toBe(false);
+    expect(first.result.current.open).toBe(true);
     await first.unmount();
     const second = await renderHook(() => useLiveRowFold(true));
-    expect(second.result.current.open).toBe(false);
-    // Salir del directo: el siguiente vuelve a empezar abierto.
+    expect(second.result.current.open).toBe(true);
+    // Salir del directo: el siguiente vuelve a empezar plegado.
     await second.unmount();
     const off = await renderHook(() => useLiveRowFold(false));
-    expect(off.result.current.open).toBe(true);
+    expect(off.result.current.open).toBe(false);
   });
 });
 
@@ -158,18 +155,17 @@ describe('LiveLayer de quien dirige', () => {
     expect(screen.getByLabelText('Mandar a todos: Más alto')).toBeTruthy();
   });
 
-  it('la información se pliega en «● 0» al minuto y se abre tocándola', async () => {
+  it('la información va plegada en «●›» y se abre tocándola (un minuto)', async () => {
     jest.useFakeTimers({ now: 1_000_000 });
     await showLayer();
+    expect(screen.queryByText('Nadie te sigue aún')).toBeNull();
+    // Las flechas siguen ahí.
+    expect(screen.getByLabelText('Canción anterior')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(/^Nadie te sigue aún\./));
     expect(screen.getByText('Nadie te sigue aún')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(FOLD_AFTER_MS + 10);
     });
     expect(screen.queryByText('Nadie te sigue aún')).toBeNull();
-    expect(screen.getByText('0')).toBeTruthy();
-    // Las flechas siguen ahí.
-    expect(screen.getByLabelText('Canción anterior')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText(/^Nadie te sigue aún\./));
-    expect(screen.getByText('Nadie te sigue aún')).toBeTruthy();
   });
 });

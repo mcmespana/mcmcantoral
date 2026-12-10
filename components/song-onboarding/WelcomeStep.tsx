@@ -153,8 +153,8 @@ export default function WelcomeStep({
           accessibilityLabel={`Decir qué toco o si canto: una pregunta (hasta ${questions} si quieres más ajustes)`}
         />
         <Text style={[styles.hint, { color: t.textMuted }]}>
-          Una pregunta y listo: con la voz, solo la letra; con un
-          instrumento, sus acordes y su cejilla.
+          Una pregunta y listo: con la voz, solo la letra; con un instrumento,
+          sus acordes y su cejilla.
         </Text>
         <PressableFeedback
           onPress={() => {

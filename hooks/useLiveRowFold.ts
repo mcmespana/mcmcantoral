@@ -1,13 +1,12 @@
 /**
  * La fila del directo bajo la letra («● En directo · 12 te siguen»), plegada
- * o abierta. Empieza abierta al entrar en el directo y **se pliega sola al
- * minuto** en una píldora («● 12»): la información está a un toque, pero no
- * se come la vista de la letra. Tocarla la abre otro minuto; tocarla abierta
- * la pliega ya.
+ * o abierta. **Empieza plegada** en una píldora («●›»): la información está
+ * a un toque, pero no se come la vista de la letra. Tocarla la abre un
+ * minuto (luego se pliega sola); tocarla abierta la pliega ya.
  *
  * El estado es de la sesión del directo, no de la pantalla: al pasar de
  * canción (otra pantalla del Atril) sigue como estaba. Al salir del directo
- * se olvida, y el siguiente vuelve a empezar abierto.
+ * se olvida, y el siguiente vuelve a empezar plegado.
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 

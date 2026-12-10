@@ -278,6 +278,7 @@ export function useAtril({
       liveRep,
       liveState?.index,
       liveState?.song?.title,
+      liveState?.repertorio?.name,
       navigationList,
       currentIndex,
       anchor,

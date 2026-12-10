@@ -217,7 +217,11 @@ describe('documento con ABC', () => {
   it('lleva abcjs, el pintor, el CSS y el transporte', () => {
     const { html } = doc(WITH_ABC_AT_END, 2);
     expect(html).toContain(ABC_CSS);
-    expect(html).toContain(`<script>${ABCJS_JS}</script>`);
+    // abcjs va como texto y lo arranca el pintor al abrir una partitura (las
+    // plegadas no cuestan nada al cargar la canción).
+    expect(html).toContain(
+      `<script type="text/plain" id="abcjs-src">${ABCJS_JS}</script>`,
+    );
     expect(html).toContain(`<script>${ABC_DRAW_JS}</script>`);
     expect(html).toContain('data-tr="2"');
     expect(ABC_DRAW_JS).toContain('visualTranspose: tr');

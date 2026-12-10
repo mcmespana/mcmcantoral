@@ -181,7 +181,12 @@ describe('buildSheet — estribillos repetidos', () => {
     const m = sheet(`${CHORUS}\n\n[C]Estrofa uno\n\n${CHORUS}`);
     const [first, , again] = m.sections;
     expect(first.repeatOf).toBeNull();
-    expect(again.repeatOf).toEqual({ index: 0, exact: true, sameChords: true });
+    expect(again.repeatOf).toEqual({
+      index: 0,
+      exact: true,
+      sameChords: true,
+      sameNotes: true,
+    });
   });
 
   it('misma letra en otro tono: repetición con otros acordes', () => {

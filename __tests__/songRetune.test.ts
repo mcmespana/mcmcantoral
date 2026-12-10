@@ -102,10 +102,10 @@ describe('los repertorios siguen sonando igual', () => {
       category: 'c',
       filename: 'x.cho',
       transpose: 5,
-      parts: { piano: { transpose: 0, capo: 0 } },
+      parts: { teclado: { transpose: 0, capo: 0 } },
     },
     { category: 'c', filename: 'otra.cho', transpose: 2 },
-    { type: 'break', id: 'b', label: 'Ofertorio' } as RepertorioItem,
+    { type: 'break', title: 'Ofertorio' },
   ];
 
   it('lo que iba en un tono concreto se corrige; lo del original sigue al nuevo', () => {
@@ -114,7 +114,7 @@ describe('los repertorios siguen sonando igual', () => {
     expect(next[1]).toBe(items[1]);
     expect(next[2]).toMatchObject({
       transpose: 3,
-      parts: { piano: { transpose: -2, capo: 0 } },
+      parts: { teclado: { transpose: -2, capo: 0 } },
     });
     expect(next[3]).toBe(items[3]);
     expect(next[4]).toBe(items[4]);

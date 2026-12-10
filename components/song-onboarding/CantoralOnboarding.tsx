@@ -853,10 +853,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 12,
     justifyContent: 'center',
-    borderRadius: 22,
+    borderRadius: radii.pillFull,
     overflow: 'hidden',
   },
-  moreText: { fontSize: 16, fontWeight: '600' },
+  moreText: { ...typography.body, fontWeight: '600' },
   backBtn: {
     width: 48,
     height: 48,

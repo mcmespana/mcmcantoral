@@ -11,9 +11,9 @@
  *    letra» en la consola (apagada de serie: la letra manda, 09/12/2026).
  *
  * La información («● 12 te siguen · wifi», «Sigues a Ana · wifi») va en
- * una píldora a la izquierda que empieza abierta y **se pliega sola al
- * minuto** en «● 12» (`useLiveRowFold`); se abre tocándola. Los botones de la
- * derecha (‹ ›, reacciones, ir por libre) se quedan siempre.
+ * una píldora a la izquierda que **empieza plegada** («●›»,
+ * `useLiveRowFold`); tocarla la abre un minuto. Los botones de la derecha
+ * (‹ ›, reacciones, ir por libre) se quedan siempre.
  *
  * El destello (`kind: 'destello'`) late además el borde de la pantalla
  * (`LiveFlash`, montado por la pantalla): nunca tapa la letra.
@@ -146,7 +146,10 @@ export default function LiveLayer({
   const incoming = reactions.length ? (
     <View
       pointerEvents="none"
-      style={[styles.reactions, { bottom: bottomOffset + TouchTarget.live + 24 }]}
+      style={[
+        styles.reactions,
+        { bottom: bottomOffset + TouchTarget.live + 24 },
+      ]}
       accessibilityLabel="Reacciones"
     >
       {reactions.map((r) => (
@@ -161,235 +164,238 @@ export default function LiveLayer({
 
   return (
     <>
-    {incoming}
-    <View
-      pointerEvents="box-none"
-      style={[styles.wrap, { bottom: bottomOffset }]}
-      onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
-    >
-      {countdown && countdownLeft > -5_000 ? (
-        <View style={[styles.cinta, styles.cintaCuenta]}>
-          <MaterialIcons name="timer" size={28} color={t.onAccent} />
-          <Text style={styles.cintaTextOnAccent} numberOfLines={2}>
-            {countdown.label} · {countdownLabel(countdownLeft)}
-          </Text>
-        </View>
-      ) : null}
-
-      {cueLive ? (
-        <View style={styles.cinta}>
-          <Text style={styles.cintaText} numberOfLines={1}>
-            Ahora: {cueLive.label}
-          </Text>
-        </View>
-      ) : null}
-
-      {aviso ? (
-        <PressableFeedback
-          onPress={() => setDismissed((d) => [...d.slice(-20), aviso.id])}
-          style={[styles.cinta, aviso.kind === 'destello' && styles.cintaFlash]}
-          accessibilityRole="button"
-          accessibilityLabel={`Aviso: ${aviso.text}. Toca para quitarlo`}
-          accessibilityLiveRegion="assertive"
-        >
-          <PressableFeedback.Highlight />
-          {aviso.to && aviso.to !== 'todos' ? (
-            <Text style={styles.cintaTo}>{aviso.to.toUpperCase()}</Text>
-          ) : null}
-          <Text style={styles.cintaText} numberOfLines={3}>
-            {aviso.text}
-          </Text>
-        </PressableFeedback>
-      ) : null}
-
-      {compact ? null : isMaster ? (
-        <>
-          <View style={styles.row} pointerEvents="box-none">
-            <StatusPill
-              open={fold.open}
-              onToggle={fold.toggle}
-              short=""
-              shortIcon="chevron-right"
-              // Plegada, solo el punto rojo: «estás dirigiendo».
-              title={followersLine(presence?.total ?? 0)}
-              meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
-                // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
-                // por dónde vas tú.
-                presence?.total
-                  ? viaBreakdown(presence.byVia, { short: true })
-                  : viaLabel(live.via)
-              }`}
-            />
-            {fold.open ? null : spacer}
-            <LiveButton
-              icon="chevron-left"
-              label="Canción anterior"
-              onPress={onPrev}
-              disabled={!hasPrev}
-            />
-            <LiveButton
-              icon="chevron-right"
-              label="Canción siguiente"
-              onPress={onNext}
-              disabled={!hasNext}
-            />
+      {incoming}
+      <View
+        pointerEvents="box-none"
+        style={[styles.wrap, { bottom: bottomOffset }]}
+        onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
+      >
+        {countdown && countdownLeft > -5_000 ? (
+          <View style={[styles.cinta, styles.cintaCuenta]}>
+            <MaterialIcons name="timer" size={28} color={t.onAccent} />
+            <Text style={styles.cintaTextOnAccent} numberOfLines={2}>
+              {countdown.label} · {countdownLabel(countdownLeft)}
+            </Text>
           </View>
-          {prefs.avisosRibbon ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.presets}
-              keyboardShouldPersistTaps="handled"
-            >
-              <PressableFeedback
-                onPress={() => {
-                  h.tap();
-                  setShowSheet(true);
-                }}
-                style={[styles.preset, styles.presetPrimary]}
-                accessibilityRole="button"
-                accessibilityLabel="Más avisos y opciones del directo"
-              >
-                <PressableFeedback.Highlight />
-                <MaterialIcons name="campaign" size={24} color={t.onAccent} />
-                <Text style={styles.presetPrimaryText}>Avisos</Text>
-              </PressableFeedback>
-              {config.livePresets.map((p) => (
-                <PressableFeedback
-                  key={p.id}
-                  onPress={() => {
-                    h.tap();
-                    live.sendAviso({
-                      kind: p.kind,
-                      text: p.text,
-                      preset: p.id,
-                    });
-                  }}
-                  style={styles.preset}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mandar a todos: ${p.text}`}
-                >
-                  <PressableFeedback.Highlight />
-                  <Text style={styles.presetText} numberOfLines={1}>
-                    {p.text}
-                  </Text>
-                </PressableFeedback>
-              ))}
-            </ScrollView>
-          ) : null}
-          <LiveAvisosSheet
-            visible={showSheet}
-            onClose={() => setShowSheet(false)}
-          />
-        </>
-      ) : (
-        <>
-          <View style={styles.row} pointerEvents="box-none">
-            {tray && !state?.reactionsOff ? (
+        ) : null}
+
+        {cueLive ? (
+          <View style={styles.cinta}>
+            <Text style={styles.cintaText} numberOfLines={1}>
+              Ahora: {cueLive.label}
+            </Text>
+          </View>
+        ) : null}
+
+        {aviso ? (
+          <PressableFeedback
+            onPress={() => setDismissed((d) => [...d.slice(-20), aviso.id])}
+            style={[
+              styles.cinta,
+              aviso.kind === 'destello' && styles.cintaFlash,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Aviso: ${aviso.text}. Toca para quitarlo`}
+            accessibilityLiveRegion="assertive"
+          >
+            <PressableFeedback.Highlight />
+            {aviso.to && aviso.to !== 'todos' ? (
+              <Text style={styles.cintaTo}>{aviso.to.toUpperCase()}</Text>
+            ) : null}
+            <Text style={styles.cintaText} numberOfLines={3}>
+              {aviso.text}
+            </Text>
+          </PressableFeedback>
+        ) : null}
+
+        {compact ? null : isMaster ? (
+          <>
+            <View style={styles.row} pointerEvents="box-none">
+              <StatusPill
+                open={fold.open}
+                onToggle={fold.toggle}
+                short=""
+                shortIcon="chevron-right"
+                // Plegada, solo el punto rojo: «estás dirigiendo».
+                title={followersLine(presence?.total ?? 0)}
+                meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
+                  // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
+                  // por dónde vas tú.
+                  presence?.total
+                    ? viaBreakdown(presence.byVia, { short: true })
+                    : viaLabel(live.via)
+                }`}
+              />
+              {fold.open ? null : spacer}
+              <LiveButton
+                icon="chevron-left"
+                label="Canción anterior"
+                onPress={onPrev}
+                disabled={!hasPrev}
+              />
+              <LiveButton
+                icon="chevron-right"
+                label="Canción siguiente"
+                onPress={onNext}
+                disabled={!hasNext}
+              />
+            </View>
+            {prefs.avisosRibbon ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                style={styles.trayInline}
-                contentContainerStyle={styles.tray}
+                contentContainerStyle={styles.presets}
                 keyboardShouldPersistTaps="handled"
               >
-                {config.reactions.map((e) => (
+                <PressableFeedback
+                  onPress={() => {
+                    h.tap();
+                    setShowSheet(true);
+                  }}
+                  style={[styles.preset, styles.presetPrimary]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Más avisos y opciones del directo"
+                >
+                  <PressableFeedback.Highlight />
+                  <MaterialIcons name="campaign" size={24} color={t.onAccent} />
+                  <Text style={styles.presetPrimaryText}>Avisos</Text>
+                </PressableFeedback>
+                {config.livePresets.map((p) => (
                   <PressableFeedback
-                    key={e}
+                    key={p.id}
                     onPress={() => {
                       h.tap();
-                      live.react(e);
+                      live.sendAviso({
+                        kind: p.kind,
+                        text: p.text,
+                        preset: p.id,
+                      });
                     }}
-                    style={styles.trayItem}
+                    style={styles.preset}
                     accessibilityRole="button"
-                    accessibilityLabel={`Reaccionar ${e}`}
+                    accessibilityLabel={`Mandar a todos: ${p.text}`}
                   >
                     <PressableFeedback.Highlight />
-                    <Text style={styles.trayEmoji}>{e}</Text>
+                    <Text style={styles.presetText} numberOfLines={1}>
+                      {p.text}
+                    </Text>
                   </PressableFeedback>
                 ))}
               </ScrollView>
-            ) : (
-              <>
-                <StatusPill
-                  open={fold.open}
-                  onToggle={fold.toggle}
-                  off={live.via.length === 0}
-                  short={live.free ? 'Libre' : ''}
-                  shortIcon={live.free ? undefined : 'chevron-right'}
-                  title={
-                    live.free
-                      ? 'Vas por libre'
-                      : `Sigues a ${masterName || 'quien dirige'}`
-                  }
-                  meta={viaLabel(live.via)}
-                />
-                {fold.open ? null : spacer}
-              </>
-            )}
-            {choir.overrideTranspose !== null ? (
-              <LiveButton
-                icon="music-note"
-                label="Volver al tono del maestro"
-                onPress={() => choir.setOverrideTranspose(null)}
-              />
             ) : null}
-            {!state?.reactionsOff ? (
-              <LiveButton
-                icon={tray ? 'close' : 'add-reaction'}
-                label={tray ? 'Cerrar reacciones' : 'Reaccionar'}
-                onPress={() => setTray((v) => !v)}
-              />
-            ) : null}
-            {paged && !live.free ? (
-              // Pasar página no es cambiar de canción: se puede ir con el
-              // maestro y pasar las páginas a mano (usuario, 10/12/2026).
-              <LiveButton
-                icon={prefs.autoPage ? 'auto-stories' : 'menu-book'}
-                label={
-                  prefs.autoPage
-                    ? 'Pasar página solo: encendido'
-                    : 'Pasar página solo: apagado'
-                }
-                active={prefs.autoPage}
-                onPress={() => live.setPrefs({ autoPage: !prefs.autoPage })}
-              />
-            ) : null}
-            <LiveButton
-              icon={live.free ? 'sensors' : 'directions-walk'}
-              label={live.free ? 'Volver a directo' : 'Ir por libre'}
-              onPress={() => live.setFree(!live.free)}
-              showLabel
+            <LiveAvisosSheet
+              visible={showSheet}
+              onClose={() => setShowSheet(false)}
             />
-          </View>
-          {live.catalogNewer ? (
-            <PressableFeedback
-              onPress={() => void live.updateCatalog()}
-              style={styles.catalogRow}
-              accessibilityRole="button"
-              accessibilityLabel="Quien dirige tiene un cantoral más nuevo. Actualizar"
-            >
-              <PressableFeedback.Highlight />
-              <MaterialIcons name="sync" size={20} color={t.accentText} />
-              <Text style={styles.catalogText}>
-                Quien dirige tiene un cantoral más nuevo · Actualizar
-              </Text>
-            </PressableFeedback>
-          ) : null}
-        </>
-      )}
-      {live.localError ? (
-        <PressableFeedback
-          onPress={() => live.reportLocalError(null)}
-          style={styles.catalogRow}
-          accessibilityRole="button"
-          accessibilityLabel={`${live.localError}. Toca para cerrar`}
-        >
-          <MaterialIcons name="wifi-off" size={20} color={t.textSecondary} />
-          <Text style={styles.rowMeta}>{live.localError}</Text>
-        </PressableFeedback>
-      ) : null}
-    </View>
+          </>
+        ) : (
+          <>
+            <View style={styles.row} pointerEvents="box-none">
+              {tray && !state?.reactionsOff ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.trayInline}
+                  contentContainerStyle={styles.tray}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  {config.reactions.map((e) => (
+                    <PressableFeedback
+                      key={e}
+                      onPress={() => {
+                        h.tap();
+                        live.react(e);
+                      }}
+                      style={styles.trayItem}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reaccionar ${e}`}
+                    >
+                      <PressableFeedback.Highlight />
+                      <Text style={styles.trayEmoji}>{e}</Text>
+                    </PressableFeedback>
+                  ))}
+                </ScrollView>
+              ) : (
+                <>
+                  <StatusPill
+                    open={fold.open}
+                    onToggle={fold.toggle}
+                    off={live.via.length === 0}
+                    short={live.free ? 'Libre' : ''}
+                    shortIcon={live.free ? undefined : 'chevron-right'}
+                    title={
+                      live.free
+                        ? 'Vas por libre'
+                        : `Sigues a ${masterName || 'quien dirige'}`
+                    }
+                    meta={viaLabel(live.via)}
+                  />
+                  {fold.open ? null : spacer}
+                </>
+              )}
+              {choir.overrideTranspose !== null ? (
+                <LiveButton
+                  icon="music-note"
+                  label="Volver al tono del maestro"
+                  onPress={() => choir.setOverrideTranspose(null)}
+                />
+              ) : null}
+              {!state?.reactionsOff ? (
+                <LiveButton
+                  icon={tray ? 'close' : 'add-reaction'}
+                  label={tray ? 'Cerrar reacciones' : 'Reaccionar'}
+                  onPress={() => setTray((v) => !v)}
+                />
+              ) : null}
+              {paged && !live.free ? (
+                // Pasar página no es cambiar de canción: se puede ir con el
+                // maestro y pasar las páginas a mano (usuario, 10/12/2026).
+                <LiveButton
+                  icon={prefs.autoPage ? 'auto-stories' : 'menu-book'}
+                  label={
+                    prefs.autoPage
+                      ? 'Pasar página solo: encendido'
+                      : 'Pasar página solo: apagado'
+                  }
+                  active={prefs.autoPage}
+                  onPress={() => live.setPrefs({ autoPage: !prefs.autoPage })}
+                />
+              ) : null}
+              <LiveButton
+                icon={live.free ? 'sensors' : 'directions-walk'}
+                label={live.free ? 'Volver a directo' : 'Ir por libre'}
+                onPress={() => live.setFree(!live.free)}
+                showLabel
+              />
+            </View>
+            {live.catalogNewer ? (
+              <PressableFeedback
+                onPress={() => void live.updateCatalog()}
+                style={styles.catalogRow}
+                accessibilityRole="button"
+                accessibilityLabel="Quien dirige tiene un cantoral más nuevo. Actualizar"
+              >
+                <PressableFeedback.Highlight />
+                <MaterialIcons name="sync" size={20} color={t.accentText} />
+                <Text style={styles.catalogText}>
+                  Quien dirige tiene un cantoral más nuevo · Actualizar
+                </Text>
+              </PressableFeedback>
+            ) : null}
+          </>
+        )}
+        {live.localError ? (
+          <PressableFeedback
+            onPress={() => live.reportLocalError(null)}
+            style={styles.catalogRow}
+            accessibilityRole="button"
+            accessibilityLabel={`${live.localError}. Toca para cerrar`}
+          >
+            <MaterialIcons name="wifi-off" size={20} color={t.textSecondary} />
+            <Text style={styles.rowMeta}>{live.localError}</Text>
+          </PressableFeedback>
+        ) : null}
+      </View>
     </>
   );
 }
@@ -467,9 +473,7 @@ function StatusPill({
               />
             ) : null}
             {short ? (
-              <Text style={[pillStyles.short, { color: t.text }]}>
-                {short}
-              </Text>
+              <Text style={[pillStyles.short, { color: t.text }]}>{short}</Text>
             ) : null}
           </>
         )}
@@ -633,7 +637,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       opacity: 0.92,
     },
     reaction: {
-      fontSize: 20,
+      ...typography.h3,
       lineHeight: 24,
     },
     reactionN: {

@@ -297,7 +297,10 @@ export const useSongProcessor = ({
   const songHtml = useMemo(
     () =>
       builtHtml
-        ? foldAbcInHtml(builtHtml, foldKey ? foldKey.split(',').map(Number) : [])
+        ? foldAbcInHtml(
+            builtHtml,
+            foldKey ? foldKey.split(',').map(Number) : [],
+          )
         : 'Cargando…',
     [builtHtml, foldKey],
   );

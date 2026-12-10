@@ -58,7 +58,11 @@ const run = (js: string) => {
   (0, eval)(js);
 };
 
-type W = Window & { ABCJS?: unknown; __SONG_ABC__?: unknown };
+type W = Window & {
+  ABCJS?: unknown;
+  __SONG_ABC__?: unknown;
+  __abcjsTried?: unknown;
+};
 
 /** abcjs de mentira: deja un `<svg>` donde se le pide. */
 const fakeRender = (
@@ -72,6 +76,7 @@ const fakeRender = (
 afterEach(() => {
   delete (window as W).ABCJS;
   delete (window as W).__SONG_ABC__;
+  delete (window as W).__abcjsTried;
 });
 
 it('pinta con renderAbc: ABC decodificado, visualTranspose y etiqueta', () => {
@@ -92,6 +97,9 @@ it('pinta con renderAbc: ABC decodificado, visualTranspose y etiqueta', () => {
 
 it('sin abcjs, enseña el ABC en texto', () => {
   load(html(0));
+  // abcjs va en el documento como texto (`#abcjs-src`) y se arranca al
+  // pintar: aquí no llega (como si fallara al cargar).
+  document.getElementById('abcjs-src')?.remove();
   run(ABC_DRAW_JS);
   expect(document.querySelector('.abc pre.abc-src')?.textContent).toBe(ABC);
 });

@@ -15,13 +15,7 @@ import {
   useRef,
   useMemo,
 } from 'react';
-import {
-  StyleSheet,
-  View,
-  Platform,
-  Dimensions,
-  TouchableOpacity,
-} from 'react-native';
+import { StyleSheet, View, Platform, Dimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -32,7 +26,6 @@ import Animated, {
 import SongSwipePeek from '@/components/SongSwipePeek';
 import { useGestureHint } from '@/hooks/useGestureHint';
 import { scheduleOnRN } from 'react-native-worklets';
-import { MaterialIcons } from '@/components/ui/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector } from 'react-native-gesture-handler';
 import {
@@ -74,7 +67,7 @@ import { useLive } from '@/contexts/LiveContext';
 import { useSongVoicing, voicingText } from '@/hooks/useSongVoicing';
 import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
-import { IconSymbol } from '@/components/ui/IconSymbol';
+import SongHeaderActions from '@/components/song-detail/SongHeaderActions';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
 import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -87,7 +80,7 @@ import { useScoreEditor } from '@/hooks/useScoreEditor';
 import { plainLyrics } from '@/utils/plainLyrics';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
-import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { springs } from '@/constants/animations';
 import { h } from '@/utils/haptics';
@@ -99,7 +92,6 @@ import SongMediaSheet from '@/components/song-media/SongMediaSheet';
 import FloatingMediaPlayer, {
   type FloatingMediaSource,
 } from '@/components/song-media/FloatingMediaPlayer';
-import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
@@ -108,13 +100,11 @@ import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
 
-// Apple iOS system green — used as a "selected/done" tint inside the
-// add/remove song button. Not part of the MCM brand palette: it's an
-// intentional native iOS convention preserved for visual consistency.
-const APPLE_SYSTEM_GREEN = SwipeColors.add;
-
-
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
+// Cambio de canción: la letra vieja se apaga deprisa y la nueva se enciende
+// un poco más despacio cuando la hoja avisa de que ya está maquetada.
+const SHEET_FADE_OUT_MS = 80;
+const SHEET_FADE_IN_MS = 140;
 
 /** La canción que se pinta, ya resuelta (ver `hooks/useRouteSong.ts`). */
 interface SongDetailParams {
@@ -431,12 +421,14 @@ function SongDetailBody({
   // `utils/songSheetLayout.ts`), sin pasos intermedios. Vale también para
   // quien sigue al maestro. Si el aviso no llega, a los 1,5 s se enciende.
   const sheetOpacity = useSharedValue(1);
-  const revealSheet = () => sheetOpacity.set(withTiming(1, { duration: 140 }));
+  const revealSheet = () =>
+    sheetOpacity.set(withTiming(1, { duration: SHEET_FADE_IN_MS }));
   const lastFile = useRef(filename);
   useEffect(() => {
     if (lastFile.current === filename) return;
     lastFile.current = filename;
-    if (sheetOpacity.get() > 0) sheetOpacity.set(withTiming(0, { duration: 80 }));
+    if (sheetOpacity.get() > 0)
+      sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
     const t = setTimeout(revealSheet, 1500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -635,66 +627,38 @@ function SongDetailBody({
     // Mismo color que el back del stack: en Android/web la cabecera es la
     // barra amarilla sólida y el amarillo/azul de iOS no se leía sobre ella.
     const headerIconColor = cantoralHeaderTint(isDark);
+    const toggleSelected = () => {
+      if (isSelected) {
+        h.remove();
+        removeSong(filename);
+        return;
+      }
+      h.add();
+      addSong(filename);
+      toast.show({
+        label: 'Añadida a tu selección',
+        actionLabel: 'Ver',
+        onActionPress: ({ hide }) => {
+          hide();
+          openCantoral('SelectedSongs');
+        },
+      });
+    };
     navigation.setOptions({
       // «Solo la letra»: fuera la cabecera (vuelve con la píldora).
       headerShown: !readerMode,
       headerTitle: '',
       headerRight: () => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-          {songHasMedia && (
-            <TouchableOpacity
-              onPress={() => {
-                h.tap();
-                setShowMediaSheet(true);
-              }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={{ paddingHorizontal: 6, paddingVertical: 4 }}
-              accessibilityLabel="Multimedia y ficha"
-            >
-              <MaterialIcons
-                name="ondemand-video"
-                size={22}
-                color={headerIconColor}
-              />
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            onPress={() => {
-              if (isSelected) {
-                h.remove();
-                removeSong(filename);
-              } else {
-                h.add();
-                addSong(filename);
-                toast.show({
-                  label: 'Añadida a tu selección',
-                  actionLabel: 'Ver',
-                  onActionPress: ({ hide }) => {
-                    hide();
-                    openCantoral('SelectedSongs');
-                  },
-                });
-              }
-            }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={{ paddingHorizontal: 6, paddingVertical: 4 }}
-            accessibilityLabel={
-              isSelected ? 'Quitar de tu selección' : 'Añadir a tu selección'
-            }
-          >
-            <IconSymbol
-              name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
-              size={24}
-              // El estado ya lo dice la forma (✓ relleno frente a +). El
-              // verde de iOS no se lee sobre la barra amarilla de Android/web.
-              color={
-                isSelected && Platform.OS === 'ios'
-                  ? APPLE_SYSTEM_GREEN
-                  : headerIconColor
-              }
-            />
-          </TouchableOpacity>
-        </View>
+        <SongHeaderActions
+          color={headerIconColor}
+          hasMedia={songHasMedia}
+          isSelected={isSelected}
+          onMedia={() => {
+            h.tap();
+            setShowMediaSheet(true);
+          }}
+          onToggleSelected={toggleSelected}
+        />
       ),
     });
   }, [
@@ -850,7 +814,7 @@ function SongDetailBody({
     // VIEJA entrando por el otro lado mientras la nueva cargaba, y luego la
     // nueva recolocándose: mareaba (usuario, 10/12/2026).
     if (velocity === 0) {
-      sheetOpacity.set(withTiming(0, { duration: 80 }));
+      sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
       swap();
       return;
     }
@@ -1254,36 +1218,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 0,
-  },
-  floatBtn: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    zIndex: 10,
-    ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.15)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        elevation: 4,
-      },
-    }),
-  },
-  mediaDot: {
-    position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: radii.xs,
-    backgroundColor: brandColors.accent,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
   },
 });
