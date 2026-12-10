@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 21:17 — Partituras: en lo que suena, con la cejilla
+
+- Las partituras ABC se guardan en el **tono de los acordes** (el `{key:}`,
+  sin cejilla) y en nota real. La hoja las pinta ahora en **lo que suena**:
+  tono + cejilla (Do con cejilla 2 → Re), también para quien ve el tono real,
+  que antes las veía con la cejilla sumada de más (`abcTransposeFor`,
+  `utils/songDocument.ts`, zona espejo; también el PDF de la playlist).
+- Ajustes → ¿Qué tocas?: «Partituras: En lo que suena / Como los acordes»
+  (sale si ves la cejilla). «Como los acordes» es para un teclado que
+  transporta solo (`LivePrefs.abcFollowCapo`, `ScoreChoice`).
+- El admin del cantoral pregunta al poner una partitura en qué tono está
+  escrita y la pasa al de los acordes; Mi Navidad, Bella noche y El
+  tamborilero, que estaban en lo que suena, ya están pasadas.
+
 ## 2026-12-10 20:43 — Directo: la información plegada es una pestañita en el borde
 
 - La píldora del directo de la pantalla de canción («● ›», abajo a la

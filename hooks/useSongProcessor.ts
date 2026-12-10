@@ -53,6 +53,8 @@ export interface UseSongProcessorParams {
   author?: string;
   key?: string;
   capo?: number;
+  /** Partituras en lo que suena (con la cejilla), de serie (`songDocument`). */
+  abcFollowCapo?: boolean;
   /** Duración `m:ss` (la publica el cantoral): insignia en la hoja. */
   duration?: string;
   /** Tachado, «para todos» y ⚠ (`SongDocumentOptions`). */
@@ -163,6 +165,7 @@ export const useSongProcessor = ({
   author,
   key,
   capo,
+  abcFollowCapo = true,
   duration,
   strikeKey,
   capoWas,
@@ -255,6 +258,7 @@ export const useSongProcessor = ({
     author,
     key,
     capo,
+    abcFollowCapo,
     duration,
     strikeKey,
     capoWas,
@@ -278,6 +282,7 @@ export const useSongProcessor = ({
         author,
         key,
         capo,
+        abcFollowCapo,
         duration,
         strikeKey,
         capoWas,
