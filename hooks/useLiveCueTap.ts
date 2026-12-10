@@ -9,10 +9,14 @@
  * Devuelve si está activo (para `SongDisplay`), el manejador del mensaje de
  * la hoja (`true` si era suyo) y `pedalStep` (`true` si el pedal era suyo).
  */
+import { useEffect, useRef } from 'react';
 import { useLive } from '@/contexts/LiveContext';
 import { usePedalSettings } from '@/hooks/usePedalSettings';
 import { cueForTap, sectionsForCue, stepCue } from '@/utils/liveSections';
 import { h } from '@/utils/haptics';
+
+/** Espera entre pasar página y mover «vamos por aquí» (ms). */
+export const TURN_CUE_MS = 700;
 
 export function useLiveCueTap(filename: string, content?: string | null) {
   const live = useLive();
@@ -20,8 +24,31 @@ export function useLiveCueTap(filename: string, content?: string | null) {
   const state = live.view.state;
   const on =
     live.role === 'master' && !live.free && state?.song?.filename === filename;
+  // Pasar página = «vamos por aquí» a la primera sección de la página
+  // (`prefs.cueOnTurn`), con espera: dos toques seguidos mandan uno solo.
+  const turnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (turnTimer.current) clearTimeout(turnTimer.current);
+    },
+    [],
+  );
   const onMessage = (data: unknown): boolean => {
-    const d = data as { type?: string; index?: number } | null;
+    const d = data as { type?: string; index?: number; first?: number } | null;
+    if (d?.type === 'sheet-turn') {
+      if (!on || !live.prefs.cueOnTurn) return true;
+      const first = d.first;
+      if (typeof first !== 'number' || first < 0) return true;
+      if (turnTimer.current) clearTimeout(turnTimer.current);
+      turnTimer.current = setTimeout(() => {
+        turnTimer.current = null;
+        if (first === state?.section) return;
+        // Sin etiqueta: se mueve el resalte, sin la cinta «Ahora: …» (que
+        // empuja la letra de todos en cada página).
+        live.cueSection(first);
+      }, TURN_CUE_MS);
+      return true;
+    }
     if (d?.type !== 'live-section-dbltap') return false;
     if (!on || typeof d.index !== 'number') return true;
     const cue = cueForTap(

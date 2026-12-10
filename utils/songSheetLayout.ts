@@ -730,7 +730,25 @@ export const SHEET_LAYOUT_JS = `
     if (next === page) return false;
     page = next;
     showPage();
+    // Quien dirige en directo: «vamos por aquí» puede seguir a su página.
+    post({ type: 'sheet-turn', page: page, first: firstSectionOnPage() });
     return true;
+  }
+
+  /** \`data-i\` de la primera sección que empieza en esta página (o la que viene de la anterior). */
+  function firstSectionOnPage() {
+    var sheet = document.querySelector('.sheet');
+    if (!sheet) return -1;
+    var secs = sheet.querySelectorAll('section.sec[data-i]'), prev = -1;
+    for (var i = 0; i < secs.length; i++) {
+      if (!shown(secs[i])) continue;
+      var p = pageOfEl(sheet, secs[i]);
+      var idx = +secs[i].getAttribute('data-i');
+      if (p === page) return idx;
+      if (p > page) break;
+      prev = idx;
+    }
+    return prev;
   }
 
   function columnsUsed(sheet, colW, gap) {

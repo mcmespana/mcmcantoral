@@ -131,6 +131,18 @@ export interface LivePrefs {
    * de serie (ocupa sitio de letra); se enciende en la consola.
    */
   avisosRibbon: boolean;
+  /**
+   * Quien sigue, con la hoja en páginas: pasar sola a la página de la
+   * sección por la que va el maestro. Encendido de serie; se apaga junto a
+   * «Ir por libre» (pasar página no es cambiar de canción).
+   */
+  autoPage: boolean;
+  /**
+   * Quien dirige: al pasar página, «vamos por aquí» salta a la primera
+   * sección de su página (con una espera, para que dos toques seguidos no
+   * hagan parpadear a nadie). Se apaga en la consola.
+   */
+  cueOnTurn: boolean;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -142,6 +154,8 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   shift: 0,
   instrument: null,
   avisosRibbon: false,
+  autoPage: true,
+  cueOnTurn: true,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

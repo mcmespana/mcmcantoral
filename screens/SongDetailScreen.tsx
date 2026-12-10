@@ -959,6 +959,7 @@ function SongDetailBody({
         }
         pageRequest={pedal.pageRequest}
         liveCueTap={extras.liveCueTap}
+        liveAutoPage={live.prefs.autoPage}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
