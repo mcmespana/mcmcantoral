@@ -1,6 +1,6 @@
 /**
  * La fila del directo bajo la letra («● En directo · 12 te siguen»), plegada
- * o abierta. **Empieza plegada** en una píldora («●›»): la información está
+ * o abierta. **Empieza plegada** en una pestañita «›» pegada al borde: la información está
  * a un toque, pero no se come la vista de la letra. Tocarla la abre un
  * minuto (luego se pliega sola); tocarla abierta la pliega ya.
  *
@@ -15,7 +15,7 @@ export const FOLD_AFTER_MS = 60_000;
 
 type Fold = { open: boolean; openedAt: number };
 
-// Plegada de serie: «● ›» y nada más; la información, a un toque
+// Plegada de serie: la pestañita «›» y nada más; la información, a un toque
 // (usuario, 10/12/2026: «a cuántos diriges me la pela»).
 const START: Fold = { open: false, openedAt: 0 };
 let fold: Fold = START;

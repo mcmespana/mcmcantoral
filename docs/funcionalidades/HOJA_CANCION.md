@@ -93,14 +93,14 @@ media palabra.
 
 ## Opciones (`SettingsContext`)
 
-| Ajuste         | Dónde                                                                          | Por defecto |
-| -------------- | ------------------------------------------------------------------------------ | ----------- |
-| `compactView`  | Menú de la canción → «Plegar estribillos repetidos» (solo si alguno se repite) | No          |
-| `verseNumbers` | «Letra y vista» → Números                                                      | Sí          |
-| `songMap`      | «Letra y vista» → Mapa (solo si la canción tiene mapa que enseñar)             | No          |
-| `fontFamily`   | «Letra y vista» → Fuente                                                       | Sistema     |
-| `chorusStyle`  | «Letra y vista» → Estribillo                                                   | Negrita     |
-| `featuredTags` | Onboarding → «Destacadas» o Etiquetas → Editar → Destacar (atajos arriba del cantoral)                   | Ninguna     |
+| Ajuste         | Dónde                                                                                  | Por defecto |
+| -------------- | -------------------------------------------------------------------------------------- | ----------- |
+| `compactView`  | Menú de la canción → «Plegar estribillos repetidos» (solo si alguno se repite)         | No          |
+| `verseNumbers` | «Letra y vista» → Números                                                              | Sí          |
+| `songMap`      | «Letra y vista» → Mapa (solo si la canción tiene mapa que enseñar)                     | No          |
+| `fontFamily`   | «Letra y vista» → Fuente                                                               | Sistema     |
+| `chorusStyle`  | «Letra y vista» → Estribillo                                                           | Negrita     |
+| `featuredTags` | Onboarding → «Destacadas» o Etiquetas → Editar → Destacar (atajos arriba del cantoral) | Ninguna     |
 
 **Onboarding** (`components/song-onboarding/CantoralOnboarding.tsx`, lógica
 en `utils/cantoralOnboarding.ts`): se abre solo la primera vez que se entra
@@ -154,6 +154,9 @@ un móvil o un iPad, también al lado del editor Raw mientras se escribe.
   React Native en la hoja, salta).
 - **Al cambiar la hoja**: `npm run build:sheet-bundle` y commitear
   `mcm-sheet.js` en el cantoral, o el admin enseñará la versión anterior.
+- **Desde el 10/12/2026 sale de aquí** (MCM Cantoral), no de MCM App: lleva
+  el atril por páginas sin estrofas partidas y las partituras. Generarlo
+  desde MCM App lo dejaría sin eso (avisado en el `AGENTS.md` del cantoral).
 - **El editor Visual** (el de arrastrar acordes, el que más se usa) se
   parece a la app: acordes azules sin pastilla maciza, el estribillo con la
   raya amarilla y en negrita, la marca «ESTRIBILLO», intros como fila de

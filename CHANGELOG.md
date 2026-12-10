@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 20:43 — Directo: la información plegada es una pestañita en el borde
+
+- La píldora del directo de la pantalla de canción («● ›», abajo a la
+  izquierda) se pliega ahora en una **pestañita «›» pegada al borde
+  izquierdo**, a la misma altura; tocarla la abre como antes
+  (`components/live/LiveLayer.tsx`, `StatusPill`). El toque sigue siendo de
+  56 pt.
+
 ## 2026-12-10 20:15 — Lo del ensayo se queda: apuntes del coro, tono y cejilla en el repertorio, tono al cantoral y laboratorio del atril
 
 - **Apuntes de quien dirige** (`services/choirSessionService.ts`,
