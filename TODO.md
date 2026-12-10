@@ -6,6 +6,56 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## ▶▶▶ iPad en el atril (10/12/2026): lo que queda de la tanda urgente
+
+> Hecha deprisa y **sin pasar tsc, lint ni tests** (lo pidió el usuario: «lo
+> que falte que otro agente lo arregle»). Commits en la rama
+> `claude/sweet-wright-gqam88`. Contexto: CHANGELOG del 10/12 18:50.
+
+1. [ ] `npm install`, `npx tsc --noEmit`, `npm run typecheck:tests`,
+       `npm run format`, `npm run lint`, `npm test`, y arreglar lo que salga.
+       Tests que seguro cambian: `songSheetLayout*` (paginar, ancla, velo,
+       `sheet-turn`), `liveCueTap.dom` (`cueOnTurn`), `liveSections`
+       (anillo, 60 s, `reveal`, `autoPage`), `abcParts` (`abcFolded` sin
+       instrumento pliega), `abcPlay.dom` (velocidades, 120), la fila del
+       directo (`useLiveRowFold` empieza plegada), `songSheet*` (`sameNotes`,
+       sin adivinar con estribillo marcado, `markEnvsWithAbc`), `bottomBar`
+       (`liveDot`), `songDisplayBridge` (`mark()` antes de cambiar el cuerpo),
+       `songWorkspace` (`followedSelectable`, `followedCaption`) y la
+       bienvenida (el paso «role» cierra con «Listo»).
+2. [ ] Tests nuevos (regla 5): ancla de página al remaquetar; `foldAbcInHtml`;
+       `markEnvsWithAbc`; quien sigue toca una fila → `setFree(true)` y abre
+       con la lista del directo; irse por libre conserva tono y cejilla.
+3. [ ] **Laboratorio del atril**: un script de Playwright que pinte las
+       canciones de Navidad de la semilla a 1024×768 y 768×1024 y saque una
+       captura por página, para comparar antes y después sin el iPad.
+4. [ ] Si el fundido al cambiar de canción aún se nota en el iPad 6: doble
+       WebView (la siguiente se maqueta detrás).
+5. [ ] Partitura en mitad de un estribillo: la sección se parte en tres
+       (estribillo · partitura · resto); debería ser una con la partitura
+       dentro.
+6. [ ] Las cintas («Ahora: …», avisos) aún cambian el relleno de la hoja y la
+       remaquetan: que floten como la fila del directo.
+7. [ ] `design.md` §8 («los avisos empujan, no tapan»): la fila del directo
+       ahora flota sobre la letra.
+8. [ ] Barra de abajo del atril translúcida, con la letra pasando por debajo
+       (punto 1 del usuario; hecho solo para la fila del directo).
+9. [ ] Quien sigue: la cinta «Ahora: …» compacta, en la línea de las
+       reacciones (punto 6).
+10. [ ] Partitura más alta que la página: se corta; escalarla a la altura de
+        la página en modo paginado.
+11. [ ] Vertical u horizontal: probar el Himno (Mediterránea) y El
+        tamborilero en vertical con el laboratorio y decidir.
+12. [ ] «Veré la estrella»: el «solo de guitarra» final cae solo en una
+        página. Evitar una última página con una sola sección corta.
+13. [ ] Feliz Navidad: el usuario dejó una versión sin publicar (no se pudo
+        leer: el MCP de Firebase no conectó). Revisar `{soc}`/`{eoc}` de «I
+        wanna wish you».
+14. [ ] El punto 4 del usuario («un drama gordo sobre el que pensar») quedó
+        sin terminar: preguntarle.
+15. [ ] `npm run build:sheet-bundle` tras los cambios de la zona espejo, si
+        el admin usa la hoja empaquetada.
+
 ## Preparado, a la espera de build nativo
 
 - [ ] **Descargar OTA con la app cerrada (si David lo pide)** — rama

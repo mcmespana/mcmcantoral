@@ -4,6 +4,33 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 18:50 — iPad en el atril: más letra por página, cambios de canción sin parpadeo y un directo más tranquilo
+
+- **Hoja paginada** (zona espejo, `utils/songSheetLayout.ts`): las secciones
+  se parten entre columnas (sin dejar una línea sola arriba o abajo), la
+  cabecera va en una línea y el tamaño se ajusta solo para ahorrar páginas.
+  Al plegar una partitura, cambiar la letra o abrirse la fila del directo
+  **se queda en la página en la que estabas** (antes volvía a la 1).
+- **Cambio de canción**: la hoja llega tapada y avisa (`sheet-ready`) cuando
+  está maquetada; la pantalla funde sin deslizar con ‹ ›, el pedal o el
+  maestro. Las partituras ya vienen plegadas en el HTML.
+- **Partituras**: sin instrumento elegido se pliegan las de instrumento (la
+  voz no). ▶ Escuchar con cuatro velocidades (0,75×–1,5×) y a 120 sin `Q:`.
+- **Estribillos**: un `{soc}` con partitura dentro sigue siendo estribillo;
+  no se adivinan estribillos si la canción ya marca alguno (Feliz Navidad);
+  un estribillo con otros acordes u otras notas no se pliega.
+- **Directo**: la fila flota sobre la letra (sin hueco doble abajo); la
+  píldora de quien dirige se pliega a «›»; las reacciones salen en una
+  columna al margen derecho sin mover nada; «Volver a directo»; «por dónde
+  vamos» dura un minuto y no se corta; quien sigue pasa página cuando la
+  pasa quien dirige (interruptor junto a «Ir por libre»), y en la consola
+  «al pasar página, "vamos por aquí" salta a mi página».
+- **Quien sigue** ve siempre la lista del directo y puede tocar cualquier
+  canción: se va por libre sin que cambie el tono, la cejilla ni lo de su
+  instrumento.
+- **Bienvenida**: una pregunta («¿Cantas o tocas?») y «Listo»; con la voz,
+  sin acordes. Lo demás, en «Más ajustes».
+
 ## 2026-12-10 17:40 — Tiempos: duración estimada de las canciones (A1)
 
 - `utils/songDuration.ts` (nuevo, zona espejo): segundos estimados por la letra (líneas × 6 s + 10 s de entrada, el estribillo tras cada estrofa o las veces que lo llame `{chorus}`, `{tempo}` acelera o frena, tope de 8 min); si la canción trae `{duration}` o `duration`, manda esa. Probado con las 288 canciones de la semilla (media 3:30).
