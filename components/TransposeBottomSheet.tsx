@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { h } from '@/utils/haptics';
 import BottomSheet from './BottomSheet';
@@ -12,6 +13,7 @@ import {
   valueBoxStyle,
 } from '@/components/song-sheet/sheetKit';
 import { radii } from '@/constants/uiStyles';
+import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -50,6 +52,12 @@ interface Props {
    * la hoja. `youSee`: lo que ves («DO»); `hasCapo`: la canción la lleva.
    */
   mine?: { youSee?: string; hasCapo: boolean };
+  /**
+   * «Dejar este tono en el cantoral» (MCM Cantoral, solo admin:
+   * `hooks/useSaveKeyToCantoral.ts`). Sale con el tono cambiado y «para
+   * todos».
+   */
+  cantoral?: { busy: boolean; save: () => void };
 }
 
 const semitonesLabel = (n: number) =>
@@ -63,6 +71,7 @@ export default function TransposeBottomSheet({
   originalCapo,
   scope,
   mine,
+  cantoral,
   ...rest
 }: Props) {
   // Un instrumento elegido en «¿Para quién?»: la hoja es la suya.
@@ -230,6 +239,36 @@ export default function TransposeBottomSheet({
           <Text style={[styles.hint, { color: p.label }]}>
             Mantén pulsado para ir rápido
           </Text>
+          {cantoral && isTransposed && !own ? (
+            <PressableFeedback
+              onPress={cantoral.save}
+              isDisabled={cantoral.busy}
+              style={[styles.cantoral, { borderColor: p.cellBorder }]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                songKey
+                  ? `Dejar la canción en ${currentKey} en el cantoral, para todos`
+                  : 'Dejar este tono en el cantoral, para todos'
+              }
+            >
+              <PressableFeedback.Highlight />
+              <MaterialIcons
+                name="library-add-check"
+                size={20}
+                color={p.textSecondary}
+              />
+              <Text
+                style={[styles.cantoralText, { color: p.text }]}
+                numberOfLines={1}
+              >
+                {cantoral.busy
+                  ? 'Guardando en el cantoral…'
+                  : songKey
+                    ? `Dejar en ${currentKey} en el cantoral`
+                    : 'Dejar este tono en el cantoral'}
+              </Text>
+            </PressableFeedback>
+          ) : null}
         </SheetCard>
 
         {/* ━━━━━━━━━━━━━━ CEJILLA ━━━━━━━━━━━━━━ */}
@@ -360,4 +399,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: -4,
   },
+  cantoral: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: TouchTarget.min,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  cantoralText: { ...typography.subhead, fontWeight: '600', flexShrink: 1 },
 });
