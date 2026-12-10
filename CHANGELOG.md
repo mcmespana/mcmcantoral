@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 00:37 — Deslizar de canción: la misma salida, sin aviso desde la animación
+
+- Al soltar el dedo, la letra sigue saliendo por su lado (220 ms, con
+  frenada) y la canción cambia con un temporizador de JS, no con un aviso
+  desde la animación: es lo que cerraba la app en el iPad 6, y así no puede
+  volver por ese camino.
+- Soltar quieto después de pasar el umbral ya no deja la canción nueva
+  desplazada: la letra sale igual que con un deslizamiento rápido.
+
 ## 2026-12-11 00:25 — Directo: pasar página solo parpadea; «Ahora: …», solo desde la consola
 
 - Quien dirige pasa página con «marcar por dónde vamos»: a quien sigue le
