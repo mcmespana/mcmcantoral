@@ -278,6 +278,36 @@ export const SHEET_CSS = `
   @media (prefers-reduced-motion: reduce) {
     body.paged .sheet { transition: none; }
   }
+  /* En páginas, una estrofa larga sigue en la columna de al lado en vez de
+     saltar entera y dejar media columna vacía (usuario, 10/12/2026). Nunca
+     una línea por la mitad, ni la primera o la última de una sección solas. */
+  body.paged .sec { break-inside: auto; }
+  body.paged .sec > .ln:first-child,
+  body.paged .sec > .lbl + .ln,
+  body.paged .rep-one > .lbl + .ln {
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+  }
+  body.paged .sec > .ln:last-child,
+  body.paged .rep-one > .ln:last-child {
+    break-before: avoid;
+    -webkit-column-break-before: avoid;
+  }
+  /* La cabecera se repite en cada página: en una sola línea (título, autor
+     e insignias), que el alto es para la letra. */
+  body.paged h1,
+  body.paged .song-meta-author,
+  body.paged .song-meta-keycapo {
+    display: inline-flex;
+    vertical-align: middle;
+    margin: 0 0.7em 0.3em 0;
+    padding: 0;
+  }
+  body.paged h1 { font-size: 1.1em; }
+  body.paged .song-meta-author { font-size: 0.8em; }
+  body.paged .song-meta-keycapo { gap: 4px; }
+  body.paged .meta-badge { padding: 2px 9px; font-size: 0.72em; }
+  body.paged .song-map { margin-bottom: 0.3em; }
   body.paged .sheet .sec.chorus,
   body.paged .sheet .sec.bridge,
   body.cols .sheet .sec.bridge { margin-left: 0; }
@@ -589,6 +619,8 @@ export const SHEET_LAYOUT_JS = `
    * columnas, así que allí esto no hace nada.
    */
   var SCALES = [1, 0.92, 0.86, 0.8];
+  /** Si la canción cabe en una página con sitio de sobra (atril). */
+  var SCALES_UP = [1.12, 1.06];
   function resetColumns(sheet) {
     document.body.classList.remove('cols');
     document.body.classList.remove('auto-compact');
@@ -770,30 +802,45 @@ export const SHEET_LAYOUT_JS = `
     var pref = colsPref();
     var base = parseFloat(getComputedStyle(sheet).fontSize) || 16;
     var width = wrap.clientWidth;
-    // Como en las columnas del iPad: si con la letra hasta un 20 % más
-    // pequeña cabe toda en UNA página, así; si no, páginas a su tamaño.
-    function layoutAt(si) {
-      var fs = base * SCALES[si], gap = fs * 2.2;
+    // El tamaño de letra se ajusta un poco (hasta un 20 % menos) si así
+    // salen MENOS páginas: «si me falta solo un poco para que quepa, que
+    // quepa» (usuario, 10/12/2026). Nada de última página con dos líneas.
+    // Y si cabe en una con sitio de sobra, un poco más grande. Pasa con el
+    // velo puesto o anclado al sitio: no se ve probar tamaños.
+    function layoutAt(scale) {
+      var fs = base * scale, gap = fs * 2.2;
       var k = Math.max(1, Math.min(3, Math.floor((width + gap) / (fs * 19 + gap))));
       if (pref > 0) k = Math.min(k, pref);
       var colW = (width - (k - 1) * gap) / k;
-      sheet.style.fontSize = SCALES[si] === 1 ? '' : fs + 'px';
+      sheet.style.fontSize = scale === 1 ? '' : fs + 'px';
       sheet.style.height = pageH + 'px';
       sheet.style.columnWidth = colW + 'px';
       sheet.style.columnGap = gap + 'px';
       // Varias columnas a la vista: el estribillo repetido se pliega.
       body.classList.toggle('auto-compact', k > 1);
       relayout();
-      return { k: k, colW: colW, gap: gap, cols: columnsUsed(sheet, colW, gap) };
+      var cols = columnsUsed(sheet, colW, gap);
+      return { scale: scale, k: k, colW: colW, gap: gap, cols: cols, pages: Math.ceil(cols / k) };
     }
-    var chosen = null;
-    for (var si = 0; si < SCALES.length && !chosen; si++) {
-      var plan = layoutAt(si);
-      if (plan.cols <= plan.k) chosen = plan;
+    var chosen = null, last = null;
+    for (var si = 0; si < SCALES.length; si++) {
+      last = layoutAt(SCALES[si]);
+      // Más pequeña solo si ahorra páginas; por debajo del 86 %, solo si
+      // así cabe en una o dos (una canción larga no se lee a lo lejos).
+      if (!chosen || (last.pages < chosen.pages && (last.scale >= 0.86 || last.pages <= 2))) {
+        chosen = last;
+      }
+      if (chosen.pages === 1) break;
     }
-    if (!chosen) chosen = layoutAt(0);
+    if (chosen.scale === 1 && chosen.pages === 1 && pref !== 1) {
+      for (var ui = 0; ui < SCALES_UP.length; ui++) {
+        last = layoutAt(SCALES_UP[ui]);
+        if (last.pages === 1) { chosen = last; break; }
+      }
+    }
+    if (chosen !== last) chosen = layoutAt(chosen.scale);
     stride = chosen.k * (chosen.colW + chosen.gap);
-    pageCount = Math.max(1, Math.ceil(chosen.cols / chosen.k));
+    pageCount = Math.max(1, chosen.pages);
     showPage();
   }
 

@@ -72,6 +72,8 @@ export interface BottomBarItem {
    * ámbar; la etiqueta de accesibilidad tiene que decirlo con palabras.
    */
   badge?: string;
+  /** Punto rojo de «en directo» (la consola de quien dirige). */
+  liveDot?: boolean;
   /** Quieto al final de la barra aunque el resto se deslice («⋯»). */
   pin?: boolean;
 }
@@ -264,6 +266,12 @@ function BarButton({
           {item.label}
         </Text>
       ) : null}
+      {item.liveDot ? (
+        <View
+          pointerEvents="none"
+          style={[styles.liveDot, { backgroundColor: t.live }]}
+        />
+      ) : null}
       {item.badge ? (
         <View
           pointerEvents="none"
@@ -348,6 +356,14 @@ const styles = StyleSheet.create({
   },
   // Insignia pegada a la esquina del icono, dentro del botón (que recorta su
   // resaltado con `overflow: hidden`).
+  liveDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 10,
+    height: 10,
+    borderRadius: radii.pillFull,
+  },
   badge: {
     position: 'absolute',
     top: 3,

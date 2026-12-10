@@ -422,6 +422,8 @@ function SongDetailBody({
   const screenWidth = Dimensions.get('window').width;
 
   const songDuration = useSongDuration(firebaseCategory, filename);
+  // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
+  const [liveSpace, setLiveSpace] = useState(0);
   const foldedScores = useMemo(
     () => abcFolded(abcBlocks(originalChordPro), live.prefs.inst),
     [originalChordPro, live.prefs.inst],
@@ -457,11 +459,17 @@ function SongDetailBody({
     // pantalla baja (el móvil girado) no: serían páginas de tres líneas.
     columns: sheetColumns,
     flow: layout.isWide && !layout.isShort,
-    // La barra inferior (o la píldora de «Solo la letra») flota encima: el
-    // final de la letra queda por encima.
-    bottomInset: readerMode
-      ? READER_PILL_SPACE + insets.bottom + 8
-      : BOTTOM_BAR_SPACE + insets.bottom + 24,
+    // La barra inferior (o la píldora de «Solo la letra») y la fila del
+    // directo flotan encima: el final de la letra queda por encima. Antes,
+    // en directo, la fila iba en el flujo (la hoja ya acababa encima de la
+    // barra) Y la hoja reservaba otra vez el hueco de la barra: ~85 pt de
+    // cada página del iPad, vacíos (10/12/2026).
+    bottomInset:
+      (readerMode
+        ? READER_PILL_SPACE + Math.max(insets.bottom, 8)
+        : BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)) +
+      (live.role !== 'off' ? liveSpace : 0) +
+      8,
     isDark,
     adminMode: isAdmin,
     lineNotes: true,
@@ -983,7 +991,15 @@ function SongDetailBody({
         }
         // Con la consola abierta (o sin menús), aquí solo las cintas: los
         // controles de quien dirige ya están en la consola y en la barra.
-        compact={readerMode || (isMaster && atril.consoleOpen)}
+        // En el iPad, ‹ › y la consola (con su punto rojo) van en la barra:
+        // la fila sería repetirlos y quitar letra.
+        compact={
+          readerMode || (isMaster && (atril.consoleOpen || layout.isWide))
+        }
+        paged={paged}
+        onHeight={(hgt) =>
+          setLiveSpace((prev) => (Math.abs(prev - hgt) > 1 ? hgt : prev))
+        }
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
         hasPrev={nb.prev !== null}

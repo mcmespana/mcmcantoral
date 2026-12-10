@@ -491,6 +491,9 @@ export function useAtril({
       icon: 'space-dashboard',
       label: consoleOpen ? 'Cerrar la consola' : 'Consola del directo',
       active: consoleOpen,
+      // En el iPad la fila del directo no sale (‹ › ya están en la barra):
+      // el punto rojo recuerda que diriges.
+      liveDot: layout.isWide,
       pin: true,
       onPress: () => togglePanelOpen('console'),
     });

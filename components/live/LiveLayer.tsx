@@ -75,6 +75,8 @@ export default function LiveLayer({
   hasNext = false,
   bottomOffset = 0,
   compact = false,
+  paged = false,
+  onHeight,
 }: {
   onPrev?: () => void;
   onNext?: () => void;
@@ -84,6 +86,14 @@ export default function LiveLayer({
   bottomOffset?: number;
   /** Pantalla completa: solo cintas y reacciones, sin fila de controles. */
   compact?: boolean;
+  /** La hoja va en páginas: quien sigue ve «Pasar página solo». */
+  paged?: boolean;
+  /**
+   * Alto que ocupa la capa (flota sobre la letra, transparente): la
+   * pantalla lo suma al margen de abajo de la hoja, que así acaba encima
+   * (en páginas) o pasa por debajo al desplazar (con scroll).
+   */
+  onHeight?: (h: number) => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -129,8 +139,26 @@ export default function LiveLayer({
   const presence = isMaster ? presenceSummary(live.presence, now) : null;
   const masterName = state?.by.name || choir.session?.master?.name;
 
+  // Las reacciones que llegan, en la misma fila (sin otra línea).
+  const incoming = reactions.length ? (
+    <View style={styles.reactions} accessibilityLabel="Reacciones">
+      {reactions.map((r) => (
+        <Text key={r.e} style={styles.reaction}>
+          {r.e}
+          {r.n > 1 ? <Text style={styles.reactionN}>×{r.n}</Text> : null}
+        </Text>
+      ))}
+    </View>
+  ) : (
+    <View style={styles.spacer} />
+  );
+
   return (
-    <View style={[styles.wrap, { marginBottom: bottomOffset }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: bottomOffset }]}
+      onLayout={(e) => onHeight?.(Math.round(e.nativeEvent.layout.height))}
+    >
       {countdown && countdownLeft > -5_000 ? (
         <View style={[styles.cinta, styles.cintaCuenta]}>
           <MaterialIcons name="timer" size={28} color={t.onAccent} />
@@ -166,26 +194,21 @@ export default function LiveLayer({
         </PressableFeedback>
       ) : null}
 
-      {reactions.length ? (
-        <View style={styles.reactions} accessibilityLabel="Reacciones">
-          {reactions.map((r) => (
-            <Text key={r.e} style={styles.reaction}>
-              {r.e}
-              {r.n > 1 ? <Text style={styles.reactionN}>×{r.n}</Text> : null}
-            </Text>
-          ))}
+      {compact && reactions.length ? (
+        <View style={styles.row} pointerEvents="none">
+          {incoming}
         </View>
       ) : null}
 
       {compact ? null : isMaster ? (
         <>
-          <View style={styles.row}>
+          <View style={styles.row} pointerEvents="box-none">
             <StatusPill
               open={fold.open}
               onToggle={fold.toggle}
-              short={String(presence?.total ?? 0)}
-              shortIcon="group"
-              // El punto rojo ya dice «en directo»: aquí, cuántos.
+              short=""
+              shortIcon="chevron-right"
+              // Plegada, solo el punto rojo: «estás dirigiendo».
               title={followersLine(presence?.total ?? 0)}
               meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
                 // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
@@ -195,6 +218,7 @@ export default function LiveLayer({
                   : viaLabel(live.via)
               }`}
             />
+            {fold.open ? null : incoming}
             <LiveButton
               icon="chevron-left"
               label="Canción anterior"
@@ -258,19 +282,49 @@ export default function LiveLayer({
         </>
       ) : (
         <>
-          <View style={styles.row}>
-            <StatusPill
-              open={fold.open}
-              onToggle={fold.toggle}
-              off={live.via.length === 0}
-              short={live.free ? 'Libre' : 'Sigues'}
-              title={
-                live.free
-                  ? 'Vas por libre'
-                  : `Sigues a ${masterName || 'quien dirige'}`
-              }
-              meta={viaLabel(live.via)}
-            />
+          <View style={styles.row} pointerEvents="box-none">
+            {tray && !state?.reactionsOff ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.trayInline}
+                contentContainerStyle={styles.tray}
+                keyboardShouldPersistTaps="handled"
+              >
+                {config.reactions.map((e) => (
+                  <PressableFeedback
+                    key={e}
+                    onPress={() => {
+                      h.tap();
+                      live.react(e);
+                    }}
+                    style={styles.trayItem}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Reaccionar ${e}`}
+                  >
+                    <PressableFeedback.Highlight />
+                    <Text style={styles.trayEmoji}>{e}</Text>
+                  </PressableFeedback>
+                ))}
+              </ScrollView>
+            ) : (
+              <>
+                <StatusPill
+                  open={fold.open}
+                  onToggle={fold.toggle}
+                  off={live.via.length === 0}
+                  short={live.free ? 'Libre' : ''}
+                  shortIcon={live.free ? undefined : 'chevron-right'}
+                  title={
+                    live.free
+                      ? 'Vas por libre'
+                      : `Sigues a ${masterName || 'quien dirige'}`
+                  }
+                  meta={viaLabel(live.via)}
+                />
+                {fold.open ? null : incoming}
+              </>
+            )}
             {choir.overrideTranspose !== null ? (
               <LiveButton
                 icon="music-note"
@@ -285,9 +339,23 @@ export default function LiveLayer({
                 onPress={() => setTray((v) => !v)}
               />
             ) : null}
+            {paged && !live.free ? (
+              // Pasar página no es cambiar de canción: se puede ir con el
+              // maestro y pasar las páginas a mano (usuario, 10/12/2026).
+              <LiveButton
+                icon={prefs.autoPage ? 'auto-stories' : 'menu-book'}
+                label={
+                  prefs.autoPage
+                    ? 'Pasar página solo: encendido'
+                    : 'Pasar página solo: apagado'
+                }
+                active={prefs.autoPage}
+                onPress={() => live.setPrefs({ autoPage: !prefs.autoPage })}
+              />
+            ) : null}
             <LiveButton
               icon={live.free ? 'sensors' : 'directions-walk'}
-              label={live.free ? 'Volver con el maestro' : 'Ir por libre'}
+              label={live.free ? 'Volver a directo' : 'Ir por libre'}
               onPress={() => live.setFree(!live.free)}
               showLabel
             />
@@ -305,25 +373,6 @@ export default function LiveLayer({
                 Quien dirige tiene un cantoral más nuevo · Actualizar
               </Text>
             </PressableFeedback>
-          ) : null}
-          {tray && !state?.reactionsOff ? (
-            <View style={styles.tray}>
-              {config.reactions.map((e) => (
-                <PressableFeedback
-                  key={e}
-                  onPress={() => {
-                    h.tap();
-                    live.react(e);
-                  }}
-                  style={styles.trayItem}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Reaccionar ${e}`}
-                >
-                  <PressableFeedback.Highlight />
-                  <Text style={styles.trayEmoji}>{e}</Text>
-                </PressableFeedback>
-              ))}
-            </View>
           ) : null}
         </>
       )}
@@ -414,7 +463,11 @@ function StatusPill({
                 color={t.textSecondary}
               />
             ) : null}
-            <Text style={[pillStyles.short, { color: t.text }]}>{short}</Text>
+            {short ? (
+              <Text style={[pillStyles.short, { color: t.text }]}>
+                {short}
+              </Text>
+            ) : null}
           </>
         )}
       </PressableFeedback>
@@ -424,7 +477,8 @@ function StatusPill({
 
 const pillStyles = StyleSheet.create({
   // Plegada se queda en su sitio y deja el resto vacío (la letra respira).
-  wrap: { flex: 1, flexDirection: 'row' },
+  // Plegada, solo lo suyo (el resto de la fila, transparente: se ve la letra).
+  wrap: { flexDirection: 'row' },
   wrapOpen: { flex: 1 },
   pill: {
     flexDirection: 'row',
@@ -454,12 +508,14 @@ function LiveButton({
   onPress,
   disabled,
   showLabel,
+  active,
 }: {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
   label: string;
   onPress?: () => void;
   disabled?: boolean;
   showLabel?: boolean;
+  active?: boolean;
 }) {
   const t = useTheme();
   return (
@@ -471,7 +527,7 @@ function LiveButton({
       isDisabled={disabled || !onPress}
       style={[
         buttonStyles.button,
-        { backgroundColor: t.cardRaised },
+        { backgroundColor: active ? t.accentSoft : t.cardRaised },
         showLabel && buttonStyles.withLabel,
         (disabled || !onPress) && buttonStyles.disabled,
       ]}
@@ -479,7 +535,11 @@ function LiveButton({
       accessibilityLabel={label}
     >
       <PressableFeedback.Highlight />
-      <MaterialIcons name={icon} size={28} color={t.text} />
+      <MaterialIcons
+        name={icon}
+        size={28}
+        color={active ? t.accentText : t.text}
+      />
       {showLabel ? (
         <Text style={[buttonStyles.label, { color: t.text }]} numberOfLines={1}>
           {label}
@@ -510,12 +570,18 @@ const buttonStyles = StyleSheet.create({
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
+    // Flota sobre la letra, sin fondo: la letra se ve entre los botones y
+    // pasa por debajo al desplazar (usuario, 10/12/2026). La hoja suma su
+    // alto a su margen de abajo (`onHeight`), así que nunca tapa el final.
     wrap: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
       paddingHorizontal: spacing.sm,
-      paddingTop: spacing.xs,
+      paddingBottom: spacing.xs,
       gap: spacing.xs,
-      backgroundColor: t.background,
     },
+    spacer: { flex: 1 },
     cinta: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -550,8 +616,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.accentText,
     },
     reactions: {
+      flex: 1,
       flexDirection: 'row',
       justifyContent: 'flex-end',
+      alignItems: 'center',
       gap: spacing.sm,
     },
     reaction: {
@@ -613,10 +681,15 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       fontWeight: '600',
       flex: 1,
     },
+    trayInline: {
+      flex: 1,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+    },
     tray: {
       flexDirection: 'row',
-      justifyContent: 'space-around',
-      paddingBottom: spacing.xs,
+      alignItems: 'center',
+      gap: spacing.xs,
     },
     trayItem: {
       minWidth: TouchTarget.live,

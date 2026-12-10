@@ -16,7 +16,9 @@ export const FOLD_AFTER_MS = 60_000;
 
 type Fold = { open: boolean; openedAt: number };
 
-const START: Fold = { open: true, openedAt: 0 };
+// Plegada de serie: «● ›» y nada más; la información, a un toque
+// (usuario, 10/12/2026: «a cuántos diriges me la pela»).
+const START: Fold = { open: false, openedAt: 0 };
 let fold: Fold = START;
 const listeners = new Set<() => void>();
 
