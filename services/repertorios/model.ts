@@ -17,6 +17,7 @@ import {
   type Voicing,
 } from '@/utils/songVoicing';
 import type { Instrumento } from '@/services/live/protocol';
+import { shiftAfterRetune } from '@/utils/songRetune';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -526,6 +527,77 @@ export function materialize(
       return t ? { ...it, transpose: t } : it;
     }),
   };
+}
+
+/**
+ * El cantoral ha cambiado el tono original de una canción («Dejar este tono
+ * en el cantoral», `utils/songRetune.ts`): lo que iba en un tono concreto
+ * suena igual (su transporte se corrige) y lo que iba en el original pasa al
+ * original nuevo, que es el bueno. Lo de cada instrumento («el piano, en
+ * DO») es un tono concreto: se corrige siempre. Sin cambios, la misma lista.
+ */
+export function retunedItems(
+  items: RepertorioItem[],
+  filename: string,
+  semitones: number,
+): RepertorioItem[] {
+  let changed = false;
+  const next = items.map((it) => {
+    if (!isSong(it) || it.filename !== filename) return it;
+    if (!it.transpose && !it.parts) return it;
+    const out: RepertorioSongItem = { ...it };
+    if (it.transpose) {
+      const t = shiftAfterRetune(it.transpose, semitones);
+      if (t) out.transpose = t;
+      else delete out.transpose;
+    }
+    if (it.parts) {
+      const parts: Parts = {};
+      for (const [inst, v] of Object.entries(it.parts) as [
+        keyof Parts,
+        Parts[keyof Parts],
+      ][]) {
+        if (v)
+          parts[inst] = {
+            ...v,
+            transpose: shiftAfterRetune(v.transpose, semitones),
+          };
+      }
+      out.parts = parts;
+    }
+    changed = true;
+    return out;
+  });
+  return changed ? next : items;
+}
+
+/**
+ * Volver a abrir un bloque que ya tiene copia (`useRepertorios.activate`):
+ * el bloque manda en QUÉ canciones y en qué orden, pero lo que se cambió
+ * tocándolas —tono, cejilla, lo de cada instrumento— se queda («se persiste
+ * a muerte», usuario, 10/12/2026). Antes la copia se pisaba entera y cada
+ * ensayo empezaba de cero. Solo manda el bloque si cambia el tono del día
+ * de esa canción (`key`): entonces trae su tono nuevo.
+ */
+export function keepPlayedVoicing(
+  copy: RepertorioItem[],
+  fresh: RepertorioItem[],
+): RepertorioItem[] {
+  const mine = new Map(
+    copy.filter(isSong).map((s) => [s.filename, s] as const),
+  );
+  return fresh.map((it) => {
+    if (!isSong(it)) return it;
+    const prev = mine.get(it.filename);
+    if (!prev || (prev.key ?? '') !== (it.key ?? '')) return it;
+    const { transpose: _t, capo: _c, parts: _p, ...rest } = it;
+    return {
+      ...rest,
+      ...(prev.transpose !== undefined && { transpose: prev.transpose }),
+      ...(prev.capo !== undefined && { capo: prev.capo }),
+      ...(prev.parts !== undefined && { parts: prev.parts }),
+    };
+  });
 }
 
 /** Pone (o quita) la parte de un instrumento en una canción del repertorio. */

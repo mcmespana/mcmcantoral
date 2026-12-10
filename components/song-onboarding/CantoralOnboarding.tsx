@@ -95,8 +95,8 @@ const STEP_SCROLL: Record<OnboardingStepId, string | null> = {
 
 const STEP_TEXT: Record<OnboardingStepId, { title: string; hint: string }> = {
   role: {
-    title: '¿Qué tocas?',
-    hint: 'Mira la canción: cambia al momento.',
+    title: '¿Cantas o tocas?',
+    hint: 'Elige y listo: la hoja se pone para ti (con la voz, solo la letra).',
   },
   repeats: {
     title: 'Estribillos que se repiten',
@@ -342,11 +342,27 @@ export default function CantoralOnboarding({
                       />
                     </PressableFeedback>
                   ) : null}
+                  {/* Lo de siempre: decir qué tocas y a cantar. El resto
+                      (cómo se ve la letra, etiquetas, coro) es opcional y
+                      no se le pone delante a nadie (usuario, 10/12/2026). */}
+                  {step === 'role' ? (
+                    <PressableFeedback
+                      onPress={next}
+                      style={styles.moreBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel="Más ajustes de cómo se ve la letra (opcional)"
+                    >
+                      <PressableFeedback.Highlight />
+                      <Text style={[styles.moreText, { color: t.link }]}>
+                        Más ajustes
+                      </Text>
+                    </PressableFeedback>
+                  ) : null}
                   <AppPrimaryButton
-                    label={isLast ? 'Listo' : 'Siguiente'}
-                    icon={isLast ? 'check' : 'arrow-forward'}
-                    iconPosition={isLast ? 'left' : 'right'}
-                    onPress={next}
+                    label={isLast || step === 'role' ? 'Listo' : 'Siguiente'}
+                    icon={isLast || step === 'role' ? 'check' : 'arrow-forward'}
+                    iconPosition={isLast || step === 'role' ? 'left' : 'right'}
+                    onPress={step === 'role' ? onClose : next}
                     style={styles.nextBtn}
                   />
                 </View>
@@ -833,6 +849,14 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: spacing.sm,
   },
+  moreBtn: {
+    minHeight: 44,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+    borderRadius: radii.pillFull,
+    overflow: 'hidden',
+  },
+  moreText: { ...typography.body, fontWeight: '600' },
   backBtn: {
     width: 48,
     height: 48,

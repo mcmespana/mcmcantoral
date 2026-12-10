@@ -46,18 +46,8 @@ import {
   removePresence,
   sendAviso as cloudSendAviso,
   sendReaccion as cloudSendReaccion,
-  syncApuntesLive,
   unregisterMaster,
 } from '@/services/live/cloud';
-import {
-  apunteBaja,
-  apunteEvento,
-  liveSongs,
-  planApuntesPublish,
-  planFollowerApuntes,
-  remoteApuntes,
-  type ImportedApuntes,
-} from '@/services/live/apuntesSync';
 import {
   announceChoirLive,
   clearChoirLive,
@@ -94,9 +84,10 @@ import {
   withTimeout,
 } from '@/services/live/convert';
 import { toSelection, type Repertorio } from '@/services/repertorios';
+import { useLiveVoicingSync } from '@/hooks/useLiveVoicingSync';
+import { useLiveApuntesSync } from '@/hooks/useLiveApuntesSync';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
-import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { LOCAL_LIVE_AVAILABLE } from '@/services/live/local/native';
 import type { CapoMode } from '@/utils/songVoicing';
 import type { MiInstrumento } from '@/utils/instrumentPresets';
@@ -131,6 +122,18 @@ export interface LivePrefs {
    * de serie (ocupa sitio de letra); se enciende en la consola.
    */
   avisosRibbon: boolean;
+  /**
+   * Quien sigue, con la hoja en páginas: pasar sola a la página de la
+   * sección por la que va el maestro. Encendido de serie; se apaga junto a
+   * «Ir por libre» (pasar página no es cambiar de canción).
+   */
+  autoPage: boolean;
+  /**
+   * Quien dirige: al pasar página, «vamos por aquí» salta a la primera
+   * sección de su página (con una espera, para que dos toques seguidos no
+   * hagan parpadear a nadie). Se apaga en la consola.
+   */
+  cueOnTurn: boolean;
 }
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
@@ -142,6 +145,8 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   shift: 0,
   instrument: null,
   avisosRibbon: false,
+  autoPage: true,
+  cueOnTurn: true,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';
@@ -332,16 +337,6 @@ export function LiveProvider({ children }: { children: ReactNode }) {
 
   const masterStateRef = useRef<LiveState | null>(null);
   const sentAvisosRef = useRef<string[]>([]);
-  /** Quien dirige: lo publicado en este directo (`09` §6). */
-  const publishedApuntesRef = useRef<{
-    sessionId: string | null;
-    map: Record<string, string>;
-  }>({ sessionId: null, map: {} });
-  /** Quien sigue: lo guardado de este directo (para borrar solo eso). */
-  const importedApuntesRef = useRef<{
-    key: string | null;
-    map: ImportedApuntes;
-  }>({ key: null, map: {} });
   const songLogRef = useRef<SungEntry[]>([]);
   const localRef = useRef<LiveLink | null>(null);
   const transportsRef = useRef<LiveTransport[]>(['cloud']);
@@ -670,6 +665,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [role, ensureMasterState, commit, choir],
   );
 
+  useLiveVoicingSync(
+    role === 'master',
+    masterStateRef,
+    ensureMasterState,
+    commit,
+  );
+
   const sendAviso = useCallback<LiveContextValue['sendAviso']>(
     ({ kind, text, to, preset }) => {
       if (role !== 'master' || !code) return;
@@ -774,127 +776,18 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     return summary;
   }, [role, code, choir, owner, myChoir]);
 
-  // ── Apuntes del directo (`09` §6) ──
-
-  // Quien dirige: al empezar o entrar publica TODOS los compartibles de las
-  // canciones del repertorio, y luego solo lo que cambia (altas, cambios y
-  // bajas), escuchando el almacén.
-  const liveSessionId = view.state?.sessionId ?? null;
-  const songsKey = useMemo(
-    () =>
-      JSON.stringify(
-        liveSongs(
-          (view.state?.repertorio.items ?? []).map((i) => ({
-            category: i.category,
-            filename: i.filename,
-          })),
-        ),
-      ),
-    [view.state?.repertorio.items],
-  );
-  const syncRef = useRef({
+  // ── Apuntes del directo (`09` §6): `hooks/useLiveApuntesSync.ts` ──
+  useLiveApuntesSync({
+    role,
+    code,
+    sessionKey,
+    view,
     broadcast,
-    viewApuntes: view.apuntes,
-    cloud: false,
+    isCloud: () =>
+      transportsRef.current.includes('cloud') && choir.mode !== 'off',
+    cloudNode: !!choir.session,
     deviceId: choir.deviceId,
   });
-  useEffect(() => {
-    syncRef.current = {
-      broadcast,
-      viewApuntes: view.apuntes,
-      cloud: transportsRef.current.includes('cloud') && choir.mode !== 'off',
-      deviceId: choir.deviceId,
-    };
-  });
-  useEffect(() => {
-    if (role !== 'master' || !code || !liveSessionId) return;
-    if (publishedApuntesRef.current.sessionId !== liveSessionId) {
-      publishedApuntesRef.current = { sessionId: liveSessionId, map: {} };
-    }
-    const songs = JSON.parse(songsKey) as {
-      category: string;
-      filename: string;
-    }[];
-    let cancelled = false;
-    let running = false;
-    let dirty = false;
-    const run = async () => {
-      if (running) {
-        dirty = true;
-        return;
-      }
-      running = true;
-      try {
-        do {
-          dirty = false;
-          const current: Apunte[] = [];
-          for (const song of songs)
-            current.push(...(await apuntesStore.load(song)));
-          if (cancelled) return;
-          const ctx = syncRef.current;
-          const plan = planApuntesPublish(
-            publishedApuntesRef.current.map,
-            current,
-            remoteApuntes(ctx.viewApuntes),
-          );
-          publishedApuntesRef.current.map = plan.next;
-          if (!plan.upserts.length && !plan.deletes.length) continue;
-          const now = Date.now();
-          const ups = plan.upserts.map((a) =>
-            apunteEvento(a, ctx.deviceId, now),
-          );
-          for (const ev of ups) ctx.broadcast({ type: 'event', event: ev });
-          for (const id of plan.deletes) {
-            ctx.broadcast({
-              type: 'event',
-              event: apunteBaja(id, ctx.deviceId, now),
-            });
-          }
-          if (ctx.cloud) {
-            syncApuntesLive(code, ups, plan.deletes).catch((e) =>
-              logger.warn('[directo] apuntes', e),
-            );
-          }
-        } while (dirty && !cancelled);
-      } catch (e) {
-        logger.warn('[directo] sincronizar apuntes', e);
-      } finally {
-        running = false;
-      }
-    };
-    void run();
-    const unsub = apuntesStore.subscribe(() => void run());
-    return () => {
-      cancelled = true;
-      unsub();
-    };
-  }, [role, code, liveSessionId, songsKey]);
-
-  // Quien sigue: lo que llega se ve al momento y se guarda en su aparato;
-  // lo que quien dirige borra desaparece (solo lo llegado por este directo).
-  const liveNow = !!view.state && !view.ended;
-  useEffect(() => {
-    if (role !== 'follower' || !sessionKey) return;
-    if (importedApuntesRef.current.key !== sessionKey) {
-      importedApuntesRef.current = { key: sessionKey, map: {} };
-    }
-    const plan = planFollowerApuntes(
-      view.apuntes,
-      importedApuntesRef.current.map,
-      liveNow,
-    );
-    importedApuntesRef.current.map = plan.next;
-    if (plan.upserts.length) {
-      apuntesStore
-        .importMany(plan.upserts)
-        .catch((e) => logger.warn('[directo] guardar apuntes', e));
-    }
-    if (plan.removals.length) {
-      apuntesStore
-        .removeMany(plan.removals)
-        .catch((e) => logger.warn('[directo] borrar apuntes', e));
-    }
-  }, [role, sessionKey, view.apuntes, liveNow]);
 
   // El código para dirigir sigue a mano tras reabrir la app.
   useEffect(() => {

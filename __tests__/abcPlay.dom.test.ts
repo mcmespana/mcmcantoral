@@ -108,13 +108,13 @@ describe('▶ Escuchar (ABC_PLAY_JS)', () => {
     expect(oscs[1].on - oscs[0].on).toBeCloseTo(0.8);
   });
 
-  it('sin Q: en el ABC, va a 90', () => {
+  it('sin Q: en el ABC, va a 120 (más viva por defecto)', () => {
     (window as any).__abcSrc = 'X:1\nK:C\nAB|';
-    const t = tune(90);
+    const t = tune(120);
     (window as any).__abcTune = t;
     run(ABC_PLAY_JS);
     click(play());
-    expect(t.setUpAudio).toHaveBeenCalledWith({ qpm: 90 });
+    expect(t.setUpAudio).toHaveBeenCalledWith({ qpm: 120 });
   });
 });
 

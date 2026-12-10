@@ -46,9 +46,10 @@ describe('abcParts', () => {
     expect(abcInstrument('Melodía')).toBeNull();
   });
 
-  it('pliega las de otros instrumentos; sin instrumento dicho, ninguna', () => {
+  it('pliega las de otros instrumentos; sin instrumento dicho, las de instrumento', () => {
     const b = abcBlocks(CHO);
-    expect(abcFolded(b, [])).toEqual([]);
+    // Sin elegir instrumento: plegadas las de instrumento (la voz no).
+    expect(abcFolded(b, [])).toEqual([0, 1]);
     expect(abcFolded(b, ['cuerda'])).toEqual([1]);
     // Quien canta: las de los instrumentos, plegadas; la sin dueño, no.
     expect(abcFolded(b, ['voz'])).toEqual([0, 1]);

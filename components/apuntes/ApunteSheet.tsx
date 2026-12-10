@@ -53,7 +53,7 @@ export function liveHint(
 ): string | null {
   if (!shared || role === 'off') return null;
   return role === 'master'
-    ? 'Al guardarlo llega solo a quien sigue el directo (y si lo cambias o lo borras, también).'
+    ? 'Al guardarlo llega solo a quien sigue el directo y se queda en el coro para los próximos (si lo cambias o lo borras, también).'
     : `Lo guardas en tu aparato. Lo verán todos cuando dirijas o compartas ${thisList}.`;
 }
 

@@ -181,6 +181,13 @@ export function setlistFor(input: {
   followedIndex?: number;
   /** Lo que suena en el directo (si no está en el repertorio, es suelta). */
   followedSongTitle?: string;
+  /**
+   * Quien sigue puede tocar una fila (y se va por libre): la lista del
+   * directo deja de ser solo para mirar (usuario, 10/12/2026).
+   */
+  followedSelectable?: boolean;
+  /** El pie de la lista del directo («La lleva quien dirige»). */
+  followedCaption?: string;
   navigationList?: SongNavItem[] | null;
   currentIndex?: number;
   /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
@@ -205,14 +212,14 @@ export function setlistFor(input: {
     const at = input.followedIndex ?? -1;
     return {
       title: followed.name || 'Directo',
-      caption: 'La lleva quien dirige',
+      caption: input.followedCaption ?? 'La lleva quien dirige',
       current: at,
       anchor: -1,
       loose:
         at < 0 && input.followedSongTitle
           ? bareTitle(input.followedSongTitle)
           : undefined,
-      selectable: false,
+      selectable: !!input.followedSelectable,
       rows: followed.items.map((it) => ({
         key: it.filename,
         title: bareTitle(it.title ?? it.filename),

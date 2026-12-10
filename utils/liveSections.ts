@@ -51,16 +51,23 @@ export function sectionsForCue(content: string | undefined): LiveSectionCue[] {
   }
 }
 
+/** Lo que dura el resalte de «vamos por aquí» (usuario, 10/12/2026: ≤ 1 min). */
+export const LIVE_NOW_MS = 60_000;
+
 /**
- * JS que resalta la sección `index` (y la lleva a la vista si la persona no
- * está desplazando a mano). `index < 0` quita el resalte.
+ * JS que resalta la sección `index` y, si ha cambiado, la lleva a la vista:
+ * con scroll, centrada (salvo que la persona esté desplazando a mano); con
+ * la hoja en páginas, pasa a la página donde empieza (si `autoPage`, el
+ * «Pasar página solo» de quien sigue). `index < 0` quita el resalte.
  *
  * Cuando cambia la sección marcada, **parpadea dos veces** (en quien sigue y
  * en quien dirige, como confirmación de que ha salido). Volver a pintar la
- * misma (tras recargar o intercambiar la hoja) no parpadea.
+ * misma (tras recargar o intercambiar la hoja) no parpadea ni mueve nada. El
+ * resalte es un anillo POR DENTRO (por fuera lo cortaban las columnas) y se
+ * apaga solo a los `LIVE_NOW_MS`.
  */
-export function liveSectionScript(index: number): string {
-  return `(function(){var n=${Math.trunc(index)};var d=document;if(!d.getElementById('live-now-style')){var st=d.createElement('style');st.id='live-now-style';st.textContent='section.sec.live-now{box-shadow:0 0 0 3px var(--sh-chord);border-radius:8px}section.sec.live-blink{position:relative}section.sec.live-blink::before{content:"";position:absolute;inset:0;border-radius:8px;background:var(--sh-chord);opacity:0;pointer-events:none;animation:live-blink 1.1s ease-in-out}@keyframes live-blink{0%,50%,100%{opacity:0}25%,75%{opacity:.28}}';d.head.appendChild(st);var mark=function(){window.__liveTouch=Date.now();};d.addEventListener('touchstart',mark,{passive:true});d.addEventListener('wheel',mark,{passive:true});}var changed=window.__liveNowIdx!==n;window.__liveNowIdx=n;var els=d.querySelectorAll('section.sec[data-i]');var best=null;for(var k=0;k<els.length;k++){var e=els[k];e.classList.remove('live-now');var i=+e.getAttribute('data-i');var c=+(e.getAttribute('data-n')||1);if(n>=i&&n<i+c)best=e;}if(best){best.classList.add('live-now');if(changed){best.classList.remove('live-blink');void best.offsetWidth;best.classList.add('live-blink');setTimeout(function(){best.classList.remove('live-blink');},1200);}if(!window.__liveTouch||Date.now()-window.__liveTouch>4000)best.scrollIntoView({block:'center',behavior:'smooth'});}true;})();`;
+export function liveSectionScript(index: number, autoPage = true): string {
+  return `(function(){var n=${Math.trunc(index)};var MS=${LIVE_NOW_MS};var d=document;window.__liveAutoPage=${autoPage ? 'true' : 'false'};if(!d.getElementById('live-now-style')){var st=d.createElement('style');st.id='live-now-style';st.textContent='section.sec.live-now{box-shadow:inset 0 0 0 3px var(--sh-chord);border-radius:8px;transition:box-shadow .6s}section.sec.live-blink{position:relative}section.sec.live-blink::before{content:"";position:absolute;inset:0;border-radius:8px;background:var(--sh-chord);opacity:0;pointer-events:none;animation:live-blink 1.1s ease-in-out}@keyframes live-blink{0%,50%,100%{opacity:0}25%,75%{opacity:.28}}';d.head.appendChild(st);var mark=function(){window.__liveTouch=Date.now();};d.addEventListener('touchstart',mark,{passive:true});d.addEventListener('wheel',mark,{passive:true});}var changed=window.__liveNowIdx!==n;window.__liveNowIdx=n;if(changed)window.__liveNowAt=Date.now();var fresh=Date.now()-(window.__liveNowAt||0)<MS;var els=d.querySelectorAll('section.sec[data-i]');var best=null;for(var k=0;k<els.length;k++){var e=els[k];e.classList.remove('live-now');var i=+e.getAttribute('data-i');var c=+(e.getAttribute('data-n')||1);if(n>=i&&n<i+c)best=e;}if(window.__liveNowTimer){clearTimeout(window.__liveNowTimer);window.__liveNowTimer=null;}if(best&&fresh){best.classList.add('live-now');window.__liveNowTimer=setTimeout(function(){best.classList.remove('live-now');},MS-(Date.now()-window.__liveNowAt));}if(best&&changed){best.classList.remove('live-blink');void best.offsetWidth;best.classList.add('live-blink');setTimeout(function(){best.classList.remove('live-blink');},1200);var L=window.__SONG_LAYOUT__;var paged=d.body.classList.contains('paged');if(paged){if(window.__liveAutoPage&&L&&L.reveal)L.reveal(best);}else if(!window.__liveTouch||Date.now()-window.__liveTouch>4000)best.scrollIntoView({block:'center',behavior:'smooth'});}true;})();`;
 }
 
 /** Tiempo entre los dos toques de un doble toque (ms). */

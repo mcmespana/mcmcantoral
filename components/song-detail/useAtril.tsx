@@ -20,7 +20,7 @@
  * Las marcas de «empieza» / «solo» (`utils/songLeads.ts`) son de cada
  * canción: salen de su `.cho` y de sus apuntes (`useSongLeads`).
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -44,11 +44,14 @@ import {
   togglePanel,
 } from '@/utils/songWorkspace';
 import {
+  findCatalogSong,
   putSongNavList,
   songNavItemFromEntry,
   type SongNavItem,
   type SongRouteParams,
 } from '@/utils/songNavList';
+import { useCatalogSongs } from '@/hooks/useCatalog';
+import { extractSongMedia } from '@/types/songMedia';
 import {
   editList,
   listNeighbors,
@@ -169,21 +172,56 @@ export function useAtril({
   const isMaster = live.role === 'master';
   const following = live.role === 'follower' && !live.free;
   const list = navigationList ?? null;
+  // Quien sigue ve SIEMPRE la lista del directo, también por libre, y puede
+  // tocar cualquiera: tocarla le pasa a «por libre» y se la abre, sin más
+  // («Volver a directo» le devuelve con quien dirige; usuario, 10/12/2026).
+  const liveRep =
+    live.role === 'follower' && (liveState?.repertorio?.items.length ?? 0) > 1
+      ? (liveState?.repertorio ?? null)
+      : null;
+  const showLive = !!liveRep;
+  const { data: catalogData } = useCatalogSongs();
+  // La lista del directo para pasar de canción por libre (‹ ›, deslizar):
+  // cada una con su letra del cantoral; la que suena, con la de quien dirige.
+  const remote = live.remote;
+  const liveNav = useMemo(() => {
+    if (!liveRep) return null;
+    const out: SongNavItem[] = [];
+    for (const it of liveRep.items) {
+      const category = it.category || undefined;
+      if (remote?.filename === it.filename && remote.content) {
+        out.push({
+          filename: remote.filename,
+          title: remote.title ?? remote.filename,
+          author: remote.author,
+          key: remote.songKey,
+          capo: remote.capo,
+          content: remote.content,
+          media: extractSongMedia(remote) ?? undefined,
+          category,
+        });
+        continue;
+      }
+      const found = findCatalogSong(catalogData, it.filename, it.category);
+      if (found) out.push({ ...found.song, category });
+    }
+    return out.length > 1 ? out : null;
+  }, [liveRep, catalogData, remote]);
   // Quien dirige toca el repertorio del directo: sus cambios van a todos.
   const listIsLive =
     isMaster && !!list && sameFiles(list, liveState?.repertorio?.items);
   const pos = { current: currentIndex ?? -1, anchor: anchor ?? -1 };
   // Las marcas de cada canción de la lista que se ve (la del directo si se
   // sigue): de su letra y de sus apuntes.
-  const shownSongs = following
-    ? liveState?.repertorio?.items
+  const shownSongs = showLive
+    ? liveRep?.items
     : list?.map((s) => ({ ...s, category: s.category ?? listCategory }));
   const leads = useSongLeads(shownSongs);
   // Y el tono de cada una como lo ve este aparato («SOL · C/3 · +5»).
   const sel = useSelectedSongs();
   const voicings = useRowVoicing(
-    following
-      ? liveState?.repertorio?.items.map((it) => ({
+    showLive
+      ? liveRep?.items.map((it) => ({
           filename: it.filename,
           category: it.category,
           transpose: it.transpose,
@@ -207,9 +245,20 @@ export function useAtril({
   const setlist = useMemo(
     () =>
       setlistFor({
-        followed: following ? liveState?.repertorio : null,
-        followedIndex: liveState?.index,
-        followedSongTitle: liveState?.song?.title,
+        followed: liveRep,
+        // Siguiendo, la que lleva quien dirige; por libre, la que ve uno.
+        followedIndex: following
+          ? liveState?.index
+          : (liveRep?.items.findIndex(
+              (it) => it.filename === currentSong.filename,
+            ) ?? -1),
+        followedSongTitle: following
+          ? liveState?.song?.title
+          : currentSong.title,
+        followedSelectable: true,
+        followedCaption: following
+          ? 'Tocar una te deja ir por libre'
+          : 'Vas por libre: no cambias a nadie',
         navigationList,
         currentIndex,
         anchor,
@@ -226,12 +275,14 @@ export function useAtril({
       }),
     [
       following,
-      liveState?.repertorio,
+      liveRep,
       liveState?.index,
       liveState?.song?.title,
+      liveState?.repertorio?.name,
       navigationList,
       currentIndex,
       anchor,
+      currentSong.filename,
       currentSong.title,
       isMaster,
       listIsLive,
@@ -246,7 +297,7 @@ export function useAtril({
   // suma frente a lo que tiene que durar («59 de 60 min»), si la lista del
   // directo es un bloque del cantoral.
   const liveRepId =
-    following || listIsLive ? (liveState?.repertorio?.id ?? null) : null;
+    showLive || listIsLive ? (liveState?.repertorio?.id ?? null) : null;
   const block = useMemo(() => {
     const pack = liveRepId ? reps.packs.find((p) => p.id === liveRepId) : null;
     if (!pack) return null;
@@ -283,9 +334,51 @@ export function useAtril({
     );
   };
 
+  // Quien sigue toca una de la lista del directo: se va por libre (si no lo
+  // estaba) y la abre dentro de esa lista, para seguir con ‹ › por ella.
+  const pickLive = (i: number) => {
+    const it = liveRep?.items[i];
+    setOverlayPanel(null);
+    if (!it || it.filename === currentSong.filename) return;
+    if (following) live.setFree(true);
+    const items = liveRep?.items ?? [];
+    const from = items.findIndex((x) => x.filename === currentSong.filename);
+    const at = liveNav?.findIndex((s) => s.filename === it.filename) ?? -1;
+    onOpen(
+      liveNav && at >= 0
+        ? {
+            filename: it.filename,
+            list: putSongNavList(liveNav),
+            currentIndex: String(at),
+            source: 'selection',
+            firebaseCategory: it.category || undefined,
+          }
+        : { filename: it.filename, firebaseCategory: it.category || undefined },
+      i > from ? 'next' : 'prev',
+    );
+  };
+  // Al irse por libre, la que suena queda dentro de la lista del directo:
+  // ‹ › y deslizar pasan por ella, como en un repertorio.
+  const goneFree = live.role === 'follower' && live.free;
+  const shortList = !list || list.length < 2;
+  useEffect(() => {
+    if (!goneFree || !shortList || !liveNav) return;
+    const at = liveNav.findIndex((s) => s.filename === currentSong.filename);
+    if (at < 0) return;
+    onRouteParams({
+      list: putSongNavList(liveNav),
+      currentIndex: String(at),
+      source: 'selection',
+    });
+    // Solo al irse por libre o al cambiar de canción: `onRouteParams` es
+    // nueva en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goneFree, shortList, liveNav, currentSong.filename]);
+
   // ── Editar la lista en marcha ──
   // Sin lista (una canción sola), la primera edición la empieza con ella.
-  const editable = !following;
+  // La del directo no se edita desde aquí (es de quien dirige).
+  const editable = !following && !showLive;
   const applyEdit = (
     edit: ListEdit<SongNavItem>,
     liveItem?: LiveRepertorioItem,
@@ -491,6 +584,9 @@ export function useAtril({
       icon: 'space-dashboard',
       label: consoleOpen ? 'Cerrar la consola' : 'Consola del directo',
       active: consoleOpen,
+      // En el iPad la fila del directo no sale (‹ › ya están en la barra):
+      // el punto rojo recuerda que diriges.
+      liveDot: layout.isWide,
       pin: true,
       onPress: () => togglePanelOpen('console'),
     });
@@ -528,7 +624,7 @@ export function useAtril({
       <SetlistPanel
         title={setlist.title}
         kickerExtra={block?.time ?? undefined}
-        countdown={following || listIsLive ? liveState?.countdown : null}
+        countdown={showLive || listIsLive ? liveState?.countdown : null}
         caption={
           [block?.fill, setlist.caption].filter(Boolean).join(' · ') ||
           undefined
@@ -537,7 +633,9 @@ export function useAtril({
         currentIndex={setlist.current}
         anchorIndex={setlist.anchor}
         looseTitle={setlist.loose}
-        onSelect={setlist.selectable ? goToIndex : undefined}
+        onSelect={
+          !setlist.selectable ? undefined : showLive ? pickLive : goToIndex
+        }
         onMove={
           editable && list
             ? (from, to) => applyEdit({ t: 'move', from, to })

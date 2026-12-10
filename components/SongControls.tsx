@@ -33,6 +33,7 @@ import TransposeBottomSheet from './TransposeBottomSheet';
 import type { VoicingScopeProps } from '@/components/song-sheet/VoicingScope';
 import ReportBugsModal from './ReportBugsModal';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { useSaveKeyToCantoral } from '@/hooks/useSaveKeyToCantoral';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTheme } from '@/hooks/useTheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -238,6 +239,18 @@ const SongControls: React.FC<SongControlsProps> = ({
   const [showFontPanel, setShowFontPanel] = useState(false);
   const [showReportBugsModal, setShowReportBugsModal] = useState(false);
   const { isAdmin } = useAdminStatus();
+  const saveKey = useSaveKeyToCantoral(
+    {
+      title: songTitle,
+      filename: songFilename,
+      category: firebaseCategory,
+      key: songKey,
+      content: songContent,
+    },
+    currentTranspose,
+    onSetTranspose,
+    notation,
+  );
   const scheme = useColorScheme();
   const { toast } = useToast();
   const isDark = scheme === 'dark';
@@ -668,6 +681,7 @@ const SongControls: React.FC<SongControlsProps> = ({
         onSetCapoOverride={onSetCapoOverride}
         scope={transposeScope}
         mine={transposeMine}
+        cantoral={saveKey}
       />
 
       <ReportBugsModal

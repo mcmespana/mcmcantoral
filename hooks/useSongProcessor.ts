@@ -76,6 +76,22 @@ export interface UseSongProcessorParams {
   adminMode?: boolean;
   /** Apuntes: `data-line` y toque largo → `line-longpress` (`05`). */
   lineNotes?: boolean;
+  /**
+   * Partituras que salen plegadas (por posición, `abcFolded` de
+   * `utils/abcParts.ts`): van ya plegadas en el HTML, así no se ven abrirse
+   * y cerrarse al cargar (usuario, 10/12/2026).
+   */
+  abcFolded?: readonly number[];
+}
+
+/** Marca plegadas (`abc-folded`) las partituras `folded` del HTML. */
+export function foldAbcInHtml(html: string, folded: readonly number[]): string {
+  if (!folded.length) return html;
+  let i = -1;
+  return html.replace(/<div class="abc" data-abc=/g, (m) => {
+    i++;
+    return folded.includes(i) ? '<div class="abc abc-folded" data-abc=' : m;
+  });
 }
 
 // El detalle pasa su propio `bottomInset` (la barra inferior de vidrio flota
@@ -159,7 +175,9 @@ export const useSongProcessor = ({
   bottomInset,
   adminMode = false,
   lineNotes = false,
+  abcFolded,
 }: UseSongProcessorParams) => {
+  const foldKey = abcFolded?.join(',') ?? '';
   const parsed = useMemo<ParsedResult>(() => {
     if (!originalChordPro) return { song: null, error: null };
     return parseChordPro(originalChordPro);
@@ -275,7 +293,17 @@ export const useSongProcessor = ({
     };
     setBuilt(current);
   }
-  const songHtml = current?.html ?? 'Cargando…';
+  const builtHtml = current?.html;
+  const songHtml = useMemo(
+    () =>
+      builtHtml
+        ? foldAbcInHtml(
+            builtHtml,
+            foldKey ? foldKey.split(',').map(Number) : [],
+          )
+        : 'Cargando…',
+    [builtHtml, foldKey],
+  );
   const sheetInfo = current?.info ?? NO_SHEET_INFO;
   // Se compone al pintar: nunca hay una hoja «a medio hacer».
   const isLoadingSong = false;

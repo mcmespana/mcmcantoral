@@ -41,6 +41,10 @@ export const ABC_CSS = `
     margin: 0 0 0.15em;
   }
   .abc svg { display: block; overflow: visible; }
+  /* Plegada (las de otros instrumentos, MCM Cantoral): solo la etiqueta.
+     Va aquí, en la cabecera, para que salga ya plegada al cargar. */
+  .abc.abc-folded > .abc-box { display: none !important; }
+  .abc.abc-folded .abc-lbl::after { content: ' \\25B8'; opacity: 0.6; }
   /* Los acordes del riff, como los de la letra: color y letra de la hoja. */
   .abc .abcjs-chord {
     fill: var(--sh-chord);
@@ -58,10 +62,15 @@ export const ABC_CSS = `
 `;
 
 /**
- * Corre dentro del documento, después de abcjs. Pinta cada `.abc[data-abc]`
- * que aún no esté pintado; si abcjs no está o el ABC no da nada, enseña el
- * texto ABC tal cual (mejor eso que un hueco). Expone
- * `window.__SONG_ABC__.draw(force)` por si alguien necesita repintar.
+ * Corre dentro del documento. Pinta cada `.abc[data-abc]` que aún no esté
+ * pintado; si abcjs no está o el ABC no da nada, enseña el texto ABC tal cual
+ * (mejor eso que un hueco). Expone `window.__SONG_ABC__.draw(force)` por si
+ * alguien necesita repintar.
+ *
+ * Una partitura **plegada** (`abc-folded`) no se pinta: solo su etiqueta. Se
+ * pinta al abrirla. Y abcjs (unos 450 KB) va en el HTML como texto y no se
+ * arranca hasta la primera partitura abierta: con todas plegadas (quien no
+ * toca ese instrumento), la hoja ni lo compila (iPad 6, 10/12/2026).
  */
 export const ABC_DRAW_JS = `
 (function () {
@@ -75,6 +84,21 @@ export const ABC_DRAW_JS = `
       maxSpacing: 2.7,
       preferredMeasuresPerLine: width < 480 ? 2 : width < 800 ? 3 : 4
     };
+  }
+
+  // abcjs, la primera vez que hace falta (va en \`#abcjs-src\` como texto).
+  function abcjs() {
+    if (window.ABCJS) return window.ABCJS;
+    var holder = doc.getElementById('abcjs-src');
+    if (holder && !window.__abcjsTried) {
+      window.__abcjsTried = true;
+      try {
+        var s = doc.createElement('script');
+        s.text = holder.textContent;
+        (doc.head || doc.documentElement).appendChild(s);
+      } catch (e) {}
+    }
+    return window.ABCJS || null;
   }
 
   function raw(box, src) {
@@ -104,11 +128,17 @@ export const ABC_DRAW_JS = `
     var box = doc.createElement('div');
     box.className = 'abc-box';
     el.appendChild(box);
+    // Plegada: se queda en su etiqueta hasta que la abran (abajo).
+    if (el.classList.contains('abc-folded')) {
+      el.setAttribute('data-lazy', '1');
+      return;
+    }
+    el.removeAttribute('data-lazy');
     var width = el.clientWidth || 320;
     el.setAttribute('data-w', String(width));
     watch(el);
     try {
-      var A = window.ABCJS;
+      var A = abcjs();
       if (!A || !A.renderAbc) throw new Error('sin abcjs');
       A.renderAbc(box, src, {
         responsive: 'resize',
@@ -166,6 +196,23 @@ export const ABC_DRAW_JS = `
   if (window.MutationObserver && doc.body) {
     new MutationObserver(function () { drawAll(false); })
       .observe(doc.body, { childList: true });
+    // Una plegada que se abre se pinta en ese momento, y la hoja se recoloca
+    // antes de enseñarse (el observador corre antes del siguiente pintado).
+    new MutationObserver(function (list) {
+      var any = false;
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i].target;
+        if (!el.getAttribute || !el.getAttribute('data-lazy')) continue;
+        if (el.classList.contains('abc-folded')) continue;
+        draw(el);
+        any = true;
+      }
+      if (any && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+    }).observe(doc.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+      subtree: true
+    });
   }
 
   // Sin ResizeObserver: al menos, al girar la pantalla.
@@ -196,9 +243,12 @@ export function abcSheetCss(hasAbc: boolean): string {
   return hasAbc ? ABC_CSS : '';
 }
 
-/** `<script>`s que se añaden a la hoja si lleva partituras (abcjs y el pintor). */
+/**
+ * `<script>`s que se añaden a la hoja si lleva partituras: abcjs como TEXTO
+ * (`#abcjs-src`, lo arranca el pintor cuando hace falta) y el pintor.
+ */
 export function abcSheetScripts(hasAbc: boolean): string {
   return hasAbc
-    ? `<script>${ABCJS_JS}</script><script>${ABC_DRAW_JS}</script>`
+    ? `<script type="text/plain" id="abcjs-src">${ABCJS_JS}</script><script>${ABC_DRAW_JS}</script>`
     : '';
 }

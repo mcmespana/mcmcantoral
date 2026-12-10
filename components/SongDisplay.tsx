@@ -70,6 +70,8 @@ interface SongDisplayProps {
   liveSection?: number | null;
   /** Quien dirige: doble toque en una sección = «estamos aquí». */
   liveCueTap?: boolean;
+  /** Quien sigue, en páginas: pasar a la página de `liveSection`. */
+  liveAutoPage?: boolean;
   /**
    * JS que se ejecuta en la hoja cuando está lista, cada vez que cambia y
    * tras pintar otra versión dentro (apuntes, `utils/apuntesScript.ts`).
@@ -120,6 +122,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   onPageEdge,
   liveSection = null,
   liveCueTap = false,
+  liveAutoPage = true,
   overlayScript = null,
 }) => {
   const scheme = useColorScheme();
@@ -216,7 +219,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   useEffect(() => {
     if (!ready) return;
     const js =
-      liveSectionScript(liveSection ?? -1) + liveCueTapScript(liveCueTap);
+      liveSectionScript(liveSection ?? -1, liveAutoPage) +
+      liveCueTapScript(liveCueTap);
     if (Platform.OS === 'web') {
       try {
         (iframeRef.current?.contentWindow as any)?.eval(js);
@@ -226,7 +230,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     } else {
       webViewRef.current?.injectJavaScript(js);
     }
-  }, [liveSection, liveCueTap, ready, view.swaps]);
+  }, [liveSection, liveCueTap, liveAutoPage, ready, view.swaps]);
 
   // Capas encima de la hoja (apuntes): también tras recargar o intercambiar.
   useEffect(() => {

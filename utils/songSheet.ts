@@ -33,6 +33,55 @@ import { convertChord, type Notation } from './chordNotation';
 /** Centinela de `{chorus}`: se convierte en comentario antes de parsear. */
 export const CHORUS_REF_SENTINEL = '@@CHORUS@@';
 
+/**
+ * Centinelas de un `{soc}`…`{eoc}` (o puente, o estrofa) con una partitura
+ * dentro. ChordSheetJS pierde el tipo del bloque en cuanto entra el
+ * `{start_of_abc}`: las líneas de después salían sin marcar y el estribillo
+ * no parecía estribillo (usuario, 10/12/2026). `markEnvsWithAbc` (lo llama
+ * `parseChordPro`) cambia la apertura y el cierre por comentarios y
+ * `buildSheet` los lee. Sin `& < > "`: el texto se escapa antes de parsear.
+ */
+export const ENV_SENTINEL = '@@ENV@@';
+export const ENV_END_SENTINEL = '@@ENVEND@@';
+
+const ENV_START_RE =
+  /^\s*\{\s*start_of_(chorus|bridge|verse)\s*(?::\s*(.*?))?\s*\}\s*$/i;
+const ENV_END_RE = /^\s*\{\s*end_of_(chorus|bridge|verse)\s*\}\s*$/i;
+const ABC_START_RE = /^\s*\{\s*(?:start_of_abc|soa)\b/i;
+
+/** Ver `ENV_SENTINEL`. Deja el mismo número de líneas. */
+export function markEnvsWithAbc(text: string): string {
+  if (!/start_of_abc|\{\s*soa\b/i.test(text)) return text;
+  const lines = text.split('\n');
+  let env: { at: number; type: string; label: string; abc: boolean } | null =
+    null;
+  for (let i = 0; i < lines.length; i++) {
+    const st = ENV_START_RE.exec(lines[i]);
+    if (st) {
+      env = {
+        at: i,
+        type: st[1].toLowerCase(),
+        label: (st[2] ?? '').trim(),
+        abc: false,
+      };
+      continue;
+    }
+    if (!env) continue;
+    if (ABC_START_RE.test(lines[i])) {
+      env.abc = true;
+      continue;
+    }
+    if (ENV_END_RE.test(lines[i])) {
+      if (env.abc) {
+        lines[env.at] = `{comment: ${ENV_SENTINEL}${env.type}:${env.label}}`;
+        lines[i] = `{comment: ${ENV_END_SENTINEL}}`;
+      }
+      env = null;
+    }
+  }
+  return lines.join('\n');
+}
+
 export interface SheetSegment {
   /** Acorde (ya transportado y en la notación pedida) o '' si no hay. */
   chord: string;
@@ -84,7 +133,13 @@ export interface SheetSection {
    * la letra es idéntica (`exact`) o solo casi igual, y si lleva los mismos
    * acordes (un estribillo que sube de tono tiene la misma letra y no).
    */
-  repeatOf: { index: number; exact: boolean; sameChords: boolean } | null;
+  repeatOf: {
+    index: number;
+    exact: boolean;
+    sameChords: boolean;
+    /** Mismos arreglos y notas dentro (sin decir: sí). */
+    sameNotes?: boolean;
+  } | null;
   /** El estribillo no venía marcado: se deduce porque el bloque se repite. */
   inferred?: boolean;
   /**
@@ -408,6 +463,8 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
   let manualNumbers = false;
   let current: SheetSection | null = null;
   let currentType = '';
+  /** Dentro de un bloque con partitura (`ENV_SENTINEL`): su tipo y etiqueta. */
+  let forced: { type: string; label: string | null } | null = null;
   /** Etiqueta de un `{c: …}` a la espera de la sección que encabeza. */
   let pendingLabel: {
     kind: SectionKind;
@@ -520,8 +577,11 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
         continue;
       }
       flushAbc();
-      const type =
-        line.type === 'chorus' || line.type === 'bridge' ? line.type : 'verse';
+      const type = forced
+        ? forced.type
+        : line.type === 'chorus' || line.type === 'bridge'
+          ? line.type
+          : 'verse';
       const raw: RawSeg[] = [];
       // Marcado abierto en esta línea (`<i>`, `<u>`, `<b>`): no pasa a la
       // siguiente, así una etiqueta sin cerrar no tiñe la canción entera.
@@ -552,6 +612,22 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
             text: value.slice(ARR_SENTINEL.length).trim(),
             src,
           });
+          continue;
+        }
+        if (value.startsWith(ENV_END_SENTINEL)) {
+          close();
+          forced = null;
+          continue;
+        }
+        if (value.startsWith(ENV_SENTINEL)) {
+          const rest = value.slice(ENV_SENTINEL.length);
+          const colon = rest.indexOf(':');
+          const t = colon < 0 ? rest : rest.slice(0, colon);
+          close();
+          forced = {
+            type: t === 'chorus' || t === 'bridge' ? t : 'verse',
+            label: (colon < 0 ? '' : rest.slice(colon + 1).trim()) || null,
+          };
           continue;
         }
         if (value.startsWith(CHORUS_REF_SENTINEL)) {
@@ -614,6 +690,9 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
       const section = ensure(type);
       if (type !== 'verse' && paraLabel && section.label === null) {
         section.label = paraLabel;
+      }
+      if (forced?.label && type !== 'verse' && section.label === null) {
+        section.label = forced.label;
       }
       section.lines.push(sheetLine);
     }
@@ -739,9 +818,15 @@ function resolveRepeats(sections: SheetSection[]) {
   );
 
   // Estribillos sin marcar: estrofas de 2+ líneas que se repiten idénticas.
+  // Solo si la canción no marca ninguno: si hay `{soc}`, lo que no va dentro
+  // no es estribillo aunque se repita («I wanna wish you» de Feliz Navidad
+  // salía como ESTRIBILLO; usuario, 10/12/2026).
+  const marked = sections.some(
+    (s) => s.kind === 'chorus' && s.repeatOf?.index !== -1,
+  );
   const byText = new Map<string, number[]>();
   sections.forEach((s, i) => {
-    if (s.kind !== 'verse') return;
+    if (marked || s.kind !== 'verse') return;
     const lyricLines = s.lines.filter((l) => l.kind === 'lyrics').length;
     if (lyricLines < 2 || texts[i].length < 12) return;
     byText.set(texts[i], [...(byText.get(texts[i]) ?? []), i]);
@@ -780,6 +865,7 @@ function resolveRepeats(sections: SheetSection[]) {
         index: best,
         exact: texts[best] === texts[i],
         sameChords: sigs[best] === sigs[i],
+        sameNotes: notesSignature(sections[best]) === notesSignature(s),
       };
       return;
     }
@@ -808,6 +894,20 @@ function resolveRepeats(sections: SheetSection[]) {
     s.label = s.label ?? sections[target].label;
     s.repeatOf = { index: target, exact: true, sameChords: true };
   }
+}
+
+/** Arreglos, notas y partituras de una sección (un cambio = no se pliega). */
+function notesSignature(s: SheetSection): string {
+  return s.lines
+    .map((l) =>
+      l.kind === 'arr' || l.kind === 'comment'
+        ? `${l.kind}:${l.text}`
+        : l.kind === 'abc'
+          ? `abc:${l.abc}`
+          : '',
+    )
+    .filter(Boolean)
+    .join('|');
 }
 
 function chordSignature(s: SheetSection): string {
@@ -973,6 +1073,11 @@ export interface RenderSheetOptions {
   abcTranspose?: number;
 }
 
+function foldable(s: SheetSection): boolean {
+  const r = s.repeatOf;
+  return !!r && r.exact && r.sameChords && r.sameNotes !== false;
+}
+
 export function renderSheetHtml(
   model: SheetModel,
   { lineNumbers = false, abcTranspose = 0 }: RenderSheetOptions = {},
@@ -989,14 +1094,16 @@ export function renderSheetHtml(
     const label =
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);
-    if (s.repeatOf) {
+    // Solo se pliega lo que se repite TAL CUAL: un estribillo con otros
+    // acordes, cambios en la letra o un arreglo nuevo dentro sale entero
+    // (plegado, el cambio no se veía; usuario, 10/12/2026).
+    if (s.repeatOf && foldable(s)) {
       // Repeticiones seguidas del mismo estribillo → «Estribillo ×2».
       let times = 1;
       while (
         i + times < sections.length &&
         sections[i + times].repeatOf?.index === s.repeatOf.index &&
-        sections[i + times].repeatOf?.exact === s.repeatOf.exact &&
-        sections[i + times].repeatOf?.sameChords === s.repeatOf.sameChords
+        foldable(sections[i + times])
       ) {
         times++;
       }

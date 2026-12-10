@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
+  keepPlayedVoicing,
   materialize,
   parsePacks,
   repertoriosStore,
@@ -94,7 +95,8 @@ export function useRepertorios() {
           name: ready.name,
           event: ready.event,
           date: ready.date,
-          items: ready.items,
+          // Lo tocado en los ensayos (tono, cejilla, partes) se queda.
+          items: keepPlayedVoicing(r.items, ready.items),
         }));
         repertoriosStore.setActive(existing.id);
         return repertoriosStore.get(existing.id)!;

@@ -4,6 +4,64 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 20:15 — Lo del ensayo se queda: apuntes del coro, tono y cejilla en el repertorio, tono al cantoral y laboratorio del atril
+
+- **Apuntes de quien dirige** (`services/choirSessionService.ts`,
+  `hooks/useLiveApuntesSync.ts`): viven en el nodo del coro y **se quedan de
+  un directo a otro** (cerrar o empezar un directo ya no los borra). Lo que
+  quien dirige borra no vuelve (lápidas en `apuntes/borrados.json`) y a quien
+  sigue le llegan sin recargar la canción. Los de cada uno siguen en su
+  aparato, solo suyos.
+- **Tono, cejilla y partes del ensayo** se guardan en el repertorio (también
+  en un bloque): al volver a abrirlo está como se dejó.
+- **«Dejar en LA en el cantoral»** (admin, en la hoja de Tono): cambia el tono
+  de una canción para todos sin abrir el editor. Solo mueve acordes (la letra
+  no se toca; si algo no cuadra, no guarda) y los repertorios del aparato se
+  ajustan solos. Va por el mismo camino que el editor (NAS → repo del
+  cantoral, con copia; sin red, a la cola).
+- **Partituras**: siguen llegando con la descarga del cantoral, pero las
+  plegadas no se pintan y abcjs arranca al abrir la primera.
+- **Hoja paginada** (zona espejo: `utils/songSheetLayout.ts` y el nuevo
+  `utils/songSheetPages.ts`): una estrofa que cabe en una página ya no se
+  parte al pasar de página si se puede evitar sin añadir páginas (o con la
+  letra un poco más pequeña, nunca por debajo del 86 %). En el iPad 6 en
+  directo, de 11 villancicos con una estrofa partida a 2 (en todo el
+  cantoral, de 59 a 9), y ninguna canción sale peor en ningún aparato
+  (medido en las 294 con el laboratorio). Una palabra más
+  ancha que la pantalla («duerme...doooormidito» a pantalla completa en el
+  móvil) se parte entre sílabas en vez de cortarse.
+- **Laboratorio del atril** (`node scripts/lab/atril.js --villancicos`, `node scripts/lab/atril.js`):
+  pinta cada canción en 8 aparatos y 4 pantallas con la hoja de verdad, mide
+  y resume en unas líneas; fotos solo de lo marcado, en una hoja de
+  contactos. Cómo leerlo: `docs/desarrollo/LABORATORIO.md`.
+
+## 2026-12-10 18:50 — iPad en el atril: más letra por página, cambios de canción sin parpadeo y un directo más tranquilo
+
+- **Hoja paginada** (zona espejo, `utils/songSheetLayout.ts`): las secciones
+  se parten entre columnas (sin dejar una línea sola arriba o abajo), la
+  cabecera va en una línea y el tamaño se ajusta solo para ahorrar páginas.
+  Al plegar una partitura, cambiar la letra o abrirse la fila del directo
+  **se queda en la página en la que estabas** (antes volvía a la 1).
+- **Cambio de canción**: la hoja llega tapada y avisa (`sheet-ready`) cuando
+  está maquetada; la pantalla funde sin deslizar con ‹ ›, el pedal o el
+  maestro. Las partituras ya vienen plegadas en el HTML.
+- **Partituras**: sin instrumento elegido se pliegan las de instrumento (la
+  voz no). ▶ Escuchar con cuatro velocidades (0,75×–1,5×) y a 120 sin `Q:`.
+- **Estribillos**: un `{soc}` con partitura dentro sigue siendo estribillo;
+  no se adivinan estribillos si la canción ya marca alguno (Feliz Navidad);
+  un estribillo con otros acordes u otras notas no se pliega.
+- **Directo**: la fila flota sobre la letra (sin hueco doble abajo); la
+  píldora de quien dirige se pliega a «›»; las reacciones salen en una
+  columna al margen derecho sin mover nada; «Volver a directo»; «por dónde
+  vamos» dura un minuto y no se corta; quien sigue pasa página cuando la
+  pasa quien dirige (interruptor junto a «Ir por libre»), y en la consola
+  «al pasar página, "vamos por aquí" salta a mi página».
+- **Quien sigue** ve siempre la lista del directo y puede tocar cualquier
+  canción: se va por libre sin que cambie el tono, la cejilla ni lo de su
+  instrumento.
+- **Bienvenida**: una pregunta («¿Cantas o tocas?») y «Listo»; con la voz,
+  sin acordes. Lo demás, en «Más ajustes».
+
 ## 2026-12-10 17:40 — Tiempos: duración estimada de las canciones (A1)
 
 - `utils/songDuration.ts` (nuevo, zona espejo): segundos estimados por la letra (líneas × 6 s + 10 s de entrada, el estribillo tras cada estrofa o las veces que lo llame `{chorus}`, `{tempo}` acelera o frena, tope de 8 min); si la canción trae `{duration}` o `duration`, manda esa. Probado con las 288 canciones de la semilla (media 3:30).

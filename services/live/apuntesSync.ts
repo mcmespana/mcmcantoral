@@ -77,11 +77,17 @@ export interface PublishPlan {
  * reciente (otro maestro, o lo mío de antes de reabrir la app), no se pisa.
  * Solo los compartibles, con id que valga de clave, y como mucho
  * `MAX_APUNTES`.
+ *
+ * El nodo del coro guarda los apuntes de un directo a otro, así que también
+ * se quita de ahí lo que este aparato ya no comparte: lo que borró (`gone`:
+ * id → versión borrada; esa versión o una anterior) y lo que ha pasado a
+ * «Solo yo» después. Si no, volvería a quien se une.
  */
 export function planApuntesPublish(
   published: Record<string, string>,
   current: Apunte[],
   remote: Map<string, number> = new Map(),
+  gone: Record<string, number> = {},
 ): PublishPlan {
   const wanted = current
     .filter((a) => isShareable(a) && isDbKey(a.id))
@@ -99,6 +105,15 @@ export function planApuntesPublish(
     upserts.push(a);
   }
   const deletes = Object.keys(published).filter((id) => !(id in next));
+  const nowPrivate = new Map(
+    current.filter((a) => !isShareable(a)).map((a) => [a.id, a.updatedAt]),
+  );
+  for (const [id, at] of remote) {
+    if (id in next || id in published) continue;
+    if ((gone[id] ?? -1) >= at || (nowPrivate.get(id) ?? -1) >= at) {
+      deletes.push(id);
+    }
+  }
   return { upserts, deletes, next };
 }
 

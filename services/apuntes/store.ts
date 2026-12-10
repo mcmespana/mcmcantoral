@@ -6,6 +6,7 @@
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
 import { logger } from '@/utils/logger';
 import {
+  isShareable,
   parseApunte,
   songKey,
   type Apunte,
@@ -22,6 +23,10 @@ export interface ApuntesState {
 }
 
 const LAYERS_FILE = 'capas.json';
+/** Lo borrado aquí (id → versión borrada), para que no vuelva solo. */
+const DELETED_FILE = 'borrados.json';
+/** Cuántos borrados se recuerdan (los más recientes). */
+export const MAX_DELETED = 500;
 
 /** Nombre de fichero seguro para una canción. */
 export function fileFor(song: ApunteSong): string {
@@ -33,6 +38,8 @@ export class ApuntesStore {
   private listeners = new Set<() => void>();
   private loading = new Map<string, Promise<Apunte[]>>();
   private layersLoaded: Promise<void> | null = null;
+  private deleted: Record<string, number> | null = null;
+  private deletedLoaded: Promise<Record<string, number>> | null = null;
 
   constructor(private readonly files: CatalogFiles) {}
 
@@ -122,30 +129,44 @@ export class ApuntesStore {
   }
 
   remove(song: ApunteSong, id: string): void {
+    const list = this.get(song);
+    const gone = list.find((x) => x.id === id);
+    if (gone && isShareable(gone)) this.markDeleted({ [id]: gone.updatedAt });
     this.replace(
       song,
-      this.get(song).filter((x) => x.id !== id),
+      list.filter((x) => x.id !== id),
     );
   }
 
   /**
-   * Apuntes que llegan de fuera (repertorio importado, directo): se juntan
-   * por `id`, gana el más reciente. Nunca entran los de «Solo yo» ajenos.
+   * Apuntes que llegan de fuera (repertorio importado, directo): entra lo
+   * nuevo y lo más reciente por `id`; si ya está igual o más nuevo, no se
+   * toca nada (sin repintar). Nunca entran los de «Solo yo» ajenos ni lo que
+   * este aparato borró (esa versión o una anterior).
    */
   async importMany(list: Apunte[]): Promise<number> {
+    const gone = await this.loadDeleted();
     const bySong = new Map<string, Apunte[]>();
     for (const a of list) {
       if (a.layer === 'yo') continue;
+      if ((gone[a.id] ?? -1) >= a.updatedAt) continue;
       const k = songKey(a.song);
       bySong.set(k, [...(bySong.get(k) ?? []), a]);
     }
     let n = 0;
     for (const items of bySong.values()) {
       const song = items[0].song;
-      const current = await this.load(song);
-      const merged = mergeById(current, items);
-      n += merged.length - current.length;
-      this.replace(song, merged);
+      await this.load(song);
+      const byId = new Map(this.get(song).map((a) => [a.id, a] as const));
+      let changed = false;
+      for (const a of items) {
+        const prev = byId.get(a.id);
+        if (prev && prev.updatedAt >= a.updatedAt) continue;
+        if (!prev) n++;
+        byId.set(a.id, a);
+        changed = true;
+      }
+      if (changed) this.replace(song, [...byId.values()]);
     }
     return n;
   }
@@ -165,13 +186,52 @@ export class ApuntesStore {
     }
     let n = 0;
     for (const { song, ids } of bySong.values()) {
-      const current = await this.load(song);
+      await this.load(song);
+      const current = this.get(song);
       const next = current.filter((a) => !ids.has(a.id));
       if (next.length === current.length) continue;
       n += current.length - next.length;
+      const gone: Record<string, number> = {};
+      for (const a of current) {
+        if (ids.has(a.id) && isShareable(a)) gone[a.id] = a.updatedAt;
+      }
+      this.markDeleted(gone);
       this.replace(song, next);
     }
     return n;
+  }
+
+  // ── Lo borrado (para que no vuelva de un directo o de un repertorio) ──
+
+  /** Lo que este aparato borró: id → versión (`updatedAt`) borrada. */
+  loadDeleted(): Promise<Record<string, number>> {
+    if (!this.deletedLoaded) {
+      this.deletedLoaded = this.files
+        .read(DELETED_FILE)
+        .then((text) => parseDeleted(text))
+        .catch(() => ({}))
+        .then((map) => {
+          // Lo marcado mientras se leía también cuenta.
+          addDeleted(map, this.deleted ?? {});
+          this.deleted = map;
+          return map;
+        });
+    }
+    return this.deletedLoaded;
+  }
+
+  private markDeleted(entries: Record<string, number>): void {
+    if (!Object.keys(entries).length) return;
+    // Al momento en memoria (lo usa quien publica justo después)…
+    addDeleted((this.deleted ??= {}), entries);
+    // …y al disco cuando ya se ha leído lo de antes (si no, se perdería).
+    void this.loadDeleted()
+      .then((map) => {
+        addDeleted(map, entries);
+        capDeleted(map);
+        return this.files.write(DELETED_FILE, JSON.stringify(map));
+      })
+      .catch((e) => logger.warn('[apuntes] borrados', e));
   }
 
   // ── Capas visibles ──
@@ -211,4 +271,39 @@ export function mergeById(a: Apunte[], b: Apunte[]): Apunte[] {
     if (!prev || x.updatedAt >= prev.updatedAt) map.set(x.id, x);
   }
   return [...map.values()];
+}
+
+/** `borrados.json` → id → versión borrada (lo que no tenga forma, fuera). */
+export function parseDeleted(text: string | null): Record<string, number> {
+  if (!text) return {};
+  try {
+    const raw = JSON.parse(text) as unknown;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out: Record<string, number> = {};
+    for (const [id, at] of Object.entries(raw as Record<string, unknown>)) {
+      if (typeof at === 'number' && Number.isFinite(at)) out[id] = at;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function addDeleted(
+  map: Record<string, number>,
+  entries: Record<string, number>,
+): void {
+  for (const [id, at] of Object.entries(entries)) {
+    map[id] = Math.max(map[id] ?? 0, at);
+  }
+}
+
+/** Deja solo los `MAX_DELETED` borrados más recientes (en el sitio). */
+export function capDeleted(map: Record<string, number>): void {
+  const ids = Object.keys(map);
+  if (ids.length <= MAX_DELETED) return;
+  ids
+    .sort((a, b) => map[a] - map[b])
+    .slice(0, ids.length - MAX_DELETED)
+    .forEach((id) => delete map[id]);
 }

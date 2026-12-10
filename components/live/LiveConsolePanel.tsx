@@ -291,6 +291,26 @@ export function LiveConsoleBody({
         ) : null}
 
         <Text style={styles.label}>Ahora hacemos</Text>
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            live.setPrefs({ cueOnTurn: !live.prefs.cueOnTurn });
+          }}
+          style={styles.toggleRow}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: live.prefs.cueOnTurn }}
+          accessibilityLabel="Al pasar página, vamos por la primera sección de la página"
+        >
+          <PressableFeedback.Highlight />
+          <Text style={styles.toggleText} numberOfLines={2}>
+            Al pasar página, «vamos por aquí» salta a mi página
+          </Text>
+          <MaterialIcons
+            name={live.prefs.cueOnTurn ? 'toggle-on' : 'toggle-off'}
+            size={40}
+            color={live.prefs.cueOnTurn ? t.accent : t.textMuted}
+          />
+        </PressableFeedback>
         <View style={styles.chips}>
           {cues.map((c) => {
             const active =

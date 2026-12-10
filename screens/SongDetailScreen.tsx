@@ -15,13 +15,7 @@ import {
   useRef,
   useMemo,
 } from 'react';
-import {
-  StyleSheet,
-  View,
-  Platform,
-  Dimensions,
-  TouchableOpacity,
-} from 'react-native';
+import { StyleSheet, View, Platform, Dimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -32,7 +26,6 @@ import Animated, {
 import SongSwipePeek from '@/components/SongSwipePeek';
 import { useGestureHint } from '@/hooks/useGestureHint';
 import { scheduleOnRN } from 'react-native-worklets';
-import { MaterialIcons } from '@/components/ui/icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector } from 'react-native-gesture-handler';
 import {
@@ -74,7 +67,7 @@ import { useLive } from '@/contexts/LiveContext';
 import { useSongVoicing, voicingText } from '@/hooks/useSongVoicing';
 import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
-import { IconSymbol } from '@/components/ui/IconSymbol';
+import SongHeaderActions from '@/components/song-detail/SongHeaderActions';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
 import { hasArrangements } from '@/utils/arrangements';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -87,9 +80,9 @@ import { useScoreEditor } from '@/hooks/useScoreEditor';
 import { plainLyrics } from '@/utils/plainLyrics';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
-import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
-import { durations, reaEasings, springs } from '@/constants/animations';
+import { springs } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
 import { songMediaWorthOpening } from '@/types/songMedia';
@@ -99,27 +92,19 @@ import SongMediaSheet from '@/components/song-media/SongMediaSheet';
 import FloatingMediaPlayer, {
   type FloatingMediaSource,
 } from '@/components/song-media/FloatingMediaPlayer';
-import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
+import { abcBlocks, abcFolded } from '@/utils/abcParts';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
 
-// Apple iOS system green — used as a "selected/done" tint inside the
-// add/remove song button. Not part of the MCM brand palette: it's an
-// intentional native iOS convention preserved for visual consistency.
-const APPLE_SYSTEM_GREEN = SwipeColors.add;
-
-/**
- * Cambio de canción deslizando, «rapidón» (usuario, 05/12/2026): las dos con
- * `springs.swipe` y la nueva entra desde un tercio del ancho, no desde el
- * borde (antes eran dos muelles de 400 ms de lado a lado).
- */
-const SLIDE_IN_FROM = 0.33;
-
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
+// Cambio de canción: la letra vieja se apaga deprisa y la nueva se enciende
+// un poco más despacio cuando la hoja avisa de que ya está maquetada.
+const SHEET_FADE_OUT_MS = 80;
+const SHEET_FADE_IN_MS = 140;
 
 /** La canción que se pinta, ya resuelta (ver `hooks/useRouteSong.ts`). */
 interface SongDetailParams {
@@ -346,6 +331,37 @@ function SongDetailBody({
   // En modo coro:
   //  - el MAESTRO publica el transpose visible (local o seleccionado).
   //  - el ESCLAVO usa el transpose del maestro salvo que tenga override.
+  // Por libre, quien sigue ve cada canción del directo como suena en él: la
+  // que suena, en el tono y la cejilla de quien dirige; las demás, en los de
+  // su fila del repertorio. Antes «Ir por libre» devolvía la canción al tono
+  // original bajo los dedos (usuario, 10/12/2026: «no pasa nada»).
+  const liveToneOf = (f: string) => {
+    if (live.role !== 'follower') return null;
+    const r = live.remote;
+    if (r?.filename === f)
+      return {
+        transpose: choir.overrideTranspose ?? r.transpose ?? 0,
+        capo: typeof r.capoOverride === 'number' ? r.capoOverride : null,
+        parts: r.parts,
+      };
+    const it = live.view.state?.repertorio?.items.find((x) => x.filename === f);
+    return it
+      ? {
+          transpose: it.transpose ?? 0,
+          capo: typeof it.capo === 'number' ? it.capo : null,
+          parts: it.parts,
+        }
+      : null;
+  };
+  const [wasFree, setWasFree] = useState(live.free);
+  if (wasFree !== live.free) {
+    setWasFree(live.free);
+    const tone = live.free ? liveToneOf(filename) : null;
+    if (tone) {
+      setLocalTranspose(tone.transpose);
+      setLocalCapoOverride(tone.capo);
+    }
+  }
   const masterCurrent = live.free ? null : live.remote;
   const slaveTransposeFromChoir =
     live.role === 'follower' && masterCurrent?.filename === filename
@@ -374,7 +390,7 @@ function SongDetailBody({
     ? masterCurrent?.parts
     : selectedMeta
       ? getParts(filename)
-      : undefined;
+      : liveToneOf(filename)?.parts;
   const baseCapo =
     following && typeof masterCurrent?.capoOverride === 'number'
       ? masterCurrent.capoOverride
@@ -400,6 +416,23 @@ function SongDetailBody({
   });
 
   const slideAnim = useSharedValue(0);
+  // Cambio de canción: la letra vieja se apaga y la nueva se enciende
+  // cuando la hoja avisa de que ya está maquetada (`sheet-ready`, velo de
+  // `utils/songSheetLayout.ts`), sin pasos intermedios. Vale también para
+  // quien sigue al maestro. Si el aviso no llega, a los 1,5 s se enciende.
+  const sheetOpacity = useSharedValue(1);
+  const revealSheet = () =>
+    sheetOpacity.set(withTiming(1, { duration: SHEET_FADE_IN_MS }));
+  const lastFile = useRef(filename);
+  useEffect(() => {
+    if (lastFile.current === filename) return;
+    lastFile.current = filename;
+    if (sheetOpacity.get() > 0)
+      sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
+    const t = setTimeout(revealSheet, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filename]);
   // Pastillas «Anterior/Siguiente» (SongSwipePeek): se apagan al cambiar de
   // canción para que no asome la del otro lado mientras entra la nueva.
   const peekEnabled = useSharedValue(1);
@@ -412,6 +445,12 @@ function SongDetailBody({
   const screenWidth = Dimensions.get('window').width;
 
   const songDuration = useSongDuration(firebaseCategory, filename);
+  // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
+  const [liveSpace, setLiveSpace] = useState(0);
+  const foldedScores = useMemo(
+    () => abcFolded(abcBlocks(originalChordPro), live.prefs.inst),
+    [originalChordPro, live.prefs.inst],
+  );
   const {
     songHtml,
     isLoadingSong: isSongProcessing,
@@ -443,14 +482,22 @@ function SongDetailBody({
     // pantalla baja (el móvil girado) no: serían páginas de tres líneas.
     columns: sheetColumns,
     flow: layout.isWide && !layout.isShort,
-    // La barra inferior (o la píldora de «Solo la letra») flota encima: el
-    // final de la letra queda por encima.
-    bottomInset: readerMode
-      ? READER_PILL_SPACE + insets.bottom + 8
-      : BOTTOM_BAR_SPACE + insets.bottom + 24,
+    // La barra inferior (o la píldora de «Solo la letra») y la fila del
+    // directo flotan encima: el final de la letra queda por encima. Antes,
+    // en directo, la fila iba en el flujo (la hoja ya acababa encima de la
+    // barra) Y la hoja reservaba otra vez el hueco de la barra: ~85 pt de
+    // cada página del iPad, vacíos (10/12/2026).
+    bottomInset:
+      (readerMode
+        ? READER_PILL_SPACE + Math.max(insets.bottom, 8)
+        : BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)) +
+      (live.role !== 'off' ? liveSpace : 0) +
+      8,
     isDark,
     adminMode: isAdmin,
     lineNotes: true,
+    // Las partituras que no son de tu instrumento, ya plegadas al cargar.
+    abcFolded: foldedScores,
   });
 
   const isSelected = isSongSelected(filename);
@@ -507,8 +554,9 @@ function SongDetailBody({
   // llega con el cantoral) conserva el tono y la cejilla con que se toca; si
   // no, quien dirige devolvería a todo el coro al tono original.
   if (lastSong.filename !== filename) {
-    setLocalTranspose(0);
-    setLocalCapoOverride(null);
+    const tone = live.free ? liveToneOf(filename) : null;
+    setLocalTranspose(tone?.transpose ?? 0);
+    setLocalCapoOverride(tone?.capo ?? null);
     setArrangementsVisible(true);
   }
   if (lastSong.filename !== filename || lastSong.content !== content) {
@@ -579,66 +627,38 @@ function SongDetailBody({
     // Mismo color que el back del stack: en Android/web la cabecera es la
     // barra amarilla sólida y el amarillo/azul de iOS no se leía sobre ella.
     const headerIconColor = cantoralHeaderTint(isDark);
+    const toggleSelected = () => {
+      if (isSelected) {
+        h.remove();
+        removeSong(filename);
+        return;
+      }
+      h.add();
+      addSong(filename);
+      toast.show({
+        label: 'Añadida a tu selección',
+        actionLabel: 'Ver',
+        onActionPress: ({ hide }) => {
+          hide();
+          openCantoral('SelectedSongs');
+        },
+      });
+    };
     navigation.setOptions({
       // «Solo la letra»: fuera la cabecera (vuelve con la píldora).
       headerShown: !readerMode,
       headerTitle: '',
       headerRight: () => (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-          {songHasMedia && (
-            <TouchableOpacity
-              onPress={() => {
-                h.tap();
-                setShowMediaSheet(true);
-              }}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={{ paddingHorizontal: 6, paddingVertical: 4 }}
-              accessibilityLabel="Multimedia y ficha"
-            >
-              <MaterialIcons
-                name="ondemand-video"
-                size={22}
-                color={headerIconColor}
-              />
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            onPress={() => {
-              if (isSelected) {
-                h.remove();
-                removeSong(filename);
-              } else {
-                h.add();
-                addSong(filename);
-                toast.show({
-                  label: 'Añadida a tu selección',
-                  actionLabel: 'Ver',
-                  onActionPress: ({ hide }) => {
-                    hide();
-                    openCantoral('SelectedSongs');
-                  },
-                });
-              }
-            }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            style={{ paddingHorizontal: 6, paddingVertical: 4 }}
-            accessibilityLabel={
-              isSelected ? 'Quitar de tu selección' : 'Añadir a tu selección'
-            }
-          >
-            <IconSymbol
-              name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
-              size={24}
-              // El estado ya lo dice la forma (✓ relleno frente a +). El
-              // verde de iOS no se lee sobre la barra amarilla de Android/web.
-              color={
-                isSelected && Platform.OS === 'ios'
-                  ? APPLE_SYSTEM_GREEN
-                  : headerIconColor
-              }
-            />
-          </TouchableOpacity>
-        </View>
+        <SongHeaderActions
+          color={headerIconColor}
+          hasMedia={songHasMedia}
+          isSelected={isSelected}
+          onMedia={() => {
+            h.tap();
+            setShowMediaSheet(true);
+          }}
+          onToggleSelected={toggleSelected}
+        />
       ),
     });
   }, [
@@ -775,11 +795,7 @@ function SongDetailBody({
     velocity = 0,
   ) => {
     const toValue = direction === 'next' ? -screenWidth : screenWidth;
-    // La canción actual se va por un lado (acelerando: algo que se va sí
-    // acelera); al terminar se cambian los params y la nueva entra desde el
-    // lado contrario con un muelle que hereda la velocidad del dedo, en vez
-    // de una curva que la reiniciaba.
-    const swapAndSlideIn = () => {
+    const swap = () => {
       // Una suelta lleva `anchor` (y guarda la categoría de la lista); al
       // volver a la lista se quita y la categoría vuelve a ser la suya.
       const back = anchor !== undefined && params.anchor === undefined;
@@ -791,35 +807,35 @@ function SongDetailBody({
         }),
         ...params,
       });
-      // Entra desde un tercio, no desde el borde: rápido (usuario, 5/12).
-      slideAnim.set(-toValue * SLIDE_IN_FROM);
-      slideAnim.set(
-        withSpring(0, {
-          ...springs.swipe,
-          velocity,
-          overshootClamping: true,
-        }),
-      );
     };
-    // Con el dedo (velocidad ≠ 0) sale con un muelle sembrado con la
-    // velocidad del flick, desde donde el dedo la dejó; sin dedo (flechas,
-    // teclado en web) con la curva corta de salida.
+    // Sin dedo (‹ ›, pedal, teclado, el maestro que pasa): nada de
+    // deslizar. La letra se apaga y la nueva se enciende en su sitio cuando
+    // está maquetada (`sheetOpacity`, abajo). Deslizar enseñaba la canción
+    // VIEJA entrando por el otro lado mientras la nueva cargaba, y luego la
+    // nueva recolocándose: mareaba (usuario, 10/12/2026).
+    if (velocity === 0) {
+      sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
+      swap();
+      return;
+    }
+    // Con el dedo, la actual se va por el lado con un muelle sembrado con la
+    // velocidad del flick; la nueva no entra deslizando: aparece en su sitio
+    // en cuanto está lista.
     const done = (finished?: boolean) => {
       'worklet';
-      if (finished) scheduleOnRN(swapAndSlideIn);
+      if (finished) scheduleOnRN(swapAfterSlide);
+    };
+    const swapAfterSlide = () => {
+      sheetOpacity.set(0);
+      slideAnim.set(0);
+      swap();
     };
     slideAnim.set(
-      velocity !== 0
-        ? withSpring(
-            toValue,
-            { ...springs.swipe, velocity, overshootClamping: true },
-            done,
-          )
-        : withTiming(
-            toValue,
-            { duration: durations.quick, easing: reaEasings.exit },
-            done,
-          ),
+      withSpring(
+        toValue,
+        { ...springs.swipe, velocity, overshootClamping: true },
+        done,
+      ),
     );
   };
 
@@ -911,6 +927,7 @@ function SongDetailBody({
 
   const slideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: slideAnim.get() }],
+    opacity: sheetOpacity.get(),
   }));
 
   // Al deslizar se mueve SOLO la letra: la barra, la banda del directo y la
@@ -925,7 +942,13 @@ function SongDetailBody({
         songHtml={songHtml}
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
-        onMessage={atril.onSheetMessage}
+        onMessage={(data) => {
+          if ((data as { type?: string } | null)?.type === 'sheet-ready') {
+            revealSheet();
+            return;
+          }
+          atril.onSheetMessage(data);
+        }}
         overlayScript={extras.overlayScript}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
@@ -940,6 +963,7 @@ function SongDetailBody({
         }
         pageRequest={pedal.pageRequest}
         liveCueTap={extras.liveCueTap}
+        liveAutoPage={live.prefs.autoPage}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
@@ -963,7 +987,15 @@ function SongDetailBody({
         }
         // Con la consola abierta (o sin menús), aquí solo las cintas: los
         // controles de quien dirige ya están en la consola y en la barra.
-        compact={readerMode || (isMaster && atril.consoleOpen)}
+        // En el iPad, ‹ › y la consola (con su punto rojo) van en la barra:
+        // la fila sería repetirlos y quitar letra.
+        compact={
+          readerMode || (isMaster && (atril.consoleOpen || layout.isWide))
+        }
+        paged={paged}
+        onHeight={(hgt) =>
+          setLiveSpace((prev) => (Math.abs(prev - hgt) > 1 ? hgt : prev))
+        }
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
         hasPrev={nb.prev !== null}
@@ -1186,36 +1218,5 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 0,
-  },
-  floatBtn: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    zIndex: 10,
-    ...Platform.select({
-      web: { boxShadow: '0 2px 8px rgba(0,0,0,0.15)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.15,
-        shadowRadius: 6,
-        elevation: 4,
-      },
-    }),
-  },
-  mediaDot: {
-    position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 7,
-    height: 7,
-    borderRadius: radii.xs,
-    backgroundColor: brandColors.accent,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.9)',
   },
 });

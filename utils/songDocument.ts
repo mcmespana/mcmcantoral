@@ -17,6 +17,7 @@ import { preprocessArrangements } from './arrangements';
 import {
   buildSheet,
   CHORUS_REF_SENTINEL,
+  markEnvsWithAbc,
   renderSheetHtml,
   renderSongMapHtml,
   sheetHasAbc,
@@ -127,21 +128,23 @@ export function parseChordPro(chordPro: string): ParsedResult {
   if (cached !== undefined) return cached;
   // Cada sustitución deja el mismo número de líneas: el modo admin señala
   // líneas del ChordPro original por su número (`data-line`).
-  const cleaned = preprocessArrangements(chordPro)
-    .replace(/\{sov\}/gi, '{start_of_verse}')
-    .replace(/\{eov\}/gi, '{end_of_verse}')
-    .replace(/\{soc\}/gi, '{start_of_chorus}')
-    .replace(/\{eoc\}/gi, '{end_of_chorus}')
-    .replace(/\{sob\}/gi, '{start_of_bridge}')
-    .replace(/\{eob\}/gi, '{end_of_bridge}')
-    // `{chorus}` (ChordPro estándar: «aquí va el estribillo»). ChordSheetJS
-    // lo descarta; como comentario-centinela llega hasta `buildSheet`.
-    .replace(
-      /\{\s*chorus\s*(?::\s*([^}]*))?\}/gi,
-      (_m, label?: string) =>
-        `{comment: ${CHORUS_REF_SENTINEL}${(label ?? '').trim()}}`,
-    )
-    .replace(/\{transpose:.*\}/gi, '');
+  const cleaned = markEnvsWithAbc(
+    preprocessArrangements(chordPro)
+      .replace(/\{sov\}/gi, '{start_of_verse}')
+      .replace(/\{eov\}/gi, '{end_of_verse}')
+      .replace(/\{soc\}/gi, '{start_of_chorus}')
+      .replace(/\{eoc\}/gi, '{end_of_chorus}')
+      .replace(/\{sob\}/gi, '{start_of_bridge}')
+      .replace(/\{eob\}/gi, '{end_of_bridge}')
+      // `{chorus}` (ChordPro estándar: «aquí va el estribillo»). ChordSheetJS
+      // lo descarta; como comentario-centinela llega hasta `buildSheet`.
+      .replace(
+        /\{\s*chorus\s*(?::\s*([^}]*))?\}/gi,
+        (_m, label?: string) =>
+          `{comment: ${CHORUS_REF_SENTINEL}${(label ?? '').trim()}}`,
+      )
+      .replace(/\{transpose:.*\}/gi, ''),
+  );
   // `HtmlDivFormatter` de ChordSheetJS NO escapa el texto libre al formatear:
   // título, autor, comentarios y letra se emiten tal cual dentro del HTML
   // (verificado: `{title: <script>}` produce `<h1><script>` literal). El
