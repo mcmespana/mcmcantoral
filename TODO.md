@@ -43,7 +43,7 @@
 
 ### A. Tiempos de las canciones (`11` §2) — primero, el resto se apoya aquí
 
-- [ ] **A1. Estimación pura** `utils/songDuration.ts`: segundos estimados
+- [x] **A1. Estimación pura** (hecho 10/12) `utils/songDuration.ts`: segundos estimados
       de una canción por nº de líneas/secciones, repeticiones (`{c}`/coros) y
       `{tempo}`; si tiene `{duration}`/`{duracion}`, manda esa. Test con
       canciones reales de la semilla (`assets/cantoral/`). Sustituir donde hoy

@@ -4,6 +4,11 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 17:40 — Tiempos: duración estimada de las canciones (A1)
+
+- `utils/songDuration.ts` (nuevo, zona espejo): segundos estimados por la letra (líneas × 6 s + 10 s de entrada, el estribillo tras cada estrofa o las veces que lo llame `{chorus}`, `{tempo}` acelera o frena, tope de 8 min); si la canción trae `{duration}` o `duration`, manda esa. Probado con las 288 canciones de la semilla (media 3:30).
+- Los totales de repertorios, bloques y consola (`reps.durationOf`) usan la estimación cuando la canción no trae duración: «59 de 60 min» ya no deja canciones sin contar. Misma lógica llevada a MCM App («Tu selección»).
+
 ## 2026-12-10 00:09 — Modo revisión de tiendas: solo canciones de la Consolación
 
 - Nuevo campo opcional `songs/cantoralConfig/data.review = { enabled, tag }`,

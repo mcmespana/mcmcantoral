@@ -13,6 +13,8 @@ import {
 } from '@/services/repertorios';
 import { useCatalogPacks, useCatalogSongs } from '@/hooks/useCatalog';
 import type { SongEntry } from '@/utils/filterSongsData';
+import { formatDuration } from '@/utils/songCategories';
+import { estimateSongSeconds } from '@/utils/songDuration';
 
 export function useRepertorios() {
   const state = useSyncExternalStore(
@@ -46,12 +48,16 @@ export function useRepertorios() {
 
   const durationOf = useCallback(
     (rep: Repertorio) =>
-      repertorioSeconds(
-        rep,
-        (it) =>
-          (findSong(it) as { duration?: string } | undefined)?.duration ??
-          undefined,
-      ),
+      repertorioSeconds(rep, (it) => {
+        const song = findSong(it) as
+          | { duration?: string; content?: string }
+          | undefined;
+        if (song?.duration) return song.duration;
+        // Sin duración publicada: estimada por la letra (`11` §2). Las medias
+        // reales del directo la sustituirán cuando existan.
+        const guess = estimateSongSeconds(song?.content);
+        return guess === null ? undefined : formatDuration(guess);
+      }),
     [findSong],
   );
 
