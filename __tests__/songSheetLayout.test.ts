@@ -142,6 +142,11 @@ describe('chooseBreaks — cortes óptimos', () => {
 });
 
 describe('pasar de canción desde la hoja (pantalla completa)', () => {
+  // Con un DOM, el script arma el temporizador del velo (1,3 s): con relojes
+  // de verdad saltaba en mitad de otra suite y la tumbaba (CI, 10/12/2026).
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   /** Un DOM mínimo: lo justo para los manejadores de toque y teclado. */
   function mount(paged: boolean) {
     const handlers: Record<string, ((e: any) => void)[]> = {};
