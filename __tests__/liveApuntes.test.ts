@@ -28,7 +28,13 @@ import {
 import { readCloudExtras, syncApuntesLive } from '@/services/live/cloud';
 import { parseWire } from '@/services/live/local/framing';
 import { MAX_SHARED_APUNTES } from '@/services/apuntes/share';
-import { ApuntesStore, fileFor } from '@/services/apuntes/store';
+import {
+  ApuntesStore,
+  MAX_DELETED,
+  capDeleted,
+  fileFor,
+  parseDeleted,
+} from '@/services/apuntes/store';
 import { parseApunte, type Apunte } from '@/services/apuntes/model';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 import { liveHint } from '@/components/apuntes/ApunteSheet';
@@ -303,12 +309,89 @@ describe('el almacén borra varios sin vaciar lo no cargado', () => {
   });
 });
 
+describe('lo de quien dirige se queda para siempre, y lo borrado no vuelve', () => {
+  it('quien dirige quita del nodo lo que borró entre un directo y otro', () => {
+    const remote = new Map([
+      ['viejo', 10],
+      ['editado-luego', 30],
+      ['ya-de-yo', 10],
+    ]);
+    const plan = planApuntesPublish(
+      {},
+      [apunte('ya-de-yo', { layer: 'yo', updatedAt: 20 })],
+      remote,
+      { viejo: 10, 'editado-luego': 20 },
+    );
+    // Lo borrado (esa versión) y lo que pasó a «Solo yo» después, fuera;
+    // lo que alguien editó después de borrarlo aquí, se queda.
+    expect(plan.deletes.sort()).toEqual(['viejo', 'ya-de-yo']);
+    expect(plan.upserts).toEqual([]);
+  });
+
+  it('no repite la baja de lo que ya iba a quitar', () => {
+    const plan = planApuntesPublish({ a: 'x' }, [], new Map([['a', 10]]), {
+      a: 10,
+    });
+    expect(plan.deletes).toEqual(['a']);
+  });
+
+  it('importar lo que ya está igual no toca nada (no repinta la hoja)', async () => {
+    const s = new ApuntesStore(memoryFiles());
+    await s.load(SONG);
+    s.upsert(apunte('a', { updatedAt: 5, orphan: true }));
+    const v = s.getState().version;
+    // El mismo apunte, sin lo de este aparato: gana el que ya estaba.
+    expect(await s.importMany([apunte('a', { updatedAt: 5 })])).toBe(0);
+    expect(s.getState().version).toBe(v);
+    expect(s.get(SONG)[0].orphan).toBe(true);
+  });
+
+  it('lo borrado aquí no vuelve con un directo o un repertorio; lo editado después, sí', async () => {
+    const files = memoryFiles();
+    const s = new ApuntesStore(files);
+    await s.load(SONG);
+    s.upsert(apunte('a', { updatedAt: 5 }));
+    s.upsert(apunte('mio', { layer: 'yo', updatedAt: 5 }));
+    s.remove(SONG, 'a');
+    s.remove(SONG, 'mio');
+    expect(await s.loadDeleted()).toEqual({ a: 5 });
+    expect(await s.importMany([apunte('a', { updatedAt: 5 })])).toBe(0);
+    expect(s.get(SONG)).toEqual([]);
+    // En otro arranque, también (se guarda en el aparato).
+    await new Promise((r) => setTimeout(r, 0));
+    const again = new ApuntesStore(files);
+    expect(await again.importMany([apunte('a', { updatedAt: 4 })])).toBe(0);
+    expect(await again.importMany([apunte('a', { updatedAt: 6 })])).toBe(1);
+  });
+
+  it('lo que quien dirige borra en el directo tampoco vuelve', async () => {
+    const s = new ApuntesStore(memoryFiles());
+    await s.load(SONG);
+    s.upsert(apunte('a', { updatedAt: 7 }));
+    await s.removeMany([{ song: SONG, id: 'a' }]);
+    expect((await s.loadDeleted()).a).toBe(7);
+  });
+
+  it('los borrados se leen tolerantes y se recuerdan los más recientes', () => {
+    expect(parseDeleted('{"a":3,"b":"x"}')).toEqual({ a: 3 });
+    expect(parseDeleted('[1]')).toEqual({});
+    expect(parseDeleted('no')).toEqual({});
+    const map: Record<string, number> = {};
+    for (let i = 0; i < MAX_DELETED + 2; i++) map[`id${i}`] = i;
+    capDeleted(map);
+    expect(Object.keys(map)).toHaveLength(MAX_DELETED);
+    expect(map.id0).toBeUndefined();
+    expect(map[`id${MAX_DELETED + 1}`]).toBe(MAX_DELETED + 1);
+  });
+});
+
 describe('las ayudas de la hoja de apuntes (`09` §6-§7)', () => {
   it('quien sigue sabe que lo suyo de «Todos» se queda en su aparato', () => {
     expect(liveHint('follower', true, 'este repertorio')).toContain(
       'Lo verán todos cuando dirijas o compartas este repertorio',
     );
     expect(liveHint('master', true, 'esta playlist')).toMatch(/llega solo/);
+    expect(liveHint('master', true, 'x')).toMatch(/se queda en el coro/);
     expect(liveHint('follower', false, 'x')).toBeNull();
     expect(liveHint('off', true, 'x')).toBeNull();
   });

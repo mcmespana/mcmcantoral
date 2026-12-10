@@ -26,6 +26,12 @@
  * celebración larga no muere a media canción, pero una olvidada sin uso sí
  * caduca a las 12 h en punto. Ver `shouldRenewChoirSession`/`extendChoirSession`.
  *
+ * **Los apuntes se quedan** (MCM Cantoral, `09` §6): en las claves de coro
+ * (y la del evento), `apuntes/` sobrevive al cerrar el directo y al volver a
+ * abrirlo; lo demás se borra. Un nodo con solo apuntes no tiene `expiresAt`:
+ * no cuenta como directo (`isSessionLive`) y la purga de MCM App no lo toca.
+ * Los códigos de 4 dígitos son de usar y tirar: se borran enteros.
+ *
  * Sin permisos: cualquiera con la clave puede leer y escribir. Se asume un
  * grupo de confianza pequeño (20 dispositivos máx.) y baja frecuencia.
  */
@@ -101,6 +107,44 @@ export interface ChoirSession {
 /** ¿Es una clave válida de sesión? Un id de coro o un código de 4 dígitos. */
 export function isSessionKey(key: string): boolean {
   return isValidCode(key) || isChoirId(key);
+}
+
+/** ¿Guarda esta clave los apuntes de un directo a otro? (las de coro). */
+export function keepsApuntes(key: string): boolean {
+  return isChoirId(key);
+}
+
+/**
+ * Todo lo del directo menos `apuntes`: lo que se borra al abrir uno nuevo o
+ * al cerrarlo en una clave de coro (lo de MCM App y lo del protocolo nuevo).
+ */
+export const SESSION_FIELDS = [
+  'v',
+  'master',
+  'playlist',
+  'current',
+  'createdAt',
+  'startedAt',
+  'updatedAt',
+  'lastActivity',
+  'expiresAt',
+  'choirId',
+  'choirName',
+  'state',
+  'masters',
+  'masterPinHash',
+  'presence',
+  'avisos',
+  'reacciones',
+] as const;
+
+/** Un `update` que deja el nodo como `fields`, sin tocar `apuntes/`. */
+export function resetKeepingApuntes(
+  fields: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  for (const f of SESSION_FIELDS) patch[f] = null;
+  return { ...patch, ...fields };
 }
 
 function getRef(key: string) {
@@ -235,7 +279,12 @@ export async function createChoirSession(
     choirName: opts?.choirName,
   };
   const cleanPayload = JSON.parse(JSON.stringify(payload));
-  await set(getRef(key), cleanPayload);
+  if (keepsApuntes(key)) {
+    // Una sola escritura, sin leer antes: si la red falla, no se pierde nada.
+    await update(getRef(key), resetKeepingApuntes(cleanPayload));
+  } else {
+    await set(getRef(key), cleanPayload);
+  }
   return payload;
 }
 
@@ -314,9 +363,14 @@ export function subscribeChoirSession(
   return unsubscribe;
 }
 
-/** Borra la sesión (cierre manual por el líder). */
+/**
+ * Cierra la sesión (cierre manual por el líder): en una clave de coro se
+ * queda solo `apuntes/` (si no hay, el nodo desaparece solo); un código se
+ * borra entero.
+ */
 export async function closeChoirSession(key: string): Promise<void> {
-  await remove(getRef(key));
+  if (keepsApuntes(key)) await update(getRef(key), resetKeepingApuntes());
+  else await remove(getRef(key));
 }
 
 /**
