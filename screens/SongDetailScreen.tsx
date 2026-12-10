@@ -824,14 +824,19 @@ function SongDetailBody({
     // Con el dedo, la actual se va por el lado con un muelle sembrado con la
     // velocidad del flick; la nueva no entra deslizando: aparece en su sitio
     // en cuanto está lista.
-    const done = (finished?: boolean) => {
-      'worklet';
-      if (finished) scheduleOnRN(swapAfterSlide);
-    };
+    // `swapAfterSlide` va ANTES que `done`: un worklet se queda con lo que
+    // usa en el momento de crearse. Al revés, `done` guardaba `undefined`,
+    // el hilo de la interfaz hacía `scheduleOnRN(undefined)` y la app se
+    // cerraba entera al pasar de canción deslizando (iPad 6, 10/12/2026).
+    // Lo vigila `__tests__/workletClosureOrder.test.ts`.
     const swapAfterSlide = () => {
       sheetOpacity.set(0);
       slideAnim.set(0);
       swap();
+    };
+    const done = (finished?: boolean) => {
+      'worklet';
+      if (finished) scheduleOnRN(swapAfterSlide);
     };
     slideAnim.set(
       withSpring(

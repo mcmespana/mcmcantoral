@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 00:21 — Arreglo: la app se cerraba al pasar de canción deslizando
+
+- Al soltar el dedo y cambiar de canción, la app entera se cerraba (iPad 6
+  dirigiendo; Sentry MCMAPP-3M y MCMAPP-3N, 7 cierres). Pasaba a cualquiera
+  que deslizara desde la tanda de la tarde del 10/12: el aviso de «ya ha
+  salido la letra» (`done`, un worklet) se creaba antes que la función que
+  llama (`swapAfterSlide`) y se quedaba con `undefined`; el hilo de la
+  interfaz hacía `scheduleOnRN(undefined)` y el módulo nativo lo leía como un
+  objeto. Ahora va en el orden bueno.
+- Test nuevo (`workletClosureOrder.test.ts`): pasa cada fichero con worklets
+  por el Babel de la app y falla si un worklet usa algo que se declara más
+  abajo en su función. Ni TypeScript ni ESLint lo ven.
+
 ## 2026-12-10 23:58 — Directo: «Ahora: Estrofa 2» ya no mueve la canción
 
 - La cinta «Ahora: …» que sale al marcar quien dirige una sección flota
