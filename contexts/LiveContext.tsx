@@ -139,7 +139,16 @@ export interface LivePrefs {
    * hagan parpadear a nadie). Se apaga en la consola.
    */
   cueOnTurn: boolean;
+  /**
+   * Veces que se ha tocado «Ir por libre» / «Volver a directo» (hasta
+   * `FREE_LABEL_USES`): a partir de ahí ya se sabe qué es y queda solo el
+   * icono (usuario, 10/12/2026).
+   */
+  freeUses: number;
 }
+
+/** Usos de «Ir por libre» con texto; después, solo el icono. */
+export const FREE_LABEL_USES = 3;
 
 export const DEFAULT_LIVE_PREFS: LivePrefs = {
   inst: [],
@@ -153,6 +162,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   avisosRibbon: false,
   autoPage: true,
   cueOnTurn: true,
+  freeUses: 0,
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';

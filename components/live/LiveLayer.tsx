@@ -31,7 +31,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
 import { useLiveBrightness } from '@/hooks/useLiveBrightness';
 import { useLiveRowFold } from '@/hooks/useLiveRowFold';
-import { useLive } from '@/contexts/LiveContext';
+import { FREE_LABEL_USES, useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import {
@@ -365,8 +365,13 @@ export default function LiveLayer({
               <LiveButton
                 icon={live.free ? 'sensors' : 'directions-walk'}
                 label={live.free ? 'Volver a directo' : 'Ir por libre'}
-                onPress={() => live.setFree(!live.free)}
-                showLabel
+                onPress={() => {
+                  if (prefs.freeUses < FREE_LABEL_USES)
+                    live.setPrefs({ freeUses: prefs.freeUses + 1 });
+                  live.setFree(!live.free);
+                }}
+                // Las primeras veces con texto; luego ya se sabe: solo icono.
+                showLabel={prefs.freeUses < FREE_LABEL_USES}
               />
             </View>
             {live.catalogNewer ? (

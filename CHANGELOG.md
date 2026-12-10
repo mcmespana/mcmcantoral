@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 23:50 — Directo: «Ir por libre» se queda en icono tras tres usos
+
+- Quien sigue: el botón «Ir por libre» / «Volver a directo» lleva texto las
+  tres primeras veces que se toca; después, solo el icono (🚶 o la antena),
+  que ya se sabe qué es y deja sitio. El nombre sigue para el lector de
+  pantalla. Se cuenta en este aparato (`freeUses` en las preferencias del
+  directo, `FREE_LABEL_USES`).
+
 ## 2026-12-10 23:40 — Arreglos desde la hoja (admin): cambiar y quitar; y lo que quedaba de la revisión
 
 - Arreglos `{arr:}`, quien administra: mantener pulsado un arreglo en la

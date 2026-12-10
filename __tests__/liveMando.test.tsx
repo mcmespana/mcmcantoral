@@ -24,7 +24,7 @@ import {
   useLiveRowFold,
 } from '@/hooks/useLiveRowFold';
 import LiveLayer from '@/components/live/LiveLayer';
-import { DEFAULT_LIVE_PREFS } from '@/contexts/LiveContext';
+import { DEFAULT_LIVE_PREFS, FREE_LABEL_USES } from '@/contexts/LiveContext';
 import { EMPTY_VIEW } from '@/services/live/protocol';
 
 let mockLive: Record<string, unknown> = {};
@@ -167,5 +167,34 @@ describe('LiveLayer de quien dirige', () => {
       jest.advanceTimersByTime(FOLD_AFTER_MS + 10);
     });
     expect(screen.queryByText('Nadie te sigue aún')).toBeNull();
+  });
+});
+
+describe('«Ir por libre» de quien sigue', () => {
+  const follower = (freeUses: number) =>
+    master({
+      role: 'follower',
+      prefs: { ...DEFAULT_LIVE_PREFS, freeUses },
+      setFree: jest.fn(),
+      setPrefs: jest.fn(),
+      react: jest.fn(),
+    });
+
+  it('las primeras veces lleva texto y cuenta cada uso', async () => {
+    follower(0);
+    await showLayer();
+    expect(screen.getByText('Ir por libre')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Ir por libre'));
+    expect(mockLive.setPrefs).toHaveBeenCalledWith({ freeUses: 1 });
+    expect(mockLive.setFree).toHaveBeenCalledWith(true);
+  });
+
+  it(`tras ${FREE_LABEL_USES} usos, solo el icono (el nombre sigue para el lector)`, async () => {
+    follower(FREE_LABEL_USES);
+    await showLayer();
+    expect(screen.queryByText('Ir por libre')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Ir por libre'));
+    expect(mockLive.setPrefs).not.toHaveBeenCalled();
+    expect(mockLive.setFree).toHaveBeenCalledWith(true);
   });
 });
