@@ -11,8 +11,8 @@
  *    letra» en la consola (apagada de serie: la letra manda, 09/12/2026).
  *
  * La información («● 12 te siguen · wifi», «Sigues a Ana · wifi») va en
- * una píldora a la izquierda que **empieza plegada** («●›»,
- * `useLiveRowFold`); tocarla la abre un minuto. Los botones de la derecha
+ * una píldora a la izquierda que **empieza plegada**: una pestañita «›» pegada al borde
+ * izquierdo (`useLiveRowFold`); tocarla la abre un minuto. Los botones de la derecha
  * (‹ ›, reacciones, ir por libre) se quedan siempre.
  *
  * El destello (`kind: 'destello'`) late además el borde de la pantalla
@@ -216,7 +216,7 @@ export default function LiveLayer({
                 onToggle={fold.toggle}
                 short=""
                 shortIcon="chevron-right"
-                // Plegada, solo el punto rojo: «estás dirigiendo».
+                // Plegada, solo la pestañita «›» en rojo: «estás dirigiendo».
                 title={followersLine(presence?.total ?? 0)}
                 meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
                   // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
@@ -402,7 +402,8 @@ export default function LiveLayer({
 
 /**
  * La información del directo a la izquierda: abierta, «● 12 te siguen / 34
- * wifi»; plegada, «● 👥 12». Un toque la abre o la pliega.
+ * wifi»; plegada, una pestañita «›» pegada al borde. Un toque la abre o la
+ * pliega.
  */
 function StatusPill({
   open,
@@ -423,6 +424,7 @@ function StatusPill({
 }) {
   const t = useTheme();
   const reducedMotion = useReducedMotion();
+  const tint = off ? t.textMuted : t.live;
   return (
     <Animated.View
       layout={
@@ -435,58 +437,82 @@ function StatusPill({
           h.tap();
           onToggle();
         }}
-        style={[pillStyles.pill, { backgroundColor: t.cardRaised }]}
+        // Plegada es una pestañita pegada al borde: el toque sigue siendo de
+        // 56 pt (caja transparente), pero lo que se ve apenas tapa letra.
+        style={
+          open
+            ? [pillStyles.pill, { backgroundColor: t.cardRaised }]
+            : pillStyles.tabHit
+        }
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}. ${meta}`}
         accessibilityHint={open ? 'Toca para plegarlo' : 'Toca para verlo'}
       >
-        <PressableFeedback.Highlight />
-        <View
-          style={[
-            pillStyles.dot,
-            { backgroundColor: off ? t.textMuted : t.live },
-          ]}
-        />
         {open ? (
-          <View style={pillStyles.texts}>
-            <Text
-              style={[pillStyles.title, { color: t.text }]}
-              numberOfLines={1}
-            >
-              {title}
-            </Text>
-            <Text
-              style={[pillStyles.meta, { color: t.textSecondary }]}
-              numberOfLines={1}
-            >
-              {meta}
-            </Text>
-          </View>
-        ) : (
           <>
-            {shortIcon ? (
-              <MaterialIcons
-                name={shortIcon}
-                size={18}
-                color={t.textSecondary}
-              />
-            ) : null}
-            {short ? (
-              <Text style={[pillStyles.short, { color: t.text }]}>{short}</Text>
-            ) : null}
+            <PressableFeedback.Highlight />
+            <View style={[pillStyles.dot, { backgroundColor: tint }]} />
+            <View style={pillStyles.texts}>
+              <Text
+                style={[pillStyles.title, { color: t.text }]}
+                numberOfLines={1}
+              >
+                {title}
+              </Text>
+              <Text
+                style={[pillStyles.meta, { color: t.textSecondary }]}
+                numberOfLines={1}
+              >
+                {meta}
+              </Text>
+            </View>
           </>
+        ) : (
+          <View style={[pillStyles.tab, { backgroundColor: t.cardRaised }]}>
+            {short ? (
+              <Text style={[pillStyles.tabShort, { color: tint }]}>
+                {short}
+              </Text>
+            ) : (
+              <MaterialIcons
+                name={shortIcon ?? 'chevron-right'}
+                size={22}
+                color={tint}
+              />
+            )}
+          </View>
         )}
       </PressableFeedback>
     </Animated.View>
   );
 }
 
+/** Alto visible de la pestaña plegada (el toque, 56 pt). */
+const TAB_HEIGHT = 44;
+
 const pillStyles = StyleSheet.create({
-  // Plegada se queda en su sitio y deja el resto vacío (la letra respira).
-  // Plegada, solo lo suyo (el resto de la fila, transparente: se ve la letra).
-  wrap: { flexDirection: 'row' },
+  // Plegada, una pestaña pegada al borde izquierdo de la pantalla (se come
+  // el margen de la fila); abierta, la píldora de siempre (usuario, 10/12/2026).
+  wrap: { flexDirection: 'row', marginLeft: -spacing.sm },
   wrapOpen: { flex: 1 },
+  tabHit: {
+    minWidth: TouchTarget.live,
+    minHeight: TouchTarget.live,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
+  tab: {
+    height: TAB_HEIGHT,
+    paddingLeft: 2,
+    paddingRight: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderTopRightRadius: radii.pillFull,
+    borderBottomRightRadius: radii.pillFull,
+    overflow: 'hidden',
+  },
+  tabShort: { ...typography.caption, fontWeight: '700' },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
