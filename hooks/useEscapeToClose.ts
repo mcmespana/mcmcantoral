@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useLayoutEffect } from 'react';
 import { useOverlayStack } from '@/contexts/OverlayStackContext';
 
 /**
@@ -11,7 +11,9 @@ import { useOverlayStack } from '@/contexts/OverlayStackContext';
 export function useEscapeToClose(isOpen: boolean, onClose: () => void): void {
   const id = useId();
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useLayoutEffect(() => {
+    onCloseRef.current = onClose;
+  });
   const { push, pop } = useOverlayStack();
 
   useEffect(() => {

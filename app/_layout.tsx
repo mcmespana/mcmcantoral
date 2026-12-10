@@ -6,6 +6,7 @@
 import { wrapRoot } from '@/utils/sentry';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { registerBackgroundOta } from '@/services/backgroundOta'; // defineTask al cargar el bundle
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
@@ -43,6 +44,7 @@ import { isPublicPath } from '@/services/live/publicView';
 import '@/constants/iconAssets';
 import AppProviders from '@/components/AppProviders';
 import { holdSplash, releaseSplash } from '@/utils/splashGate';
+import { initOrientation } from '@/utils/orientation';
 
 // El splash nativo se queda hasta que el layout sabe qué pintar (ver
 // `utils/splashGate.ts`, que además lo suelta solo si algo se cuelga).
@@ -62,6 +64,9 @@ function readFirebaseConfigError(): string | null {
 }
 
 function RootLayout() {
+  useEffect(() => {
+    void registerBackgroundOta();
+  }, []);
   return (
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
@@ -147,6 +152,8 @@ function InnerLayout() {
   // Sin bienvenida ni onboarding: en cuanto hay layout, fuera el splash.
   useEffect(() => {
     releaseSplash();
+    // El móvil, en vertical (menos la canción y el mando); la tableta, libre.
+    initOrientation();
   }, []);
 
   const navigationTheme = scheme === 'dark' ? DarkTheme : DefaultTheme;

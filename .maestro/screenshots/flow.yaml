@@ -1,0 +1,8 @@
+# Capturas para la App Store (workflow `screenshots.yml`).
+appId: com.familiaconsolacion.mcmcantoral
+---
+- launchApp
+- runFlow:
+    file: pasos.yaml
+    env:
+      APP_ID: com.familiaconsolacion.mcmcantoral

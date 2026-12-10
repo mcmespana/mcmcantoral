@@ -9,6 +9,13 @@ module.exports = (() => {
   // Añadimos 'cho' al listado de asset extensions
   config.resolver.assetExts.push('cho');
 
+  // `store-assets/` es el editor de capturas de las tiendas (Next.js): no es
+  // parte de la app y Metro no tiene que vigilarlo ni resolver nada de ahí.
+  config.resolver.blockList = [
+    ...[].concat(config.resolver.blockList ?? []),
+    /[\\/]store-assets[\\/].*/,
+  ];
+
   // Interceptar jspdf y html2canvas para que resuelvan a nuestro mock y no rompan Expo
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (moduleName === 'jspdf' || moduleName === 'html2canvas') {

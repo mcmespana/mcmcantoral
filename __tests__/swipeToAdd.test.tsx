@@ -8,18 +8,19 @@
  * seguía comparando con la semántica del `Swipeable` viejo. Ver
  * `utils/swipeSide.ts`.
  */
-/* eslint-disable @typescript-eslint/no-require-imports */
 import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { openedActionsSide } from '@/utils/swipeSide';
+import SongListItem from '@/components/SongListItem';
 
 let mockOnOpen: ((direction: string) => void) | undefined;
+
 jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
-  const Local = require('react');
-  const { View } = require('react-native');
+  const Local = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
   const Row = Local.forwardRef(
     (
       props: { children: unknown; onSwipeableOpen?: (d: string) => void },
@@ -36,8 +37,6 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   );
   return { __esModule: true, default: Row, SwipeDirection: {} };
 });
-
-import SongListItem from '@/components/SongListItem';
 
 const SONG = {
   title: '1. Alzad las manos',

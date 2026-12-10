@@ -2,7 +2,7 @@
  * Lo cantado, de un vistazo y sin palabras: ocho puntos (las últimas ocho
  * semanas, la de ahora a la derecha) y las veces de este curso.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
@@ -19,12 +19,14 @@ export default function SungDots({ history }: { history?: SongHistory }) {
   const theme = themeColors(isDark);
   const weeks = history?.weeks ?? EMPTY_WEEKS;
   const course = history?.course ?? 0;
+  // La hora al montar la fila (no en cada render): basta para «hace N semanas».
+  const [now] = useState(Date.now);
   return (
     <View
       style={styles.row}
       accessible
       accessibilityRole="text"
-      accessibilityLabel={describeSongHistory(history, Date.now())}
+      accessibilityLabel={describeSongHistory(history, now)}
     >
       <View style={styles.dots}>
         {weeks.map((on, i) => (

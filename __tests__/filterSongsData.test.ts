@@ -8,6 +8,7 @@
  * - Que las categorías se mantengan aunque queden sin canciones
  */
 import {
+  filterByReviewTag,
   filterSongsData,
   preferMarkup,
   SongsData,
@@ -135,5 +136,36 @@ describe('preferMarkup', () => {
     const plain: SongsData = { entrada: data.entrada };
     expect(preferMarkup(plain)).toBe(plain);
     expect(preferMarkup(null)).toBeNull();
+  });
+});
+
+describe('filterByReviewTag (modo revisión)', () => {
+  const input: SongsData = {
+    a: {
+      categoryTitle: 'Entrada',
+      songs: [
+        { title: 'Nuestra', tags: ['consolacion'] },
+        { title: 'Ajena', tags: ['hakuna'] },
+        { title: 'Sin etiquetas' },
+      ],
+    },
+    b: { categoryTitle: 'Comunión', songs: [{ title: 'Otra ajena' }] },
+  };
+
+  it('sin etiqueta devuelve el mismo objeto', () => {
+    expect(filterByReviewTag(input, undefined)).toBe(input);
+  });
+
+  it('deja solo las de la etiqueta y quita las categorías vacías', () => {
+    const out = filterByReviewTag(input, 'consolacion');
+    expect(Object.keys(out ?? {})).toEqual(['a']);
+    expect(out?.a.songs.map((s) => s.title)).toEqual(['Nuestra']);
+  });
+
+  it('compara en slug (Consolación = consolacion)', () => {
+    const data: SongsData = {
+      a: { categoryTitle: 'A', songs: [{ title: 'X', tags: ['Consolación'] }] },
+    };
+    expect(filterByReviewTag(data, 'consolacion')?.a.songs).toHaveLength(1);
   });
 });

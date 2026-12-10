@@ -72,19 +72,34 @@ import spacing from '@/constants/spacing';
 
 export type OverlayPanel = 'list' | 'console' | null;
 
-export function useAtrilState() {
+/**
+ * `short`: pantalla baja (el móvil girado, `useResponsiveLayout().isShort`).
+ * Ahí la letra entra sola en «Solo la letra» —sin cabecera ni barra, que se
+ * comían la mitad de los 390 pt— sin tocar el ajuste guardado; la píldora
+ * saca los menús mientras siga girado. Al volver a girar, otra vez sin menús.
+ */
+export function useAtrilState(short = false) {
   const { settings, setSettings } = useSettings();
   const [overlayPanel, setOverlayPanel] = useState<OverlayPanel>(null);
+  // Girado: ¿se han pedido los menús? Se olvida al dejar de estar girado
+  // (el patrón de React de ajustar estado durante el render).
+  const [shortMenus, setShortMenus] = useState(false);
+  const [wasShort, setWasShort] = useState(short);
+  if (wasShort !== short) {
+    setWasShort(short);
+    if (!short) setShortMenus(false);
+  }
   const enterReaderMode = useCallback(() => {
     setOverlayPanel(null);
-    setSettings({ readerMode: true });
-  }, [setSettings]);
-  const exitReaderMode = useCallback(
-    () => setSettings({ readerMode: false }),
-    [setSettings],
-  );
+    if (short) setShortMenus(false);
+    else setSettings({ readerMode: true });
+  }, [setSettings, short]);
+  const exitReaderMode = useCallback(() => {
+    if (short) setShortMenus(true);
+    setSettings({ readerMode: false });
+  }, [setSettings, short]);
   return {
-    readerMode: settings.readerMode,
+    readerMode: settings.readerMode || (short && !shortMenus),
     overlayPanel,
     setOverlayPanel,
     enterReaderMode,

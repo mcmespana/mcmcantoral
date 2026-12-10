@@ -1,4 +1,5 @@
 import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import { useAllowRotation } from '@/hooks/useAllowRotation';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { READER_PILL_SPACE } from '@/components/song-detail/ReaderPill';
 import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
@@ -147,6 +148,8 @@ interface SongDetailParams {
  */
 export default function SongDetailScreen() {
   const params = useLocalSearchParams<SongRouteParams>();
+  // Dentro de una canción el móvil también gira (`utils/orientation.ts`).
+  useAllowRotation();
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const { song, list, index, anchor, firebaseCategory, loading } =
     useRouteSong(params);
@@ -290,7 +293,7 @@ function SongDetailBody({
   // El sitio que hay (iPad, Split View, móvil): decide columnas y paneles.
   const layout = useResponsiveLayout();
   // «Solo la letra» y el panel que flota (la cabecera lo usa).
-  const atrilState = useAtrilState();
+  const atrilState = useAtrilState(layout.isShort);
   const { readerMode, overlayPanel, setOverlayPanel } = atrilState;
   const { enterReaderMode, exitReaderMode } = atrilState;
 
@@ -436,9 +439,10 @@ function SongDetailBody({
     duration: songDuration,
     sheetTheme: settings.sheetTheme,
     // Columnas a elección y, en pantallas anchas, páginas solas si no cabe:
-    // el ancho del iPad no se tira en una columna con scroll.
+    // el ancho del iPad no se tira en una columna con scroll. En una
+    // pantalla baja (el móvil girado) no: serían páginas de tres líneas.
     columns: sheetColumns,
-    flow: layout.isWide,
+    flow: layout.isWide && !layout.isShort,
     // La barra inferior (o la píldora de «Solo la letra») flota encima: el
     // final de la letra queda por encima.
     bottomInset: readerMode

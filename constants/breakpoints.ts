@@ -18,6 +18,13 @@ export const breakpoints = {
 } as const;
 
 /**
+ * Por debajo de este alto la pantalla es «baja»: un móvil en horizontal
+ * (390–430). Ahí la hoja no se reparte en páginas (saldrían de tres líneas):
+ * va con scroll (usuario, 09/12/2026, al dejar girar el móvil en la canción).
+ */
+export const SHORT_HEIGHT = 560;
+
+/**
  * Anchuras máximas de contenido.
  *
  * ⚠️ Hay DOS escaleras conviviendo y no están unificadas:

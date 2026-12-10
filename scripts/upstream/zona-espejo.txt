@@ -27,3 +27,4 @@ utils/playlistSync.ts
 utils/liturgicalDay.ts
 utils/sundayMatch.ts
 utils/sundaySongs.ts
+utils/songDuration.ts

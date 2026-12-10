@@ -4,6 +4,120 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 17:40 — Tiempos: duración estimada de las canciones (A1)
+
+- `utils/songDuration.ts` (nuevo, zona espejo): segundos estimados por la letra (líneas × 6 s + 10 s de entrada, el estribillo tras cada estrofa o las veces que lo llame `{chorus}`, `{tempo}` acelera o frena, tope de 8 min); si la canción trae `{duration}` o `duration`, manda esa. Probado con las 288 canciones de la semilla (media 3:30).
+- Los totales de repertorios, bloques y consola (`reps.durationOf`) usan la estimación cuando la canción no trae duración: «59 de 60 min» ya no deja canciones sin contar. Misma lógica llevada a MCM App («Tu selección»).
+
+## 2026-12-10 00:09 — Modo revisión de tiendas: solo canciones de la Consolación
+
+- Nuevo campo opcional `songs/cantoralConfig/data.review = { enabled, tag }`,
+  que enciende MCM Panel. Con él, la app solo enseña las canciones con esa
+  etiqueta (`consolacion`) y quita las categorías que se quedan vacías, sin
+  ningún aviso. Filtra en memoria (`filterByReviewTag` en `useCatalogSongs`):
+  `songs/data` no cambia y MCM App no se entera.
+- Mientras está encendido, el modo Navidad queda apagado (`effectiveMode`):
+  los bloques del evento traen canciones de fuera.
+- Va en la semilla: encenderlo antes de `snapshot:cantoral` saca una build
+  filtrada desde el primer arranque.
+
+## 2026-12-09 23:10 — Enlaces del cantoral: abren la app en iOS y Android
+
+- `public/.well-known/assetlinks.json`: huellas SHA-256 reales (las de la
+  firma de Play y la clave de subida de EAS). Antes tenía un marcador.
+- `public/.well-known/apple-app-site-association`: apuntaba a **MCM App**
+  (`com.familiaconsolacion.mcmapp`, heredado del fork); ahora a
+  `com.familiaconsolacion.mcmcantoral`, y cubre también `/cancion`.
+- Lo vigila `__tests__/wellKnownLinks.test.ts`. Hace efecto cuando se
+  despliegue la web (rama `production`).
+
+## 2026-12-10 00:04 — Android: avisos de Google Play
+
+- **R8 con reducción de recursos** (`expo-build-properties`:
+  `enableShrinkResourcesInReleaseBuilds`; la minificación ya venía activa
+  por defecto). Quita el aviso «La reducción de recursos no está
+  habilitada».
+- **`expo-system-ui`** (`~58.0.7`): sin él, `userInterfaceStyle: automatic`
+  no llegaba a Android (el prebuild lo avisaba).
+- **`react-native` 0.88.1 → 0.88.2**, el parche que pide Expo 58.1
+  (`expo-doctor` 20/20).
+- Las APIs obsoletas de pantalla completa que señala Play
+  (`setStatusBarColor`, `setNavigationBarColor`, `LAYOUT_IN_DISPLAY_CUTOUT_*`)
+  salen de React Native (`WindowUtil.enableEdgeToEdge`) y del recortador de
+  `expo-image-picker`, como compatibilidad con Android antiguos; no se pueden
+  quitar desde la app y no bloquean la publicación. Se irán cuando las
+  librerías las retiren.
+- Test nuevo: `__tests__/androidRelease.test.ts`.
+- Nativo: hace falta build nueva (commit con `[skip-ota]`).
+
+## 2026-12-09 23:58 — OTA en segundo plano con la app cerrada (preparado, sin mergear)
+
+Rama `claude/project-thread-m836a8`. Tarea `expo-background-task`
+(`services/backgroundOta.ts`) que cada ~6 h (a criterio del sistema) comprueba y
+descarga la OTA sin aplicarla. Dependencias nativas nuevas: hace falta build
+nativo y `[skip-ota]` al mergear. Pendiente en `TODO.md`.
+
+## 2026-12-09 17:50 — Editor de capturas y banners de las tiendas
+
+- **`store-assets/`**: editor (Next.js, de la skill
+  `ParthJadhav/app-store-screenshots`) con el carrusel de la App Store ya
+  montado: 5 capturas de iPhone y 5 de iPad, en tinta y ámbar, con los
+  titulares en español. También sirve para Google Play (móvil, tabletas,
+  feature graphic) y los banners horizontales nuevos de Apple. Cómo se usa:
+  `store-assets/LEEME.md`.
+- Es un proyecto aparte: lo ignoran ESLint, oxfmt, Jest, Metro, Tailwind
+  (`@source not`) y EAS (`.easignore`). La app no cambia.
+
+## 2026-12-09 14:50 — Puesta a punto para la primera build de producción
+
+- **Lint a cero en todo el repo** (`npx eslint .`: 0 errores, 0 warnings;
+  antes 10 errores y 28 warnings). Sin `eslint-disable` nuevos: se han
+  quitado cinco viejos. Cómo se arregla cada caso: `docs/desarrollo/WARNINGS.md`.
+- **`SelectedSongsScreen` partida** (1838 → 723 líneas, sin cambiar lo que
+  hace): tipos, catálogo de la playlist, texto para compartir, ficheros
+  `.mcm`/PDF, acciones de la nube y del coro, parámetros de los enlaces y el
+  menú «⋯» en `screens/selected-songs/`; estado vacío, modal de exportar y
+  menú contextual en `components/playlist/`. Los efectos de «solo al montar»
+  usan `useEffectEvent` (React 19.3).
+- **`SongListScreen` partida** (1141 → 820): datos y estilos en
+  `screens/song-list/`.
+- **Dependencias al día** con lo que pide Expo 58 (`expo install --check` en
+  verde): `expo` 58.1.2, `expo-file-system` 58.0.17, `expo-router` 58.0.35,
+  `expo-status-bar` 58.0.6, `react-native-screens` 4.31.0, y parches dentro
+  de rango (Babel, tipos, Testing Library, lint-staged,
+  `react-native-audio-api` 1.0.2, `react-native-qrcode-svg`, uniwind).
+  `react-test-renderer` fijado a 19.3.0, igual que `react` (Expo lo fija).
+  `npm audit fix` sin cambios rompedores. `expo-doctor`: 20/20 (se excluye
+  del aviso de la «New Architecture» a `react-native-tcp-socket`, la wifi del
+  coro, que ya funciona en las builds).
+- Semilla del catálogo regenerada: 288 canciones.
+
+## 2026-12-09 14:30 — «Soy administrador»: mensajes claros cuando falla
+
+- Si el servidor aún no está montado (la función `claimCantoralAdmin` sin
+  desplegar o el inicio de sesión anónimo sin activar), dice «La comprobación
+  de códigos aún no está activada en el servidor» en vez de «No se pudo
+  comprobar. Inténtalo luego».
+- Cada aviso lleva icono; en rojo solo el código mal puesto y el exceso de
+  intentos, y en gris lo de la red o el servidor. Lo vigila
+  `__tests__/useAdminStatus.test.ts`.
+- Venía de otra sesión del 7/12 que se quedó sin fusionar; se integra ahora.
+
+## 2026-12-09 13:56 — El iPhone gira en la canción y en el mando
+
+- **Girar el móvil solo donde sirve**: la canción, su pantalla completa y
+  el modo mando dejan girar el iPhone; el resto de la app sigue fija en
+  vertical (`utils/orientation.ts`, `hooks/useAllowRotation.ts`; retenciones
+  con cuenta, al salir de la pantalla se vuelve a vertical). El iPad gira
+  como siempre en todas partes.
+- **Letra en horizontal**: con la pantalla baja (`isShort`, < 560 de alto)
+  la hoja no se pagina (antes salían «1 / 22» páginas diminutas) y entra
+  sola en «Solo la letra», sin tocar el ajuste guardado; la píldora saca los
+  menús mientras siga girado.
+- **Dependencia nueva**: `expo-screen-orientation` (~58.0.4), `app.json` →
+  `orientation: default` con el plugin fijando vertical al arrancar.
+  **Requiere build nativa** (sin OTA hasta entonces).
+
 ## 2026-12-09 13:12 — Modo mando: dirigir desde otro aparato, y menos directo encima de la letra
 
 - **Modo mando** (`components/live/LiveMando.tsx`): botón ⤢ junto a la ✕
@@ -21,6 +135,19 @@
   «● 12 te siguen · wifi» (o «Sigues a Ana») empieza abierta y al minuto
   queda en una píldora «● 👥 12» a la izquierda; se abre tocándola. Sigue
   plegada al pasar de canción. ‹ › a la derecha, como estaban.
+
+## 2026-12-09 12:00 — Material: sitios nuevos y cambiar el nombre de un sitio (vuelve a aplicarse)
+
+- **«Nuevo sitio»** al final de la lista del material (y en la pantalla
+  vacía): pides el nombre y se abre «Añadir a la lista» con ese sitio ya
+  elegido. Antes no había forma clara de crear otro sitio.
+- **«Cambiar el nombre del sitio»** en el «⋯» de cada sitio: cambia en
+  todas sus cosas; si el nombre ya existe, se juntan los dos.
+- El sitio sigue siendo el campo `site` de cada cosa: sin datos nuevos en
+  Firebase (`renameSite`, `withSite` en `services/montaje/model.ts`; hoja
+  `components/montaje/SiteNameSheet.tsx`). Tests:
+  `__tests__/montajeModel.test.ts`.
+- Solo en `main`: sin OTA todavía (decisión del usuario, 09/12/2026).
 
 ## 2026-12-09 12:00 — «¿Qué tocas?»: un instrumento y la hoja lista, también dentro de cada canción
 

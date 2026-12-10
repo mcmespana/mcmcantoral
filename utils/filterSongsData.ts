@@ -1,3 +1,4 @@
+import { slugifyTag } from '@/utils/songTags';
 import type { MediaLink } from '@/types/songMedia';
 
 export interface SongEntry {
@@ -50,6 +51,29 @@ export function filterSongsData(data: SongsData | null): SongsData | null {
         )
       : [];
     result[catKey] = { ...category, songs };
+  });
+  return result;
+}
+
+/**
+ * Modo revisión (`songs/cantoralConfig/data.review`, lo enciende MCM Panel):
+ * deja solo las canciones con la etiqueta `tag` (slug) y quita las categorías
+ * que se quedan vacías, para que no se note que falta nada. Sin `tag`
+ * devuelve el MISMO objeto (no rompe memos).
+ */
+export function filterByReviewTag(
+  data: SongsData | null,
+  tag: string | undefined,
+): SongsData | null {
+  if (!data || !tag) return data;
+  const result: SongsData = {};
+  Object.keys(data).forEach((catKey) => {
+    const category = data[catKey];
+    if (!category || !Array.isArray(category.songs)) return;
+    const songs = category.songs.filter(
+      (s) => Array.isArray(s.tags) && s.tags.some((t) => slugifyTag(t) === tag),
+    );
+    if (songs.length) result[catKey] = { ...category, songs };
   });
   return result;
 }

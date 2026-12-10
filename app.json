@@ -4,7 +4,7 @@
     "slug": "mcmcantoral",
     "version": "1.0.0",
     "runtimeVersion": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mcmcantoral",
     "userInterfaceStyle": "automatic",
@@ -130,6 +130,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-background-task",
       [
         "expo-splash-screen",
         {
@@ -144,7 +145,15 @@
         }
       ],
       "expo-asset",
-      ["expo-build-properties"],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
       [
         "expo-font",
         {
@@ -179,6 +188,12 @@
           "photosPermission": "MCM Cantoral usa tus fotos para leer la letra de una canción desde una foto en el editor del cantoral.",
           "cameraPermission": "MCM Cantoral usa la cámara para escanear los códigos QR de repertorios y directos, y para fotografiar la letra de una canción en el editor.",
           "microphonePermission": "MCM Cantoral usa el micrófono para el afinador: escucha tu instrumento para decirte si está afinado. El sonido se analiza en el móvil y no se guarda ni se envía."
+        }
+      ],
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
         }
       ]
     ],

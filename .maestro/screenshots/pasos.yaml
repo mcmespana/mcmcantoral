@@ -1,0 +1,33 @@
+# Pasos comunes de las capturas (iOS: flow.yaml; Android: flow-android.yaml).
+# Canciones de siempre, nada navideño (usuario, 9/12/2026).
+appId: ${APP_ID}
+---
+- extendedWaitUntil:
+    visible: 'Quedarme como viene y empezar'
+    timeout: 30000
+    optional: true
+- tapOn:
+    text: 'Quedarme como viene y empezar'
+    optional: true
+# Avisos del sistema de Android que a veces salen en el emulador.
+- tapOn:
+    text: 'Wait'
+    optional: true
+- tapOn:
+    text: 'Así me vale.*'
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 01-inicio
+- tapOn: '.*Canciones Entrada.*'
+- waitForAnimationToEnd
+- takeScreenshot: 02-lista
+- tapOn: '.*Dios Est.*Aqu.*'
+- extendedWaitUntil:
+    visible: '.*tan cierto como.*'
+    timeout: 30000
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 03-cancion
+- tapOn: 'Tono y cejilla.*'
+- waitForAnimationToEnd
+- takeScreenshot: 04-tono

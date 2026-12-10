@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 const prettierConfig = require('eslint-config-prettier');
 
 module.exports = defineConfig([
-  { ignores: ['dist/**', 'functions/**'] },
+  { ignores: ['dist/**', 'functions/**', 'store-assets/**'] },
   expoConfig,
   {
     // El formato ya no pasa por ESLint: lo comprueba `oxfmt --check` en
@@ -52,9 +52,10 @@ module.exports = defineConfig([
     },
   },
   {
-    // Scripts de build y tests corren en Node, fuera del bundle de la app: ahí
-    // console es la salida legítima (y algún test espía sobre console).
-    files: ['scripts/**', '__tests__/**'],
+    // Scripts de build, tests y los de `docs/` (el generador del icono) corren
+    // en Node, fuera del bundle de la app: ahí console es la salida legítima
+    // (y algún test espía sobre console).
+    files: ['scripts/**', '__tests__/**', 'docs/**/*.js'],
     languageOptions: {
       globals: {
         __dirname: 'readonly',

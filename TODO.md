@@ -6,6 +6,18 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## Preparado, a la espera de build nativo
+
+- [ ] **Descargar OTA con la app cerrada (si David lo pide)** — rama
+      `claude/project-thread-m836a8` de este repo (sin mergear): tarea de
+      `expo-background-task` que comprueba y descarga la OTA sin aplicarla
+      (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
+      `app.json`). Necesita **build nativo** (`expo-background-task` y
+      `expo-task-manager`), así que al mergear va con `[skip-ota]`. Mejor
+      esfuerzo: iOS decide cuándo despierta, Android mínimo ~15 min; no corre
+      con cierre forzado ni ahorro de batería. Probar en un build de
+      desarrollo antes. Misma pieza que en MCM App.
+
 ## ▶▶ Cola del 6/12 (decidida con el usuario; la ejecuta otro agente)
 
 > **Empieza por el primer paso sin marcar y sigue en orden**, sin
@@ -31,7 +43,7 @@
 
 ### A. Tiempos de las canciones (`11` §2) — primero, el resto se apoya aquí
 
-- [ ] **A1. Estimación pura** `utils/songDuration.ts`: segundos estimados
+- [x] **A1. Estimación pura** (hecho 10/12) `utils/songDuration.ts`: segundos estimados
       de una canción por nº de líneas/secciones, repeticiones (`{c}`/coros) y
       `{tempo}`; si tiene `{duration}`/`{duracion}`, manda esa. Test con
       canciones reales de la semilla (`assets/cantoral/`). Sustituir donde hoy
@@ -267,11 +279,11 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [x] ~~Páginas en iPad: volver a la primera sin deslizar~~ (4/12): en la
       última, tocar la insignia «6 / 6» vuelve a la 1.
 
-- [ ] **Modo mando en el iPhone en horizontal**: la app está fijada en
-      vertical en el iPhone (`app.json` → `orientation: portrait`); el mando
-      ya se reparte en dos columnas si hay ancho, pero girar el iPhone exige
-      build nativa: `expo-screen-orientation`, `orientation: default` y
-      bloquear en vertical todo menos el mando (y la partitura en grande).
+- [ ] **Build nativa para girar el iPhone** (hecho en código el 09/12/2026:
+      `expo-screen-orientation`, `orientation: default`, `utils/orientation.ts`):
+      sacar build de preview y probar en un iPhone de verdad que gira en la
+      canción, su pantalla completa y el mando, y que todo lo demás sigue en
+      vertical (también al volver atrás estando girado).
 - [ ] Probar el modo mando con dos aparatos de verdad (iPad con la letra
       siguiendo + iPhone dirigiendo) en un ensayo.
 
@@ -331,3 +343,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] Exportar los apuntes también en el `.mcm` (hoy viajan al subir el
       repertorio a la nube o al coro; `SelectedSongsScreen` está por encima
       del límite de líneas y hay que partirla antes de tocarla).
+
+## Rama sin fusionar que merece la pena retomar (revisión del 9/12/2026)
+
+- [x] **`eas-build.yml` y Android** (10/12): ya en `main` (81ddb38). Android se construye sin `--auto-submit` salvo que la variable del repo `EAS_ANDROID_SUBMIT` valga `true`; para activarlo hace falta la Google Service Account Key en EAS y la primera versión subida a mano en Play Console. Revisado: `--platform all` separa iOS y Android; el YAML es válido.
