@@ -72,3 +72,6 @@ coverage/
 Thumbs.db
 AGENTS.md
 capturas-appstore/
+
+# Laboratorio del atril (scripts/lab/atril.js)
+/lab-out/

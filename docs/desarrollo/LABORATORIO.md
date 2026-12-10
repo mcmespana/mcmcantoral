@@ -1,0 +1,98 @@
+# Laboratorio del atril
+
+Cómo se ve **cada canción en cada aparato**, medido y no a ojo: el mismo
+documento que pinta la app (`utils/songDocument*.ts` vía
+`utils/songDocumentBundle.ts`) con su script de columnas y páginas
+(`utils/songSheetLayout.ts`), en un navegador sin ventana. Mide todo, resume
+en unas líneas y solo saca fotos de lo raro.
+
+```bash
+node scripts/lab/atril.js --villancicos  # las 26 de Navidad, todos los aparatos (~1,5 min)
+node scripts/lab/atril.js                # todo el cantoral (~10 min)
+node scripts/lab/atril.js --devices ipad6-h --scenes directo --shots 4
+```
+
+Necesita Playwright con Chromium (`npx playwright install chromium`; no es
+dependencia del proyecto). Con WebKit instalado (en un Mac,
+`npx playwright install webkit`), `--browser webkit` es lo más parecido al
+iPad.
+
+## Qué mide
+
+**Aparatos** (`--devices`): `ipad6-h`, `ipad6-v` (el iPad de 6.ª/7.ª
+generación), `ipad11-h`, `ipad13-h`, `iphone`, `iphone-se`, `android`, `web`.
+Con su tamaño en puntos y sus márgenes seguros.
+
+**Pantallas** (`--scenes`), con lo que pone la app en cada una:
+
+| Escena         | Qué es                                                       |
+| -------------- | ------------------------------------------------------------ |
+| `atril`        | El detalle de la canción (en iPad, columnas o páginas solas) |
+| `directo`      | Igual, con la fila del directo encima de la barra de abajo   |
+| `completa`     | Pantalla completa (letra ×1,6, con scroll: lo de serie)      |
+| `completa-pag` | Pantalla completa en páginas (el ajuste para el pedal)       |
+
+**Marcas** (de más a menos grave; con ellas se ordena «lo peor»):
+
+| Marca       | Qué quiere decir                                                     |
+| ----------- | -------------------------------------------------------------------- |
+| `partida`   | Una estrofa que cabe en una página empieza en una y acaba en la otra |
+| `partitura` | Una partitura partida entre columnas                                 |
+| `se sale`   | Una línea más ancha que su columna (se corta)                        |
+| `vacía`     | La última página casi vacía (< 25 %)                                 |
+| `pequeña`   | Letra encogida por debajo del 86 % para que quepa                    |
+| `muchas`    | 4 páginas o más                                                      |
+| `media`     | Cabe en una página y deja media pantalla vacía                       |
+
+Una estrofa repartida entre dos columnas **de la misma página** no se marca:
+es lo buscado (nada de media columna vacía).
+
+## Lo que deja
+
+En `lab-out/` (no se sube):
+
+- `atril.md`: el resumen por aparato y escena, y las 15 peores de cada uno.
+- `atril.json`: cada medida (páginas, columnas por página, tamaño de letra,
+  relleno de la última página, estrofas partidas…).
+- Con `--shots N`: una hoja de contactos por aparato y escena
+  (`<aparato>-<escena>.jpg`) con las páginas de las N peores y lo marcado
+  **recuadrado en rojo**. Una imagen, no cien capturas.
+
+## Probar un cambio (antes y después)
+
+```bash
+# 1) La hoja de antes del cambio, construida aparte
+git stash   # o: git show HEAD:utils/songSheetLayout.ts > utils/songSheetLayout.ts
+node scripts/build-sheet-bundle.js --out lab-out/.cache/antes.js
+git stash pop
+# 2) Medir las dos y comparar
+node scripts/lab/atril.js --bundle lab-out/.cache/antes.js --out antes
+node scripts/lab/atril.js --compare lab-out/antes.json
+```
+
+Cada línea del resumen dice entonces cuántas canciones han mejorado y cuántas
+han empeorado. Un cambio en la hoja no se da por bueno con «0 peor» en una
+sola canción: en todo el cantoral.
+
+## Límites
+
+- La letra del sistema no está en Linux: Inter se parece a la de iOS y
+  Liberation Sans a Roboto (algo más ancha: Android sale del lado pesimista).
+- Chromium no es el WebKit del iPad: los cortes entre columnas pueden variar
+  una línea. Para el último detalle, `--browser webkit` en un Mac.
+- No hay barra de estado ni teclado; los márgenes seguros son los de cada
+  aparato. Lo que mide es la hoja, no el resto de la pantalla.
+
+## Lo que encontró (10/12/2026)
+
+- **Estrofas partidas al pasar de página**: en el iPad 6 en directo, 11 de
+  los 26 villancicos. Ahora una estrofa que empieza al final de una página y
+  cabe en una pasa entera a la siguiente si no sale una página más; si
+  saldría, se prueba la letra un poco más pequeña (hasta el 86 %) con las
+  mismas páginas (`keepWhole` y `turnsPage` en `utils/songSheetLayout.ts`).
+  Quedan 2.
+- **Una palabra más ancha que la pantalla** («duerme...doooormidito», en
+  pantalla completa en el móvil) se salía y se cortaba: ahora se parte entre
+  sílabas.
+- Una página de más en blanco al final si la estrofa movida dejaba sitio:
+  las páginas se cuentan otra vez después de moverla.
