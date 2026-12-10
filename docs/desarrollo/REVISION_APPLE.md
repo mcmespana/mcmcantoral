@@ -146,7 +146,9 @@ The app works the same in all regions. Its interface and content are in
 Spanish.
 
 6. THIRD-PARTY MATERIAL
-⚠️ [Describe the songs' rights here, see note below.]
+All songs in the app are internal works of the organisation and are not
+subject to third-party copyright. A signed statement from the President of
+Movimiento Consolación para el Mundo confirming this has been provided.
 
 7. IN-APP PURCHASES
 None. The app is completely free, with no in-app purchases, subscriptions,
@@ -182,42 +184,33 @@ Functions), Expo EAS Update, YouTube/Google Drive links. No payments, ads,
 tracking or AI.
 
 REGIONS: same in all regions; Spanish only.
-THIRD-PARTY MATERIAL: ⚠️ [same text as point 6]
+THIRD-PARTY MATERIAL: all songs are internal works of the organisation, not
+subject to third-party copyright (signed statement from the President sent).
 IN-APP PURCHASES: none; the app is completely free.
 ```
 
 ## 3. Puntos con riesgo (leer antes de responder)
 
-### ⚠️ Punto 6: derechos de las canciones
+### Punto 6: derechos de las canciones — ✅ contestado (10/12)
 
-Es lo que más puede tumbar la revisión (letras y acordes de canciones de
-terceros: guía 5.2.1). **Tiene que contestarlo MCM con la verdad**; no
-afirmar licencias que no se tengan. Lo que suele valer, según el caso:
+Se mandó una declaración responsable del Presidente: todas las canciones son
+obras internas de la entidad, sin derechos de terceros. En MCM Panel se
+encendió el **modo revisión** (`songs/cantoralConfig/data.review`), que deja
+en la app solo las canciones con la etiqueta `consolacion`.
 
-- Canciones **de autores de MCM** o cedidas: decirlo («written by members of
-  the movement, who authorise their use»). Si hay alguna autorización por
-  escrito, ofrecer enviarla.
-- Canciones **tradicionales / dominio público** (muchos villancicos):
-  decirlo.
-- Cantos litúrgicos de terceros: es lo delicado. Si la entidad tiene algún
-  permiso o licencia (p. ej. de la editorial o una licencia de reproducción
-  para culto), citarla. Si no, describir el uso: cancionero interno sin ánimo
-  de lucro, gratuito, sin audio, para el culto y la actividad del movimiento.
-- Ayuda decir que **la misma colección ya está publicada en la App Store
-  dentro de MCM App** (si es así, poner el nombre/enlace).
+**Ojo:** el modo revisión entró en `main` el 10/12 a las 00:09, y la build
+enviada el 9/12 a las 20:28 (hora de España) **no lo lleva**. Tampoco ha
+salido por OTA (`preview` y `production` no lo tienen). Esa build ignora el
+interruptor del Panel y enseña **todas** las canciones, lo que contradice la
+declaración. Hace falta una build nueva:
 
-Plantilla (ajustar a la realidad):
-
-```text
-6. THIRD-PARTY MATERIAL
-The songbook contains lyrics and chord charts (no audio) used in MCM's
-liturgical celebrations and activities. [Most songs are traditional or in
-the public domain (e.g. Christmas carols) / written by members of the
-movement, who authorise their use / used under permission from ...]. The
-same songbook is already available on the App Store inside "MCM App" by the
-same organisation. The app is free and non-profit. We are happy to provide
-any further documentation you may need.
-```
+1. MCM Panel: modo revisión **encendido**.
+2. `npm run snapshot:cantoral` (la semilla sale ya filtrada: así está bien
+   desde el primer arranque, aunque no haya red).
+3. `npm run eas:build:ios -- --profile production` y `eas submit`.
+4. App Store Connect → versión 1.0 → cambiar la build por la nueva → volver
+   a enviar.
+5. Mientras dure la revisión, **no apagar** el modo revisión.
 
 ### Contenido creado por usuarios (guía 1.2)
 
