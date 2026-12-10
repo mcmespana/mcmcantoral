@@ -141,19 +141,20 @@ export default function WelcomeStep({
 
       <Animated.View entering={enter(8)} style={styles.actions}>
         <Text style={[styles.question, { color: t.text }]}>
-          ¿Lo dejamos a tu gusto?
+          ¿Cantas o tocas?
         </Text>
         <AppPrimaryButton
-          label="Personalizar mi cantoral"
-          icon="tune"
+          label="Decir qué toco"
+          icon="music-note"
           iconPosition="left"
           color={t.accent}
           textColor={t.onAccent}
           onPress={onCustomize}
-          accessibilityLabel={`Personalizar mi cantoral: ${questions} preguntas, un minuto`}
+          accessibilityLabel={`Decir qué toco o si canto: una pregunta (hasta ${questions} si quieres más ajustes)`}
         />
         <Text style={[styles.hint, { color: t.textMuted }]}>
-          {questions} preguntas, un minuto. Verás los cambios en una canción.
+          Una pregunta y listo: con la voz, solo la letra; con un
+          instrumento, sus acordes y su cejilla.
         </Text>
         <PressableFeedback
           onPress={() => {
