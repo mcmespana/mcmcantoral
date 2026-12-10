@@ -3,7 +3,7 @@
  * Empaqueta la hoja de canción de la app (`utils/songDocumentBundle.ts`) en un
  * solo fichero para la vista previa del admin del cantoral.
  *
- *   npm run build:sheet-bundle                 # → ../../mcmapp-cantoral/scripts/admin/static/mcm-sheet.js
+ *   npm run build:sheet-bundle                 # → ../mcmapp-cantoral/scripts/admin/static/mcm-sheet.js
  *   npm run build:sheet-bundle -- --out x.js   # a otro sitio
  *
  * Después, commitear `mcm-sheet.js` en el repo del cantoral. Ver
@@ -17,13 +17,15 @@ const esbuild = require('esbuild');
 const root = path.join(__dirname, '..');
 const args = process.argv.slice(2);
 const outArg = args.indexOf('--out');
-const out =
-  outArg >= 0
-    ? path.resolve(args[outArg + 1])
-    : path.join(
-        root,
-        '../../mcmapp-cantoral/scripts/admin/static/mcm-sheet.js',
-      );
+// El cantoral, al lado del repo. Aquí la app está en la raíz; en MCM App, en
+// `mcm-app/` (de ahí el `../..` heredado, que aquí no encontraba nada).
+const SHEET_IN_CANTORAL = 'mcmapp-cantoral/scripts/admin/static/mcm-sheet.js';
+const sibling =
+  ['..', '../..']
+    .map((up) => path.join(root, up, SHEET_IN_CANTORAL))
+    .find((p) => fs.existsSync(path.dirname(p))) ||
+  path.join(root, '..', SHEET_IN_CANTORAL);
+const out = outArg >= 0 ? path.resolve(args[outArg + 1]) : sibling;
 
 let commit = 'desconocido';
 try {
