@@ -281,6 +281,7 @@ export function useAtril({
       navigationList,
       currentIndex,
       anchor,
+      currentSong.filename,
       currentSong.title,
       isMaster,
       listIsLive,
