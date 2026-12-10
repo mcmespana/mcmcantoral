@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 21:45 — Editor: «¿En qué tono la has escrito?» al poner una partitura
+
+- El compositor de partituras del editor de canciones (teclado y grabar),
+  si la canción lleva cejilla, pregunta si está en el tono de los acordes o
+  en lo que suena con la cejilla, y la guarda en el de los acordes
+  (`transposeAbc`, `storeShift`, `keyLabel` en `utils/abcCompose.ts`). Lo
+  grabado con el micrófono se marca solo como «lo que suena».
+
 ## 2026-12-10 21:17 — Partituras: en lo que suena, con la cejilla
 
 - Las partituras ABC se guardan en el **tono de los acordes** (el `{key:}`,

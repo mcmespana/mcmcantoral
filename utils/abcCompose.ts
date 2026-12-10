@@ -251,3 +251,174 @@ export function placeAbcBlock(
   lines.splice(at, 0, ...block);
   return lines.join('\n');
 }
+
+// ─── En qué tono está escrita ─────────────────────────────────────────────────
+// Las partituras se guardan en el tono de los acordes (el `{key:}`, sin
+// cejilla): la hoja les suma después el tono y la cejilla de cada uno
+// (`abcTransposeFor`, `utils/songDocument.ts`). Quien la graba o la escribe
+// suele hacerlo en lo que suena (Do con cejilla 2 → Re), así que al ponerla se
+// pregunta y se baja. Lo mismo que el admin (`abcStoreShift`, `partituras.js`).
+
+const PC_OF: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+const MAJOR_AT = [
+  'C',
+  'Db',
+  'D',
+  'Eb',
+  'E',
+  'F',
+  'F#',
+  'G',
+  'Ab',
+  'A',
+  'Bb',
+  'B',
+];
+const MINOR_AT = [
+  'Cm',
+  'C#m',
+  'Dm',
+  'Ebm',
+  'Em',
+  'Fm',
+  'F#m',
+  'Gm',
+  'G#m',
+  'Am',
+  'Bbm',
+  'Bm',
+];
+const ES_AT = [
+  'Do',
+  'Do♯',
+  'Re',
+  'Mi♭',
+  'Mi',
+  'Fa',
+  'Fa♯',
+  'Sol',
+  'La♭',
+  'La',
+  'Si♭',
+  'Si',
+];
+const ES_MINOR_AT = [
+  'Do',
+  'Do♯',
+  'Re',
+  'Mi♭',
+  'Mi',
+  'Fa',
+  'Fa♯',
+  'Sol',
+  'Sol♯',
+  'La',
+  'Si♭',
+  'Si',
+];
+
+const mod12 = (n: number) => ((n % 12) + 12) % 12;
+/** −6…+5: el camino corto, para no irse de octava. */
+const wrap = (n: number) => mod12(n + 6) - 6;
+
+function tonicOf(key: string): { pc: number; minor: boolean } {
+  const k = abcKey(key);
+  return {
+    pc: mod12(PC_OF[k[0]] + (k[1] === '#' ? 1 : k[1] === 'b' ? -1 : 0)),
+    minor: k.endsWith('m'),
+  };
+}
+
+/** El tono de la canción `semis` más arriba, para leerlo: «Re», «Mi♭», «Lam». */
+export function keyLabel(songKey: string | undefined, semis = 0): string {
+  if (!songKey || !songKey.trim()) return '';
+  const { pc, minor } = tonicOf(songKey);
+  const i = mod12(pc + semis);
+  return minor ? `${ES_MINOR_AT[i]}m` : ES_AT[i];
+}
+
+/** Semitonos para pasar lo escrito al tono de los acordes. */
+export function storeShift(
+  written: 'acordes' | 'sonando',
+  capo: number | undefined,
+): number {
+  return written === 'sonando' && capo && capo > 0 ? wrap(-capo) : 0;
+}
+
+/** «D7/F#» `semis` más arriba, con bemoles si la armadura nueva es de bemoles. */
+function transposeChord(chord: string, semis: number, flats: boolean): string {
+  const SH = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const FL = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  return chord.replace(/(^|\/)([A-G])([#b]?)/g, (_m, pre, l, a) => {
+    const pc = mod12(PC_OF[l] + (a === '#' ? 1 : a === 'b' ? -1 : 0) + semis);
+    return pre + (flats ? FL : SH)[pc];
+  });
+}
+
+/**
+ * La partitura `semis` semitonos más arriba (o abajo): armadura, notas (con
+ * las alteraciones de la armadura y del compás) y cifrados. Para lo que
+ * escribe el teclado o la grabación; lo raro (`[K:…]` en medio) se queda.
+ */
+export function transposeAbc(src: string, semis: number): string {
+  const n = wrap(semis);
+  if (!n) return src;
+  const lines = src.split('\n');
+  const kLine = lines.findIndex((l) => /^K:/.test(l.trim()));
+  const kVal = kLine >= 0 ? headerValue(src, 'K') : 'C';
+  const old = keySpelling(kVal);
+  const { pc, minor } = tonicOf(kVal);
+  const newKey = (minor ? MINOR_AT : MAJOR_AT)[mod12(pc + n)];
+  const neu = keySpelling(newKey);
+  const sigOf = (letter: string) =>
+    old.fifths > 0 && 'FCGDAEB'.slice(0, old.fifths).includes(letter)
+      ? 1
+      : old.fifths < 0 && 'BEADGCF'.slice(0, -old.fifths).includes(letter)
+        ? -1
+        : 0;
+  const ACC: Record<string, number> = {
+    '^^': 2,
+    '^': 1,
+    __: -2,
+    _: -1,
+    '=': 0,
+  };
+  let oldBar: Record<string, number> = {};
+  let newBar: Record<string, number> = {};
+  const token = /("[^"]*")|(![^!]*!)|(\|)|(\^\^|\^|__|_|=)?([A-Ga-g])([,']*)/g;
+  const out = lines.map((line, i) => {
+    if (i === kLine) return line.replace(/^(\s*K:\s*)\S+/, `$1${newKey}`);
+    if (isHeader(line) || /^\s*%/.test(line)) return line;
+    return line.replace(token, (m, q, deco, bar, acc, letter, oct) => {
+      if (q) return `"${transposeChord(q.slice(1, -1), n, neu.fifths < 0)}"`;
+      if (deco) return m;
+      if (bar) {
+        oldBar = {};
+        newBar = {};
+        return m;
+      }
+      const up = letter.toUpperCase();
+      const name = letter + oct;
+      const alt =
+        acc !== undefined
+          ? ACC[acc]
+          : name in oldBar
+            ? oldBar[name]
+            : sigOf(up);
+      if (acc !== undefined) oldBar[name] = ACC[acc];
+      let octave = letter === up ? 4 : 5;
+      for (const c of oct) octave += c === "'" ? 1 : -1;
+      const midi = (octave + 1) * 12 + PC_OF[up] + alt;
+      return abcPitch(midi + n, neu.fifths, newBar, neu.leading);
+    });
+  });
+  return out.join('\n');
+}

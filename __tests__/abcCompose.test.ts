@@ -10,6 +10,9 @@ import {
   lyricLines,
   replaceMusic,
   undoLast,
+  transposeAbc,
+  storeShift,
+  keyLabel,
 } from '@/utils/abcCompose';
 import { abcBlocks } from '@/utils/abcParts';
 
@@ -158,5 +161,34 @@ describe('un solo en medio', () => {
     expect(out[8]).toBe('{start_of_abc: Trompeta · Solo}');
     expect(out[12]).toBe('{end_of_abc}');
     expect(out[13]).toBe('[C]canta');
+  });
+});
+
+describe('en qué tono está escrita', () => {
+  it('baja lo que suena con cejilla al tono de los acordes', () => {
+    expect(
+      transposeAbc('X:1\nL:1/8\nK:D\n"D"D2 F A d2 | "A7/C#"^c4 z4 |]', -2),
+    ).toBe('X:1\nL:1/8\nK:C\n"C"C2 E G c2 | "G7/B"B4 z4 |]');
+  });
+  it('respeta las alteraciones del compás y la armadura nueva', () => {
+    // En Mi (4♯): Re natural y otro Re en el mismo compás (natural también);
+    // tras la barra, Re♯ por la armadura. En Do las negras van con ♯.
+    expect(transposeAbc('X:1\nK:E\n=D D E | D |]', -4)).toBe(
+      'X:1\nK:C\n^A, A, C | B, |]',
+    );
+    // Menor: La menor + 1 = Si♭ menor.
+    expect(transposeAbc('X:1\nK:Am\nA ^G A2 |]', 1)).toBe(
+      'X:1\nK:Bbm\nB =A B2 |]',
+    );
+    expect(transposeAbc('X:1\nK:G\nG2 |]', 0)).toBe('X:1\nK:G\nG2 |]');
+  });
+  it('cuánto se baja y cómo se llama el tono', () => {
+    expect(storeShift('sonando', 2)).toBe(-2);
+    expect(storeShift('sonando', 7)).toBe(5);
+    expect(storeShift('acordes', 3)).toBe(0);
+    expect(storeShift('sonando', 0)).toBe(0);
+    expect(keyLabel('C', 3)).toBe('Mi♭');
+    expect(keyLabel('Lam', 1)).toBe('Si♭m');
+    expect(keyLabel(undefined, 2)).toBe('');
   });
 });
