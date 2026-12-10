@@ -121,6 +121,21 @@ describe('liveSectionScript', () => {
     run(liveSectionScript(-1));
     expect(sec(1).classList.contains('live-now')).toBe(false);
   });
+
+  it('la marca de pasar página solo parpadea: sin anillo, y se va', () => {
+    run(liveSectionScript(-1));
+    run(liveSectionScript(2, true, false));
+    expect(sec(1).classList.contains('live-blink')).toBe(true);
+    expect(sec(1).classList.contains('live-now')).toBe(false);
+    jest.advanceTimersByTime(1300);
+    expect(sec(1).classList.contains('live-blink')).toBe(false);
+    expect(sec(1).classList.contains('live-now')).toBe(false);
+    // La consola marca luego la misma: ahora sí, parpadeo y anillo.
+    run(liveSectionScript(2, true, true));
+    expect(sec(1).classList.contains('live-blink')).toBe(true);
+    expect(sec(1).classList.contains('live-now')).toBe(true);
+    run(liveSectionScript(-1));
+  });
 });
 
 describe('cueForTap', () => {

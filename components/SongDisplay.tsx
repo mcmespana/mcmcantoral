@@ -73,6 +73,11 @@ interface SongDisplayProps {
   /** Quien sigue, en páginas: pasar a la página de `liveSection`. */
   liveAutoPage?: boolean;
   /**
+   * Directo: deja el anillo en `liveSection` (≤ 1 min) además del parpadeo.
+   * `false` con la marca de pasar página: solo el parpadeo.
+   */
+  liveSectionRing?: boolean;
+  /**
    * JS que se ejecuta en la hoja cuando está lista, cada vez que cambia y
    * tras pintar otra versión dentro (apuntes, `utils/apuntesScript.ts`).
    */
@@ -123,6 +128,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   liveSection = null,
   liveCueTap = false,
   liveAutoPage = true,
+  liveSectionRing = true,
   overlayScript = null,
 }) => {
   const scheme = useColorScheme();
@@ -219,7 +225,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   useEffect(() => {
     if (!ready) return;
     const js =
-      liveSectionScript(liveSection ?? -1, liveAutoPage) +
+      liveSectionScript(liveSection ?? -1, liveAutoPage, liveSectionRing) +
       liveCueTapScript(liveCueTap);
     if (Platform.OS === 'web') {
       try {
@@ -230,7 +236,14 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     } else {
       webViewRef.current?.injectJavaScript(js);
     }
-  }, [liveSection, liveCueTap, liveAutoPage, ready, view.swaps]);
+  }, [
+    liveSection,
+    liveSectionRing,
+    liveCueTap,
+    liveAutoPage,
+    ready,
+    view.swaps,
+  ]);
 
   // Capas encima de la hoja (apuntes): también tras recargar o intercambiar.
   useEffect(() => {

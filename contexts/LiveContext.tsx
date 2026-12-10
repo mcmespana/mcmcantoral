@@ -70,6 +70,7 @@ import {
   type LiveTransport,
   type LiveView,
   type PresenceEntry,
+  type SectionMark,
   type SungEntry,
 } from '@/services/live/protocol';
 import { type ListEdit } from '@/utils/atrilList';
@@ -278,7 +279,12 @@ interface LiveContextValue {
     to?: Aviso['to'];
     preset?: string;
   }) => void;
-  cueSection: (section: number | null, label?: string) => void;
+  /** `mark`: de dónde sale (de serie, la consola; ver `SectionMark`). */
+  cueSection: (
+    section: number | null,
+    label?: string,
+    mark?: SectionMark,
+  ) => void;
   startCountdown: (label: string, ms: number) => void;
   clearCountdown: () => void;
   setReactionsOff: (off: boolean) => void;
@@ -656,7 +662,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         song,
         index: idx,
         // Otra canción: la sección y su anuncio ya no valen.
-        ...(sameSong ? null : { section: null, sectionCue: null }),
+        ...(sameSong
+          ? null
+          : { section: null, sectionCue: null, sectionMark: null }),
       });
       // Lo de siempre, para MCM App (y los seguidores de versiones viejas).
       if (transportsRef.current.includes('cloud') && choir.mode === 'master') {
@@ -724,12 +732,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   );
 
   const cueSection = useCallback<LiveContextValue['cueSection']>(
-    (section, label) => {
+    (section, label, mark = 'console') => {
       if (role !== 'master') return;
       commit({
         section,
         sectionCue:
           section != null && label ? { section, label, at: Date.now() } : null,
+        sectionMark: section != null ? mark : null,
       });
     },
     [role, commit],

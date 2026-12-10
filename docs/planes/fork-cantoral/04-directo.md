@@ -21,14 +21,14 @@
 
 - Nodo `/choirSessions/<choirId | código de 4 cifras>` =
   `{ v, master: {deviceId, name?, lastSeen}, playlist, current, createdAt,
-startedAt, updatedAt, lastActivity, expiresAt, choirId?, choirName? }`.
+  startedAt, updatedAt, lastActivity, expiresAt, choirId?, choirName? }`.
 - El líder publica `current = {filename, transpose, capoOverride, screen,
-title, author, songKey, capo, content, firebaseCategory, updatedAt}` al abrir
+  title, author, songKey, capo, content, firebaseCategory, updatedAt}` al abrir
   una canción (detalle o pantalla completa). Los seguidores escuchan **todo el
   nodo** con `onValue` y abren la canción con el `content` del líder (así
   funciona aunque no la tengan en su catálogo).
 - 🐞 **Bug**: al cambiar tono o cejilla (`SongDetailScreen.tsx:661-666,
-703-707`) se hace `update({current: {filename, transpose, screen}})`, que
+  703-707`) se hace `update({current: {filename, transpose, screen}})`, que
   **reemplaza** `current` entero: se pierden `content`, `title` y
   `firebaseCategory`; en pantalla completa los seguidores dejan de seguir y
   quien entra después recibe la letra vacía. Arreglo en MCM App ya (ver
@@ -428,6 +428,12 @@ En este orden; si el tiempo aprieta, caen por el final.
      qué es estrofa, estribillo y puente) más `state.sectionCue` para el
      anuncio. La hoja ya hace `scrollTo`. Si el seguidor está desplazando a
      mano, no se le mueve (solo se resalta y sale la cinta).
+   - **Cómo llega según de dónde sale** (`state.sectionMark`, usuario,
+     11/12/2026): la cinta «Ahora: …» sale **solo** si se marca en la
+     consola (`console`). El doble toque y el pedal (`tap`) hacen parpadear
+     la sección y la dejan con su anillo (≤ 1 min), sin cinta. Pasar página
+     con «marcar por dónde vamos» (`turn`) es solo un parpadeo, sin cinta
+     ni anillo. Sin el campo (versiones viejas), como la consola.
 2. **Cuenta atrás al cambio de bloque** (idea I-06, sí): el maestro (o el
    bloque, por su hora) lanza «Cambio de bloque en 2:00» y sale como cinta
    con cuenta atrás en todas las pantallas.

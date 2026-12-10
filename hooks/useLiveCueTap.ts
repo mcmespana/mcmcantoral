@@ -51,9 +51,9 @@ export function useLiveCueTap(filename: string, content?: string | null) {
       turnTimer.current = setTimeout(() => {
         turnTimer.current = null;
         if (first === state?.section) return;
-        // Sin etiqueta: se mueve el resalte, sin la cinta «Ahora: …» (que
-        // empuja la letra de todos en cada página).
-        live.cueSection(first);
+        // Sin etiqueta y como `turn`: a quien sigue, solo un parpadeo en
+        // esa sección (ni cinta «Ahora: …» ni anillo; usuario, 11/12/2026).
+        live.cueSection(first, undefined, 'turn');
       }, TURN_CUE_MS);
       return true;
     }
@@ -66,7 +66,8 @@ export function useLiveCueTap(filename: string, content?: string | null) {
       sectionsForCue(state?.song?.content ?? content ?? undefined),
     );
     h.select();
-    if (cue) live.cueSection(cue.index, cue.label);
+    // La cinta «Ahora: …» es solo de la consola: el doble toque, `tap`.
+    if (cue) live.cueSection(cue.index, cue.label, 'tap');
     else live.cueSection(null);
     return true;
   };
@@ -80,7 +81,7 @@ export function useLiveCueTap(filename: string, content?: string | null) {
     if (!cue) return false;
     clearTurn();
     h.select();
-    live.cueSection(cue.index, cue.label);
+    live.cueSection(cue.index, cue.label, 'tap');
     return true;
   };
   return { on, onMessage, pedalStep };

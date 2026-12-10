@@ -41,7 +41,8 @@ it('pasar página marca la primera sección de la página nueva', async () => {
     result.current.onMessage(turn(3));
   });
   await wait();
-  expect(mockCueSection).toHaveBeenCalledWith(3);
+  // Como `turn`: a quien sigue le parpadea, sin cinta ni anillo.
+  expect(mockCueSection).toHaveBeenCalledWith(3, undefined, 'turn');
 });
 
 it('si en la página nueva no empieza ninguna, no se marca la de antes', async () => {
@@ -61,7 +62,8 @@ it('un doble toque entre medias manda sobre la marca de pasar página', async ()
     result.current.onMessage({ type: 'live-section-dbltap', index: 5 });
   });
   await wait();
-  expect(mockCueSection.mock.calls).toEqual([[5, 'Aquí']]);
+  // El doble toque es `tap`: sin la cinta «Ahora: …» (esa, desde la consola).
+  expect(mockCueSection.mock.calls).toEqual([[5, 'Aquí', 'tap']]);
 });
 
 it('cambiar de canción anula la marca pendiente', async () => {

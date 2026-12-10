@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 00:25 — Directo: pasar página solo parpadea; «Ahora: …», solo desde la consola
+
+- Quien dirige pasa página con «marcar por dónde vamos»: a quien sigue le
+  parpadea esa sección y ya está (sin cinta abajo y sin quedarse el anillo
+  un minuto).
+- La cinta «Ahora: …» sale solo cuando la sección se marca en la consola.
+  El doble toque y el pedal parpadean y dejan el anillo, sin cinta.
+- Va en el estado del directo (`sectionMark`: `console`, `tap` o `turn`).
+  Un maestro con una versión vieja manda sin el campo: se trata como la
+  consola.
+
 ## 2026-12-11 00:21 — Arreglo: la app se cerraba al pasar de canción deslizando
 
 - Al soltar el dedo y cambiar de canción, la app entera se cerraba (iPad 6

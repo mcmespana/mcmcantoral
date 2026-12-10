@@ -71,6 +71,17 @@ export interface SectionCue {
   at: number;
 }
 
+/**
+ * Cómo ha marcado quien dirige la sección (`LiveState.sectionMark`):
+ *  - `console`: un botón de la consola (o los avisos). Sale abajo «Ahora: …».
+ *  - `tap`: doble toque en la hoja o el pedal. Parpadea y queda el anillo,
+ *    sin cinta.
+ *  - `turn`: pasar página con «marcar por dónde vamos». Solo un parpadeo:
+ *    ni cinta ni anillo (usuario, 11/12/2026).
+ * Sin campo (versiones viejas): como `console`.
+ */
+export type SectionMark = 'console' | 'tap' | 'turn';
+
 /** Cuenta atrás al cambio de bloque (I-06). */
 export interface Countdown {
   label: string;
@@ -89,6 +100,8 @@ export interface LiveState {
   /** Sección que se está cantando (índice de `buildSheet`). */
   section?: number | null;
   sectionCue?: SectionCue | null;
+  /** Cómo se marcó `section` (ver `SectionMark`). */
+  sectionMark?: SectionMark | null;
   countdown?: Countdown | null;
   by: { deviceId: string; name?: string };
   /** Versión del cantoral del maestro (ms): si es más nueva, se ofrece. */
@@ -340,6 +353,7 @@ export function initialState(o: {
     song: null,
     section: null,
     sectionCue: null,
+    sectionMark: null,
     countdown: null,
     by: o.by,
     catalogUpdatedAt: o.catalogUpdatedAt,

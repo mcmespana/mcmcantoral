@@ -246,3 +246,36 @@ it('«Ahora: …» flota aparte: no cuenta en el alto de la capa (no mueve la le
     node = node.parent;
   }
 });
+
+describe('«Ahora: …» sale solo si la sección se marcó en la consola', () => {
+  const follow = (sectionMark?: 'console' | 'tap' | 'turn') =>
+    master({
+      role: 'follower',
+      view: {
+        ...EMPTY_VIEW,
+        state: {
+          by: { name: 'Ana' },
+          section: 1,
+          sectionCue: { label: 'Estrofa 2', section: 1, at: Date.now() },
+          ...(sectionMark ? { sectionMark } : null),
+        },
+      },
+      setFree: jest.fn(),
+      setPrefs: jest.fn(),
+    });
+  it('doble toque o pedal (`tap`): sin cinta, solo el parpadeo en la hoja', async () => {
+    follow('tap');
+    await showLayer();
+    expect(screen.queryByText('Ahora: Estrofa 2')).toBeNull();
+  });
+  it('desde la consola, sí', async () => {
+    follow('console');
+    await showLayer();
+    expect(screen.getByText('Ahora: Estrofa 2')).toBeTruthy();
+  });
+  it('un maestro de una versión vieja (sin `sectionMark`): como la consola', async () => {
+    follow();
+    await showLayer();
+    expect(screen.getByText('Ahora: Estrofa 2')).toBeTruthy();
+  });
+});

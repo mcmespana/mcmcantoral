@@ -972,6 +972,8 @@ function SongDetailBody({
         pageRequest={pedal.pageRequest}
         liveCueTap={extras.liveCueTap}
         liveAutoPage={live.prefs.autoPage}
+        // Pasar página marca con un parpadeo solo, sin anillo.
+        liveSectionRing={live.view.state?.sectionMark !== 'turn'}
         liveSection={
           live.role !== 'off' &&
           !live.free &&
