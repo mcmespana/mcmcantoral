@@ -278,7 +278,18 @@ export const SHEET_CSS = `
   @media (prefers-reduced-motion: reduce) {
     body.paged .sheet { transition: none; }
   }
-  body.paged .sheet .sec.chorus { margin-left: 0; }
+  body.paged .sheet .sec.chorus,
+  body.paged .sheet .sec.bridge,
+  body.cols .sheet .sec.bridge { margin-left: 0; }
+  /* Recolocar no es pasar página: sin barrido (\`no-anim\` mientras maqueta). */
+  body.no-anim .sheet { transition: none !important; }
+  /* Velo: la hoja nueva no se ve hasta que la maquetación se queda quieta
+     (nada de verla a una columna, luego a dos, con la partitura abierta y
+     luego plegada…). Lo quita el script; si no corre, el CSS a los 1,6 s. */
+  body { transition: opacity 0.16s ease-out; }
+  body.veil { opacity: 0; animation: sheet-unveil 0s linear 1.6s forwards; }
+  @keyframes sheet-unveil { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { body { transition: none; } }
   .pages-ind {
     position: fixed;
     left: 50%;
@@ -685,6 +696,10 @@ export const SHEET_LAYOUT_JS = `
   function showPage() {
     var sheet = document.querySelector('.sheet');
     if (!sheet) return;
+    // Un \`scrollIntoView\` (o el navegador buscando el foco) puede desplazar
+    // el contenedor aunque tenga overflow: hidden, y la página se ve movida.
+    var wrap = pager();
+    if (wrap && (wrap.scrollLeft || wrap.scrollTop)) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
     page = Math.max(0, Math.min(page, pageCount - 1));
     sheet.style.transform = 'translateX(' + (-page * stride) + 'px)';
     var ind = indicator();
@@ -775,13 +790,93 @@ export const SHEET_LAYOUT_JS = `
     notifyPages();
   }
 
+  // ── El sitio en la hoja ──────────────────────────────────────────────────
+  // Volver a maquetar (plegar una partitura, otro tamaño de letra, la banda
+  // del directo que crece al ir por libre, transponer…) no puede devolver a
+  // la página 1 (usuario, 10/12/2026): se recuerda la primera línea que se
+  // veía y, al acabar, se va a la página donde ha quedado.
+  var markIdx = -1;
+  function lineEls(sheet) {
+    return sheet.querySelectorAll('.ln, .cm, .lbl, .abc, summary, .arrangement');
+  }
+  function shown(el) { return el.getClientRects().length > 0; }
+  /** Página (0…) donde empieza \`el\`: su sitio en la tira de columnas. */
+  function pageOfEl(sheet, el) {
+    if (!stride) return 0;
+    var r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+    return Math.max(0, Math.min(pageCount - 1, Math.floor((r.left - s.left + 4) / stride)));
+  }
+  /** Índice de la primera línea a la vista (-1: la hoja está al principio). */
+  function firstShownLine() {
+    var sheet = document.querySelector('.sheet');
+    if (!sheet || page <= 0 || !document.body.classList.contains('paged')) return -1;
+    var els = lineEls(sheet);
+    for (var i = 0; i < els.length; i++) {
+      if (shown(els[i]) && pageOfEl(sheet, els[i]) >= page) return i;
+    }
+    return -1;
+  }
+  /** Antes de cambiar el contenido (transponer): recordar el sitio. */
+  function mark() { markIdx = firstShownLine(); return markIdx; }
+  function restore(idx) {
+    if (idx < 0 || !document.body.classList.contains('paged')) return;
+    var sheet = document.querySelector('.sheet');
+    var els = lineEls(sheet);
+    for (var i = Math.min(idx, els.length - 1); i >= 0; i--) {
+      if (!shown(els[i])) continue;
+      var p = pageOfEl(sheet, els[i]);
+      if (p !== page) { page = p; showPage(); }
+      return;
+    }
+  }
+
+  /**
+   * Lleva a la vista \`el\` (el directo: la sección que se canta). En páginas,
+   * a la página donde empieza; devuelve \`false\` si la hoja va con scroll
+   * (entonces lo hace quien llama, con \`scrollIntoView\`).
+   */
+  function reveal(el) {
+    if (!el || !document.body.classList.contains('paged')) return false;
+    var sheet = document.querySelector('.sheet');
+    if (!sheet) return false;
+    var p = pageOfEl(sheet, el);
+    if (p !== page) { page = p; showPage(); }
+    return true;
+  }
+
+  // ── Velo ─────────────────────────────────────────────────────────────────
+  // La hoja llega con \`veil\` (invisible) y se enseña cuando la maquetación
+  // lleva un rato quieta (o a los 1,2 s, pase lo que pase). Avisa con
+  // \`sheet-ready\`: la pantalla la enseña entonces (cambio de canción).
+  var settleTimer = null, revealed = false, bornAt = Date.now();
+  function settle() {
+    if (revealed) return;
+    if (settleTimer) clearTimeout(settleTimer);
+    settleTimer = setTimeout(unveil, Date.now() - bornAt > 1000 ? 0 : 200);
+  }
+  function unveil() {
+    if (revealed) return;
+    revealed = true;
+    if (document.body) document.body.classList.remove('veil');
+    post({ type: 'sheet-ready' });
+  }
+
   function refit() {
     fitting = true;
+    var anchor = markIdx >= 0 ? markIdx : firstShownLine();
+    markIdx = -1;
+    var body = document.body;
+    body.classList.add('no-anim');
     try {
       refitNow();
+      restore(anchor);
     } finally {
       fitting = false;
       notifyPages();
+      var sh = document.querySelector('.sheet');
+      if (sh) void sh.offsetWidth;
+      body.classList.remove('no-anim');
+      settle();
     }
   }
 
@@ -838,6 +933,8 @@ export const SHEET_LAYOUT_JS = `
   window.__SONG_LAYOUT__ = {
     refit: schedule,
     page: goPage,
+    mark: mark,
+    reveal: reveal,
     relayout: relayout,
     canRotate: canRotate,
     chooseBreaks: chooseBreaks,
@@ -845,6 +942,7 @@ export const SHEET_LAYOUT_JS = `
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;
+  setTimeout(unveil, 1300);
   // Solo si de verdad cambia el tamaño: iOS manda «resize» también sin
   // cambio (al animar la pantalla, al entrar un panel…) y cada maquetación
   // de más se ve como un parpadeo de la letra.
@@ -911,10 +1009,16 @@ export const SHEET_LAYOUT_JS = `
       else if (Math.abs(dx) > 80) postNav(dir);
     }
   });
-  // Al desplegar un estribillo plegado, sus líneas se miden por primera vez.
+  // Al desplegar un estribillo plegado, sus líneas se miden por primera vez;
+  // en páginas, además, cambian las páginas (sin perder el sitio: se marca
+  // en el toque, antes de que cambie nada).
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('summary')) mark();
+  }, true);
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.tagName === 'DETAILS') {
       try { relayout(e.target); } catch (err) {}
+      if (document.body.classList.contains('paged')) schedule();
     }
   }, true);
   if (document.readyState === 'loading') {

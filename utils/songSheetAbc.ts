@@ -41,6 +41,10 @@ export const ABC_CSS = `
     margin: 0 0 0.15em;
   }
   .abc svg { display: block; overflow: visible; }
+  /* Plegada (las de otros instrumentos, MCM Cantoral): solo la etiqueta.
+     Va aquí, en la cabecera, para que salga ya plegada al cargar. */
+  .abc.abc-folded > .abc-box { display: none !important; }
+  .abc.abc-folded .abc-lbl::after { content: ' \\25B8'; opacity: 0.6; }
   /* Los acordes del riff, como los de la letra: color y letra de la hoja. */
   .abc .abcjs-chord {
     fill: var(--sh-chord);

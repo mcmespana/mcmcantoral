@@ -59,16 +59,21 @@ export function abcBlocks(content: string | null | undefined): AbcBlock[] {
 
 /**
  * Cuáles van plegadas (por su posición) para quien toca `mine`: las de un
- * instrumento reconocido que no es suyo. Sin instrumento dicho, ninguna (como
- * siempre); las que no dicen de quién son, tampoco.
+ * instrumento reconocido que no es suyo. Sin instrumento dicho, las de
+ * todos los instrumentos (si no tocas la trompeta, su partitura no te
+ * ocupa media página; usuario, 10/12/2026) menos las de voz. Las que no
+ * dicen de quién son, nunca.
  */
 export function abcFolded(
   blocks: readonly AbcBlock[],
   mine: readonly Instrumento[],
 ): number[] {
-  if (!mine.length) return [];
   return blocks
-    .map((b, i) => (b.inst && !mine.includes(b.inst) ? i : -1))
+    .map((b, i) =>
+      b.inst && (mine.length ? !mine.includes(b.inst) : b.inst !== 'voz')
+        ? i
+        : -1,
+    )
     .filter((i) => i >= 0);
 }
 
@@ -90,7 +95,7 @@ export function abcInstruments(
  * otra delante, la elección sigue en la suya.
  */
 export function abcFoldScript(folded: readonly number[]): string {
-  return `(function(){var F=${JSON.stringify(folded)};var d=document;if(!d.querySelector('.abc[data-abc]'))return true;if(!d.getElementById('abc-fold-style')){var st=d.createElement('style');st.id='abc-fold-style';st.textContent='.abc .abc-lbl{cursor:pointer}.abc .abc-lbl::after{content:" \\\\25BE";opacity:.6}.abc.abc-folded .abc-lbl::after{content:" \\\\25B8"}.abc.abc-folded>.abc-box{display:none!important}.abc .abc-box{cursor:zoom-in}';d.head.appendChild(st);}window.__abcFold=F;window.__abcUser=window.__abcUser||{};var key=window.__abcKey=window.__abcKey||function(el){return (el.getAttribute('data-label')||'')+'\\n'+(el.getAttribute('data-abc')||'');};var els=d.querySelectorAll('.abc[data-abc]');for(var i=0;i<els.length;i++){var u=window.__abcUser[key(els[i])];var fold=u===undefined?F.indexOf(i)>=0:u;els[i].classList.toggle('abc-folded',fold);}if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();if(window.__abcFoldInstalled)return true;window.__abcFoldInstalled=true;function idx(el){var all=d.querySelectorAll('.abc[data-abc]');for(var k=0;k<all.length;k++)if(all[k]===el)return k;return -1;}function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}window.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var abc=t.closest('.abc[data-abc]');if(!abc)return;var i=idx(abc);if(t.closest('.abc-lbl')){e.stopImmediatePropagation();var f=!abc.classList.contains('abc-folded');abc.classList.toggle('abc-folded',f);window.__abcUser[window.__abcKey(abc)]=f;if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();return;}if(t.closest('.abc-box')&&!abc.classList.contains('abc-folded')){e.stopImmediatePropagation();post({type:'abc-open',index:i,tr:parseInt(abc.getAttribute('data-tr')||'0',10)||0});}},true);true;})();`;
+  return `(function(){var F=${JSON.stringify(folded)};var d=document;if(!d.querySelector('.abc[data-abc]'))return true;if(!d.getElementById('abc-fold-style')){var st=d.createElement('style');st.id='abc-fold-style';st.textContent='.abc .abc-lbl{cursor:pointer}.abc .abc-lbl::after{content:" \\\\25BE";opacity:.6}.abc.abc-folded .abc-lbl::after{content:" \\\\25B8"}.abc.abc-folded>.abc-box{display:none!important}.abc .abc-box{cursor:zoom-in}';d.head.appendChild(st);}window.__abcFold=F;window.__abcUser=window.__abcUser||{};var key=window.__abcKey=window.__abcKey||function(el){return (el.getAttribute('data-label')||'')+'\\n'+(el.getAttribute('data-abc')||'');};var els=d.querySelectorAll('.abc[data-abc]');for(var i=0;i<els.length;i++){var u=window.__abcUser[key(els[i])];var fold=u===undefined?F.indexOf(i)>=0:u;els[i].classList.toggle('abc-folded',fold);}if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();if(window.__abcFoldInstalled)return true;window.__abcFoldInstalled=true;function idx(el){var all=d.querySelectorAll('.abc[data-abc]');for(var k=0;k<all.length;k++)if(all[k]===el)return k;return -1;}function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}window.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var abc=t.closest('.abc[data-abc]');if(!abc)return;var i=idx(abc);if(t.closest('.abc-lbl')){e.stopImmediatePropagation();if(window.__SONG_LAYOUT__&&window.__SONG_LAYOUT__.mark)window.__SONG_LAYOUT__.mark();var f=!abc.classList.contains('abc-folded');abc.classList.toggle('abc-folded',f);window.__abcUser[window.__abcKey(abc)]=f;if(window.__SONG_LAYOUT__)window.__SONG_LAYOUT__.refit();return;}if(t.closest('.abc-box')&&!abc.classList.contains('abc-folded')){e.stopImmediatePropagation();post({type:'abc-open',index:i,tr:parseInt(abc.getAttribute('data-tr')||'0',10)||0});}},true);true;})();`;
 }
 
 /** Los acordes de las partituras en ES (vive en la hoja: lo usa también el PDF). */

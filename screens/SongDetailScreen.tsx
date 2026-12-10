@@ -89,7 +89,7 @@ import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import brandColors, { SwipeColors, themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
-import { durations, reaEasings, springs } from '@/constants/animations';
+import { springs } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
 import { songMediaWorthOpening } from '@/types/songMedia';
@@ -103,6 +103,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
+import { abcBlocks, abcFolded } from '@/utils/abcParts';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -112,12 +113,6 @@ import SongLinkViewer, {
 // intentional native iOS convention preserved for visual consistency.
 const APPLE_SYSTEM_GREEN = SwipeColors.add;
 
-/**
- * Cambio de canción deslizando, «rapidón» (usuario, 05/12/2026): las dos con
- * `springs.swipe` y la nueva entra desde un tercio del ancho, no desde el
- * borde (antes eran dos muelles de 400 ms de lado a lado).
- */
-const SLIDE_IN_FROM = 0.33;
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 
@@ -400,6 +395,21 @@ function SongDetailBody({
   });
 
   const slideAnim = useSharedValue(0);
+  // Cambio de canción: la letra vieja se apaga y la nueva se enciende
+  // cuando la hoja avisa de que ya está maquetada (`sheet-ready`, velo de
+  // `utils/songSheetLayout.ts`), sin pasos intermedios. Vale también para
+  // quien sigue al maestro. Si el aviso no llega, a los 1,5 s se enciende.
+  const sheetOpacity = useSharedValue(1);
+  const revealSheet = () => sheetOpacity.set(withTiming(1, { duration: 140 }));
+  const lastFile = useRef(filename);
+  useEffect(() => {
+    if (lastFile.current === filename) return;
+    lastFile.current = filename;
+    if (sheetOpacity.get() > 0) sheetOpacity.set(withTiming(0, { duration: 80 }));
+    const t = setTimeout(revealSheet, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filename]);
   // Pastillas «Anterior/Siguiente» (SongSwipePeek): se apagan al cambiar de
   // canción para que no asome la del otro lado mientras entra la nueva.
   const peekEnabled = useSharedValue(1);
@@ -412,6 +422,10 @@ function SongDetailBody({
   const screenWidth = Dimensions.get('window').width;
 
   const songDuration = useSongDuration(firebaseCategory, filename);
+  const foldedScores = useMemo(
+    () => abcFolded(abcBlocks(originalChordPro), live.prefs.inst),
+    [originalChordPro, live.prefs.inst],
+  );
   const {
     songHtml,
     isLoadingSong: isSongProcessing,
@@ -451,6 +465,8 @@ function SongDetailBody({
     isDark,
     adminMode: isAdmin,
     lineNotes: true,
+    // Las partituras que no son de tu instrumento, ya plegadas al cargar.
+    abcFolded: foldedScores,
   });
 
   const isSelected = isSongSelected(filename);
@@ -775,11 +791,7 @@ function SongDetailBody({
     velocity = 0,
   ) => {
     const toValue = direction === 'next' ? -screenWidth : screenWidth;
-    // La canción actual se va por un lado (acelerando: algo que se va sí
-    // acelera); al terminar se cambian los params y la nueva entra desde el
-    // lado contrario con un muelle que hereda la velocidad del dedo, en vez
-    // de una curva que la reiniciaba.
-    const swapAndSlideIn = () => {
+    const swap = () => {
       // Una suelta lleva `anchor` (y guarda la categoría de la lista); al
       // volver a la lista se quita y la categoría vuelve a ser la suya.
       const back = anchor !== undefined && params.anchor === undefined;
@@ -791,35 +803,35 @@ function SongDetailBody({
         }),
         ...params,
       });
-      // Entra desde un tercio, no desde el borde: rápido (usuario, 5/12).
-      slideAnim.set(-toValue * SLIDE_IN_FROM);
-      slideAnim.set(
-        withSpring(0, {
-          ...springs.swipe,
-          velocity,
-          overshootClamping: true,
-        }),
-      );
     };
-    // Con el dedo (velocidad ≠ 0) sale con un muelle sembrado con la
-    // velocidad del flick, desde donde el dedo la dejó; sin dedo (flechas,
-    // teclado en web) con la curva corta de salida.
+    // Sin dedo (‹ ›, pedal, teclado, el maestro que pasa): nada de
+    // deslizar. La letra se apaga y la nueva se enciende en su sitio cuando
+    // está maquetada (`sheetOpacity`, abajo). Deslizar enseñaba la canción
+    // VIEJA entrando por el otro lado mientras la nueva cargaba, y luego la
+    // nueva recolocándose: mareaba (usuario, 10/12/2026).
+    if (velocity === 0) {
+      sheetOpacity.set(withTiming(0, { duration: 80 }));
+      swap();
+      return;
+    }
+    // Con el dedo, la actual se va por el lado con un muelle sembrado con la
+    // velocidad del flick; la nueva no entra deslizando: aparece en su sitio
+    // en cuanto está lista.
     const done = (finished?: boolean) => {
       'worklet';
-      if (finished) scheduleOnRN(swapAndSlideIn);
+      if (finished) scheduleOnRN(swapAfterSlide);
+    };
+    const swapAfterSlide = () => {
+      sheetOpacity.set(0);
+      slideAnim.set(0);
+      swap();
     };
     slideAnim.set(
-      velocity !== 0
-        ? withSpring(
-            toValue,
-            { ...springs.swipe, velocity, overshootClamping: true },
-            done,
-          )
-        : withTiming(
-            toValue,
-            { duration: durations.quick, easing: reaEasings.exit },
-            done,
-          ),
+      withSpring(
+        toValue,
+        { ...springs.swipe, velocity, overshootClamping: true },
+        done,
+      ),
     );
   };
 
@@ -911,6 +923,7 @@ function SongDetailBody({
 
   const slideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: slideAnim.get() }],
+    opacity: sheetOpacity.get(),
   }));
 
   // Al deslizar se mueve SOLO la letra: la barra, la banda del directo y la
@@ -925,7 +938,13 @@ function SongDetailBody({
         songHtml={songHtml}
         isLoading={isSongProcessing || isLoadingSettings}
         styleState={styleState}
-        onMessage={atril.onSheetMessage}
+        onMessage={(data) => {
+          if ((data as { type?: string } | null)?.type === 'sheet-ready') {
+            revealSheet();
+            return;
+          }
+          atril.onSheetMessage(data);
+        }}
         overlayScript={extras.overlayScript}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
