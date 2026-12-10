@@ -287,7 +287,11 @@ export default function LiveAvisosSheet({
             <Text style={styles.label}>Mandados</Text>
             {sent.map((a) => (
               <Text key={a.id} style={styles.sent} numberOfLines={1}>
-                {hhmm(a.at)} · {a.to && a.to !== 'todos' ? `${a.to}: ` : ''}
+                {hhmm(a.at)}
+                {'  '}
+                {a.to && a.to !== 'todos'
+                  ? `${INSTRUMENTO_LABEL[a.to] ?? a.to}: `
+                  : ''}
                 {a.text}
               </Text>
             ))}
