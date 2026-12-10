@@ -4,6 +4,36 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 23:40 — Arreglos desde la hoja (admin): cambiar y quitar; y lo que quedaba de la revisión
+
+- Arreglos `{arr:}`, quien administra: mantener pulsado un arreglo en la
+  hoja abre «Este arreglo» → «Cambiar o quitar el arreglo» (antes solo se
+  podía añadir; cambiarlo o quitarlo, en el editor). Añadir sigue igual:
+  mantener pulsada una línea → «Un arreglo oficial (para todos)».
+- Se guardan por el camino del editor (`saveSongContent`, de uno en uno, en
+  `services/songEditorService.ts`): se ven ya en este aparato, en todas las
+  pantallas, y llegan a todos cuando el cantoral publica (sin red, en cola).
+  Antes iban a `songs/ediciones` y solo se veían en esa pantalla hasta
+  salir. Las partituras puestas desde la hoja, igual. El fork ya no escribe
+  en `songs/ediciones` (lo vigila `firebaseNodesGuard`).
+- Canciones con marcado (2ª voz…; ahora, las seis de Navidad que lo
+  llevan): lo guardado desde la app (editor, «Dejar este tono», un arreglo)
+  se ve ya en todas las pantallas. La versión de antes (`contentMarkup`) lo
+  tapaba hasta que publicaba el cantoral (`withLocalEdit`).
+- El texto de un arreglo se limpia (una línea, sin llaves): con un salto de
+  línea rompía el `.cho`. En el editor, botón «＋ Arreglo».
+- Directo: cambiar el tono, la cejilla o lo de un instrumento como quien
+  dirige también se publica en la playlist del coro (la que leen MCM App y
+  las versiones viejas); allí se quedaba el tono de antes.
+- Directo, apuntes: con más de 300 en el nodo del coro, un apunte borrado
+  en la nube ya se borra también a quien sigue (se mira el nodo entero; lo
+  que solo no cabe en la vista no cuenta como borrado).
+- Repertorios: las copias de bloques de antes (sin `baseKey`) se sellan con
+  el original de ahora, si lleva un minuto sin cambiar (`withBaseKeys`).
+  Desde ahí se recolocan como las nuevas: lo que suena, también lo tocado en
+  el ensayo, sigue igual cuando el cantoral cambia el original, en todos los
+  aparatos.
+
 ## 2026-12-10 22:30 — Directo y repertorios: arreglos de la revisión del lote del día
 
 - Repertorios: las copias de los bloques guardan sobre qué tono original se

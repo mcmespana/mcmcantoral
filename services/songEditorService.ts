@@ -279,6 +279,33 @@ export interface SaveResult {
 }
 
 /**
+ * El catálogo de este aparato con una edición ya puesta (`applyEditToCatalog`).
+ * Esta app pinta y edita la versión CON marcado (2ª voz…, `preferMarkup`): si
+ * la canción la trae, lo nuevo va también ahí, o la de antes lo taparía en
+ * todas las pantallas hasta que publique el cantoral (revisión, 10/12/2026:
+ * pasaba con las seis de Navidad que lo llevan). `undefined` si no está.
+ */
+export function withLocalEdit(
+  data: SongsData,
+  category: string,
+  filename: string,
+  fields: Partial<SongSnapshot>,
+): SongsData | undefined {
+  const songs = data as unknown as Parameters<typeof applyEditToCatalog>[0];
+  const prev = songs[category]?.songs?.find((s) => s?.filename === filename);
+  const markup =
+    fields.content !== undefined &&
+    typeof prev?.contentMarkup === 'string' &&
+    prev.contentMarkup !== '';
+  const all: Partial<SongSnapshot> & { contentMarkup?: string } = markup
+    ? { ...fields, contentMarkup: fields.content }
+    : fields;
+  return applyEditToCatalog(songs, category, filename, all) as unknown as
+    | SongsData
+    | undefined;
+}
+
+/**
  * Guarda una edición de una canción que ya existe.
  * `changes` y `fields` salen de `buildEdition` (`utils/songEditor.ts`).
  */
@@ -304,20 +331,47 @@ export async function saveSongEdition(args: {
   // En este móvil se ve ya, en todas las pantallas; y en cuanto el cantoral
   // publique, se cambia por la versión de verdad.
   try {
-    catalogStore.patchSongs(
-      (data) =>
-        applyEditToCatalog(
-          data as unknown as Parameters<typeof applyEditToCatalog>[0],
-          category,
-          filename,
-          fields,
-        ) as unknown as SongsData | undefined,
+    catalogStore.patchSongs((data) =>
+      withLocalEdit(data, category, filename, fields),
     );
   } catch (e) {
     logger.warn('songEditor: catálogo', e);
   }
   if (result.where === 'sent') watchPublish();
   return result;
+}
+
+/** Lo último que se mandó desde la hoja (para mandarlos de uno en uno). */
+let contentSaves: Promise<unknown> = Promise.resolve();
+
+/**
+ * Un cambio del `.cho` hecho desde la hoja (un arreglo, una partitura), por
+ * el mismo camino que el editor: se ve ya en este aparato, en todas las
+ * pantallas, y llega a todos cuando el cantoral lo publica (sin red, en
+ * cuanto vuelva). Antes iba a `songs/ediciones` y en este aparato solo se
+ * veía mientras no se salía de la canción (revisión, 10/12/2026).
+ */
+export function saveSongContent(args: {
+  filename: string;
+  category: string;
+  title: string;
+  before: string;
+  after: string;
+}): Promise<SaveResult> {
+  const { filename, category, title, before, after } = args;
+  // De uno en uno: el cantoral guarda la canción entera, y dos a la vez
+  // (un arreglo justo después de una partitura) podían llegar al revés.
+  const run = contentSaves.then(() =>
+    saveSongEdition({
+      filename,
+      category,
+      title,
+      changes: { contentOld: before, contentNew: after },
+      fields: { content: after },
+    }),
+  );
+  contentSaves = run.catch(() => undefined);
+  return run;
 }
 
 /** Canción nueva: se crea en el repo del cantoral. */

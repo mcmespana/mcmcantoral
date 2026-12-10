@@ -7,7 +7,7 @@
  */
 import { renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRepertorios } from '@/hooks/useRepertorios';
+import { __resetSeenKeys, useRepertorios } from '@/hooks/useRepertorios';
 import { repertoriosStore, type Repertorio } from '@/services/repertorios';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 
@@ -37,6 +37,7 @@ const copyOfBloque = (): Repertorio =>
   }) as unknown as Repertorio;
 
 beforeEach(async () => {
+  __resetSeenKeys();
   await AsyncStorage.clear();
   repertoriosStore.__reset(memoryFiles());
   await repertoriosStore.init();
@@ -63,4 +64,50 @@ it('con el mismo original, o sin catálogo aún, no se toca', async () => {
   mockSongs = { navidad: { songs: [{ filename: 'x.cho', key: 'G' }] } };
   await hook.rerender(undefined);
   expect(repertoriosStore.get('b1')).toBe(rep);
+});
+
+it('una copia de antes (sin tono original) se sella y queda cubierta', async () => {
+  const before = copyOfBloque();
+  const [item] = before.items as { baseKey?: string }[];
+  delete item.baseKey;
+  repertoriosStore.create(before);
+  mockSongs = { navidad: { songs: [{ filename: 'x.cho', key: 'G' }] } };
+  const hook = await renderHook(() => useRepertorios());
+  await waitFor(() =>
+    expect(repertoriosStore.get('b1')?.items[0]).toMatchObject({
+      transpose: 2,
+      baseKey: 'G',
+    }),
+  );
+  // Y cuando el cantoral la pasa a LA, suena igual.
+  mockSongs = { navidad: { songs: [{ filename: 'x.cho', key: 'A' }] } };
+  await hook.rerender(undefined);
+  await waitFor(() =>
+    expect(repertoriosStore.get('b1')?.items[0]).toEqual({
+      category: 'navidad',
+      filename: 'x.cho',
+      key: 'A',
+      baseKey: 'A',
+    }),
+  );
+});
+
+it('si su original acaba de cambiar no se sella aún (aunque no estuviera en ningún repertorio)', async () => {
+  // Al abrir la app el cantoral la tiene en SOL, y aún no está en ninguno.
+  mockSongs = { navidad: { songs: [{ filename: 'x.cho', key: 'G' }] } };
+  const hook = await renderHook(() => useRepertorios());
+  // Luego aparece una copia de antes, en LA desde SOL…
+  const before = copyOfBloque();
+  delete (before.items[0] as { baseKey?: string }).baseKey;
+  repertoriosStore.create(before);
+  // …y el cantoral la pasa a LA. Sellarla ya con LA la dejaría en SI: se
+  // espera a que la corrija `retunedItems` (en el aparato de quien la cambió).
+  mockSongs = { navidad: { songs: [{ filename: 'x.cho', key: 'A' }] } };
+  await hook.rerender(undefined);
+  expect(repertoriosStore.get('b1')?.items[0]).toEqual({
+    category: 'navidad',
+    filename: 'x.cho',
+    key: 'A',
+    transpose: 2,
+  });
 });

@@ -43,22 +43,33 @@ los violines", "intro solo guitarra", dinámicas, entradas de voces, etc.).
 - **Alcance:** se muestran en el detalle de canción, en pantalla completa (presentación) y
   en la exportación a PDF de playlists.
 
-## Añadir arreglos desde la app (admin)
+## Añadir, cambiar y quitar arreglos desde la app (admin)
 
-- **Quién:** solo en **modo admin** (se activa al introducir la contraseña del panel
-  secreto, `coco`; el flag `isAdmin` se persiste — ver `contexts/SettingsContext.tsx`).
-- **Cómo:** **mantén pulsada** (long-press, ~450 ms) la línea de la canción sobre la que
-  quieras anotar. Se abre una hoja (`components/ArrangementInputModal.tsx`) donde escribes
-  el texto del arreglo; al confirmar se inserta `{arr: ...}` **encima** de esa línea.
-- **En vivo:** el arreglo se ve **al instante** en el dispositivo (se actualiza el ChordPro
-  local) y además se **propone como edición** a `songs/ediciones`
-  (`contentOld`/`contentNew`, `status: 'arrangement'`) para que el repo lo sincronice al
-  `.cho`.
+- **Quién:** solo quien administra (Ajustes → «Soy administrador», con el
+  código: `docs/planes/fork-cantoral/06-administracion.md`).
+- **Añadir:** **mantén pulsada** (~450 ms) la línea sobre la que va el arreglo
+  → «Un arreglo oficial (para todos)» → escribe el texto → «Añadir». Se
+  inserta `{arr: …}` **encima** de esa línea (`components/ArrangementInputModal.tsx`).
+- **Cambiar o quitar:** mantén pulsado **el propio arreglo** → «Cambiar o
+  quitar el arreglo». La hoja sale con el texto puesto: «Guardar», o «Quitar
+  este arreglo» (pregunta antes). También se puede en el editor de la canción
+  (el botón «+ Arreglo» de debajo del texto).
+- **Dónde se guarda:** por el **mismo camino que el editor**
+  (`saveSongContent` → `saveSongEdition`: el cantoral del NAS hace commit y
+  push). Se ve **ya** en este aparato, en todas las pantallas; a los demás les
+  llega cuando el cantoral publica (un par de minutos). Sin red se queda en
+  cola y sale solo. Si el cantoral no lo acepta, no cambia nada y la hoja lo
+  dice. De uno en uno: el cantoral guarda la canción entera y dos a la vez
+  podían llegar al revés. (Hasta el 10/12/2026 iba a `songs/ediciones`, el
+  buzón de MCM App, y aquí solo se veía mientras no se salía de la canción.)
+- **El texto se limpia:** en una sola línea y sin llaves (un salto de línea o
+  una `}` rompían el `.cho`).
 - **Mapeo robusto:** en modo admin, la hoja de canción (`utils/songSheet.ts`) pinta cada
   línea con `data-line` = número de línea que da el parser, que es el de la línea en el
   ChordPro original (el preproceso de `useSongProcessor` no añade ni quita líneas). La
-  transposición no mueve líneas, así que el índice es **transpose-invariante**. Antes se
-  deducía contando filas del `HtmlDivFormatter` (`injectRowLineIndices`, ya borrado).
+  transposición no mueve líneas, así que el índice es **transpose-invariante**. El
+  arreglo también lleva su `data-line`: así el toque largo sobre él sabe que es para
+  cambiarlo (`arrangementAtLine`, `setArrangementAtLine` en `utils/arrangements.ts`).
 
 ## Quién empieza y quién tiene solo (en las listas)
 

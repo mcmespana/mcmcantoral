@@ -14,7 +14,7 @@ const DIRS = ['app', 'components', 'hooks', 'contexts', 'services', 'utils'];
 
 /** Raíces de ruta permitidas (primer o primeros segmentos). */
 const ALLOWED_PREFIXES = [
-  'songs', // updatedAt, data, tags, packs, cantoralConfig, meta, editor/url, fallitos, solicitudes, ediciones
+  'songs', // updatedAt, data, tags, packs, cantoralConfig, meta, editor/url, fallitos, solicitudes
   'seccion_oracion/lecturas', // «Lecturas del domingo» (D-14)
   'choirSessions', // directo por la nube (`04` §4)
   'choirs', // coros
@@ -93,6 +93,18 @@ it('nadie escribe songs/updatedAt (obligaría a todos a re-bajar el cantoral)', 
     .filter((f) => /['`]songs\/updatedAt['`]/.test(f.src))
     .filter((f) =>
       /set|push|update/i.test(f.src.split('songs/updatedAt')[0].slice(-40)),
+    )
+    .map((f) => f.rel);
+  expect(hits).toEqual([]);
+});
+
+it('los cambios del .cho van por el editor del cantoral, no a songs/ediciones', () => {
+  // Un arreglo o una partitura desde la hoja va por `saveSongContent` (el
+  // NAS): se ve en todo el aparato y llega a todos. `songs/ediciones` era el
+  // buzón de MCM App y aquí solo se veía mientras no se salía de la canción.
+  const hits = files
+    .filter((f) =>
+      literalPaths(f.src).some((p) => p.startsWith('songs/ediciones')),
     )
     .map((f) => f.rel);
   expect(hits).toEqual([]);

@@ -9,6 +9,7 @@ import {
   keepPlayedVoicing,
   materialize,
   rebasedToCatalog,
+  withBaseKeys,
   retunedItems,
   type Repertorio,
   type RepertorioItem,
@@ -270,5 +271,66 @@ describe('las copias de los bloques se recolocan al cambiar el catálogo', () =>
     expect(rebasedToCatalog(copy, () => 'G')).toBe(copy);
     expect(rebasedToCatalog(copy, () => undefined)).toBe(copy);
     expect(rebasedToCatalog(copy, () => 'no es un tono')).toBe(copy);
+  });
+});
+
+describe('las copias de bloques de antes se sellan con el original de ahora', () => {
+  const always = () => true;
+  const old: RepertorioItem[] = [
+    // En LA con el original en SOL (+2), como salió del bloque.
+    { category: 'c', filename: 'x.cho', key: 'A', transpose: 2 },
+    // Tocada en el ensayo (a SOL, sin transporte): también.
+    { category: 'c', filename: 'x.cho', key: 'B' },
+    // Sin tono del día (una lista hecha a mano): no es de un bloque.
+    { category: 'c', filename: 'x.cho', transpose: 2 },
+    { type: 'break', title: 'Ofertorio' },
+  ];
+
+  it('se sella lo de un bloque, tocado o no', () => {
+    const next = withBaseKeys(old, () => 'G', always);
+    expect(next[0]).toEqual({ ...old[0], baseKey: 'G' });
+    expect(next[1]).toEqual({ ...old[1], baseKey: 'G' });
+    expect(next[2]).toBe(old[2]);
+    expect(next[3]).toBe(old[3]);
+  });
+
+  it('y desde ahí suena igual cuando el cantoral cambia el original', () => {
+    const moved = rebasedToCatalog(
+      withBaseKeys(old, () => 'G', always),
+      () => 'A',
+    );
+    // La del bloque, en LA: ya sin transporte.
+    expect(moved[0]).toEqual({
+      category: 'c',
+      filename: 'x.cho',
+      key: 'A',
+      baseKey: 'A',
+    });
+    // La tocada, en SOL: dos semitonos por debajo del original nuevo.
+    expect(moved[1]).toEqual({
+      category: 'c',
+      filename: 'x.cho',
+      key: 'B',
+      transpose: -2,
+      baseKey: 'A',
+    });
+    expect(moved[2]).toBe(old[2]);
+  });
+
+  it('con el original recién cambiado, se espera (aún puede corregirlo `retunedItems`)', () => {
+    expect(
+      withBaseKeys(
+        old,
+        () => 'G',
+        () => false,
+      ),
+    ).toBe(old);
+  });
+
+  it('sin tono reconocible, o ya sellada, la misma lista', () => {
+    expect(withBaseKeys(old, () => undefined, always)).toBe(old);
+    expect(withBaseKeys(old, () => 'H', always)).toBe(old);
+    const sealed = withBaseKeys(old, () => 'G', always);
+    expect(withBaseKeys(sealed, () => 'G', always)).toBe(sealed);
   });
 });

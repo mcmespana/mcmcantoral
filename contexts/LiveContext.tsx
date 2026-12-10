@@ -676,6 +676,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     masterStateRef,
     ensureMasterState,
     commit,
+    (repertorio) => {
+      // Como `editRepertorio`: MCM App lee la playlist del coro.
+      if (transportsRef.current.includes('cloud') && choir.mode === 'master')
+        void choir.publishPlaylist(
+          repertorioPlaylist(repertorio.items, Date.now()),
+        );
+    },
   );
 
   const sendAviso = useCallback<LiveContextValue['sendAviso']>(
@@ -792,6 +799,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     isCloud: () =>
       transportsRef.current.includes('cloud') && choir.mode !== 'off',
     cloudNode: !!choir.session,
+    cloudApuntes: extras.apuntes,
     deviceId: choir.deviceId,
   });
 

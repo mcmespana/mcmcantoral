@@ -297,6 +297,25 @@ describe('quien sigue guarda y borra solo lo de este directo', () => {
     );
   });
 
+  it('con la vista llena y la nube llegando, es baja lo que tampoco está en el nodo', () => {
+    const imported = planFollowerApuntes([ev(apunte('a'))], {}, true).next;
+    const full = Array.from({ length: MAX_APUNTES }, (_, i) =>
+      ev(apunte(`n${i}`)),
+    );
+    // En el nodo: no ha cabido en la vista, se queda.
+    expect(
+      planFollowerApuntes(full, imported, true, new Set(['a'])).removals,
+    ).toEqual([]);
+    // Borrado del nodo (la nube no deja baja): fuera, aunque la vista esté llena.
+    expect(
+      planFollowerApuntes(full, imported, true, new Set(['n0'])).removals,
+    ).toEqual([{ song: SONG, id: 'a' }]);
+    // Mientras se cierra (o aún no ha llegado), nada.
+    expect(
+      planFollowerApuntes(full, imported, false, new Set()).removals,
+    ).toEqual([]);
+  });
+
   it('lo que no llegó por el directo no se toca', () => {
     expect(planFollowerApuntes([], {}, true).removals).toEqual([]);
     expect(

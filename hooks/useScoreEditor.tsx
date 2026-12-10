@@ -2,13 +2,15 @@
  * «Una partitura aquí» desde la hoja (admin, toque largo en una línea): el
  * teclado de la partitura con el solo ya colocado antes de esa línea. Tan a
  * mano como un apunte, para los ensayos (usuario, 7/12/2026). Al ponerla, se
- * pinta al momento en el dispositivo y se propone la edición a
- * `songs/ediciones`, como un arreglo (`useArrangementEditor`).
+ * pinta al momento y se guarda por el mismo camino que el editor, como un
+ * arreglo (`saveSongContent`): sale en todas las pantallas de este aparato y
+ * llega a todos cuando el cantoral la publica (antes iba a `songs/ediciones`
+ * y solo se veía mientras no se salía de la canción; revisión, 10/12/2026).
  */
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import AbcComposerSheet from '@/components/song-editor/AbcComposerSheet';
-import { proposeSongEdit } from '@/hooks/useArrangementEditor';
+import { saveSongContent } from '@/services/songEditorService';
 import { placeAbcBlock } from '@/utils/abcCompose';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
@@ -18,12 +20,14 @@ export function useScoreEditor({
   setChordPro,
   filename,
   category,
+  title,
   songKey,
 }: {
   chordPro: string | null;
   setChordPro: (text: string) => void;
   filename?: string;
   category?: string;
+  title?: string;
   songKey?: string;
 }) {
   /** La línea elegida; `null` = cerrado. */
@@ -47,11 +51,18 @@ export function useScoreEditor({
         setChordPro(after);
         setLine(null);
         h.formSuccess();
-        proposeSongEdit(before, after, filename, category).catch((err) => {
+        if (!filename || !category) return;
+        saveSongContent({
+          filename,
+          category,
+          title: title || filename,
+          before,
+          after,
+        }).catch((err) => {
           logger.error('Error guardando partitura:', err);
           Alert.alert(
-            'Partitura sin sincronizar',
-            'Está puesta en este dispositivo, pero no se ha podido mandar. Vuelve a intentarlo con conexión.',
+            'Partitura sin guardar en el cantoral',
+            'Se ve en esta pantalla, pero el cantoral no la ha aceptado. Ponla desde el editor de la canción.',
           );
         });
       }}

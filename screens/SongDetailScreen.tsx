@@ -301,6 +301,7 @@ function SongDetailBody({
     setChordPro: setOriginalChordPro,
     filename,
     category: firebaseCategory,
+    title: _navScreenTitle,
   });
   // «Una partitura aquí» por toque largo (solo admin), sobre el mismo ChordPro.
   const scoreEditor = useScoreEditor({
@@ -308,6 +309,7 @@ function SongDetailBody({
     setChordPro: setOriginalChordPro,
     filename,
     category: firebaseCategory,
+    title: _navScreenTitle,
     songKey: key,
   });
   // Si la canción está en la selección, su `transpose` vive en el contexto

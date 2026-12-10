@@ -652,6 +652,33 @@ export function rebasedToCatalog(
   return changed ? next : items;
 }
 
+/**
+ * Las copias de bloques de antes de `baseKey` (10/12/2026) no saben sobre qué
+ * original se calculó su transporte: sobre el que había al copiarlas o al
+ * tocarlas en el ensayo, que en este aparato es el de ahora si no acaba de
+ * cambiar (`steady`). Se sellan con él y desde ahí las cubre
+ * `rebasedToCatalog`, como a las nuevas: lo que suena —el tono del día o lo
+ * tocado— sigue sonando igual cuando el cantoral cambie el original. Justo
+ * después de un cambio se espera: aún puede faltar corregirlas
+ * (`retunedItems`). Lo que no lleva tono del día (las listas hechas a mano)
+ * no es de un bloque: no se toca. Sin cambios, la misma lista.
+ */
+export function withBaseKeys(
+  items: RepertorioItem[],
+  originalKey: (item: RepertorioSongItem) => string | undefined,
+  steady: (item: RepertorioSongItem) => boolean,
+): RepertorioItem[] {
+  let changed = false;
+  const next = items.map((it) => {
+    if (!isSong(it) || it.baseKey || !it.key) return it;
+    const now = originalKey(it);
+    if (!now || keyRoot(now) === null || !steady(it)) return it;
+    changed = true;
+    return { ...it, baseKey: now };
+  });
+  return changed ? next : items;
+}
+
 /** Lo tocado en una canción, sobre un tono original `moved` semitonos más alto. */
 function rebased(
   it: RepertorioSongItem,
