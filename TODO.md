@@ -61,12 +61,12 @@
 
 ## Preparado, a la espera de build nativo
 
-- [ ] **Descargar OTA con la app cerrada (si David lo pide)** — rama
-      `claude/project-thread-m836a8` de este repo (sin mergear): tarea de
+- [ ] **Descargar OTA con la app cerrada** — **ya está en `main`** (rama
+      `claude/project-thread-m836a8` fusionada): tarea de
       `expo-background-task` que comprueba y descarga la OTA sin aplicarla
       (`services/backgroundOta.ts`, registro en `app/_layout.tsx`, plugin en
-      `app.json`). Necesita **build nativo** (`expo-background-task` y
-      `expo-task-manager`), así que al mergear va con `[skip-ota]`. Mejor
+      `app.json`). Falta que salga en un **build nativo** (`expo-background-task` y
+      `expo-task-manager`; el commit llevó `[skip-ota]`). Mejor
       esfuerzo: iOS decide cuándo despierta, Android mínimo ~15 min; no corre
       con cierre forzado ni ahorro de batería. Probar en un build de
       desarrollo antes. Misma pieza que en MCM App.

@@ -5,7 +5,7 @@
 > "animación"… y poder ver de un tirón todas las canciones de una etiqueta,
 > **agrupadas por categoría**.
 >
-> Diseño y decisiones: [`../planes/archivo/PLAN_TAGS.md`](../planes/archivo/PLAN_TAGS.md)
+> Diseño y decisiones: `PLAN_TAGS.md` (en `mcmespana/mcmapp`, plan archivado; aquí no se copió)
 > (variante **1d**, "etiquetas desde el header del cantoral") — 🗄️ archivado,
 > el plan está ejecutado; **este documento es la referencia viva**.
 >

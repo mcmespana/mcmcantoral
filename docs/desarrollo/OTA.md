@@ -207,8 +207,8 @@ embebido), así que no confíes en ellas: revierte rápido.
 - Guard de cambios nativos y `[skip-ota]`: comentario de cabecera de
   `ota-production.yml`.
 - Por qué el login, Sentry y Aptabase viajan en cada OTA (variables
-  `EXPO_PUBLIC_*` horneadas en el bundle): comentarios de los dos workflows y
-  [`BUILD_AGOSTO_2026.md`](BUILD_AGOSTO_2026.md).
+  `EXPO_PUBLIC_*` horneadas en el bundle): comentarios de los dos workflows
+  (la guía de build de agosto de 2026 es de MCM App, `mcmespana/mcmapp`).
 
 ## Canal alpha (probar las OTA de `preview` en una app de tienda)
 
