@@ -60,6 +60,7 @@ import type { ResolvedTag } from '@/utils/songTags';
 import { getNativeFontFamily } from '@/utils/fontUtils';
 import { themeColors, UIColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
+import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
@@ -758,8 +759,8 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', gap: spacing.xs },
   dot: { flex: 1, maxWidth: 40, height: 4, borderRadius: radii.xs },
   skip: {
-    minHeight: 44,
-    minWidth: 44,
+    minHeight: TouchTarget.min,
+    minWidth: TouchTarget.min,
     paddingHorizontal: spacing.sm,
     alignItems: 'flex-end',
     justifyContent: 'center',
@@ -850,7 +851,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   moreBtn: {
-    minHeight: 44,
+    minHeight: TouchTarget.min,
     paddingHorizontal: 12,
     justifyContent: 'center',
     borderRadius: radii.pillFull,

@@ -4,6 +4,28 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 22:30 — Directo y repertorios: arreglos de la revisión del lote del día
+
+- Repertorios: las copias de los bloques guardan sobre qué tono original se
+  calculó su transporte (`baseKey`). Si el cantoral lo cambia («Dejar este
+  tono en el cantoral», en cualquier aparato), en cuanto llega el catálogo
+  se recolocan solas y suenan igual, también lo subido a mano en el ensayo
+  (`rebasedToCatalog`, en `useRepertorios`; y al volver a abrir el bloque,
+  `keepPlayedVoicing`). Antes el iPad de quien dirige se quedaba en otro
+  tono y el directo lo llevaba a todos. `retunedItems` ya no toca lo de un
+  bloque, para no moverlo dos veces. Las copias de antes, sin `baseKey`,
+  siguen como estaban.
+- Directo, apuntes: quien dirige ya no pierde un apunte que pasa a «Solo
+  yo» (la baja que avisa a los demás le volvía y se lo borraba del aparato).
+  Y si el nodo del coro tiene más apuntes de los que caben en el directo
+  (300), que falte uno ya no cuenta como borrado: solo las bajas explícitas.
+  Antes quien dirige podía borrar sus apuntes más viejos y, al publicar,
+  para todos.
+- Directo, pasar página: si en la página nueva no empieza ninguna sección
+  (sigue una estrofa larga), ya no se marca «estamos aquí» la de la página
+  anterior, que devolvía a quien dirige a esa página. Un pase pendiente se
+  anula al cambiar de canción, con un doble toque o con el pedal.
+
 ## 2026-12-10 22:20 — Hoja: los arreglos se leen desde el atril y van con lo que anuncian
 
 - Los arreglos `{arr:}` de la hoja, más grandes (0,84 de la letra, antes

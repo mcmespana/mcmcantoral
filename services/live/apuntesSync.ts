@@ -143,6 +143,11 @@ export interface FollowerPlan {
  * baja por la wifi, o el nodo borrado en la nube). Con `live = false` (aún
  * no ha llegado el estado, o se está cerrando) no se borra nada: una vista
  * vacía no es una orden de borrar.
+ *
+ * Tampoco con la vista llena: guarda como mucho `MAX_APUNTES` vivos
+ * (`upsertApunteEvento`) y el nodo del coro puede tener más, así que lo que
+ * falta puede no haber cabido. Ahí solo valen las bajas explícitas; si no,
+ * quien dirige borraría sus apuntes más viejos y, al publicar, para todos.
  */
 export function planFollowerApuntes(
   view: ApunteEvento[],
@@ -153,11 +158,13 @@ export function planFollowerApuntes(
   const upserts: Apunte[] = [];
   const present = new Set<string>();
   const dropped = new Set<string>();
+  let alive = 0;
   for (const ev of view) {
     if (ev.deleted) {
       dropped.add(ev.id);
       continue;
     }
+    alive++;
     const a = parseApunte(ev.apunte);
     if (!a || !isShareable(a)) continue;
     present.add(a.id);
@@ -166,10 +173,11 @@ export function planFollowerApuntes(
     upserts.push(a);
     next[a.id] = { song: a.song, at: ev.at };
   }
+  const absenceCounts = live && alive < MAX_APUNTES;
   const removals: FollowerPlan['removals'] = [];
   for (const [id, e] of Object.entries(imported)) {
     if (present.has(id)) continue;
-    if (!dropped.has(id) && !live) continue;
+    if (!dropped.has(id) && !absenceCounts) continue;
     removals.push({ song: e.song, id });
     delete next[id];
   }

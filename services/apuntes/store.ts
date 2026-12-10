@@ -174,7 +174,9 @@ export class ApuntesStore {
   /**
    * Borra apuntes de varias canciones (los que quien dirige borró en un
    * directo, `09` §6). Carga antes cada canción: borrar sobre lo no cargado
-   * dejaría el fichero vacío.
+   * dejaría el fichero vacío. Solo lo compartible: uno pasado a «Solo yo»
+   * también sale del directo (`apunteBaja`), y a quien dirige le volvía
+   * su propia baja y se lo borraba del aparato (revisión, 10/12/2026).
    */
   async removeMany(list: { song: ApunteSong; id: string }[]): Promise<number> {
     const bySong = new Map<string, { song: ApunteSong; ids: Set<string> }>();
@@ -188,7 +190,7 @@ export class ApuntesStore {
     for (const { song, ids } of bySong.values()) {
       await this.load(song);
       const current = this.get(song);
-      const next = current.filter((a) => !ids.has(a.id));
+      const next = current.filter((a) => !(ids.has(a.id) && isShareable(a)));
       if (next.length === current.length) continue;
       n += current.length - next.length;
       const gone: Record<string, number> = {};

@@ -26,20 +26,28 @@ export function useLiveCueTap(filename: string, content?: string | null) {
     live.role === 'master' && !live.free && state?.song?.filename === filename;
   // Pasar página = «vamos por aquí» a la primera sección de la página
   // (`prefs.cueOnTurn`), con espera: dos toques seguidos mandan uno solo.
+  // Lo pendiente de pasar página no vale si después se pasa otra, se marca
+  // a mano (doble toque, pedal) o se cambia de canción (revisión, 10/12/2026).
   const turnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearTurn = () => {
+    if (turnTimer.current) clearTimeout(turnTimer.current);
+    turnTimer.current = null;
+  };
   useEffect(
     () => () => {
       if (turnTimer.current) clearTimeout(turnTimer.current);
+      turnTimer.current = null;
     },
-    [],
+    [filename],
   );
   const onMessage = (data: unknown): boolean => {
     const d = data as { type?: string; index?: number; first?: number } | null;
     if (d?.type === 'sheet-turn') {
       if (!on || !live.prefs.cueOnTurn) return true;
+      clearTurn();
       const first = d.first;
+      // -1: en esta página solo sigue la sección de la anterior.
       if (typeof first !== 'number' || first < 0) return true;
-      if (turnTimer.current) clearTimeout(turnTimer.current);
       turnTimer.current = setTimeout(() => {
         turnTimer.current = null;
         if (first === state?.section) return;
@@ -51,6 +59,7 @@ export function useLiveCueTap(filename: string, content?: string | null) {
     }
     if (d?.type !== 'live-section-dbltap') return false;
     if (!on || typeof d.index !== 'number') return true;
+    clearTurn();
     const cue = cueForTap(
       d.index,
       state?.section,
@@ -69,6 +78,7 @@ export function useLiveCueTap(filename: string, content?: string | null) {
       dir,
     );
     if (!cue) return false;
+    clearTurn();
     h.select();
     live.cueSection(cue.index, cue.label);
     return true;

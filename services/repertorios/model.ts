@@ -33,6 +33,12 @@ export type RepertorioSongItem = {
   /** Semitonos sobre el tono original. */
   transpose?: number;
   /**
+   * El tono original del cantoral sobre el que se calculó `transpose` al
+   * abrir un bloque (`materialize`). Si el cantoral lo cambia, volver a
+   * abrir el bloque recoloca lo tocado sobre el nuevo (`keepPlayedVoicing`).
+   */
+  baseKey?: string;
+  /**
    * Lo de ciertos instrumentos («el piano, en DO»): tono y cejilla propios.
    * Lo de arriba es «para todos» y manda (`utils/songVoicing.ts`).
    */
@@ -233,6 +239,7 @@ function parseItem(raw: unknown): RepertorioItem | null {
   };
   if (str(r.title)) item.title = str(r.title);
   if (str(r.key)) item.key = str(r.key);
+  if (str(r.baseKey)) item.baseKey = str(r.baseKey);
   if (typeof r.capo === 'number' && r.capo > 0) item.capo = r.capo;
   if (typeof r.transpose === 'number' && r.transpose !== 0) {
     item.transpose = r.transpose;
@@ -523,8 +530,13 @@ export function materialize(
     ...rep,
     items: rep.items.map((it) => {
       if (isBreak(it) || !it.key || it.transpose) return it;
-      const t = semitonesBetween(originalKey(it), it.key);
-      return t ? { ...it, transpose: t } : it;
+      const base = originalKey(it);
+      const t = semitonesBetween(base, it.key);
+      return {
+        ...it,
+        ...(t ? { transpose: t } : {}),
+        ...(base ? { baseKey: base } : {}),
+      };
     }),
   };
 }
@@ -535,6 +547,10 @@ export function materialize(
  * suena igual (su transporte se corrige) y lo que iba en el original pasa al
  * original nuevo, que es el bueno. Lo de cada instrumento («el piano, en
  * DO») es un tono concreto: se corrige siempre. Sin cambios, la misma lista.
+ *
+ * Lo de un bloque (lleva `baseKey`) no se toca aquí: se recoloca solo en
+ * cuanto el catálogo trae el tono nuevo (`rebasedToCatalog`), en este
+ * aparato y en los demás. Corregirlo también aquí lo movería dos veces.
  */
 export function retunedItems(
   items: RepertorioItem[],
@@ -543,7 +559,7 @@ export function retunedItems(
 ): RepertorioItem[] {
   let changed = false;
   const next = items.map((it) => {
-    if (!isSong(it) || it.filename !== filename) return it;
+    if (!isSong(it) || it.filename !== filename || it.baseKey) return it;
     if (!it.transpose && !it.parts) return it;
     const out: RepertorioSongItem = { ...it };
     if (it.transpose) {
@@ -578,6 +594,11 @@ export function retunedItems(
  * a muerte», usuario, 10/12/2026). Antes la copia se pisaba entera y cada
  * ensayo empezaba de cero. Solo manda el bloque si cambia el tono del día
  * de esa canción (`key`): entonces trae su tono nuevo.
+ *
+ * Si desde la copia el cantoral cambió el tono original y la copia aún no
+ * se ha recolocado (`rebasedToCatalog`), lo tocado se recoloca aquí sobre el
+ * nuevo y suena igual que antes (`baseKey`; revisión, 10/12/2026: sonaba en
+ * otro tono). Una copia de antes, sin `baseKey`, se queda como estaba.
  */
 export function keepPlayedVoicing(
   copy: RepertorioItem[],
@@ -591,13 +612,68 @@ export function keepPlayedVoicing(
     const prev = mine.get(it.filename);
     if (!prev || (prev.key ?? '') !== (it.key ?? '')) return it;
     const { transpose: _t, capo: _c, parts: _p, ...rest } = it;
+    const moved =
+      prev.baseKey && it.baseKey
+        ? semitonesBetween(prev.baseKey, it.baseKey)
+        : 0;
+    const kept = moved ? rebased(prev, moved) : prev;
     return {
       ...rest,
-      ...(prev.transpose !== undefined && { transpose: prev.transpose }),
-      ...(prev.capo !== undefined && { capo: prev.capo }),
-      ...(prev.parts !== undefined && { parts: prev.parts }),
+      ...(kept.transpose !== undefined && { transpose: kept.transpose }),
+      ...(kept.capo !== undefined && { capo: kept.capo }),
+      ...(kept.parts !== undefined && { parts: kept.parts }),
     };
   });
+}
+
+/**
+ * El tono original del cantoral ya no es el de la copia (`baseKey`): lo
+ * cambió quien administra («Dejar este tono en el cantoral», en este aparato
+ * o en otro) o volvió atrás. Lo de cada canción de un bloque se recoloca
+ * sobre el que hay ahora para que suene igual: `baseKey` + transporte no
+ * cambia nunca (revisión, 10/12/2026: el iPad de quien dirige se quedaba en
+ * otro tono y el directo lo llevaba a todos). Sin tono en el catálogo, o sin
+ * cambios, la misma lista.
+ */
+export function rebasedToCatalog(
+  items: RepertorioItem[],
+  originalKey: (item: RepertorioSongItem) => string | undefined,
+): RepertorioItem[] {
+  let changed = false;
+  const next = items.map((it) => {
+    if (!isSong(it) || !it.baseKey) return it;
+    const now = originalKey(it);
+    const moved = now ? semitonesBetween(it.baseKey, now) : 0;
+    if (!now || !moved) return it;
+    changed = true;
+    const { transpose: _t, capo: _c, parts: _p, ...rest } = it;
+    return { ...rest, ...rebased(it, moved), baseKey: now };
+  });
+  return changed ? next : items;
+}
+
+/** Lo tocado en una canción, sobre un tono original `moved` semitonos más alto. */
+function rebased(
+  it: RepertorioSongItem,
+  moved: number,
+): Pick<RepertorioSongItem, 'transpose' | 'capo' | 'parts'> {
+  const t = shiftAfterRetune(it.transpose ?? 0, moved);
+  let parts: Parts | undefined;
+  if (it.parts) {
+    parts = {};
+    for (const [inst, v] of Object.entries(it.parts) as [
+      keyof Parts,
+      Parts[keyof Parts],
+    ][]) {
+      if (v)
+        parts[inst] = { ...v, transpose: shiftAfterRetune(v.transpose, moved) };
+    }
+  }
+  return {
+    ...(t ? { transpose: t } : {}),
+    ...(it.capo !== undefined ? { capo: it.capo } : {}),
+    ...(parts ? { parts } : {}),
+  };
 }
 
 /** Pone (o quita) la parte de un instrumento en una canción del repertorio. */

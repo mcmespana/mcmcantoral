@@ -7,6 +7,7 @@ import {
   keepPlayedVoicing,
   materialize,
   parsePacks,
+  rebasedToCatalog,
   repertoriosStore,
   repertorioSeconds,
   type Repertorio,
@@ -46,6 +47,24 @@ export function useRepertorios() {
     },
     [songs],
   );
+
+  // El cantoral ha cambiado el tono original de alguna canción («Dejar este
+  // tono en el cantoral», aquí o en otro aparato): las copias de bloques se
+  // recolocan para seguir sonando igual (`rebasedToCatalog`). Corre al llegar
+  // el catálogo o los repertorios, no con cada cambio de la lista.
+  const storeReady = state.ready;
+  useEffect(() => {
+    if (!songs || !storeReady) return;
+    const keyOf = (it: RepertorioSongItem) => findSong(it)?.key;
+    for (const rep of repertoriosStore.getState().list) {
+      if (rep.readOnly) continue;
+      if (rebasedToCatalog(rep.items, keyOf) === rep.items) continue;
+      repertoriosStore.update(rep.id, (r) => ({
+        ...r,
+        items: rebasedToCatalog(r.items, keyOf),
+      }));
+    }
+  }, [songs, storeReady, findSong]);
 
   const durationOf = useCallback(
     (rep: Repertorio) =>

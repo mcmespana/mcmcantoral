@@ -7,7 +7,9 @@
  *
  * Después, el transporte de esta pantalla vuelve a 0 (el tono nuevo ya es el
  * original) y los repertorios de este aparato se corrigen solos
- * (`retunedItems`): lo que iba en un tono concreto sigue sonando igual.
+ * (`retunedItems`): lo que iba en un tono concreto sigue sonando igual. Las
+ * copias de los bloques se recolocan en todos los aparatos en cuanto les
+ * llega el catálogo (`rebasedToCatalog`, en `useRepertorios`).
  */
 import { useCallback, useState } from 'react';
 import { useToast } from '@/contexts/AppToastContext';

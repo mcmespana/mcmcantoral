@@ -76,23 +76,22 @@ export const SHEET_PAGES_JS = `
   }
 
   /**
-   * \`data-i\` de la primera sección que empieza en esta página (o la que viene
-   * de la anterior). Las notas no cuentan (un arreglo suelto arriba de la
-   * página es el aviso de la estrofa, no «estamos aquí»).
+   * \`data-i\` de la primera sección que empieza en esta página, o -1 si en
+   * ella solo sigue la de la anterior: marcar esa devolvía a quien dirige a
+   * la página donde empieza (revisión, 10/12/2026). Las notas no cuentan (un
+   * arreglo suelto arriba de la página es el aviso de la estrofa).
    */
   function firstSectionOnPage() {
     var sheet = document.querySelector('.sheet');
     if (!sheet) return -1;
-    var secs = sheet.querySelectorAll('section.sec[data-i]'), prev = -1;
+    var secs = sheet.querySelectorAll('section.sec[data-i]');
     for (var i = 0; i < secs.length; i++) {
       if (!shown(secs[i]) || secs[i].classList.contains('note')) continue;
       var p = pageOfEl(sheet, secs[i]);
-      var idx = +secs[i].getAttribute('data-i');
-      if (p === page) return idx;
+      if (p === page) return +secs[i].getAttribute('data-i');
       if (p > page) break;
-      prev = idx;
     }
-    return prev;
+    return -1;
   }
 
   function columnsUsed(sheet, colW, gap) {
