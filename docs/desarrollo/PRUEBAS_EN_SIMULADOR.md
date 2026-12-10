@@ -222,7 +222,7 @@ npx jest --maxWorkers=3      # con el Mac justo, 3 workers: hay tests que dan ti
 ```
 
 Y capturas de **claro y oscuro** en iPhone **y** Android
-([`AREA_NATIVA_DISENO.md`](AREA_NATIVA_DISENO.md) §3).
+(`AREA_NATIVA_DISENO.md` §3, documento de MCM App: aquí no existe).
 
 ## 6. Si algo no arranca
 
