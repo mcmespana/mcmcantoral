@@ -853,6 +853,7 @@ export default function SongEditorScreen() {
         visible={composer}
         onClose={() => setComposer(false)}
         songKey={draft.key}
+        capo={Number(draft.capo) || 0}
         content={body}
         onDone={(r) => {
           setBody((b) => placeAbcBlock(b, r.label, r.abc, r.place, r.line));

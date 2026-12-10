@@ -47,9 +47,12 @@ import {
   appendNote,
   finishAbc,
   hasMusic,
+  keyLabel,
   lyricLines,
   newAbc,
   replaceMusic,
+  storeShift,
+  transposeAbc,
   undoLast,
 } from '@/utils/abcCompose';
 import { abcViewerHtml } from '@/utils/abcParts';
@@ -106,6 +109,8 @@ interface Props {
   onClose: () => void;
   /** Tono de la canción (para la armadura). */
   songKey?: string;
+  /** Cejilla de la canción: con ella se pregunta en qué tono está escrita. */
+  capo?: number;
   /** El `.cho`: para elegir antes de qué línea va un solo. */
   content?: string;
   /** Abierta desde una línea de la hoja: el solo va ahí. */
@@ -125,7 +130,7 @@ export default function AbcComposerSheet(props: Props) {
   );
 }
 
-function Body({ songKey, content, line, onDone }: Props) {
+function Body({ songKey, capo = 0, content, line, onDone }: Props) {
   const t = useTheme();
   const { height: windowHeight } = useWindowDimensions();
   const [inst, setInst] = useState('Trompeta');
@@ -142,6 +147,9 @@ function Body({ songKey, content, line, onDone }: Props) {
   const [oct, setOct] = useState(0);
   const [bpm, setBpm] = useState(90);
   const [note, setNote] = useState('');
+  // En qué tono está lo escrito: se guarda en el de los acordes
+  // (`storeShift`). Lo grabado entra por el micrófono: suena con la cejilla.
+  const [written, setWritten] = useState<'acordes' | 'sonando'>('acordes');
   const rec = useAbcRecorder();
   const recording = rec.status === 'recording';
   /** Grabando o pidiendo el micrófono: no se cambia de modo ni se pone. */
@@ -207,6 +215,7 @@ function Body({ songKey, content, line, onDone }: Props) {
         return;
       }
       setSrc(replaceMusic(src, abc.split('\n').pop() ?? ''));
+      if (capo > 0) setWritten('sonando');
       setNote('Escrito. Revísalo con el teclado (⌫) o en Texto.');
       setMode('keys');
     } else if (rec.status === 'starting') {
@@ -486,13 +495,53 @@ function Body({ songKey, content, line, onDone }: Props) {
         <Text style={[styles.help, { color: t.textSecondary }]}>{note}</Text>
       ) : null}
 
+      {capo > 0 ? (
+        <View style={styles.written}>
+          <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
+            ¿En qué tono la has escrito?
+          </Text>
+          <View
+            style={styles.row}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="En qué tono está escrita"
+          >
+            {(['acordes', 'sonando'] as const).map((w) => {
+              const on = written === w;
+              const k = keyLabel(songKey, w === 'sonando' ? capo : 0);
+              const text =
+                w === 'acordes'
+                  ? `${k ? `${k}, ` : ''}el de los acordes`
+                  : `${k ? `${k}, ` : ''}lo que suena con cejilla ${capo}`;
+              return (
+                <PressableFeedback
+                  key={w}
+                  onPress={() => {
+                    h.select();
+                    setWritten(w);
+                  }}
+                  style={chip(on)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                >
+                  <Text style={chipText(on)}>{text}</Text>
+                </PressableFeedback>
+              );
+            })}
+          </View>
+          <Text style={[styles.help, styles.left, { color: t.textSecondary }]}>
+            Se guarda en el tono de los acordes; la hoja la pone en lo que
+            suena.
+          </Text>
+        </View>
+      ) : null}
+
       <AppPrimaryButton
         label="Poner en la canción"
         onPress={() => {
           h.select();
           onDone({
             label: `${inst} · ${PLACE_NAME[place]}`,
-            abc: finishAbc(src),
+            abc: transposeAbc(finishAbc(src), storeShift(written, capo)),
             place,
             line: place === 'here' ? at : undefined,
           });
@@ -554,6 +603,7 @@ const INK_KEYS = Palette.dark;
 
 const styles = StyleSheet.create({
   root: { gap: spacing.md, paddingBottom: spacing.md },
+  written: { gap: spacing.xs },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
