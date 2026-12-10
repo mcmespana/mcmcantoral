@@ -31,12 +31,13 @@ import { useTheme } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
 import { useLiveBrightness } from '@/hooks/useLiveBrightness';
 import { useLiveRowFold } from '@/hooks/useLiveRowFold';
-import { useLive } from '@/contexts/LiveContext';
+import { FREE_LABEL_USES, useLive } from '@/contexts/LiveContext';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import {
   agregarReacciones,
   avisosVivos,
+  INSTRUMENTO_LABEL,
   presenceSummary,
   type Aviso,
   type LiveTransport,
@@ -175,7 +176,11 @@ export default function LiveLayer({
           <View style={[styles.cinta, styles.cintaCuenta]}>
             <MaterialIcons name="timer" size={28} color={t.onAccent} />
             <Text style={styles.cintaTextOnAccent} numberOfLines={2}>
-              {countdown.label} · {countdownLabel(countdownLeft)}
+              {countdown.label} ·{' '}
+              {/* Cifras de ancho fijo: no bailan a cada segundo. */}
+              <Text style={styles.tabular}>
+                {countdownLabel(countdownLeft)}
+              </Text>
             </Text>
           </View>
         ) : null}
@@ -201,7 +206,10 @@ export default function LiveLayer({
           >
             <PressableFeedback.Highlight />
             {aviso.to && aviso.to !== 'todos' ? (
-              <Text style={styles.cintaTo}>{aviso.to.toUpperCase()}</Text>
+              <Text style={styles.cintaTo} numberOfLines={1}>
+                {/* Su nombre («Percusión»), no la clave («percusion»). */}
+                {(INSTRUMENTO_LABEL[aviso.to] ?? aviso.to).toUpperCase()}
+              </Text>
             ) : null}
             <Text style={styles.cintaText} numberOfLines={3}>
               {aviso.text}
@@ -365,8 +373,13 @@ export default function LiveLayer({
               <LiveButton
                 icon={live.free ? 'sensors' : 'directions-walk'}
                 label={live.free ? 'Volver a directo' : 'Ir por libre'}
-                onPress={() => live.setFree(!live.free)}
-                showLabel
+                onPress={() => {
+                  if (prefs.freeUses < FREE_LABEL_USES)
+                    live.setPrefs({ freeUses: prefs.freeUses + 1 });
+                  live.setFree(!live.free);
+                }}
+                // Las primeras veces con texto; luego ya se sabe: solo icono.
+                showLabel={prefs.freeUses < FREE_LABEL_USES}
               />
             </View>
             {live.catalogNewer ? (
@@ -393,7 +406,7 @@ export default function LiveLayer({
             accessibilityLabel={`${live.localError}. Toca para cerrar`}
           >
             <MaterialIcons name="wifi-off" size={20} color={t.textSecondary} />
-            <Text style={styles.rowMeta}>{live.localError}</Text>
+            <Text style={[styles.rowMeta, styles.grow]}>{live.localError}</Text>
           </PressableFeedback>
         ) : null}
       </View>
@@ -681,6 +694,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.caption,
       color: t.textSecondary,
     },
+    grow: { flex: 1 },
+    tabular: { fontVariant: ['tabular-nums'] },
     presets: {
       gap: spacing.sm,
       paddingBottom: spacing.xs,

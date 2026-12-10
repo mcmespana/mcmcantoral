@@ -287,7 +287,11 @@ export default function LiveAvisosSheet({
             <Text style={styles.label}>Mandados</Text>
             {sent.map((a) => (
               <Text key={a.id} style={styles.sent} numberOfLines={1}>
-                {hhmm(a.at)} · {a.to && a.to !== 'todos' ? `${a.to}: ` : ''}
+                {hhmm(a.at)}
+                {'  '}
+                {a.to && a.to !== 'todos'
+                  ? `${INSTRUMENTO_LABEL[a.to] ?? a.to}: `
+                  : ''}
                 {a.text}
               </Text>
             ))}
@@ -344,9 +348,8 @@ export default function LiveAvisosSheet({
           <>
             <Text style={styles.label}>Para el público</Text>
             <Text style={styles.help}>
-              Quien escanee este QR ve en su móvil la letra de lo que suena, sin
-              acordes y sin tocar nada. Imprímelo en un cartel o ponlo en la
-              pantalla.
+              Con este QR, el público ve en su móvil la letra de lo que suena,
+              sin acordes. Imprímelo o ponlo en la pantalla.
             </Text>
             <Chip
               label={showPublicQr ? 'Ocultar el QR' : 'Ver el QR de la letra'}
