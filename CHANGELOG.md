@@ -4,6 +4,25 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 22:20 — Hoja: los arreglos se leen desde el atril y van con lo que anuncian
+
+- Los arreglos `{arr:}` de la hoja, más grandes (0,84 de la letra, antes
+  0,78) y en seminegrita; siguen en cursiva, en su color y a la derecha.
+  Más grandes quitaban sitio a la letra (en el iPad 6, en directo, varias
+  canciones bajaban un tamaño).
+- Un arreglo suelto (con una línea en blanco antes y después, «| Solo:
+  violín») va pegado a la sección que anuncia: sin hueco de por medio, nunca
+  solo al pie de una columna y, en páginas, pasa de página con ella. Antes
+  se podía quedar al final de la página 1 con su estrofa en la 2 (`cue` /
+  `cued` en `renderSheetHtml`, `wholeUnits` en `utils/songSheetPages.ts`;
+  zona espejo, DIV-040). En directo, pasar página no marca «estamos aquí»
+  en una nota, y el doble toque en un arreglo suelto marca la sección que
+  anuncia (`utils/liveSections.ts`).
+- «Solo la letra» en directo: los botones de la píldora (‹ menús ›), a 56 pt;
+  sin menús son el mando de quien dirige.
+- Laboratorio: marca nueva `suelto` (un arreglo suelto en otra columna que
+  lo que anuncia).
+
 ## 2026-12-10 21:45 — Editor: «¿En qué tono la has escrito?» al poner una partitura
 
 - El compositor de partituras del editor de canciones (teclado y grabar),

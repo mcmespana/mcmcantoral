@@ -38,5 +38,14 @@ it('el detalle (y el admin) no mandan nada por cada toque', () => {
 });
 
 it('dentro de la hoja el arreglo mide en proporción a la letra, sin multiplicar dos veces', () => {
-  expect(doc(false)).toContain('.sheet .arrangement { font-size: 0.78em; }');
+  expect(doc(false)).toMatch(/\.sheet \.arrangement \{ font-size: 0\.\d+em;/);
+});
+
+it('el arreglo se lee desde el atril: casi del tamaño de la letra y en seminegrita', () => {
+  const m = doc(false).match(
+    /\.sheet \.arrangement \{ font-size: (0\.\d+)em; font-weight: (\d+);/,
+  );
+  expect(m).not.toBeNull();
+  expect(Number(m![1])).toBeGreaterThanOrEqual(0.84);
+  expect(Number(m![2])).toBeGreaterThanOrEqual(600);
 });

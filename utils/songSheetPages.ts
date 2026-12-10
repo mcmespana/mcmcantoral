@@ -75,13 +75,17 @@ export const SHEET_PAGES_JS = `
     return true;
   }
 
-  /** \`data-i\` de la primera sección que empieza en esta página (o la que viene de la anterior). */
+  /**
+   * \`data-i\` de la primera sección que empieza en esta página (o la que viene
+   * de la anterior). Las notas no cuentan (un arreglo suelto arriba de la
+   * página es el aviso de la estrofa, no «estamos aquí»).
+   */
   function firstSectionOnPage() {
     var sheet = document.querySelector('.sheet');
     if (!sheet) return -1;
     var secs = sheet.querySelectorAll('section.sec[data-i]'), prev = -1;
     for (var i = 0; i < secs.length; i++) {
-      if (!shown(secs[i])) continue;
+      if (!shown(secs[i]) || secs[i].classList.contains('note')) continue;
       var p = pageOfEl(sheet, secs[i]);
       var idx = +secs[i].getAttribute('data-i');
       if (p === page) return idx;
@@ -106,22 +110,36 @@ export const SHEET_PAGES_JS = `
     var t = sheet.querySelectorAll('.turn');
     for (var i = 0; i < t.length; i++) t[i].classList.remove('turn');
   }
-  /** Lo que no se parte al pasar de página: cada estrofa (y cada vuelta de un estribillo repetido). */
+  /**
+   * Lo que no se parte al pasar de página: cada estrofa (y cada vuelta de un
+   * estribillo repetido), con el arreglo suelto que la anuncia (\`.cue\`)
+   * delante. \`head\` es lo que lleva \`turn\`; \`els\`, lo que se mide.
+   */
   function wholeUnits(sheet) {
-    var out = [], secs = sheet.querySelectorAll('section.sec');
+    var out = [], secs = sheet.querySelectorAll('section.sec'), cues = [];
+    function unit(el) {
+      var u = { head: cues.length ? cues[0] : el, els: cues.concat([el]) };
+      cues = [];
+      return u;
+    }
     for (var i = 0; i < secs.length; i++) {
       if (!shown(secs[i])) continue;
+      if (secs[i].classList.contains('cue')) { cues.push(secs[i]); continue; }
       var reps = secs[i].querySelectorAll('.rep-one'), any = false;
       for (var j = 0; j < reps.length; j++) {
-        if (shown(reps[j])) { out.push(reps[j]); any = true; }
+        if (shown(reps[j])) { out.push(unit(reps[j])); any = true; }
       }
-      if (!any) out.push(secs[i]);
+      if (!any) out.push(unit(secs[i]));
     }
+    if (cues.length) out.push({ head: cues[0], els: cues });
     return out;
   }
   /** Columna (0…) de cada línea a la vista de \`unit\`, con su alto ocupado por columna. */
   function unitSpan(sheet, unit, col) {
-    var s = sheet.getBoundingClientRect(), els = lineEls(unit), span = {}, first = -1, top = 0;
+    var s = sheet.getBoundingClientRect(), els = [], span = {}, first = -1, top = 0;
+    for (var e = 0; e < unit.els.length; e++) {
+      els = els.concat(Array.prototype.slice.call(lineEls(unit.els[e])));
+    }
     for (var i = 0; i < els.length; i++) {
       var rs = els[i].getClientRects();
       for (var j = 0; j < rs.length; j++) {
@@ -161,13 +179,13 @@ export const SHEET_PAGES_JS = `
     for (var guard = 0; guard < 40; guard++) {
       var units = wholeUnits(sheet), moved = false;
       for (var i = 0; i < units.length; i++) {
-        var u = units[i];
-        if (tried.indexOf(u) >= 0 || u.classList.contains('turn')) continue;
+        var u = units[i], head = u.head;
+        if (tried.indexOf(head) >= 0 || head.classList.contains('turn')) continue;
         if (!turnsPage(unitSpan(sheet, u, col), k, pageH)) continue;
-        u.classList.add('turn');
+        head.classList.add('turn');
         if (Math.ceil(columnsUsed(sheet, lay.colW, lay.gap) / k) > lay.pages) {
-          u.classList.remove('turn');
-          tried.push(u);
+          head.classList.remove('turn');
+          tried.push(head);
           continue;
         }
         moved = true;

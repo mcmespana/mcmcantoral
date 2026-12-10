@@ -34,6 +34,19 @@ describe('controles de directo ≥ 56 pt', () => {
     expect(sizes.length).toBeGreaterThan(3);
     for (const v of sizes) expect(v).toBe('TouchTarget.live');
   });
+
+  // «Solo la letra» en directo: sin menús, la píldora es el único mando de
+  // quien dirige (‹ ›), y medía 44 pt (10/12/2026).
+  it('la píldora de «Solo la letra» crece a 56 pt en directo', () => {
+    const read = (f: string) =>
+      fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    expect(read('components/song-detail/ReaderPill.tsx')).toMatch(
+      /buttonLive: \{ minWidth: TouchTarget\.live, minHeight: TouchTarget\.live \}/,
+    );
+    expect(read('components/song-detail/useAtril.tsx')).toMatch(
+      /<ReaderPill[\s\S]*?live=\{live\.role !== 'off'\}/,
+    );
+  });
 });
 
 it('la clave sale del sessionId (`<clave>-<instante>`)', () => {
