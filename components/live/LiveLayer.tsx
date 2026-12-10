@@ -37,6 +37,7 @@ import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import {
   agregarReacciones,
   avisosVivos,
+  INSTRUMENTO_LABEL,
   presenceSummary,
   type Aviso,
   type LiveTransport,
@@ -201,7 +202,10 @@ export default function LiveLayer({
           >
             <PressableFeedback.Highlight />
             {aviso.to && aviso.to !== 'todos' ? (
-              <Text style={styles.cintaTo}>{aviso.to.toUpperCase()}</Text>
+              <Text style={styles.cintaTo} numberOfLines={1}>
+                {/* Su nombre («Percusión»), no la clave («percusion»). */}
+                {(INSTRUMENTO_LABEL[aviso.to] ?? aviso.to).toUpperCase()}
+              </Text>
             ) : null}
             <Text style={styles.cintaText} numberOfLines={3}>
               {aviso.text}
@@ -398,7 +402,7 @@ export default function LiveLayer({
             accessibilityLabel={`${live.localError}. Toca para cerrar`}
           >
             <MaterialIcons name="wifi-off" size={20} color={t.textSecondary} />
-            <Text style={styles.rowMeta}>{live.localError}</Text>
+            <Text style={[styles.rowMeta, styles.grow]}>{live.localError}</Text>
           </PressableFeedback>
         ) : null}
       </View>
@@ -686,6 +690,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.caption,
       color: t.textSecondary,
     },
+    grow: { flex: 1 },
     presets: {
       gap: spacing.sm,
       paddingBottom: spacing.xs,

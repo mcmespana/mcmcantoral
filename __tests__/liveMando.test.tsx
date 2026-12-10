@@ -198,3 +198,28 @@ describe('«Ir por libre» de quien sigue', () => {
     expect(mockLive.setFree).toHaveBeenCalledWith(true);
   });
 });
+
+it('un aviso a un instrumento dice su nombre, no la clave', async () => {
+  master({
+    role: 'follower',
+    prefs: { ...DEFAULT_LIVE_PREFS, inst: ['percusion'] },
+    view: {
+      ...EMPTY_VIEW,
+      avisos: [
+        {
+          id: 'a1',
+          kind: 'aviso',
+          text: 'Más suave',
+          to: 'percusion',
+          ttlMs: 60_000,
+          from: 'm',
+          at: Date.now(),
+        },
+      ],
+    },
+    setFree: jest.fn(),
+    setPrefs: jest.fn(),
+  });
+  await showLayer();
+  expect(screen.getByText('PERCUSIÓN')).toBeTruthy();
+});
