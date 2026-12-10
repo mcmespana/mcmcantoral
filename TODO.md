@@ -12,8 +12,9 @@
 > que falte que otro agente lo arregle»). Commits en la rama
 > `claude/sweet-wright-gqam88`. Contexto: CHANGELOG del 10/12 18:50.
 
-1. [ ] `npm install`, `npx tsc --noEmit`, `npm run typecheck:tests`,
-       `npm run format`, `npm run lint`, `npm test`, y arreglar lo que salga.
+1. [x] `npm install`, `npx tsc --noEmit`, `npm run typecheck:tests`,
+       `npm run format`, `npm run lint`, `npm test`, y arreglar lo que salga
+       (hecho el 10/12 a las 20:10: 1983 tests, lint y formato limpios).
        Tests que seguro cambian: `songSheetLayout*` (paginar, ancla, velo,
        `sheet-turn`), `liveCueTap.dom` (`cueOnTurn`), `liveSections`
        (anillo, 60 s, `reveal`, `autoPage`), `abcParts` (`abcFolded` sin
@@ -26,9 +27,11 @@
 2. [ ] Tests nuevos (regla 5): ancla de página al remaquetar; `foldAbcInHtml`;
        `markEnvsWithAbc`; quien sigue toca una fila → `setFree(true)` y abre
        con la lista del directo; irse por libre conserva tono y cejilla.
-3. [ ] **Laboratorio del atril**: un script de Playwright que pinte las
-       canciones de Navidad de la semilla a 1024×768 y 768×1024 y saque una
-       captura por página, para comparar antes y después sin el iPad.
+3. [x] **Laboratorio del atril** (10/12): `node scripts/lab/atril.js --villancicos` /
+       `node scripts/lab/atril.js`, 8 aparatos × 4 pantallas, medidas y hoja de
+       contactos de lo marcado (`docs/desarrollo/LABORATORIO.md`). Ya
+       arregló las estrofas partidas al pasar de página y las palabras que
+       se salían en el móvil.
 4. [ ] Si el fundido al cambiar de canción aún se nota en el iPad 6: doble
        WebView (la siguiente se maqueta detrás).
 5. [ ] Partitura en mitad de un estribillo: la sección se parte en tres

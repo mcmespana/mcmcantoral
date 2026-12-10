@@ -4,6 +4,37 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 20:15 — Lo del ensayo se queda: apuntes del coro, tono y cejilla en el repertorio, tono al cantoral y laboratorio del atril
+
+- **Apuntes de quien dirige** (`services/choirSessionService.ts`,
+  `hooks/useLiveApuntesSync.ts`): viven en el nodo del coro y **se quedan de
+  un directo a otro** (cerrar o empezar un directo ya no los borra). Lo que
+  quien dirige borra no vuelve (lápidas en `apuntes/borrados.json`) y a quien
+  sigue le llegan sin recargar la canción. Los de cada uno siguen en su
+  aparato, solo suyos.
+- **Tono, cejilla y partes del ensayo** se guardan en el repertorio (también
+  en un bloque): al volver a abrirlo está como se dejó.
+- **«Dejar en LA en el cantoral»** (admin, en la hoja de Tono): cambia el tono
+  de una canción para todos sin abrir el editor. Solo mueve acordes (la letra
+  no se toca; si algo no cuadra, no guarda) y los repertorios del aparato se
+  ajustan solos. Va por el mismo camino que el editor (NAS → repo del
+  cantoral, con copia; sin red, a la cola).
+- **Partituras**: siguen llegando con la descarga del cantoral, pero las
+  plegadas no se pintan y abcjs arranca al abrir la primera.
+- **Hoja paginada** (zona espejo: `utils/songSheetLayout.ts` y el nuevo
+  `utils/songSheetPages.ts`): una estrofa que cabe en una página ya no se
+  parte al pasar de página si se puede evitar sin añadir páginas (o con la
+  letra un poco más pequeña, nunca por debajo del 86 %). En el iPad 6 en
+  directo, de 11 villancicos con una estrofa partida a 2 (en todo el
+  cantoral, de 59 a 9), y ninguna canción sale peor en ningún aparato
+  (medido en las 294 con el laboratorio). Una palabra más
+  ancha que la pantalla («duerme...doooormidito» a pantalla completa en el
+  móvil) se parte entre sílabas en vez de cortarse.
+- **Laboratorio del atril** (`node scripts/lab/atril.js --villancicos`, `node scripts/lab/atril.js`):
+  pinta cada canción en 8 aparatos y 4 pantallas con la hoja de verdad, mide
+  y resume en unas líneas; fotos solo de lo marcado, en una hoja de
+  contactos. Cómo leerlo: `docs/desarrollo/LABORATORIO.md`.
+
 ## 2026-12-10 18:50 — iPad en el atril: más letra por página, cambios de canción sin parpadeo y un directo más tranquilo
 
 - **Hoja paginada** (zona espejo, `utils/songSheetLayout.ts`): las secciones
