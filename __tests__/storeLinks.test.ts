@@ -158,7 +158,7 @@ describe('id de la App Store', () => {
 
   it('el id viejo y roto no vuelve a ningún fichero de la app', () => {
     const hits = execSync(
-      'git grep -l "id6745557177" -- . ":!__tests__" || true',
+      'git grep -l "id6745557177" -- . ":(exclude)__tests__" || true',
       { cwd: root, encoding: 'utf8' },
     );
     expect(hits.trim()).toBe('');

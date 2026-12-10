@@ -53,6 +53,16 @@ describe('liveCueTapScript', () => {
     expect(posted).toEqual([{ type: 'live-section-dbltap', index: 1 }]);
   });
 
+  it('doble toque en un arreglo suelto → la sección que anuncia', () => {
+    document.body.innerHTML = `
+      <section class="sec note cue" data-i="0"><div class="arrangement">| Solo: violín</div></section>
+      <section class="sec verse cued" data-i="1"><p>Estrofa</p></section>`;
+    run(liveCueTapScript(true));
+    tap(sec(0).firstElementChild!);
+    tap(sec(0).firstElementChild!);
+    expect(posted).toEqual([{ type: 'live-section-dbltap', index: 1 }]);
+  });
+
   it('apagado no hace nada (y se puede volver a encender)', () => {
     run(liveCueTapScript(false));
     tap(sec(0));

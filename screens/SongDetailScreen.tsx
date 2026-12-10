@@ -1,7 +1,7 @@
 import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import { useAllowRotation } from '@/hooks/useAllowRotation';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import { READER_PILL_SPACE } from '@/components/song-detail/ReaderPill';
+import { readerPillSpace } from '@/components/song-detail/ReaderPill';
 import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
 import { listNeighbors } from '@/utils/atrilList';
 import { useSongDuration } from '@/hooks/useSongDuration';
@@ -301,6 +301,7 @@ function SongDetailBody({
     setChordPro: setOriginalChordPro,
     filename,
     category: firebaseCategory,
+    title: _navScreenTitle,
   });
   // «Una partitura aquí» por toque largo (solo admin), sobre el mismo ChordPro.
   const scoreEditor = useScoreEditor({
@@ -308,6 +309,7 @@ function SongDetailBody({
     setChordPro: setOriginalChordPro,
     filename,
     category: firebaseCategory,
+    title: _navScreenTitle,
     songKey: key,
   });
   // Si la canción está en la selección, su `transpose` vive en el contexto
@@ -490,7 +492,7 @@ function SongDetailBody({
     // cada página del iPad, vacíos (10/12/2026).
     bottomInset:
       (readerMode
-        ? READER_PILL_SPACE + Math.max(insets.bottom, 8)
+        ? readerPillSpace(live.role !== 'off') + Math.max(insets.bottom, 8)
         : BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)) +
       (live.role !== 'off' ? liveSpace : 0) +
       8,
@@ -979,11 +981,13 @@ function SongDetailBody({
 
   const chromeView = (
     <>
-      {/* Directo: va en el flujo, así que sus cintas EMPUJAN la letra. */}
+      {/* Directo: flota encima de la barra (o de la píldora) y su alto
+          (`onHeight`) se suma al margen de abajo de la hoja: sus cintas
+          EMPUJAN la letra en vez de taparla. */}
       <LiveLayer
         bottomOffset={
           readerMode
-            ? READER_PILL_SPACE + Math.max(insets.bottom, 8)
+            ? readerPillSpace(live.role !== 'off') + Math.max(insets.bottom, 8)
             : BOTTOM_BAR_SPACE + Math.max(insets.bottom, 8)
         }
         // Con la consola abierta (o sin menús), aquí solo las cintas: los

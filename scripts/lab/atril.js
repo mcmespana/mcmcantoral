@@ -157,6 +157,10 @@ const FLAGS = {
     text: 'una estrofa que cabe en una columna empieza en una página y acaba en la siguiente',
   },
   partitura: { w: 5, text: 'una partitura partida entre columnas' },
+  suelto: {
+    w: 4,
+    text: 'un arreglo suelto («| Solo: violín») en otra columna que lo que anuncia',
+  },
   'se sale': { w: 4, text: 'una línea más ancha que su columna' },
   vacía: { w: 3, text: 'la última página casi vacía (< 25 %)' },
   pequeña: { w: 2, text: 'letra encogida por debajo del 86 %' },
@@ -319,6 +323,30 @@ function measure() {
       sec.setAttribute('data-lab', 'partida');
     } else longSecs++;
   }
+  // Un arreglo suelto (sección de solo arreglos) anuncia la sección de
+  // detrás: tiene que estar en su misma columna. No se mira la clase \`cue\`
+  // para poder medir también hojas de antes de que existiera.
+  let orphanCues = 0;
+  const lineSel = '.ln, .cm, .lbl, .abc, summary, .arrangement';
+  const visible = (root) =>
+    [...root.querySelectorAll(lineSel)].filter(
+      (e) => e.getClientRects().length > 0,
+    );
+  const shownSecs = [...sheet.querySelectorAll('section.sec')].filter(
+    (x) => x.getClientRects().length > 0,
+  );
+  shownSecs.forEach((sec, i) => {
+    const lines = visible(sec);
+    const next = shownSecs[i + 1];
+    if (!next || !lines.length) return;
+    if (lines.some((e) => !e.classList.contains('arrangement'))) return;
+    const a = [...lines[lines.length - 1].getClientRects()].pop();
+    const b = visible(next)[0]?.getClientRects()[0];
+    if (a && b && colOf(a) !== colOf(b)) {
+      orphanCues++;
+      sec.setAttribute('data-lab', 'suelto');
+    }
+  });
   let abcSplit = 0;
   for (const a of sheet.querySelectorAll('.abc')) {
     const cols = new Set([...a.getClientRects()].map(colOf));
@@ -342,9 +370,11 @@ function measure() {
     splitCols,
     longSecs,
     abcSplit,
+    orphanCues,
     overflow,
   });
   if (splitPages) out.flags.push('partida');
+  if (orphanCues) out.flags.push('suelto');
   if (abcSplit) out.flags.push('partitura');
   if (overflow) out.flags.push('se sale');
   if (pages >= 2 && lastFill < 0.25) out.flags.push('vacía');

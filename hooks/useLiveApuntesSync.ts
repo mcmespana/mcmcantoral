@@ -25,7 +25,11 @@ import {
   type ImportedApuntes,
 } from '@/services/live/apuntesSync';
 import { syncApuntesLive } from '@/services/live/cloud';
-import type { LiveMessage, LiveView } from '@/services/live/protocol';
+import type {
+  ApunteEvento,
+  LiveMessage,
+  LiveView,
+} from '@/services/live/protocol';
 import { logger } from '@/utils/logger';
 
 export interface LiveApuntesSync {
@@ -40,6 +44,11 @@ export interface LiveApuntesSync {
   isCloud: () => boolean;
   /** ¿Está llegando ahora el nodo de la nube? (un corte no borra nada). */
   cloudNode: boolean;
+  /**
+   * Los apuntes del nodo de la nube, todos (la vista guarda como mucho
+   * `MAX_APUNTES`): con la vista llena, lo que falta en los dos es una baja.
+   */
+  cloudApuntes?: ApunteEvento[];
   deviceId: string;
 }
 
@@ -51,6 +60,7 @@ export function useLiveApuntesSync({
   broadcast,
   isCloud,
   cloudNode,
+  cloudApuntes,
   deviceId,
 }: LiveApuntesSync): void {
   /** Quien dirige: lo publicado en este directo. */
@@ -165,6 +175,13 @@ export function useLiveApuntesSync({
   // falte solo es una baja si el nodo está llegando.
   const liveNow =
     !!view.state && !view.ended && (role !== 'master' || cloudNode);
+  const cloudAlive = useMemo(
+    () =>
+      cloudNode && cloudApuntes
+        ? new Set(cloudApuntes.filter((a) => !a.deleted).map((a) => a.id))
+        : undefined,
+    [cloudNode, cloudApuntes],
+  );
   useEffect(() => {
     if (role === 'off' || !sessionKey) return;
     if (importedRef.current.key !== sessionKey) {
@@ -174,6 +191,7 @@ export function useLiveApuntesSync({
       view.apuntes,
       importedRef.current.map,
       liveNow,
+      cloudAlive,
     );
     importedRef.current.map = plan.next;
     if (plan.upserts.length) {
@@ -186,5 +204,5 @@ export function useLiveApuntesSync({
         .removeMany(plan.removals)
         .catch((e) => logger.warn('[directo] borrar apuntes', e));
     }
-  }, [role, sessionKey, view.apuntes, liveNow]);
+  }, [role, sessionKey, view.apuntes, liveNow, cloudAlive]);
 }

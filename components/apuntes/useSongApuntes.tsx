@@ -17,6 +17,7 @@ import ReportBugsModal from '@/components/ReportBugsModal';
 import { useApuntes } from '@/hooks/useApuntes';
 import { anchorFor, type ApunteSong } from '@/services/apuntes';
 import { apuntesScript, toPainted } from '@/utils/apuntesScript';
+import { arrangementAtLine } from '@/utils/arrangements';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 
@@ -30,7 +31,10 @@ export function useSongApuntes({
   song: ApunteSong | null;
   content: string | null;
   isAdmin: boolean;
-  /** Admin: insertar un arreglo oficial `{arr:}` en esa línea. */
+  /**
+   * Admin: un arreglo oficial `{arr:}` encima de esa línea o, si la línea es
+   * un arreglo, cambiarlo o quitarlo.
+   */
   onArrangement: (line: number) => void;
   /** Admin: una partitura (un solo) justo antes de esa línea. */
   onScore?: (line: number) => void;
@@ -51,6 +55,16 @@ export function useSongApuntes({
   const [reportLine, setReportLine] = useState<number | null>(null);
 
   const script = useMemo(() => apuntesScript(toPainted(visible)), [visible]);
+  // El toque largo del admin cayó en un arreglo: el menú es para él.
+  const adminArr =
+    adminLine !== null && content
+      ? arrangementAtLine(content, adminLine)
+      : null;
+  const pick = (then: (line: number) => void) => () => {
+    const line = adminLine;
+    setAdminLine(null);
+    if (line !== null) then(line);
+  };
 
   const atLine = (line: number) => {
     // «¿Dónde iba esto?»: el siguiente toque largo lo recoloca.
@@ -139,65 +153,82 @@ export function useSongApuntes({
           <ContextMenuSheet
             visible={adminLine !== null}
             onClose={() => setAdminLine(null)}
-            title="En esta línea"
-            actions={[
-              // Edición rápida (`11` §1): el editor, en Acordes y con la
-              // línea marcada. Lo primero: es lo que se busca en un ensayo.
-              ...(song.category
+            title={adminArr !== null ? 'Este arreglo' : 'En esta línea'}
+            actions={
+              adminArr !== null
                 ? [
                     {
-                      key: 'chords',
-                      label: 'Corregir los acordes',
-                      icon: 'music-note' as const,
+                      key: 'arr',
+                      label: 'Cambiar o quitar el arreglo',
+                      icon: 'edit',
+                      onPress: pick(onArrangement),
+                    },
+                    {
+                      key: 'apunte',
+                      label: 'Un apunte',
+                      icon: 'edit-note',
+                      onPress: pick((line) => setDraft({ mode: 'new', line })),
+                    },
+                  ]
+                : [
+                    // Edición rápida (`11` §1): el editor, en Acordes y con la
+                    // línea marcada. Lo primero: es lo que se busca en un ensayo.
+                    ...(song.category
+                      ? [
+                          {
+                            key: 'chords',
+                            label: 'Corregir los acordes',
+                            icon: 'music-note' as const,
+                            onPress: () => {
+                              const line = adminLine;
+                              setAdminLine(null);
+                              if (line === null) return;
+                              openCantoral('SongEditor', {
+                                filename: song.filename,
+                                firebaseCategory: song.category,
+                                line: String(line),
+                              });
+                            },
+                          },
+                        ]
+                      : []),
+                    {
+                      key: 'apunte',
+                      label: 'Un apunte',
+                      icon: 'edit-note',
                       onPress: () => {
                         const line = adminLine;
                         setAdminLine(null);
-                        if (line === null) return;
-                        openCantoral('SongEditor', {
-                          filename: song.filename,
-                          firebaseCategory: song.category,
-                          line: String(line),
-                        });
+                        if (line !== null) setDraft({ mode: 'new', line });
                       },
                     },
-                  ]
-                : []),
-              {
-                key: 'apunte',
-                label: 'Un apunte',
-                icon: 'edit-note',
-                onPress: () => {
-                  const line = adminLine;
-                  setAdminLine(null);
-                  if (line !== null) setDraft({ mode: 'new', line });
-                },
-              },
-              // Un solo con sus notas, tan a mano como un apunte (ensayos).
-              ...(onScore
-                ? [
+                    // Un solo con sus notas, tan a mano como un apunte (ensayos).
+                    ...(onScore
+                      ? [
+                          {
+                            key: 'score',
+                            label: 'Una partitura aquí (un solo)',
+                            icon: 'queue-music' as const,
+                            onPress: () => {
+                              const line = adminLine;
+                              setAdminLine(null);
+                              if (line !== null) onScore(line);
+                            },
+                          },
+                        ]
+                      : []),
                     {
-                      key: 'score',
-                      label: 'Una partitura aquí (un solo)',
-                      icon: 'queue-music' as const,
+                      key: 'arr',
+                      label: 'Un arreglo oficial (para todos)',
+                      icon: 'library-music',
                       onPress: () => {
                         const line = adminLine;
                         setAdminLine(null);
-                        if (line !== null) onScore(line);
+                        if (line !== null) onArrangement(line);
                       },
                     },
                   ]
-                : []),
-              {
-                key: 'arr',
-                label: 'Un arreglo oficial (para todos)',
-                icon: 'library-music',
-                onPress: () => {
-                  const line = adminLine;
-                  setAdminLine(null);
-                  if (line !== null) onArrangement(line);
-                },
-              },
-            ]}
+            }
           />
         ) : null}
       </>

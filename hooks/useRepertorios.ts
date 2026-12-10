@@ -7,15 +7,51 @@ import {
   keepPlayedVoicing,
   materialize,
   parsePacks,
+  rebasedToCatalog,
   repertoriosStore,
   repertorioSeconds,
+  withBaseKeys,
   type Repertorio,
+  type RepertorioItem,
   type RepertorioSongItem,
 } from '@/services/repertorios';
 import { useCatalogPacks, useCatalogSongs } from '@/hooks/useCatalog';
-import type { SongEntry } from '@/utils/filterSongsData';
+import type { SongEntry, SongsData } from '@/utils/filterSongsData';
 import { formatDuration } from '@/utils/songCategories';
 import { estimateSongSeconds } from '@/utils/songDuration';
+
+/**
+ * El tono original de cada canción del catálogo la última vez que se miró, y
+ * desde cuándo (`withBaseKeys`). Se apuntan todas, estén o no en un
+ * repertorio: así lo primero que se ve es lo de al abrir la app y un cambio
+ * después siempre se nota. Común a todas las pantallas.
+ */
+const seenKeys = new Map<string, { key: string; since: number }>();
+/** Lo que se espera tras cambiar un original antes de sellar copias viejas. */
+const SETTLE_MS = 60_000;
+
+/** Solo para tests: olvida lo visto. */
+export function __resetSeenKeys(): void {
+  seenKeys.clear();
+}
+
+/** ¿El original de esta canción lleva un rato sin cambiar? (lo apunta). */
+function steadyKey(filename: string, key: string, now: number): boolean {
+  const seen = seenKeys.get(filename);
+  // La primera vez se da por bueno: viene así de antes.
+  if (!seen) seenKeys.set(filename, { key, since: 0 });
+  else if (seen.key !== key) seenKeys.set(filename, { key, since: now });
+  return now - (seenKeys.get(filename)?.since ?? now) >= SETTLE_MS;
+}
+
+/** Apunta el original de cada canción del catálogo. */
+function noteKeys(songs: SongsData, now: number): void {
+  for (const cat of Object.values(songs)) {
+    for (const s of cat?.songs ?? []) {
+      if (s?.filename && s.key) steadyKey(s.filename, s.key, now);
+    }
+  }
+}
 
 export function useRepertorios() {
   const state = useSyncExternalStore(
@@ -46,6 +82,30 @@ export function useRepertorios() {
     },
     [songs],
   );
+
+  // El cantoral ha cambiado el tono original de alguna canción («Dejar este
+  // tono en el cantoral», aquí o en otro aparato): las copias de bloques se
+  // recolocan para seguir sonando igual (`rebasedToCatalog`). Corre al llegar
+  // el catálogo o los repertorios, no con cada cambio de la lista.
+  const storeReady = state.ready;
+  useEffect(() => {
+    if (!songs || !storeReady) return;
+    const keyOf = (it: RepertorioSongItem) => findSong(it)?.key;
+    const at = Date.now();
+    noteKeys(songs, at);
+    const steady = (it: RepertorioSongItem) => {
+      const key = keyOf(it);
+      return !!key && steadyKey(it.filename, key, at);
+    };
+    // Las copias de antes se sellan (`withBaseKeys`) y todas se recolocan.
+    const fix = (items: RepertorioItem[]) =>
+      rebasedToCatalog(withBaseKeys(items, keyOf, steady), keyOf);
+    for (const rep of repertoriosStore.getState().list) {
+      if (rep.readOnly) continue;
+      if (fix(rep.items) === rep.items) continue;
+      repertoriosStore.update(rep.id, (r) => ({ ...r, items: fix(r.items) }));
+    }
+  }, [songs, storeReady, findSong]);
 
   const durationOf = useCallback(
     (rep: Repertorio) =>

@@ -280,6 +280,42 @@ describe('quien sigue guarda y borra solo lo de este directo', () => {
     ).toHaveLength(1);
   });
 
+  it('con la vista llena, que falte uno no es una baja (puede no haber cabido)', () => {
+    const imported = planFollowerApuntes([ev(apunte('a'))], {}, true).next;
+    const full = Array.from({ length: MAX_APUNTES }, (_, i) =>
+      ev(apunte(`n${i}`)),
+    );
+    expect(planFollowerApuntes(full, imported, true).removals).toEqual([]);
+    // Una baja explícita sí vale.
+    expect(
+      planFollowerApuntes([...full, apunteBaja('a', 'm', 300)], imported, true)
+        .removals,
+    ).toEqual([{ song: SONG, id: 'a' }]);
+    // Y en cuanto vuelve a caber todo, la ausencia vuelve a contar.
+    expect(planFollowerApuntes(full.slice(1), imported, true).removals).toEqual(
+      [{ song: SONG, id: 'a' }],
+    );
+  });
+
+  it('con la vista llena y la nube llegando, es baja lo que tampoco está en el nodo', () => {
+    const imported = planFollowerApuntes([ev(apunte('a'))], {}, true).next;
+    const full = Array.from({ length: MAX_APUNTES }, (_, i) =>
+      ev(apunte(`n${i}`)),
+    );
+    // En el nodo: no ha cabido en la vista, se queda.
+    expect(
+      planFollowerApuntes(full, imported, true, new Set(['a'])).removals,
+    ).toEqual([]);
+    // Borrado del nodo (la nube no deja baja): fuera, aunque la vista esté llena.
+    expect(
+      planFollowerApuntes(full, imported, true, new Set(['n0'])).removals,
+    ).toEqual([{ song: SONG, id: 'a' }]);
+    // Mientras se cierra (o aún no ha llegado), nada.
+    expect(
+      planFollowerApuntes(full, imported, false, new Set()).removals,
+    ).toEqual([]);
+  });
+
   it('lo que no llegó por el directo no se toca', () => {
     expect(planFollowerApuntes([], {}, true).removals).toEqual([]);
     expect(
@@ -362,6 +398,21 @@ describe('lo de quien dirige se queda para siempre, y lo borrado no vuelve', () 
     const again = new ApuntesStore(files);
     expect(await again.importMany([apunte('a', { updatedAt: 4 })])).toBe(0);
     expect(await again.importMany([apunte('a', { updatedAt: 6 })])).toBe(1);
+  });
+
+  it('una baja del directo no borra un apunte pasado a «Solo yo»', async () => {
+    // Quien dirige lo pasa a «Solo yo»: sale del directo con una baja, que
+    // le vuelve como a todos; en su aparato se tiene que quedar.
+    const s = new ApuntesStore(memoryFiles());
+    await s.load(SONG);
+    s.upsert(apunte('a', { layer: 'yo' }));
+    s.upsert(apunte('b'));
+    const n = await s.removeMany([
+      { song: SONG, id: 'a' },
+      { song: SONG, id: 'b' },
+    ]);
+    expect(n).toBe(1);
+    expect(s.get(SONG).map((a) => a.id)).toEqual(['a']);
   });
 
   it('lo que quien dirige borra en el directo tampoco vuelve', async () => {

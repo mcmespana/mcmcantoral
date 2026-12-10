@@ -7,7 +7,7 @@
 > documento entero, puro) y `hooks/useSongProcessor.ts` (el estado de React).
 > Cómo escribir un `.cho` que aproveche todo esto: `docs/CAMPOS_CANCIONES.md`
 > §4.6 del repo `mcmapp-cantoral`. Plan y decisiones:
-> [`PLAN_HOJA_CANCION.md`](../planes/PLAN_HOJA_CANCION.md).
+> `PLAN_HOJA_CANCION.md` (en `mcmespana/mcmapp`; aquí no se copió).
 
 ## Por qué no `HtmlDivFormatter`
 

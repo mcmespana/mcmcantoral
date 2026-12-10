@@ -1078,6 +1078,40 @@ function foldable(s: SheetSection): boolean {
   return !!r && r.exact && r.sameChords && r.sameNotes !== false;
 }
 
+/**
+ * Un arreglo suelto: una sección de solo `{arr:}` («| Solo: violín» con una
+ * línea en blanco antes y después). Anuncia la sección que viene detrás, así
+ * que en la hoja va pegado a ella (`cue` + `cued`) y, en páginas, pasa de
+ * página con ella: al pie de una página, sin su estrofa, no se lee a tiempo.
+ * Sigue siendo su propia sección (los `data-i` son los del directo).
+ */
+function isCue(s: SheetSection): boolean {
+  return (
+    s.kind === 'note' &&
+    s.lines.length > 0 &&
+    s.lines.every((l) => l.kind === 'arr')
+  );
+}
+
+/** Clases del arreglo suelto (`cue`, y `cue-big` si lo que anuncia lleva hueco de bloque) y de lo que anuncia (`cued`). */
+function cueClasses(sections: readonly SheetSection[], i: number): string {
+  const s = sections[i];
+  const next = sections[i + 1];
+  let cls = '';
+  if (next && isCue(s)) {
+    cls += ' cue';
+    if (
+      next.kind === 'chorus' ||
+      next.kind === 'bridge' ||
+      next.breakBefore === 2
+    ) {
+      cls += ' cue-big';
+    }
+  }
+  if (i > 0 && isCue(sections[i - 1])) cls += ' cued';
+  return cls;
+}
+
 export function renderSheetHtml(
   model: SheetModel,
   { lineNumbers = false, abcTranspose = 0 }: RenderSheetOptions = {},
@@ -1090,7 +1124,8 @@ export function renderSheetHtml(
     const kindCls =
       s.kind +
       (s.inferred ? ' inferred' : '') +
-      (s.breakBefore === 2 ? ' gap2' : s.breakBefore === 0 ? ' gap0' : '');
+      (s.breakBefore === 2 ? ' gap2' : s.breakBefore === 0 ? ' gap0' : '') +
+      cueClasses(sections, i);
     const label =
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);

@@ -143,21 +143,31 @@ export interface FollowerPlan {
  * baja por la wifi, o el nodo borrado en la nube). Con `live = false` (aún
  * no ha llegado el estado, o se está cerrando) no se borra nada: una vista
  * vacía no es una orden de borrar.
+ *
+ * Con la vista llena hay que mirar más: guarda como mucho `MAX_APUNTES` vivos
+ * (`upsertApunteEvento`) y el nodo del coro puede tener más, así que lo que
+ * falta puede no haber cabido. Ahí es baja lo que tampoco está en el nodo de
+ * la nube (`cloud`, todos sus vivos, cuando llega) o lo que trae su baja; si
+ * no, quien dirige borraría sus apuntes más viejos y, al publicar, para
+ * todos. Sin nube y con la vista llena, solo las bajas explícitas.
  */
 export function planFollowerApuntes(
   view: ApunteEvento[],
   imported: ImportedApuntes,
   live: boolean,
+  cloud?: ReadonlySet<string>,
 ): FollowerPlan {
   const next: ImportedApuntes = { ...imported };
   const upserts: Apunte[] = [];
   const present = new Set<string>();
   const dropped = new Set<string>();
+  let alive = 0;
   for (const ev of view) {
     if (ev.deleted) {
       dropped.add(ev.id);
       continue;
     }
+    alive++;
     const a = parseApunte(ev.apunte);
     if (!a || !isShareable(a)) continue;
     present.add(a.id);
@@ -166,10 +176,13 @@ export function planFollowerApuntes(
     upserts.push(a);
     next[a.id] = { song: a.song, at: ev.at };
   }
+  const full = alive >= MAX_APUNTES;
+  const gone = (id: string) =>
+    dropped.has(id) ||
+    (live && (!full || (cloud !== undefined && !cloud.has(id))));
   const removals: FollowerPlan['removals'] = [];
   for (const [id, e] of Object.entries(imported)) {
-    if (present.has(id)) continue;
-    if (!dropped.has(id) && !live) continue;
+    if (present.has(id) || !gone(id)) continue;
     removals.push({ song: e.song, id });
     delete next[id];
   }

@@ -1,7 +1,8 @@
 /**
  * La capa del DIRECTO sobre el Atril (`04-directo.md` §6-§7, `03` §4.3). No es
- * otra pantalla: va debajo de la letra, en el flujo, así que una cinta
- * **empuja** la hoja hacia arriba en vez de taparla (design.md §8).
+ * otra pantalla: flota justo encima de la barra de abajo y avisa de su alto
+ * (`onHeight`), que la pantalla suma al margen de abajo de la hoja; así una
+ * cinta **empuja** la letra hacia arriba en vez de taparla (design.md §8).
  *
  *  - Quien SIGUE: la cinta del aviso (grande, se lee a un metro), la cuenta
  *    atrás, «Ahora: Puente», y una fila con por dónde le llega, «Ir por

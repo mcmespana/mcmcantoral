@@ -110,6 +110,13 @@ export const SHEET_CSS = `
   body.auto-compact .sec.rep:not(.gap2), body.auto-compact .sec.rep + .sec:not(.gap2) {
     margin-top: var(--gap-sec);
   }
+  /* Un arreglo suelto («| Solo: violín», \`.cue\`) anuncia la sección de
+     detrás (\`.cued\`): va pegado a ella, con el hueco de bloque delante si
+     ella lo lleva, y nunca solo al pie de una columna. (\`body .sheet >\`:
+     manda también sobre el hueco del estribillo plegado.) */
+  .sec.cue.cue-big { margin-top: var(--gap-big); }
+  body .sheet > .sec.cue + .sec.cued { margin-top: var(--gap-line); }
+  .sec.cue { break-after: avoid; -webkit-column-break-after: avoid; }
   .sheet > .sec:first-child { margin-top: 0; }
   .sec > * + *, .rep-one > * + *, .rep-fold > * + * { margin-top: var(--gap-line); }
   .sec > .lbl + *, .rep-one > .lbl + * { margin-top: 0.2em; }
@@ -867,7 +874,8 @@ ${SHEET_PAGES_JS}
     canRotate: canRotate,
     chooseBreaks: chooseBreaks,
     penalty: penalty,
-    turnsPage: turnsPage
+    turnsPage: turnsPage,
+    wholeUnits: wholeUnits
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;

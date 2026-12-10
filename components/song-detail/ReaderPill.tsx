@@ -2,7 +2,8 @@
  * «Solo la letra»: sin cabecera, sin barra y sin paneles, la canción ocupa
  * toda la pantalla. Queda esta píldora pequeña en una esquina —por encima
  * del hueco del final de la hoja, sin tapar la letra— para pasar de canción
- * (o de página) y devolver los menús de un toque.
+ * (o de página) y devolver los menús de un toque. En directo es el mando de
+ * quien dirige (sin menús no hay otro): sus botones, a 56 pt.
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,7 +19,9 @@ import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
 /** Lo que la píldora ocupa abajo (la hoja deja ese hueco al final). */
-export const READER_PILL_SPACE = TouchTarget.min + spacing.sm * 2;
+export function readerPillSpace(live: boolean): number {
+  return (live ? TouchTarget.live : TouchTarget.min) + spacing.sm * 2;
+}
 
 export default function ReaderPill({
   onShowMenus,
@@ -26,6 +29,7 @@ export default function ReaderPill({
   onNext,
   nextTitle,
   pageLabel,
+  live = false,
 }: {
   onShowMenus: () => void;
   onPrev?: () => void;
@@ -34,6 +38,8 @@ export default function ReaderPill({
   nextTitle?: string;
   /** «1 / 2» si la hoja va en páginas. */
   pageLabel?: string;
+  /** En directo: botones de 56 pt (controles de directo, `03` §1). */
+  live?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -58,6 +64,7 @@ export default function ReaderPill({
           onPress={onPrev}
           styles={styles}
           color={t.text}
+          live={live}
         />
         <Button
           icon="menu-open"
@@ -65,6 +72,7 @@ export default function ReaderPill({
           onPress={onShowMenus}
           styles={styles}
           color={t.text}
+          live={live}
         />
         <Button
           icon="chevron-right"
@@ -73,6 +81,7 @@ export default function ReaderPill({
           onPress={onNext}
           styles={styles}
           color={t.text}
+          live={live}
         />
       </View>
     </View>
@@ -88,6 +97,7 @@ function Button({
   onPress,
   styles,
   color,
+  live,
 }: {
   icon: React.ComponentProps<typeof MaterialIcons>['name'];
   label: string;
@@ -95,6 +105,7 @@ function Button({
   onPress?: () => void;
   styles: Styles;
   color: string;
+  live: boolean;
 }) {
   return (
     <PressableFeedback
@@ -103,7 +114,12 @@ function Button({
         onPress?.();
       }}
       isDisabled={!onPress}
-      style={[styles.button, text && styles.withText, !onPress && styles.off]}
+      style={[
+        styles.button,
+        live && styles.buttonLive,
+        text && styles.withText,
+        !onPress && styles.off,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -145,6 +161,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flexDirection: 'row',
       overflow: 'hidden',
     },
+    buttonLive: { minWidth: TouchTarget.live, minHeight: TouchTarget.live },
     withText: {
       gap: 2,
       paddingLeft: spacing.md,

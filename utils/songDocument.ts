@@ -983,8 +983,13 @@ ${sheetThemeCss('body.sheet-sun', 'sun')}
         }
         /* Dentro de la hoja el tamaño ya es el de la letra: el calc de arriba
            se aplicaba dos veces y, con la letra grande o en pantalla
-           completa, «Intro: Violín» salía más grande que la propia letra. */
-        .sheet .arrangement { font-size: 0.78em; }
+           completa, «Intro: Violín» salía más grande que la propia letra.
+           Y se tiene que leer de un vistazo desde el atril, con el iPad a un
+           brazo (usuario, 10/12/2026): más grande y en seminegrita; la
+           cursiva, el color y la alineación a la derecha lo distinguen de la
+           letra. Más de 0,84 le quita sitio a la letra: en el iPad 6, en
+           directo, varias canciones bajaban un tamaño (laboratorio). */
+        .sheet .arrangement { font-size: 0.84em; font-weight: 600; opacity: 1; line-height: 1.25; }
         body.arr-hidden .arrangement { display: none !important; }
         @media (min-width: 720px) {
           body { padding-left: max(16px, calc((100% - ${isFullscreen ? 920 : 760}px) / 2)); padding-right: max(16px, calc((100% - ${isFullscreen ? 920 : 760}px) / 2)); }

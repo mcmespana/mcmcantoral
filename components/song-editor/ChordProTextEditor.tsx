@@ -209,6 +209,7 @@ export function ChordProHelpers({
     ['Estrofa', '\n\n{sov}\n\n{eov}\n'],
     ['Repite estribillo', '\n\n{chorus}\n'],
     ['Nota', '\n{comment: }\n'],
+    ['Arreglo', '\n{arr: }\n'],
   ];
   return (
     <View style={styles.helpers}>

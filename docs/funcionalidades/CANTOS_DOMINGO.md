@@ -4,7 +4,7 @@
 > (entrada, salmo, aleluya, ofertorio, santo, comunión, salida) con el tiempo
 > litúrgico bien puesto, sin repetir siempre las mismas; con un toque pasa a
 > «Tu selección» y de ahí al coro. **Solo JS (OTA)**, sin dependencias nuevas.
-> Plan y decisiones: [`planes/PLAN_CANTOS_DOMINGO.md`](../planes/PLAN_CANTOS_DOMINGO.md).
+> Plan y decisiones: `PLAN_CANTOS_DOMINGO.md` (en `mcmespana/mcmapp`; aquí no se copió).
 
 ## Qué ve la persona
 
@@ -38,7 +38,7 @@
 - Lo cambiado se recuerda **por fecha en el dispositivo**: volver el sábado
   enseña lo que se dejó el jueves.
 
-- **Inicio, de viernes a domingo**: una tarjeta «Cantos para el domingo · <fiesta
+- **Inicio, de viernes a domingo** (⚠️ solo en MCM App: este fork no tiene pestaña Inicio, `components/home/SundaySongsCard.tsx` y `(inicio)/index.tsx` no existen aquí; la regla pura `shouldShowSundayCard` sí sigue y tiene test): una tarjeta «Cantos para el domingo · <fiesta
   o tiempo>» (`components/home/SundaySongsCard.tsx`, montada en
   `(inicio)/index.tsx`) que abre la pantalla con `fromOutside` (el cantoral
   queda debajo, para volver). Sale solo si el perfil tiene el tab

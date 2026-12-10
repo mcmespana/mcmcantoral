@@ -4,6 +4,77 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-10 23:40 — Arreglos desde la hoja (admin): cambiar y quitar; y lo que quedaba de la revisión
+
+- Arreglos `{arr:}`, quien administra: mantener pulsado un arreglo en la
+  hoja abre «Este arreglo» → «Cambiar o quitar el arreglo» (antes solo se
+  podía añadir; cambiarlo o quitarlo, en el editor). Añadir sigue igual:
+  mantener pulsada una línea → «Un arreglo oficial (para todos)».
+- Se guardan por el camino del editor (`saveSongContent`, de uno en uno, en
+  `services/songEditorService.ts`): se ven ya en este aparato, en todas las
+  pantallas, y llegan a todos cuando el cantoral publica (sin red, en cola).
+  Antes iban a `songs/ediciones` y solo se veían en esa pantalla hasta
+  salir. Las partituras puestas desde la hoja, igual. El fork ya no escribe
+  en `songs/ediciones` (lo vigila `firebaseNodesGuard`).
+- Canciones con marcado (2ª voz…; ahora, las seis de Navidad que lo
+  llevan): lo guardado desde la app (editor, «Dejar este tono», un arreglo)
+  se ve ya en todas las pantallas. La versión de antes (`contentMarkup`) lo
+  tapaba hasta que publicaba el cantoral (`withLocalEdit`).
+- El texto de un arreglo se limpia (una línea, sin llaves): con un salto de
+  línea rompía el `.cho`. En el editor, botón «＋ Arreglo».
+- Directo: cambiar el tono, la cejilla o lo de un instrumento como quien
+  dirige también se publica en la playlist del coro (la que leen MCM App y
+  las versiones viejas); allí se quedaba el tono de antes.
+- Directo, apuntes: con más de 300 en el nodo del coro, un apunte borrado
+  en la nube ya se borra también a quien sigue (se mira el nodo entero; lo
+  que solo no cabe en la vista no cuenta como borrado).
+- Repertorios: las copias de bloques de antes (sin `baseKey`) se sellan con
+  el original de ahora, si lleva un minuto sin cambiar (`withBaseKeys`).
+  Desde ahí se recolocan como las nuevas: lo que suena, también lo tocado en
+  el ensayo, sigue igual cuando el cantoral cambia el original, en todos los
+  aparatos.
+
+## 2026-12-10 22:30 — Directo y repertorios: arreglos de la revisión del lote del día
+
+- Repertorios: las copias de los bloques guardan sobre qué tono original se
+  calculó su transporte (`baseKey`). Si el cantoral lo cambia («Dejar este
+  tono en el cantoral», en cualquier aparato), en cuanto llega el catálogo
+  se recolocan solas y suenan igual, también lo subido a mano en el ensayo
+  (`rebasedToCatalog`, en `useRepertorios`; y al volver a abrir el bloque,
+  `keepPlayedVoicing`). Antes el iPad de quien dirige se quedaba en otro
+  tono y el directo lo llevaba a todos. `retunedItems` ya no toca lo de un
+  bloque, para no moverlo dos veces. Las copias de antes, sin `baseKey`,
+  siguen como estaban.
+- Directo, apuntes: quien dirige ya no pierde un apunte que pasa a «Solo
+  yo» (la baja que avisa a los demás le volvía y se lo borraba del aparato).
+  Y si el nodo del coro tiene más apuntes de los que caben en el directo
+  (300), que falte uno ya no cuenta como borrado: solo las bajas explícitas.
+  Antes quien dirige podía borrar sus apuntes más viejos y, al publicar,
+  para todos.
+- Directo, pasar página: si en la página nueva no empieza ninguna sección
+  (sigue una estrofa larga), ya no se marca «estamos aquí» la de la página
+  anterior, que devolvía a quien dirige a esa página. Un pase pendiente se
+  anula al cambiar de canción, con un doble toque o con el pedal.
+
+## 2026-12-10 22:20 — Hoja: los arreglos se leen desde el atril y van con lo que anuncian
+
+- Los arreglos `{arr:}` de la hoja, más grandes (0,84 de la letra, antes
+  0,78) y en seminegrita; siguen en cursiva, en su color y a la derecha.
+  Más grandes quitaban sitio a la letra (en el iPad 6, en directo, varias
+  canciones bajaban un tamaño).
+- Un arreglo suelto (con una línea en blanco antes y después, «| Solo:
+  violín») va pegado a la sección que anuncia: sin hueco de por medio, nunca
+  solo al pie de una columna y, en páginas, pasa de página con ella. Antes
+  se podía quedar al final de la página 1 con su estrofa en la 2 (`cue` /
+  `cued` en `renderSheetHtml`, `wholeUnits` en `utils/songSheetPages.ts`;
+  zona espejo, DIV-040). En directo, pasar página no marca «estamos aquí»
+  en una nota, y el doble toque en un arreglo suelto marca la sección que
+  anuncia (`utils/liveSections.ts`).
+- «Solo la letra» en directo: los botones de la píldora (‹ menús ›), a 56 pt;
+  sin menús son el mando de quien dirige.
+- Laboratorio: marca nueva `suelto` (un arreglo suelto en otra columna que
+  lo que anuncia).
+
 ## 2026-12-10 21:45 — Editor: «¿En qué tono la has escrito?» al poner una partitura
 
 - El compositor de partituras del editor de canciones (teclado y grabar),

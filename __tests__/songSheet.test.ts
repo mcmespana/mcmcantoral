@@ -272,6 +272,38 @@ describe('renderSheetHtml', () => {
     const html = renderSheetHtml(sheet('BEBER [G] [G7]'));
     expect(html).toMatch(/<b class="c">G<\/b><span class="t">&#160;<\/span>/);
   });
+
+  // «| Solo: violín» con una línea en blanco antes y después anuncia lo que
+  // viene: va pegado a ello (y pasa de página con ello, `songSheetPages`).
+  // El 10/12/2026 se veía al pie de la página 1 con su estrofa en la 2.
+  it('un arreglo suelto va pegado a la sección que anuncia', () => {
+    const html = renderSheetHtml(
+      sheet(
+        '[C]Uno\n\n{arr: Solo: violín}\n\n[G]Dos\n\n{arr: Fuerte}\n\n{soc}\n[F]Coro\n{eoc}\n\n{arr: Final con silbidos}',
+      ),
+    );
+    const secs = html.match(/<section class="[^"]*"/g)!;
+    expect(secs).toEqual([
+      '<section class="sec verse gap0"',
+      '<section class="sec note cue"',
+      '<section class="sec verse cued"',
+      '<section class="sec note cue cue-big"',
+      '<section class="sec chorus cued"',
+      // Al final no anuncia nada: nota normal.
+      '<section class="sec note"',
+    ]);
+    // Cada uno sigue siendo su sección: los índices del directo no cambian.
+    expect(html.match(/data-i="\d+"/g)).toEqual(
+      [0, 1, 2, 3, 4, 5].map((i) => `data-i="${i}"`),
+    );
+  });
+
+  it('un arreglo dentro de una estrofa no es un arreglo suelto', () => {
+    const html = renderSheetHtml(
+      sheet('{arr: Suave}\n[C]Uno\n\n[G]Dos\n{arr: Golpes}\n\n[F]Tres'),
+    );
+    expect(html).not.toMatch(/\bcue/);
+  });
 });
 
 describe('normalizeLyrics / lyricsSimilarity', () => {

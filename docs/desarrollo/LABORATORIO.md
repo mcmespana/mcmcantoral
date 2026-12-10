@@ -34,15 +34,16 @@ Con su tamaño en puntos y sus márgenes seguros.
 
 **Marcas** (de más a menos grave; con ellas se ordena «lo peor»):
 
-| Marca       | Qué quiere decir                                                     |
-| ----------- | -------------------------------------------------------------------- |
-| `partida`   | Una estrofa que cabe en una página empieza en una y acaba en la otra |
-| `partitura` | Una partitura partida entre columnas                                 |
-| `se sale`   | Una línea más ancha que su columna (se corta)                        |
-| `vacía`     | La última página casi vacía (< 25 %)                                 |
-| `pequeña`   | Letra encogida por debajo del 86 % para que quepa                    |
-| `muchas`    | 4 páginas o más                                                      |
-| `media`     | Cabe en una página y deja media pantalla vacía                       |
+| Marca       | Qué quiere decir                                                         |
+| ----------- | ------------------------------------------------------------------------ |
+| `partida`   | Una estrofa que cabe en una página empieza en una y acaba en la otra     |
+| `partitura` | Una partitura partida entre columnas                                     |
+| `suelto`    | Un arreglo suelto («\| Solo: violín») en otra columna que lo que anuncia |
+| `se sale`   | Una línea más ancha que su columna (se corta)                            |
+| `vacía`     | La última página casi vacía (< 25 %)                                     |
+| `pequeña`   | Letra encogida por debajo del 86 % para que quepa                        |
+| `muchas`    | 4 páginas o más                                                          |
+| `media`     | Cabe en una página y deja media pantalla vacía                           |
 
 Una estrofa repartida entre dos columnas **de la misma página** no se marca:
 es lo buscado (nada de media columna vacía).
@@ -96,3 +97,12 @@ sola canción: en todo el cantoral.
   sílabas.
 - Una página de más en blanco al final si la estrofa movida dejaba sitio:
   las páginas se cuentan otra vez después de moverla.
+- **Arreglos sueltos** («| Solo: violín» con una línea en blanco antes y
+  después) al pie de una columna, con la estrofa que anuncian en la
+  siguiente: 2 en los villancicos (y en el iPad 6 con la lista acoplada).
+  Ahora van pegados a ella (`cue`/`cued` en `utils/songSheet.ts`,
+  `wholeUnits` en `utils/songSheetPages.ts`): 0. Con el hueco que se ahorra,
+  alguna sube de tamaño (El Tamborilero en directo, del 92 al 100 %).
+- **Arreglos más grandes**: a 0,88 de la letra, en el iPad 6 en directo
+  cinco canciones bajaban un tamaño (del 86 al 80 %); a 0,84 y en
+  seminegrita, ninguna.
