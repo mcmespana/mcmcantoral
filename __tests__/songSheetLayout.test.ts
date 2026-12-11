@@ -14,6 +14,7 @@ interface Span {
 
 interface Layout {
   turnsPage: (sp: Span, k: number, pageH: number) => boolean;
+  keepChordsIn: (items: { line: unknown }[]) => void;
   penalty: (prev: string, next: string, nextHasChord: boolean) => number;
   chooseBreaks: (
     w: number[],
@@ -270,6 +271,23 @@ describe('turnsPage — una estrofa no se parte al pasar de página', () => {
   it('la hoja tiene la regla que la lleva a la página siguiente', () => {
     expect(SHEET_CSS).toMatch(/body\.paged \.turn \{\s*break-before: column;/);
   });
+  it('una sección de una sola línea no se pega a la de antes ni a la de después', () => {
+    // La regla de la primera línea y la de la última pasan al borde de la
+    // sección: con una sola línea, la pegaban a sus dos vecinas y arrastraban
+    // la estrofa de antes a la columna siguiente (11/12/2026).
+    const css = SHEET_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+    const sels = [
+      ...css.matchAll(/([^{}]+)\{[^}]*break-(?:after|before): avoid;/g),
+    ]
+      .flatMap((m) => m[1].split(',').map((x) => x.trim()))
+      .filter((x) => x.startsWith('body.paged') && x.includes('.ln'));
+    expect(sels.length).toBeGreaterThanOrEqual(5);
+    for (const sel of sels) {
+      expect(sel).toMatch(
+        /\.ln(:first-child|:last-child)?:not\(:(first|last)-child\)$/,
+      );
+    }
+  });
 });
 
 describe('palabras más anchas que el renglón', () => {
@@ -277,5 +295,60 @@ describe('palabras más anchas que el renglón', () => {
     const w = SHEET_CSS.match(/\n  \.w \{([^}]*)\}/);
     expect(w?.[1]).toMatch(/flex-wrap: wrap;/);
     expect(w?.[1]).toMatch(/max-width: 100%;/);
+  });
+  it('también con la sangría de los renglones de continuación', () => {
+    const w = SHEET_CSS.match(/\n  \.w\.cont \{([^}]*)\}/);
+    expect(w?.[1]).toMatch(/max-width: calc\(100% - var\(--sh-cont-indent/);
+  });
+});
+
+describe('keepChordsIn — el último acorde del renglón no se corta', () => {
+  /** Un renglón de 300 px desde x = 0 y sus acordes, de [izquierda, derecha]. */
+  function row(scrollWidth: number, chords: [number, number][]) {
+    const spans = chords.map(() => ({ style: { minWidth: '' } }));
+    const cs = chords.map((_, i) => ({ i, parentNode: spans[i] }));
+    const ownerDocument = {
+      createRange: () => {
+        let at = 0;
+        return {
+          selectNodeContents: (c: { i: number }) => (at = c.i),
+          getBoundingClientRect: () => ({
+            width: chords[at][1] - chords[at][0],
+            right: chords[at][1],
+          }),
+        };
+      },
+    };
+    const line = {
+      scrollWidth,
+      clientWidth: 300,
+      ownerDocument,
+      getBoundingClientRect: () => ({ left: 0 }),
+      querySelectorAll: () => cs,
+    };
+    return { line, spans };
+  }
+
+  it('el que se sale por la derecha ocupa su ancho y pasa al renglón siguiente', () => {
+    const { line, spans } = row(345, [
+      [100, 130],
+      [290, 345],
+    ]);
+    L.keepChordsIn([{ line }]);
+    expect(spans[0].style.minWidth).toBe('');
+    expect(spans[1].style.minWidth).toBe('55px');
+  });
+
+  it('en una línea que no se sale no toca nada', () => {
+    const { line, spans } = row(300, [[260, 298]]);
+    L.keepChordsIn([{ line }]);
+    expect(spans[0].style.minWidth).toBe('');
+  });
+
+  it('no encoge un trozo que ya medía más (el hueco para otro acorde)', () => {
+    const { line, spans } = row(330, [[290, 330]]);
+    spans[0].style.minWidth = '80px';
+    L.keepChordsIn([{ line }]);
+    expect(spans[0].style.minWidth).toBe('80px');
   });
 });

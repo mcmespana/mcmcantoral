@@ -134,3 +134,29 @@ de verdad: `tryColumns` repartiendo la canción en columnas equilibradas
 línea entre escrituras. Ahora, una maquetación, columnas descartadas con la
 letra seguida y cortes escritos de una vez: 0,72 s, con la misma maquetación
 en todo el cantoral (`atril.js`, 3528 de 3528).
+
+## Lo que encontró en los flecos (11/12/2026)
+
+- **Secciones de una línea** («Laralala…», los acordes de un instrumental)
+  **pegadas a sus vecinas** en páginas: la regla que no deja sola la primera
+  línea de una sección y la que no deja sola la última pasan al borde de la
+  sección. Con una sola línea, la sección quedaba pegada a la de antes y a
+  la de después y se llevaba a la columna siguiente las dos últimas líneas
+  de la estrofa anterior, con media columna vacía. Ahora esas reglas no
+  valen para una sección de una línea. iPad 6 horizontal: huecos de media
+  columna de 36 a 33 en atril y de 39 a 34 en directo; en directo, cuatro
+  canciones con una página menos (Oración, de 2 páginas con la segunda casi
+  vacía a 1 al 86 %; La Fuerza del Evangelio y Huracán, de 3 a 2, Huracán
+  con la letra al 80 %).
+- **Acordes cortados al final del renglón** (móvil a pantalla completa): un
+  acorde vuela por encima de la letra sin ocupar ancho, y el último de un
+  renglón se podía salir. Ahora, solo en las líneas que se salen, su trozo
+  mide lo que el acorde y baja al renglón siguiente (`keepChordsIn`). Salmo
+  150, Por Tanto Tiempo y Con cuerdas de ternura ya no se salen (Por Tanto
+  Tiempo, 5 páginas al 100 % en vez de 4 al 86 %).
+- **Título repetido** en pantalla completa en páginas: `body.paged h1` lo
+  volvía a enseñar debajo de la cabecera, en cada página.
+- Quedan sin tocar: una caja de estribillo vacía de un par de píxeles arriba
+  de una página cuando el estribillo se parte justo al final (Con cuerdas de
+  ternura, página 5, en el móvil) y alguna última página con solo un arreglo
+  (Cascada).

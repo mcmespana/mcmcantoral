@@ -49,3 +49,16 @@ it('el arreglo se lee desde el atril: casi del tamaño de la letra y en seminegr
   expect(Number(m![1])).toBeGreaterThanOrEqual(0.84);
   expect(Number(m![2])).toBeGreaterThanOrEqual(600);
 });
+
+it('en páginas el título no se repite debajo de la cabecera de la pantalla completa', () => {
+  const html = renderSongDocument(cho, {
+    style: { ...style, paged: true },
+    currentTranspose: 0,
+    notation: 'ES',
+    isFullscreen: true,
+  }).html;
+  const hide = html.lastIndexOf('body.paged h1 { display: none; }');
+  // Va después de la regla de la hoja que lo enseña en cada página.
+  expect(hide).toBeGreaterThan(html.lastIndexOf('body.paged h1,'));
+  expect(doc(false)).not.toContain('body.paged h1 { display: none; }');
+});

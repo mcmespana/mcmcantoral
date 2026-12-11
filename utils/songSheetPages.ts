@@ -3,9 +3,9 @@
  * completa con el ajuste, o el Atril del iPad cuando a columnas no cabe).
  *
  * Es un trozo de `SHEET_LAYOUT_JS` (`utils/songSheetLayout.ts`): va dentro
- * de su misma función, con sus variables y funciones (`relayout`, `shown`,
- * `lineEls`, `SCALES`, `post`…), y está aparte solo para que cada
- * archivo se lea entero. ES5 en un string, como el resto (Hermes no guarda
+ * de su misma función, con sus variables y funciones (`relayout`, `SCALES`,
+ * `post`…), y está aparte solo para que cada archivo se lea entero. Al final,
+ * el sitio en la hoja (`mark`, `restore`, `reveal`). ES5 en un string (Hermes no guarda
  * el código fuente de las funciones). Zona espejo con MCM App.
  *
  * Lo que se ve de verdad, canción a canción y aparato a aparato, lo mide el
@@ -331,5 +331,59 @@ export const SHEET_PAGES_JS = `
     var ind = document.querySelector('.pages-ind');
     if (ind) ind.hidden = true;
     notifyPages();
+  }
+
+  // ── El sitio en la hoja ──────────────────────────────────────────────────
+  // Volver a maquetar (plegar una partitura, otro tamaño de letra, la banda
+  // del directo que crece al ir por libre, transponer…) no puede devolver a
+  // la página 1 (usuario, 10/12/2026): se recuerda la primera línea que se
+  // veía y, al acabar, se va a la página donde ha quedado.
+  var markIdx = -1;
+  function lineEls(sheet) {
+    return sheet.querySelectorAll('.ln, .cm, .lbl, .abc, summary, .arrangement');
+  }
+  function shown(el) { return el.getClientRects().length > 0; }
+  /** Página (0…) donde empieza \`el\`: su sitio en la tira de columnas. */
+  function pageOfEl(sheet, el) {
+    if (!stride) return 0;
+    var r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect();
+    return Math.max(0, Math.min(pageCount - 1, Math.floor((r.left - s.left + 4) / stride)));
+  }
+  /** Índice de la primera línea a la vista (-1: la hoja está al principio). */
+  function firstShownLine() {
+    var sheet = document.querySelector('.sheet');
+    if (!sheet || page <= 0 || !document.body.classList.contains('paged')) return -1;
+    var els = lineEls(sheet);
+    for (var i = 0; i < els.length; i++) {
+      if (shown(els[i]) && pageOfEl(sheet, els[i]) >= page) return i;
+    }
+    return -1;
+  }
+  /** Antes de cambiar el contenido (transponer): recordar el sitio. */
+  function mark() { markIdx = firstShownLine(); return markIdx; }
+  function restore(idx) {
+    if (idx < 0 || !document.body.classList.contains('paged')) return;
+    var sheet = document.querySelector('.sheet');
+    var els = lineEls(sheet);
+    for (var i = Math.min(idx, els.length - 1); i >= 0; i--) {
+      if (!shown(els[i])) continue;
+      var p = pageOfEl(sheet, els[i]);
+      if (p !== page) { page = p; showPage(); }
+      return;
+    }
+  }
+
+  /**
+   * Lleva a la vista \`el\` (el directo: la sección que se canta). En páginas,
+   * a la página donde empieza; devuelve \`false\` si la hoja va con scroll
+   * (entonces lo hace quien llama, con \`scrollIntoView\`).
+   */
+  function reveal(el) {
+    if (!el || !document.body.classList.contains('paged')) return false;
+    var sheet = document.querySelector('.sheet');
+    if (!sheet) return false;
+    var p = pageOfEl(sheet, el);
+    if (p !== page) { page = p; showPage(); }
+    return true;
   }
 `;

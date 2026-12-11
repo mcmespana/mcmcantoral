@@ -168,7 +168,11 @@ export const SHEET_CSS = `
       center 64% / calc(100% - 0.3em) 1.5px no-repeat;
   }
   .br { flex-basis: 100%; height: 0; }
-  .w.cont { margin-left: var(--sh-cont-indent, 0.9em); }
+  .w.cont {
+    margin-left: var(--sh-cont-indent, 0.9em);
+    /* Con la sangría, una palabra que se parte tampoco pasa del borde. */
+    max-width: calc(100% - var(--sh-cont-indent, 0.9em));
+  }
   .vn {
     align-self: flex-end;
     color: var(--sh-label);
@@ -292,16 +296,21 @@ export const SHEET_CSS = `
   }
   /* En páginas, una estrofa larga sigue en la columna de al lado en vez de
      saltar entera y dejar media columna vacía (usuario, 10/12/2026). Nunca
-     una línea por la mitad, ni la primera o la última de una sección solas. */
+     una línea por la mitad, ni la primera o la última de una sección solas.
+     Una sección de UNA línea («Laralala…», los acordes de un instrumental)
+     no lleva nada de esto: la regla de su primera línea y la de su última
+     pasan al borde de la sección y la pegaban a la de antes y a la de
+     después, y arrastraban a la columna siguiente las dos últimas líneas
+     de la estrofa de antes, con media columna vacía (11/12/2026). */
   body.paged .sec { break-inside: auto; }
-  body.paged .sec > .ln:first-child,
-  body.paged .sec > .lbl + .ln,
-  body.paged .rep-one > .lbl + .ln {
+  body.paged .sec > .ln:first-child:not(:last-child),
+  body.paged .sec > .lbl + .ln:not(:last-child),
+  body.paged .rep-one > .lbl + .ln:not(:last-child) {
     break-after: avoid;
     -webkit-column-break-after: avoid;
   }
-  body.paged .sec > .ln:last-child,
-  body.paged .rep-one > .ln:last-child {
+  body.paged .sec > .ln:last-child:not(:first-child),
+  body.paged .rep-one > .ln:last-child:not(:first-child) {
     break-before: avoid;
     -webkit-column-break-before: avoid;
   }
@@ -619,6 +628,35 @@ export const SHEET_LAYOUT_JS = `
       broken[i].plan2 = chordPlan(broken[i].atoms, gap, broken[i].breaks);
     }
     for (i = 0; i < items.length; i++) if (items[i].plan2) applyPads(items[i].plan2);
+    if (showChords) keepChordsIn(items);
+  }
+
+  /**
+   * Un acorde que vuela por encima no ocupa ancho, así que el último de un
+   * renglón puede salirse por la derecha y cortarse («Aaaaah» con cinco
+   * acordes detrás, en el móvil a pantalla completa; 11/12/2026). Su trozo
+   * pasa a medir lo que el acorde: la palabra no cabe y se parte ahí (\`.w\`
+   * hace flex-wrap), con el acorde al principio del renglón siguiente. Solo
+   * en las líneas que se salen: las demás no cambian.
+   */
+  function keepChordsIn(items) {
+    var out = [], i, j;
+    for (i = 0; i < items.length; i++) {
+      var ln = items[i].line;
+      if (ln.scrollWidth <= ln.clientWidth + 1) continue;
+      var right = ln.getBoundingClientRect().left + ln.clientWidth;
+      var cs = ln.querySelectorAll('.c');
+      for (j = 0; j < cs.length; j++) {
+        var r = ln.ownerDocument.createRange();
+        r.selectNodeContents(cs[j]);
+        var b = r.getBoundingClientRect();
+        if (b.width && b.right > right + 1) out.push({ s: cs[j].parentNode, w: b.width });
+      }
+    }
+    for (i = 0; i < out.length; i++) {
+      var had = parseFloat(out[i].s.style.minWidth) || 0;
+      out[i].s.style.minWidth = Math.max(had, out[i].w) + 'px';
+    }
   }
 
   function fitsWithin(limitH) {
@@ -755,60 +793,6 @@ export const SHEET_LAYOUT_JS = `
   }
 
 ${SHEET_PAGES_JS}
-
-  // ── El sitio en la hoja ──────────────────────────────────────────────────
-  // Volver a maquetar (plegar una partitura, otro tamaño de letra, la banda
-  // del directo que crece al ir por libre, transponer…) no puede devolver a
-  // la página 1 (usuario, 10/12/2026): se recuerda la primera línea que se
-  // veía y, al acabar, se va a la página donde ha quedado.
-  var markIdx = -1;
-  function lineEls(sheet) {
-    return sheet.querySelectorAll('.ln, .cm, .lbl, .abc, summary, .arrangement');
-  }
-  function shown(el) { return el.getClientRects().length > 0; }
-  /** Página (0…) donde empieza \`el\`: su sitio en la tira de columnas. */
-  function pageOfEl(sheet, el) {
-    if (!stride) return 0;
-    var r = el.getBoundingClientRect(), s = sheet.getBoundingClientRect();
-    return Math.max(0, Math.min(pageCount - 1, Math.floor((r.left - s.left + 4) / stride)));
-  }
-  /** Índice de la primera línea a la vista (-1: la hoja está al principio). */
-  function firstShownLine() {
-    var sheet = document.querySelector('.sheet');
-    if (!sheet || page <= 0 || !document.body.classList.contains('paged')) return -1;
-    var els = lineEls(sheet);
-    for (var i = 0; i < els.length; i++) {
-      if (shown(els[i]) && pageOfEl(sheet, els[i]) >= page) return i;
-    }
-    return -1;
-  }
-  /** Antes de cambiar el contenido (transponer): recordar el sitio. */
-  function mark() { markIdx = firstShownLine(); return markIdx; }
-  function restore(idx) {
-    if (idx < 0 || !document.body.classList.contains('paged')) return;
-    var sheet = document.querySelector('.sheet');
-    var els = lineEls(sheet);
-    for (var i = Math.min(idx, els.length - 1); i >= 0; i--) {
-      if (!shown(els[i])) continue;
-      var p = pageOfEl(sheet, els[i]);
-      if (p !== page) { page = p; showPage(); }
-      return;
-    }
-  }
-
-  /**
-   * Lleva a la vista \`el\` (el directo: la sección que se canta). En páginas,
-   * a la página donde empieza; devuelve \`false\` si la hoja va con scroll
-   * (entonces lo hace quien llama, con \`scrollIntoView\`).
-   */
-  function reveal(el) {
-    if (!el || !document.body.classList.contains('paged')) return false;
-    var sheet = document.querySelector('.sheet');
-    if (!sheet) return false;
-    var p = pageOfEl(sheet, el);
-    if (p !== page) { page = p; showPage(); }
-    return true;
-  }
 
   // ── Velo ─────────────────────────────────────────────────────────────────
   // La hoja llega con \`veil\` (invisible) y se enseña cuando la maquetación
@@ -975,7 +959,8 @@ ${SHEET_PAGES_JS}
     chooseBreaks: chooseBreaks,
     penalty: penalty,
     turnsPage: turnsPage,
-    wholeUnits: wholeUnits
+    wholeUnits: wholeUnits,
+    keepChordsIn: keepChordsIn
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;

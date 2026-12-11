@@ -1120,7 +1120,11 @@ ${sheetThemeCss('body.sheet-sun', 'sun')}
         .fs-badge-accent {
           color: ${c.badgeAccentText};
           background: ${c.badgeAccentBg};
-        }`
+        }
+        /* El título ya va arriba, en \`.fs-header\`: en páginas no se repite
+           debajo (\`body.paged h1\` lo sacaba otra vez en cada página y le
+           quitaba un renglón a la letra; 11/12/2026). */
+        body.paged h1 { display: none; }`
             : ''
         }
       </style>
