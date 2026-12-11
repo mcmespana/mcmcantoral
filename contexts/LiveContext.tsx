@@ -70,6 +70,7 @@ import {
   type LiveTransport,
   type LiveView,
   type PresenceEntry,
+  type SectionMark,
   type SungEntry,
 } from '@/services/live/protocol';
 import { type ListEdit } from '@/utils/atrilList';
@@ -145,6 +146,12 @@ export interface LivePrefs {
    * icono (usuario, 10/12/2026).
    */
   freeUses: number;
+  /**
+   * «Partituras abiertas»: además de las de lo que tocas, las de estos
+   * instrumentos salen desplegadas (el mismo iPad para violín y trompeta, o
+   * el violín que quiere ver también la trompeta; usuario, 10/12/2026).
+   */
+  scoreInst: Instrumento[];
 }
 
 /** Usos de «Ir por libre» con texto; después, solo el icono. */
@@ -163,6 +170,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   autoPage: true,
   cueOnTurn: true,
   freeUses: 0,
+  scoreInst: [],
 };
 
 const PREFS_KEY = '@cantoral_live_prefs_v1';
@@ -278,7 +286,12 @@ interface LiveContextValue {
     to?: Aviso['to'];
     preset?: string;
   }) => void;
-  cueSection: (section: number | null, label?: string) => void;
+  /** `mark`: de dónde sale (de serie, la consola; ver `SectionMark`). */
+  cueSection: (
+    section: number | null,
+    label?: string,
+    mark?: SectionMark,
+  ) => void;
   startCountdown: (label: string, ms: number) => void;
   clearCountdown: () => void;
   setReactionsOff: (off: boolean) => void;
@@ -656,7 +669,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         song,
         index: idx,
         // Otra canción: la sección y su anuncio ya no valen.
-        ...(sameSong ? null : { section: null, sectionCue: null }),
+        ...(sameSong
+          ? null
+          : { section: null, sectionCue: null, sectionMark: null }),
       });
       // Lo de siempre, para MCM App (y los seguidores de versiones viejas).
       if (transportsRef.current.includes('cloud') && choir.mode === 'master') {
@@ -724,12 +739,13 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   );
 
   const cueSection = useCallback<LiveContextValue['cueSection']>(
-    (section, label) => {
+    (section, label, mark = 'console') => {
       if (role !== 'master') return;
       commit({
         section,
         sectionCue:
           section != null && label ? { section, label, at: Date.now() } : null,
+        sectionMark: section != null ? mark : null,
       });
     },
     [role, commit],

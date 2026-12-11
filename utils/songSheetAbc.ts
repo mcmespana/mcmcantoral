@@ -119,11 +119,17 @@ export const ABC_DRAW_JS = `
     var label = el.getAttribute('data-label');
     el.setAttribute('data-drawn', '1');
     el.textContent = '';
+    var lbl = null;
     if (label) {
-      var lbl = doc.createElement('div');
+      lbl = doc.createElement('div');
       lbl.className = 'abc-lbl';
       lbl.textContent = label;
       el.appendChild(lbl);
+    }
+    // Lo que la app quiera poner en la etiqueta (MCM Cantoral: desplegar y
+    // la lupa), ya en el primer pintado: así no crece nada después.
+    if (window.__abcDecorate) {
+      try { window.__abcDecorate(el, lbl); } catch (e) {}
     }
     var box = doc.createElement('div');
     box.className = 'abc-box';
@@ -196,18 +202,25 @@ export const ABC_DRAW_JS = `
   if (window.MutationObserver && doc.body) {
     new MutationObserver(function () { drawAll(false); })
       .observe(doc.body, { childList: true });
-    // Una plegada que se abre se pinta en ese momento, y la hoja se recoloca
-    // antes de enseñarse (el observador corre antes del siguiente pintado).
+    // Una plegada que se abre se pinta en ese momento, y la hoja le hace
+    // sitio antes de enseñarse (el observador corre antes del siguiente
+    // pintado): solo lo justo (\`reflow\`, misma letra y mismas columnas) y
+    // con la partitura a la vista. Maquetar entero aquí cambiaba la letra
+    // de tamaño y se movía todo (iPad 6, 10/12/2026).
     new MutationObserver(function (list) {
-      var any = false;
+      var opened = null;
       for (var i = 0; i < list.length; i++) {
         var el = list[i].target;
         if (!el.getAttribute || !el.getAttribute('data-lazy')) continue;
         if (el.classList.contains('abc-folded')) continue;
         draw(el);
-        any = true;
+        opened = el;
       }
-      if (any && window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+      var L = window.__SONG_LAYOUT__;
+      if (opened && L) {
+        if (L.reflow) L.reflow(opened);
+        else L.refit();
+      }
     }).observe(doc.body, {
       attributes: true,
       attributeFilter: ['class'],

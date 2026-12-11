@@ -39,14 +39,23 @@ const CSS = [
   '.apuntes-huerfanos .ap-h{font-size:.8em;font-weight:700;color:var(--sh-muted);margin-bottom:6px}',
 ].join('');
 
-/** JS que (re)pinta `notes` en la hoja. */
+/**
+ * JS que (re)pinta `notes` en la hoja. Si ya están pintados tal cual, no
+ * toca nada; si cambian, la hoja les hace sitio con lo justo
+ * (`__SONG_LAYOUT__.reflow`: en páginas, recuenta las páginas con la misma
+ * letra) en vez de maquetar entera. Antes no avisaba: en páginas, un
+ * apunte nuevo podía dejar el final de la canción fuera de la última.
+ */
 export function apuntesScript(notes: PaintedApunte[]): string {
-  return `(function(){var d=document;var notes=${JSON.stringify(notes).replace(/</g, '\\u003c')};
+  const sig = JSON.stringify(notes);
+  return `(function(){var d=document;var notes=${sig.replace(/</g, '\\u003c')};var sig=${JSON.stringify(sig).replace(/</g, '\\u003c')};
+if(window.__apSig===sig&&d.querySelectorAll('.apunte').length===notes.length)return true;window.__apSig=sig;
 if(!d.getElementById('apuntes-style')){var st=d.createElement('style');st.id='apuntes-style';st.textContent=${JSON.stringify(CSS)};d.head.appendChild(st);
 d.addEventListener('click',function(e){var el=e.target;while(el&&el!==d.body){if(el.getAttribute&&el.getAttribute('data-ap')){var m=JSON.stringify({type:'apunte-tap',id:el.getAttribute('data-ap')});if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');return;}el=el.parentElement;}});}
 var old=d.querySelectorAll('.apunte,.apuntes-huerfanos');for(var k=0;k<old.length;k++){old[k].parentNode&&old[k].parentNode.removeChild(old[k]);}
 function mk(n){var el=d.createElement('div');el.className='apunte '+n.kind;el.setAttribute('data-ap',n.id);var l=d.createElement('span');l.className='ap-l';l.textContent=n.label;var t=d.createElement('span');t.className='ap-t';t.textContent=n.text;el.appendChild(l);el.appendChild(t);return el;}
 var orph=[];for(var i=notes.length-1;i>=0;i--){var n=notes[i];var row=n.orphan?null:d.querySelector('[data-line="'+n.line+'"]');if(!row){orph.unshift(n);continue;}row.parentNode.insertBefore(mk(n),row.nextSibling);}
 if(orph.length){var box=d.createElement('div');box.className='apuntes-huerfanos';var h=d.createElement('div');h.className='ap-h';h.textContent='¿Dónde iba esto?';box.appendChild(h);for(var j=0;j<orph.length;j++)box.appendChild(mk(orph[j]));(d.querySelector('.sheet')||d.body).appendChild(box);}
+var L=window.__SONG_LAYOUT__;if(L){if(L.reflow)L.reflow();else L.refit();}
 true;})();`;
 }

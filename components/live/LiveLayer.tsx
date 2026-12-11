@@ -116,7 +116,13 @@ export default function LiveLayer({
   const { role, view, prefs } = live;
   const state = view.state;
   const countdown = state?.countdown ?? null;
-  const cue = state?.sectionCue ?? null;
+  // «Ahora: …» solo cuando quien dirige lo marca en la consola: un doble
+  // toque, el pedal o pasar página solo hacen parpadear la sección en la hoja
+  // (usuario, 11/12/2026). Sin `sectionMark` (versiones viejas), la consola.
+  const cue =
+    (state?.sectionMark ?? 'console') === 'console'
+      ? (state?.sectionCue ?? null)
+      : null;
   const ticking =
     role !== 'off' &&
     (view.avisos.length > 0 || !!countdown || !!cue || role === 'master');

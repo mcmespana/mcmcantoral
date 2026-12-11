@@ -54,7 +54,7 @@ describe('abcFoldScript', () => {
     document.addEventListener('click', page);
     run(liveCueTapScript(true));
     run(abcFoldScript([]));
-    click(abcs()[0].querySelector('svg')!);
+    click(abcs()[0].querySelector('.abc-box svg')!);
     expect(posted).toEqual([{ type: 'abc-open', index: 0, tr: 3 }]);
     expect(page).not.toHaveBeenCalled();
     document.removeEventListener('click', page);

@@ -95,6 +95,15 @@ d2 dB c2 cA | B4 G4 |]
   Por defecto baja los sonidos de GitHub: **empaquetar una soundfont** y
   pasar `soundFontUrl` para que funcione sin red. El audio arranca con un
   toque (norma de los navegadores).
+- **Plegadas por instrumento** (MCM Cantoral, 10/12/2026): cada uno ve
+  desplegadas las de lo que toca y las de «Partituras abiertas» (Ajustes,
+  varias a la vez: el mismo iPad para violín y trompeta); las demás, en su
+  etiqueta con **«Desplegar»** y una **lupa** que la enseña en una ficha
+  (solo el pentagrama, sin tocar la hoja). Lo que cada uno despliega o
+  pliega se guarda en el aparato por canción y partitura
+  (`hooks/useAbcFoldChoices.ts`) y la hoja ya sale así. Abrir o plegar no
+  maqueta la hoja entera: `reflow` (misma letra y mismas columnas, la recién
+  abierta a la vista).
 - **Dónde se escribe primero** (decisión D-16: «más importante que la IA
   es poderlo escribir en la web del admin del cantoral de forma sencilla»):
   **en el admin del cantoral** (`mcmapp-cantoral/scripts/admin`). Un bloque

@@ -402,6 +402,9 @@ export const SHEET_CSS = `
  * Maquetación en el WebView. Expone `window.__SONG_LAYOUT__`:
  *  - `refit()`: recoloca todo (columnas + cortes). Lo llama el puente de
  *    estilos tras cambiar letra, tamaño, acordes o vista.
+ *  - `reflow(el?)`: lo justo cuando algo crece o encoge en su sitio (una
+ *    partitura o un estribillo que se abre, los apuntes): mismas columnas y
+ *    misma letra; `el`, si se acaba de abrir, queda a la vista.
  *  - `chooseBreaks`, `penalty`, `canRotate`, `turnsPage`: el algoritmo de
  *    cortes, el aviso de girar y si una estrofa pasa entera de página, para
  *    los tests (lo que se ve de verdad lo mide `node scripts/lab/atril.js`).
@@ -797,6 +800,7 @@ ${SHEET_PAGES_JS}
   }
 
   function refit() {
+    fits++;
     fitting = true;
     var anchor = markIdx >= 0 ? markIdx : firstShownLine();
     markIdx = -1;
@@ -865,8 +869,64 @@ ${SHEET_PAGES_JS}
     });
   }
 
+  // ── Algo que crece o encoge en su sitio ─────────────────────────────────
+  // Abrir o plegar una partitura (o un estribillo) cambia el alto de un trozo
+  // y nada más: ni la letra ni el ancho. Maquetar entero era probar hasta
+  // nueve tamaños midiendo cada palabra (en el iPad 6, más de un segundo) y
+  // a veces cambiaba la letra de tamaño: se movía todo (usuario, 10/12/2026).
+  // Aquí, lo justo: en páginas, las mismas columnas y la misma letra, solo
+  // se recuentan las páginas; a columnas, nada mientras quepa entera; con
+  // scroll, nada. \`el\` (lo que se acaba de abrir) queda a la vista.
+  var fits = 0, light = null;
+  function reflow(el) {
+    if (light) {
+      if (el) light.el = el;
+      return;
+    }
+    light = { el: el || null, fits: fits };
+    (window.requestAnimationFrame || setTimeout)(function () {
+      var l = light;
+      light = null;
+      // Una maquetación entera en camino (o ya hecha) lo cubre todo.
+      if (pending || l.fits !== fits) return;
+      try { reflowNow(l.el); } catch (e) {}
+    });
+  }
+  function reflowNow(el) {
+    var sheet = document.querySelector('.sheet');
+    if (!sheet) return;
+    var body = document.body;
+    if (!body.classList.contains('paged')) {
+      markIdx = -1;
+      if (body.classList.contains('cols') && !fitsWithin(window.innerHeight)) refit();
+      return;
+    }
+    if (!lastLay || lastLay.w !== window.innerWidth || lastLay.h !== window.innerHeight) {
+      refit();
+      return;
+    }
+    fitting = true;
+    var anchor = markIdx >= 0 ? markIdx : firstShownLine();
+    markIdx = -1;
+    body.classList.add('no-anim');
+    try {
+      repage(sheet);
+      restore(anchor);
+      if (el && shown(el)) {
+        var p = pageOfEl(sheet, el);
+        if (p !== page) { page = p; showPage(); }
+      }
+    } finally {
+      fitting = false;
+      notifyPages();
+      void sheet.offsetWidth;
+      body.classList.remove('no-anim');
+    }
+  }
+
   window.__SONG_LAYOUT__ = {
     refit: schedule,
+    reflow: reflow,
     page: goPage,
     mark: mark,
     reveal: reveal,
@@ -955,7 +1015,7 @@ ${SHEET_PAGES_JS}
   document.addEventListener('toggle', function (e) {
     if (e.target && e.target.tagName === 'DETAILS') {
       try { relayout(e.target); } catch (err) {}
-      if (document.body.classList.contains('paged')) schedule();
+      if (document.body.classList.contains('paged')) reflow(e.target.open ? e.target : null);
     }
   }, true);
   if (document.readyState === 'loading') {

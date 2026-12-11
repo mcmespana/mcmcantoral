@@ -5,6 +5,10 @@
  * **▶ Escuchar** (a 0,75×, 1×, 1,25× o 1,5×) para aprender el riff. Sin red: abcjs va
  * en línea (`utils/songSheetAbcjs.ts`) y el sonido es WebAudio
  * (`ABC_PLAY_JS`), sin soundfont.
+ *
+ * Con `peek` (la lupa de una partitura plegada) es un vistazo: una ficha (en
+ * el iPad, centrada), solo el pentagrama y cerrar, sin escuchar ni
+ * transportar; la hoja de detrás no se toca (usuario, 10/12/2026).
  */
 import React, { useMemo, useState } from 'react';
 import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
@@ -29,6 +33,8 @@ export interface AbcViewerSource {
   tr: number;
   /** Los acordes, en la notación de la app. */
   notation?: 'EN' | 'ES';
+  /** Un vistazo (la lupa): ficha, solo el pentagrama y cerrar. */
+  peek?: boolean;
 }
 
 export default function AbcViewer({
@@ -58,11 +64,16 @@ export default function AbcViewer({
             notation: source.notation,
             colors: { bg: pal.bg, text: pal.text, chord: pal.chord },
             abcjs: ABCJS_JS,
+            listen: !source.peek,
           })
         : '',
     [source, extra, pal],
   );
   if (!source) return null;
+  const peek = !!source.peek;
+  // En una ficha de iOS (el vistazo) el margen seguro de arriba no cuenta.
+  const top =
+    peek && Platform.OS === 'ios' ? spacing.md : insets.top + spacing.sm;
 
   const step = (d: number) => {
     h.tap();
@@ -73,11 +84,12 @@ export default function AbcViewer({
     <Modal
       visible
       animationType="slide"
+      presentationStyle={peek ? 'formSheet' : 'fullScreen'}
       onRequestClose={onClose}
       supportedOrientations={['portrait', 'landscape']}
     >
       <View style={[styles.root, { backgroundColor: pal.bg }]}>
-        <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <View style={[styles.header, { paddingTop: top }]}>
           <PressableFeedback
             onPress={() => {
               h.tap();
@@ -93,32 +105,36 @@ export default function AbcViewer({
           <Text style={styles.title} numberOfLines={1}>
             🎼 {source.label || 'Partitura'}
           </Text>
-          <PressableFeedback
-            onPress={() => step(-1)}
-            style={styles.icon}
-            accessibilityRole="button"
-            accessibilityLabel="Bajar medio tono"
-          >
-            <PressableFeedback.Highlight />
-            <MaterialIcons name="remove" size={22} color={t.text} />
-          </PressableFeedback>
-          <Text
-            style={styles.semis}
-            accessibilityLabel={
-              extra ? `Transportada ${extra} semitonos` : 'En su tono'
-            }
-          >
-            {semisLabel(extra) || '±0'}
-          </Text>
-          <PressableFeedback
-            onPress={() => step(1)}
-            style={styles.icon}
-            accessibilityRole="button"
-            accessibilityLabel="Subir medio tono"
-          >
-            <PressableFeedback.Highlight />
-            <MaterialIcons name="add" size={22} color={t.text} />
-          </PressableFeedback>
+          {!peek && (
+            <>
+              <PressableFeedback
+                onPress={() => step(-1)}
+                style={styles.icon}
+                accessibilityRole="button"
+                accessibilityLabel="Bajar medio tono"
+              >
+                <PressableFeedback.Highlight />
+                <MaterialIcons name="remove" size={22} color={t.text} />
+              </PressableFeedback>
+              <Text
+                style={styles.semis}
+                accessibilityLabel={
+                  extra ? `Transportada ${extra} semitonos` : 'En su tono'
+                }
+              >
+                {semisLabel(extra) || '±0'}
+              </Text>
+              <PressableFeedback
+                onPress={() => step(1)}
+                style={styles.icon}
+                accessibilityRole="button"
+                accessibilityLabel="Subir medio tono"
+              >
+                <PressableFeedback.Highlight />
+                <MaterialIcons name="add" size={22} color={t.text} />
+              </PressableFeedback>
+            </>
+          )}
         </View>
         <View style={styles.body}>
           {Platform.OS === 'web' ? (

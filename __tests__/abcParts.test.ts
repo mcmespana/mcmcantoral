@@ -3,7 +3,9 @@ import {
   abcFolded,
   abcInstrument,
   abcInstruments,
+  abcScoreKeys,
   abcViewerHtml,
+  prepareAbcHtml,
 } from '@/utils/abcParts';
 import { leadsFromSong } from '@/utils/songLeads';
 
@@ -68,5 +70,65 @@ describe('abcParts', () => {
     });
     expect(html).toContain(JSON.stringify('X:1\nK:G\nd|]'));
     expect(html).toContain('visualTranspose:2');
+  });
+});
+
+describe('partituras a tu gusto (10/12/2026)', () => {
+  const b = abcBlocks(
+    CHO + '\n{start_of_abc: Violín · Intro}\nX:1\nK:G\nB|]\n{end_of_abc}',
+  );
+
+  it('cada partitura se recuerda por su etiqueta (y la repetida, aparte)', () => {
+    expect(abcScoreKeys(b)).toEqual([
+      'violín · intro',
+      'trompeta · puente',
+      '#2',
+      'violín · intro#1',
+    ]);
+  });
+
+  it('lo elegido a mano manda sobre el instrumento', () => {
+    // Violín: la de trompeta plegada…
+    expect(abcFolded(b, ['cuerda'])).toEqual([1]);
+    // …salvo que la haya desplegado; y el outro del violín, plegado a mano.
+    expect(
+      abcFolded(b, ['cuerda'], {
+        'trompeta · puente': false,
+        'violín · intro#1': true,
+      }),
+    ).toEqual([3]);
+    // Varios instrumentos a la vez: las dos, abiertas.
+    expect(abcFolded(b, ['cuerda', 'viento'])).toEqual([]);
+  });
+
+  it('el HTML sale ya plegado y con los botones en la cabecera', () => {
+    const html =
+      '<html><head><style>x</style></head><body>' +
+      '<div class="abc" data-abc="a"></div><div class="abc" data-abc="b"></div>' +
+      '</body></html>';
+    const out = prepareAbcHtml(html, [1]);
+    expect(out).toContain(
+      '<div class="abc" data-abc="a"></div><div class="abc abc-folded" data-abc="b">',
+    );
+    const head = out.slice(0, out.indexOf('</head>'));
+    expect(head).toContain('<style id="abc-fold-style">');
+    expect(head).toContain('window.__abcDecorate');
+    // Sin partituras, tal cual.
+    const plain = '<html><head></head><body>Hola</body></html>';
+    expect(prepareAbcHtml(plain, [])).toBe(plain);
+  });
+
+  it('el vistazo de la lupa: solo el pentagrama, sin «Escuchar»', () => {
+    const base = {
+      abc: 'K:G\nd|]',
+      tr: 0,
+      colors: { bg: '#fff', text: '#000', chord: '#c00' },
+      abcjs: '',
+    };
+    expect(abcViewerHtml(base)).toContain('id="play"');
+    const peek = abcViewerHtml({ ...base, listen: false });
+    expect(peek).not.toContain('id="play"');
+    expect(peek).not.toContain('Escuchar');
+    expect(peek).toContain('renderAbc');
   });
 });

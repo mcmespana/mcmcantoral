@@ -14,9 +14,11 @@ export function useSheetExtras(
     script: string | null | undefined;
     onMessage: (data: unknown) => boolean | void;
   },
+  /** Las partituras plegadas que van en el HTML (`useAbcFoldedScores`). */
+  abcFolded: readonly number[],
 ) {
   const cueTap = useLiveCueTap(filename, content);
-  const abc = useAbcParts(content);
+  const abc = useAbcParts(filename, content, abcFolded);
   return {
     onMessage: firstHandler(cueTap.onMessage, abc.onMessage, apuntes.onMessage),
     overlayScript: abc.withScript(apuntes.script),

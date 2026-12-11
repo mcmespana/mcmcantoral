@@ -505,6 +505,8 @@ function SongFullscreenBody({
     onSetPart: () => {},
   });
 
+  // Partituras: plegadas las que no son tuyas (o a tu gusto, guardado).
+  const abc = useAbcParts(song.filename, content);
   const { songHtml, styleState } = useSongProcessor({
     originalChordPro: content || null,
     currentTranspose: voicing.view.transpose,
@@ -532,6 +534,7 @@ function SongFullscreenBody({
     sheetTheme: settings.sheetTheme,
     topInset: Math.max(insets.top, 16) + 56,
     bottomInset: Math.max(insets.bottom, 16) + 96,
+    abcFolded: abc.folded,
   });
 
   const webViewRef = useRef<WebView | null>(null);
@@ -584,20 +587,17 @@ function SongFullscreenBody({
 
   // Mensajes de la hoja: pasar de canción (fin de página, deslizar, flechas)
   // y los del auto-scroll.
-  // Partituras: las que no son tuyas, plegadas; tocarlas → en grande.
-  const abc = useAbcParts(content);
   const [nativeLoads, setNativeLoads] = useState(0);
   useEffect(() => {
     if (!abc.script) return;
     if (isWeb) (iframeRef.current?.contentWindow as any)?.eval?.(abc.script);
     else webViewRef.current?.injectJavaScript(abc.script);
   }, [abc.script, webDocKey, nativeLoads]);
-  const onAbcMessage = abc.onMessage;
   const handleMessage = useCallback(
     (event: { nativeEvent: { data: string } }) => {
       try {
         const msg = JSON.parse(event.nativeEvent.data);
-        if (onAbcMessage(msg)) return;
+        if (abc.onMessage(msg)) return;
         if (msg && msg.type === 'sheet-touch') {
           poke();
           return;
@@ -612,7 +612,7 @@ function SongFullscreenBody({
       }
       autoScroll.handleWebViewMessage(event);
     },
-    [go, autoScroll, poke, onAbcMessage],
+    [go, autoScroll, poke, abc],
   );
   useEffect(() => {
     if (!isWeb) return;

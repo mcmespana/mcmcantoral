@@ -20,12 +20,10 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import SongSwipePeek from '@/components/SongSwipePeek';
 import { useGestureHint } from '@/hooks/useGestureHint';
-import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector } from 'react-native-gesture-handler';
 import {
@@ -82,7 +80,7 @@ import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
 import { themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
-import { springs } from '@/constants/animations';
+import { motionEasings } from '@/constants/animations';
 import { h } from '@/utils/haptics';
 import { useToast } from '@/contexts/AppToastContext';
 import { songMediaWorthOpening } from '@/types/songMedia';
@@ -95,7 +93,7 @@ import FloatingMediaPlayer, {
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
-import { abcBlocks, abcFolded } from '@/utils/abcParts';
+import { useAbcFoldedScores } from '@/hooks/useAbcFoldChoices';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -105,6 +103,8 @@ const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 // un poco más despacio cuando la hoja avisa de que ya está maquetada.
 const SHEET_FADE_OUT_MS = 80;
 const SHEET_FADE_IN_MS = 140;
+/** Lo que tarda la letra en salir por su lado al soltar el dedo. */
+const SWIPE_OUT_MS = 220;
 
 /** La canción que se pinta, ya resuelta (ver `hooks/useRouteSong.ts`). */
 interface SongDetailParams {
@@ -418,6 +418,9 @@ function SongDetailBody({
   });
 
   const slideAnim = useSharedValue(0);
+  // El cambio de canción que espera a que la letra acabe de salir (deslizar).
+  const swapTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(swapTimer.current), []);
   // Cambio de canción: la letra vieja se apaga y la nueva se enciende
   // cuando la hoja avisa de que ya está maquetada (`sheet-ready`, velo de
   // `utils/songSheetLayout.ts`), sin pasos intermedios. Vale también para
@@ -449,10 +452,9 @@ function SongDetailBody({
   const songDuration = useSongDuration(firebaseCategory, filename);
   // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
   const [liveSpace, setLiveSpace] = useState(0);
-  const foldedScores = useMemo(
-    () => abcFolded(abcBlocks(originalChordPro), live.prefs.inst),
-    [originalChordPro, live.prefs.inst],
-  );
+  // Partituras plegadas: las que no son de tus instrumentos, con lo que
+  // hayas desplegado o plegado a mano en esta canción (guardado).
+  const foldedScores = useAbcFoldedScores(filename, originalChordPro);
   const {
     songHtml,
     isLoadingSong: isSongProcessing,
@@ -790,7 +792,12 @@ function SongDetailBody({
     onScore: scoreEditor.open,
   });
   // «Estamos aquí» con doble toque, partituras plegadas / en grande y apuntes.
-  const extras = useSheetExtras(filename, originalChordPro ?? content, apuntes);
+  const extras = useSheetExtras(
+    filename,
+    originalChordPro ?? content,
+    apuntes,
+    foldedScores,
+  );
 
   const animateAndSet = (
     params: Partial<SongRouteParams> & { filename: string },
@@ -815,31 +822,31 @@ function SongDetailBody({
     // deslizar. La letra se apaga y la nueva se enciende en su sitio cuando
     // está maquetada (`sheetOpacity`, abajo). Deslizar enseñaba la canción
     // VIEJA entrando por el otro lado mientras la nueva cargaba, y luego la
-    // nueva recolocándose: mareaba (usuario, 10/12/2026).
-    if (velocity === 0) {
+    // nueva recolocándose: mareaba (usuario, 10/12/2026). Con el dedo cuenta
+    // también soltar quieto tras pasar el umbral (velocidad 0): la letra está
+    // desplazada y tiene que salir, no quedarse a medias para la siguiente.
+    const dragged = velocity !== 0 || Math.abs(slideAnim.get()) > 1;
+    if (!dragged) {
       sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
       swap();
       return;
     }
-    // Con el dedo, la actual se va por el lado con un muelle sembrado con la
-    // velocidad del flick; la nueva no entra deslizando: aparece en su sitio
-    // en cuanto está lista.
-    const done = (finished?: boolean) => {
-      'worklet';
-      if (finished) scheduleOnRN(swapAfterSlide);
-    };
-    const swapAfterSlide = () => {
+    // Con el dedo, la actual sigue hacia su lado y sale; la nueva aparece en
+    // su sitio en cuanto está lista. Sin aviso desde la animación (un worklet
+    // que llama a JS al acabar: así se cerraba la app en el iPad 6,
+    // 10/12/2026): lo de después va con un temporizador de JS.
+    slideAnim.set(
+      withTiming(toValue, {
+        duration: SWIPE_OUT_MS,
+        easing: motionEasings.out,
+      }),
+    );
+    clearTimeout(swapTimer.current);
+    swapTimer.current = setTimeout(() => {
       sheetOpacity.set(0);
       slideAnim.set(0);
       swap();
-    };
-    slideAnim.set(
-      withSpring(
-        toValue,
-        { ...springs.swipe, velocity, overshootClamping: true },
-        done,
-      ),
-    );
+    }, SWIPE_OUT_MS);
   };
 
   const goToListIndex = (
@@ -967,6 +974,8 @@ function SongDetailBody({
         pageRequest={pedal.pageRequest}
         liveCueTap={extras.liveCueTap}
         liveAutoPage={live.prefs.autoPage}
+        // Pasar página marca con un parpadeo solo, sin anillo.
+        liveSectionRing={live.view.state?.sectionMark !== 'turn'}
         liveSection={
           live.role !== 'off' &&
           !live.free &&

@@ -4,6 +4,62 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 00:51 — Partituras: desplegar sin recolocar la canción, lupa y a tu gusto para siempre
+
+- Desplegar o plegar una partitura ya no vuelve a maquetar la hoja entera:
+  con la misma letra y las mismas columnas solo se recuentan las páginas, y
+  lo recién abierto queda a la vista. En el atril del iPad 6 (laboratorio,
+  CPU a ¼) pasa de 0,7–1,7 s con la pantalla parada, y la letra cambiando
+  de tamaño, a nada (la primera partitura de la canción, 0,2 s: arranca el
+  pintor). Si la canción estaba entera a columnas y ya no cabe, sí se
+  rehace una vez para pasar a páginas.
+- Botones claros en la etiqueta: «Desplegar» y una lupa que enseña la
+  partitura en una ficha (solo el pentagrama, sin «Escuchar» ni tocar la
+  hoja); abierta, un «Plegar» discreto. Salen ya al pintar: la hoja no
+  crece después.
+- Lo que despliegas o pliegas se guarda en el aparato, por canción y
+  partitura, para siempre; la hoja ya sale así. Volver a dejarla como venía
+  lo borra.
+- «Partituras abiertas» (Ajustes, en «¿Qué tocas?»): además de las de tu
+  instrumento, las de los que elijas (violín y trompeta a la vez).
+- Los apuntes: si llegan los mismos no se repintan; si cambian, la hoja
+  les hace sitio con lo justo. Antes no avisaban y, en páginas, el final
+  podía quedar fuera de la última.
+- Estribillo plegado que se abre en páginas: lo mismo, sin maquetar entera.
+
+## 2026-12-11 00:37 — Deslizar de canción: la misma salida, sin aviso desde la animación
+
+- Al soltar el dedo, la letra sigue saliendo por su lado (220 ms, con
+  frenada) y la canción cambia con un temporizador de JS, no con un aviso
+  desde la animación: es lo que cerraba la app en el iPad 6, y así no puede
+  volver por ese camino.
+- Soltar quieto después de pasar el umbral ya no deja la canción nueva
+  desplazada: la letra sale igual que con un deslizamiento rápido.
+
+## 2026-12-11 00:25 — Directo: pasar página solo parpadea; «Ahora: …», solo desde la consola
+
+- Quien dirige pasa página con «marcar por dónde vamos»: a quien sigue le
+  parpadea esa sección y ya está (sin cinta abajo y sin quedarse el anillo
+  un minuto).
+- La cinta «Ahora: …» sale solo cuando la sección se marca en la consola.
+  El doble toque y el pedal parpadean y dejan el anillo, sin cinta.
+- Va en el estado del directo (`sectionMark`: `console`, `tap` o `turn`).
+  Un maestro con una versión vieja manda sin el campo: se trata como la
+  consola.
+
+## 2026-12-11 00:21 — Arreglo: la app se cerraba al pasar de canción deslizando
+
+- Al soltar el dedo y cambiar de canción, la app entera se cerraba (iPad 6
+  dirigiendo; Sentry MCMAPP-3M y MCMAPP-3N, 7 cierres). Pasaba a cualquiera
+  que deslizara desde la tanda de la tarde del 10/12: el aviso de «ya ha
+  salido la letra» (`done`, un worklet) se creaba antes que la función que
+  llama (`swapAfterSlide`) y se quedaba con `undefined`; el hilo de la
+  interfaz hacía `scheduleOnRN(undefined)` y el módulo nativo lo leía como un
+  objeto. Ahora va en el orden bueno.
+- Test nuevo (`workletClosureOrder.test.ts`): pasa cada fichero con worklets
+  por el Babel de la app y falla si un worklet usa algo que se declara más
+  abajo en su función. Ni TypeScript ni ESLint lo ven.
+
 ## 2026-12-10 23:58 — Directo: «Ahora: Estrofa 2» ya no mueve la canción
 
 - La cinta «Ahora: …» que sale al marcar quien dirige una sección flota
