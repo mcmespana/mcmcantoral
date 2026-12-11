@@ -27,6 +27,8 @@ import { useNavigation } from 'expo-router/react-navigation';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songRouteParams } from '@/utils/songNavList';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
+import { useListVocab } from '@/hooks/useListVocab';
+import { displayListName } from '@/utils/vocab';
 import SongListItem from '@/components/SongListItem';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -105,8 +107,21 @@ export default function SongsListScreen() {
     [scheme, insets.bottom, layout.isWide, layout.readableMaxWidth],
   );
   const isDark = scheme === 'dark';
-  const { addSong, removeSong, isSongSelected, getSelectedSong } =
-    useSelectedSongs();
+  // El «+» va SIEMPRE a una playlist (la destino), nunca a la copia de un
+  // repertorio de evento que se esté tocando (`12-playlists-y-eventos.md` §4).
+  const {
+    addToPlaylist,
+    removeFromPlaylist: removeSong,
+    isInPlaylist: isSongSelected,
+    getPlaylistSong: getSelectedSong,
+  } = useSelectedSongs();
+  const v = useListVocab();
+  const addSong = useCallback(
+    (filename: string) => {
+      addToPlaylist(filename);
+    },
+    [addToPlaylist],
+  );
   const [search, setSearch] = useState('');
   const { toast } = useToast();
 
@@ -389,20 +404,20 @@ export default function SongsListScreen() {
       removeSong(menuSong.filename);
     } else {
       h.add();
-      addSong(menuSong.filename);
+      const into = addToPlaylist(menuSong.filename);
       // Desde el menú no se ve el puntito verde de la fila (la hoja lo
       // tapa): se confirma dónde ha ido y cómo llegar.
       toast.show({
-        label: 'Añadida a tu selección',
+        label: `Añadida a «${displayListName(into.name, v)}»`,
         actionLabel: 'Ver',
         onActionPress: ({ hide }) => {
           hide();
-          openCantoral('SelectedSongs');
+          openCantoral('Repertorio', { id: into.id });
         },
       });
     }
     setMenuSong(null);
-  }, [menuSong, isSongSelected, addSong, removeSong, toast]);
+  }, [menuSong, isSongSelected, addToPlaylist, removeSong, toast, v]);
 
   // Captures the share message and closes the sheet. The actual Share.share()
   // call happens in handleSheetCloseComplete, fired after the Modal is gone.
@@ -742,8 +757,8 @@ export default function SongsListScreen() {
               ]}
             >
               {menuSongSelected
-                ? 'Quitar de tu selección'
-                : 'Añadir a tu selección'}
+                ? 'Quitar de tu playlist'
+                : 'Añadir a tu playlist'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.menuAction} onPress={handleMenuShare}>

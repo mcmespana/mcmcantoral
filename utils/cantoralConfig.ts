@@ -36,6 +36,15 @@ export interface LivePreset {
 
 export interface CantoralEvent {
   title: string;
+  /**
+   * El evento y la edición (`12-playlists-y-eventos.md` §3, los pone MCM
+   * Panel): con ellos la app sabe qué repertorios son los de ahora sin tener
+   * que nombrarlos en `packs`. Sin ellos se deducen (`services/repertorios/eventos.ts`).
+   */
+  eventId?: string;
+  year?: number;
+  /** El coro dueño del evento («Coro Consolación Castellón»). */
+  choir?: { id?: string; name: string };
   place?: string;
   /** `YYYY-MM-DD`. */
   date?: string;
@@ -176,7 +185,26 @@ function parseEvent(v: unknown): CantoralEvent | undefined {
     liveKey: str(r.liveKey),
     liveTransport: parseTransport(r.liveTransport),
     leadPinHash: str(r.leadPinHash),
+    ...(str(r.eventId) ? { eventId: str(r.eventId) } : {}),
+    ...(parseYear(r.year) ? { year: parseYear(r.year) } : {}),
+    ...(parseChoir(r.choir) ? { choir: parseChoir(r.choir) } : {}),
   };
+}
+
+function parseYear(v: unknown): number | undefined {
+  const n = typeof v === 'string' ? Number(v.trim()) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1900 && n < 3000
+    ? n
+    : undefined;
+}
+
+function parseChoir(v: unknown): CantoralEvent['choir'] | undefined {
+  if (typeof v === 'string') return str(v) ? { name: str(v)! } : undefined;
+  if (!v || typeof v !== 'object') return undefined;
+  const c = v as Record<string, unknown>;
+  const name = str(c.name);
+  if (!name) return undefined;
+  return str(c.id) ? { id: str(c.id), name } : { name };
 }
 
 /**

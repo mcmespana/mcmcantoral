@@ -122,6 +122,10 @@ export default function CancioneroLayout() {
               options={{ title: v.One }}
             />
             <Stack.Screen
+              name={CANTORAL_SLUGS.Evento}
+              options={{ title: 'Evento' }}
+            />
+            <Stack.Screen
               name={CANTORAL_SLUGS.EquipoBase}
               options={{ title: 'Equipo base' }}
             />

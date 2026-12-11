@@ -82,22 +82,32 @@ export default function LiveStartSheet({
   onClose,
   repertorio,
   onStarted,
+  eventBlock,
 }: {
   visible: boolean;
   onClose: () => void;
   /** Lo que se va a dirigir (ya activado: materializado si era un bloque). */
   repertorio: Repertorio | null;
   onStarted: () => void;
+  /**
+   * ¿Es un repertorio de la edición EN CURSO del evento? Entonces se dirige
+   * con la clave del evento. Sin el dato, vale lo de siempre: que sea uno de
+   * los packs que nombra el evento. Una playlist propia o un repertorio de
+   * otro año nunca usan la clave del evento (`12-playlists-y-eventos.md` §6).
+   */
+  eventBlock?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const live = useLive();
   const config = useCantoralConfig();
 
+  const named =
+    repertorio?.source?.kind === 'pack' &&
+    !!repertorio.source.ref &&
+    !!config.event?.packs.includes(repertorio.source.ref);
   const eventKey =
-    config.event?.liveKey &&
-    repertorio?.source?.ref &&
-    config.event.packs.includes(repertorio.source.ref)
+    config.event?.liveKey && (eventBlock ?? named)
       ? config.event.liveKey
       : null;
 
@@ -212,7 +222,13 @@ export default function LiveStartSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={repertorio ? `Dirigir «${repertorio.name}»` : 'Dirigir'}
+      title={
+        eventKey
+          ? `Dirigir el directo de ${config.event?.title ?? 'el evento'}`
+          : repertorio
+            ? `Dirigir «${repertorio.name}»`
+            : 'Dirigir'
+      }
     >
       {LOCAL_LIVE_AVAILABLE ? (
         <>

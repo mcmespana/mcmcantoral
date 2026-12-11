@@ -9,10 +9,15 @@
  *     que se sabe), la nota de la wifi del coro y «Unirme al directo» (si aún
  *     no ha empezado, espera y entra solo) o, si ya estás dentro, «Volver al
  *     directo»; y, discreto, «Dirigir» con el código del evento.
- *  4. **Bloques de hoy**: los del evento en un carrusel, con su hora y el que
- *     está «EN CURSO» (`utils/eventBlocks.ts`).
- *  5. **Repertorios**: el activo primero; «Ver todos».
+ *  4. **Repertorios de hoy**: los de la edición de ahora del evento (NUNCA
+ *     los de otros años: `services/repertorios/eventos.ts`) en un carrusel,
+ *     con su hora y el que está «EN CURSO» (`utils/eventBlocks.ts`), y «Ver
+ *     evento» (sus años anteriores, archivados).
+ *  5. **Tus playlists**: «+ Nueva» y la que recibe el «+» primero; «Ver
+ *     todas». Las copias de trabajo de los repertorios no salen.
  *
+ * El modo Navidad solo pone lo del evento ENCIMA (accesos directos): todo lo
+ * demás es igual que en el modo normal (`12-playlists-y-eventos.md` §1).
  * Si el directo de tu coro o el tuyo ES el del evento, sale una sola tarjeta.
  * Funcional, no decorativo (T-08): en modo normal solo salen los directos (si
  * los hay) y los repertorios.
@@ -60,8 +65,10 @@ import {
   homeLiveCards,
   type ChoirLive,
 } from '@/services/live/forYou';
-import type { Repertorio } from '@/services/repertorios';
+import { isPlaylist, type Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
+import { useEventos } from '@/hooks/useEventos';
+import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -71,24 +78,19 @@ import { h } from '@/utils/haptics';
 export { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 
 /**
- * Los bloques del evento en el orden del día. `shown` (la tarjeta) cae a
- * todos los bloques si el evento no nombra ninguno que case; `own` son solo
- * los suyos, los que se ofrecen al abrir su directo (`09` §3: un evento sin
- * `packs`, como el de los ensayos, se dirige con una lista propia).
+ * Los repertorios de la edición de ahora del evento, en el orden del día:
+ * los que nombre la config o, si no, los de su evento y su año. Antes, sin
+ * nombrar ninguno, salían TODOS los publicados (los de 2025 en 2026).
  */
 export function useEventBlocks(event: CantoralEvent | undefined): {
   shown: Repertorio[];
   own: Repertorio[];
 } {
-  const reps = useRepertorios();
+  const { current } = useEventos();
   return useMemo(() => {
-    if (!event) return { shown: [], own: [] };
-    const byRef = new Map(reps.packs.map((p) => [p.source?.ref, p]));
-    const listed = event.packs
-      .map((id) => byRef.get(id))
-      .filter((p): p is Repertorio => !!p);
-    return { shown: listed.length ? listed : reps.packs, own: listed };
-  }, [event, reps.packs]);
+    if (!event || !current) return { shown: [], own: [] };
+    return { shown: current.repertorios, own: current.repertorios };
+  }, [event, current]);
 }
 
 export default function HomeSections() {
@@ -108,17 +110,25 @@ export default function HomeSections() {
   const event = config.event;
   const navidad = config.effectiveMode === 'navidad' && !!event;
   const { shown: eventPacks, own: eventBlocks } = useEventBlocks(event);
+  const eventos = useEventos();
+  const currentGroup = eventos.current
+    ? eventos.groups.find((g) => g.id === eventos.current?.eventId)
+    : undefined;
+  const [creating, setCreating] = useState(false);
   const isMaster = live.role === 'master';
   // Un reloj lento: cuántos te siguen (la presencia caduca) y qué bloque
   // está en curso. Solo late si hay algo que recontar.
   const now = useNow(navidad || isMaster, isMaster ? 15_000 : 60_000);
 
+  // Tus playlists: la que recibe el «+» primero; sin las copias de trabajo de
+  // los repertorios de evento (son un detalle interno).
   const ordered = useMemo(() => {
-    const active = reps.list.find((r) => r.id === reps.activeId);
-    return active
-      ? [active, ...reps.list.filter((r) => r.id !== active.id)]
-      : reps.list;
-  }, [reps.list, reps.activeId]);
+    const playlists = reps.list.filter(isPlaylist);
+    const target = playlists.find((r) => r.id === reps.playlistId);
+    return target
+      ? [target, ...playlists.filter((r) => r.id !== target.id)]
+      : playlists;
+  }, [reps.list, reps.playlistId]);
 
   const inLive = live.role !== 'off';
   const myKey = inLive
@@ -222,6 +232,7 @@ export default function HomeSections() {
           <EventCard
             key="event"
             event={event}
+            choirName={currentGroup?.choir?.name ?? event.choir?.name}
             mine={card.mine}
             status={eventLiveStatus({
               role: live.role,
@@ -251,10 +262,12 @@ export default function HomeSections() {
         );
       })}
 
-      {navidad && eventPacks.length > 0 ? (
+      {navidad && eventos.current ? (
         <EventBlocks
           blocks={eventPacks}
           eventDate={event?.date}
+          year={eventos.current.year}
+          eventId={eventos.current.eventId}
           liveRepId={inLive ? (state?.repertorio.id ?? null) : null}
           now={now}
           styles={styles}
@@ -263,13 +276,13 @@ export default function HomeSections() {
 
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
-          {v.Many}
+          {v.yours}
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Repertorios')}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={`${v.seeAll} ${v.many === 'playlists' ? 'las' : 'los'} ${v.many}`}
+          accessibilityLabel="Ver todas tus playlists y los eventos"
         >
           <Text style={styles.seeAll}>{v.seeAll}</Text>
         </PressableFeedback>
@@ -279,16 +292,29 @@ export default function HomeSections() {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.strip}
       >
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            setCreating(true);
+          }}
+          style={[styles.repCard, styles.newCard]}
+          accessibilityRole="button"
+          accessibilityLabel="Nueva playlist"
+        >
+          <PressableFeedback.Highlight />
+          <MaterialIcons name="add" size={26} color={t.accentText} />
+          <Text style={styles.newCardText}>Nueva playlist</Text>
+        </PressableFeedback>
         {ordered.map((rep) => {
           const d = reps.durationOf(rep);
-          const active = rep.id === reps.activeId;
+          const active = rep.id === reps.playlistId;
           return (
             <PressableFeedback
               key={rep.id}
               onPress={() => openCantoral('Repertorio', { id: rep.id })}
               style={[styles.repCard, active && styles.repCardActive]}
               accessibilityRole="button"
-              accessibilityLabel={`${displayListName(rep.name, v)}${active ? ', el que estás usando' : ''}`}
+              accessibilityLabel={`${displayListName(rep.name, v)}${active ? ', la que estás usando: lo que añades va aquí' : ''}`}
             >
               <PressableFeedback.Highlight />
               <Text style={styles.repName} numberOfLines={2}>
@@ -302,6 +328,7 @@ export default function HomeSections() {
           );
         })}
       </ScrollView>
+      <NewPlaylistSheet visible={creating} onClose={() => setCreating(false)} />
       <LiveJoinSheet
         visible={!!joinKey}
         onClose={() => setJoinKey(null)}
@@ -336,6 +363,7 @@ type Styles = ReturnType<typeof createStyles>;
  */
 function EventCard({
   event,
+  choirName,
   mine,
   status,
   wifi,
@@ -348,6 +376,8 @@ function EventCard({
   styles,
 }: {
   event: CantoralEvent;
+  /** El coro dueño del evento («Coro Consolación Castellón»), si se sabe. */
+  choirName?: string;
   mine: boolean;
   status: string | null;
   wifi: string | null;
@@ -376,6 +406,11 @@ function EventCard({
       <Text style={styles.eventTitle} accessibilityRole="header">
         {event.title}
       </Text>
+      {choirName ? (
+        <Text style={styles.eventChoir} numberOfLines={1}>
+          {choirName}
+        </Text>
+      ) : null}
       {status ? (
         <View style={styles.eventLine}>
           <LiveDot size={8} />
@@ -441,19 +476,24 @@ function EventCard({
 const BLOCK_CARD_W = 168;
 
 /**
- * «Bloques de hoy»: un carrusel con la hora de cada bloque, el que está
+ * «Repertorios de hoy»: un carrusel con la hora de cada uno, el que está
  * «EN CURSO» marcado y los que ya han pasado apagados. Se abre por el que
- * toca (`blockFocusIndex`).
+ * toca (`blockFocusIndex`). Solo los de la edición de ahora; si aún no hay
+ * ninguno, lo dice, y «Ver evento» lleva a los de años anteriores.
  */
 function EventBlocks({
   blocks,
   eventDate,
+  year,
+  eventId,
   liveRepId,
   now,
   styles,
 }: {
   blocks: Repertorio[];
   eventDate?: string;
+  year: number | null;
+  eventId: string;
   liveRepId: string | null;
   now: number;
   styles: Styles;
@@ -476,9 +516,35 @@ function EventBlocks({
     <>
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
-          {today ? 'Bloques de hoy' : 'Bloques'}
+          {today
+            ? 'Repertorios de hoy'
+            : year
+              ? `Repertorios ${year}`
+              : 'Repertorios'}
         </Text>
+        <PressableFeedback
+          onPress={() => openCantoral('Evento', { id: eventId })}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Ver el evento: todos sus repertorios y años anteriores"
+        >
+          <Text style={styles.seeAll}>Ver evento</Text>
+        </PressableFeedback>
       </View>
+      {blocks.length === 0 ? (
+        <PressableFeedback
+          onPress={() => openCantoral('Evento', { id: eventId })}
+          style={[styles.card, styles.emptyBlocks]}
+          accessibilityRole="button"
+          accessibilityLabel={`Aún no hay repertorios${year ? ` de ${year}` : ''}. Ver el evento`}
+        >
+          <PressableFeedback.Highlight />
+          <Text style={styles.cardMeta}>
+            Aún no hay repertorios{year ? ` de ${year}` : ''}. Los de años
+            anteriores están en «Ver evento».
+          </Text>
+        </PressableFeedback>
+      ) : null}
       <ScrollView
         ref={scroller}
         horizontal
@@ -509,7 +575,7 @@ function EventBlocks({
                 isNow && styles.repCardActive,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Bloque ${pack.name}, ${slot.a11y}, ${repertorioMeta(pack, d.seconds, d.unknownSongs)}`}
+              accessibilityLabel={`Repertorio ${pack.name}, ${slot.a11y}, ${repertorioMeta(pack, d.seconds, d.unknownSongs)}`}
             >
               <PressableFeedback.Highlight />
               <Text
@@ -584,6 +650,15 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.text,
       marginTop: spacing.xs,
       marginBottom: spacing.xs,
+    },
+    eventChoir: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      marginTop: -spacing.xs,
+      marginBottom: spacing.xs,
+    },
+    emptyBlocks: {
+      marginTop: 0,
     },
     // «● En directo · dirige David» y la wifi: icono en una columna de 20 pt
     // para que los textos arranquen alineados.
@@ -692,6 +767,19 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     repCardActive: {
       borderColor: t.accent,
+    },
+    newCard: {
+      width: 120,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.xs,
+      backgroundColor: t.accentSoft,
+    },
+    newCardText: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.accentText,
+      textAlign: 'center',
     },
     repName: {
       ...typography.title,

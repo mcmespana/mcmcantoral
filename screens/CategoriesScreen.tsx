@@ -2,6 +2,7 @@ import LiveJoinSheet from '@/components/live/LiveJoinSheet';
 import AjustesSheet from '@/components/AjustesSheet';
 import AlphaBadge from '@/components/AlphaBadge';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import HomeSections from '@/components/home/HomeSections';
 import {
   readSubcategories,
@@ -263,6 +264,7 @@ export default function CategoriesScreen() {
   const { choir: myChoir, isHydrated: choirHydrated } = useMyChoir();
   const [showMenu, setShowMenu] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
+  const [showNewPlaylist, setShowNewPlaylist] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const { isAdmin } = useAdminStatus();
   const hasSongs = sortedCategories.length > 0;
@@ -748,7 +750,8 @@ export default function CategoriesScreen() {
             key: 'new',
             label: v.newOne,
             icon: 'queue-music',
-            onPress: () => openCantoral('Repertorios'),
+            // Crea de verdad (un toque y el nombre), no lleva a la lista.
+            onPress: () => setShowNewPlaylist(true),
           },
           {
             key: 'join',
@@ -766,6 +769,10 @@ export default function CategoriesScreen() {
       />
 
       <LiveJoinSheet visible={showJoin} onClose={() => setShowJoin(false)} />
+      <NewPlaylistSheet
+        visible={showNewPlaylist}
+        onClose={() => setShowNewPlaylist(false)}
+      />
       <AjustesSheet
         visible={showSettings}
         onClose={() => setShowSettings(false)}

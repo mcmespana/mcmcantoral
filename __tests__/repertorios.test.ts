@@ -7,6 +7,8 @@ import {
   applySelection,
   duplicate,
   fromShared,
+  isEventCopy,
+  isPlaylist,
   newRepertorio,
   parsePacks,
   repertorioFromList,
@@ -236,6 +238,94 @@ describe('RepertoriosStore', () => {
     expect(b.getActive()?.items).toEqual([
       { type: 'break', title: 'Silencio' },
     ]);
+  });
+});
+
+describe('playlists y repertorios de evento (D-24, 12-playlists-y-eventos)', () => {
+  /** La copia de trabajo de un bloque, como la deja `useRepertorios.activate`. */
+  const workingCopy = (ref: string): Repertorio => ({
+    ...newRepertorio('Mañana 1', 7, `b${ref}`),
+    source: { kind: 'pack', ref },
+    event: 'Villancicos Solidarios 2026',
+  });
+
+  it('tocar un bloque NO cambia la playlist adonde va el «+»', async () => {
+    const store = new RepertoriosStore({ files: memoryFiles(), now: () => 5 });
+    await store.init();
+    const misa = store.create('Misa');
+    expect(store.getState().playlistId).toBe(misa.id);
+    const copy = store.create(workingCopy('manana-1'));
+    expect(isEventCopy(copy)).toBe(true);
+    expect(store.getState().activeId).toBe(copy.id);
+    expect(store.getState().playlistId).toBe(misa.id);
+    expect(store.ensurePlaylist().id).toBe(misa.id);
+  });
+
+  it('sin ninguna playlist, ensurePlaylist crea una sin tocar lo activo', async () => {
+    const files = memoryFiles();
+    const store = new RepertoriosStore({ files, now: () => 5 });
+    await store.init();
+    const first = store.getState().list[0];
+    const copy = store.create(workingCopy('manana-1'));
+    store.remove(first.id);
+    // Borrar la última playlist deja otra vacía, y lo activo sigue siendo el bloque.
+    expect(store.getState().activeId).toBe(copy.id);
+    const target = store.ensurePlaylist();
+    expect(isPlaylist(target)).toBe(true);
+    expect(target.name).toBe('Mi playlist');
+    expect(store.getState().activeId).toBe(copy.id);
+    expect(store.getState().playlistId).toBe(target.id);
+    await store.flush();
+    expect(JSON.parse(files.files.get('indice.json')!).playlistId).toBe(
+      target.id,
+    );
+  });
+
+  it('activar una playlist la vuelve destino; activar un bloque no', async () => {
+    const store = new RepertoriosStore({ files: memoryFiles(), now: () => 5 });
+    await store.init();
+    const a = store.create('Misa');
+    const b = store.create('Ensayo');
+    const copy = store.create(workingCopy('tarde-1'));
+    store.setActive(a.id);
+    expect(store.getState().playlistId).toBe(a.id);
+    store.setActive(copy.id);
+    expect(store.getState().playlistId).toBe(a.id);
+    store.setPlaylist(b.id);
+    expect(store.getState().activeId).toBe(copy.id);
+    expect(store.getState().playlistId).toBe(b.id);
+    // Una copia de trabajo nunca es destino.
+    store.setPlaylist(copy.id);
+    expect(store.getState().playlistId).toBe(b.id);
+  });
+
+  it('duplicar un repertorio de evento da una PLAYLIST (sin el pack de origen)', async () => {
+    const store = new RepertoriosStore({ files: memoryFiles(), now: () => 5 });
+    await store.init();
+    const [pack] = parsePacks({ p: { title: 'Mañana 1', items: [] } });
+    const copy = store.duplicate(pack);
+    expect(copy.source).toBeUndefined();
+    expect(isPlaylist(copy)).toBe(true);
+    expect(store.getState().playlistId).toBe(copy.id);
+  });
+
+  it('las copias guardadas de antes se sueltan del bloque al cargar', async () => {
+    const files = memoryFiles();
+    const a = new RepertoriosStore({ files, now: () => 5 });
+    await a.init();
+    const saved = a.create({
+      ...newRepertorio('Copia de Mañana 1', 5, 'mabc123'),
+      source: { kind: 'pack', ref: 'manana-1' },
+    });
+    const copy = a.create(workingCopy('manana-1'));
+    await a.flush();
+    const b = new RepertoriosStore({ files, now: () => 6 });
+    await b.init();
+    expect(b.get(saved.id)?.source).toBeUndefined();
+    expect(isPlaylist(b.get(saved.id)!)).toBe(true);
+    // La copia de trabajo (id `b…`) sigue siendo del bloque.
+    expect(b.get(copy.id)?.source).toEqual({ kind: 'pack', ref: 'manana-1' });
+    expect(isEventCopy(b.get(copy.id)!)).toBe(true);
   });
 });
 

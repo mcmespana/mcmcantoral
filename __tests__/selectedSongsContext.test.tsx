@@ -259,6 +259,35 @@ describe('persistencia', () => {
   });
 });
 
+describe('el «+» va siempre a una PLAYLIST (D-24)', () => {
+  it('con un repertorio de evento activo, la canción va a la playlist destino', async () => {
+    const { result } = await mountHydrated();
+    const playlistId = repertoriosStore.getState().playlistId!;
+    // Se toca un bloque: su copia de trabajo pasa a ser lo activo.
+    await act(async () => {
+      repertoriosStore.create({
+        id: 'bmanana1',
+        name: 'Mañana 1',
+        items: [],
+        updatedAt: 1,
+        source: { kind: 'pack', ref: 'manana-1' },
+      });
+    });
+    expect(result.current.activeRepertorio?.id).toBe('bmanana1');
+    let into: { id: string } | undefined;
+    await act(async () => {
+      into = result.current.addToPlaylist('a.txt');
+    });
+    expect(into?.id).toBe(playlistId);
+    expect(result.current.isInPlaylist('a.txt')).toBe(true);
+    // El bloque no se toca.
+    expect(repertoriosStore.get('bmanana1')?.items).toEqual([]);
+    expect(result.current.activeRepertorio?.id).toBe('bmanana1');
+    await act(async () => result.current.removeFromPlaylist('a.txt'));
+    expect(result.current.isInPlaylist('a.txt')).toBe(false);
+  });
+});
+
 describe('useSelectedSongs fuera del provider', () => {
   it('lanza un error explícito', async () => {
     // El error de React por el throw ensucia la salida; lo silenciamos.

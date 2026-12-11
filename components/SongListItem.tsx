@@ -492,8 +492,8 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                   accessibilityRole="button"
                   accessibilityLabel={
                     isSelected
-                      ? `Quitar «${cleanTitle}» de tu selección`
-                      : `Añadir «${cleanTitle}» a tu selección`
+                      ? `Quitar «${cleanTitle}» de tu playlist`
+                      : `Añadir «${cleanTitle}» a tu playlist`
                   }
                 >
                   <IconSymbol

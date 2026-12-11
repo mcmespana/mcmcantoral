@@ -20,6 +20,7 @@ import {
 import { MaterialIcons } from '@/components/ui/icons';
 
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
+import { isEventCopy, repertoriosStore } from '@/services/repertorios';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -93,7 +94,16 @@ const SelectedSongsScreen: React.FC = () => {
     removeSong,
     moveSong,
     isSongSelected,
+    activeRepertorio,
   } = useSelectedSongs();
+  // «Editar playlist» edita siempre una PLAYLIST: si lo activo es la copia de
+  // trabajo de un repertorio de evento (se estaba tocando un bloque), se pasa
+  // a la playlist destino (`12-playlists-y-eventos.md` §4).
+  const editingEventCopy = !!activeRepertorio && isEventCopy(activeRepertorio);
+  useEffect(() => {
+    if (!editingEventCopy) return;
+    repertoriosStore.setActive(repertoriosStore.ensurePlaylist().id);
+  }, [editingEventCopy]);
   const choir = useChoirSession();
   const sung = useChoirHistory();
   // Escalar suelto a propósito: leer `choir.session?.current?.filename` DENTRO
