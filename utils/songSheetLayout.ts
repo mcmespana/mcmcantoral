@@ -593,7 +593,13 @@ export const SHEET_LAYOUT_JS = `
       it.breaks = chooseBreaks(widths, pens, avail + 0.5, avail - indent + 0.5, ov);
     }
     // 4) Cortes, y huecos recalculados por renglón: dos acordes que han
-    //    quedado en renglones distintos ya no necesitan separarse.
+    //    quedado en renglones distintos ya no necesitan separarse. Primero
+    //    todas las escrituras y luego todas las medidas: medir línea a
+    //    línea entre escritura y escritura obligaba al navegador a colocar
+    //    la canción entera una vez por cada línea partida (a tres columnas,
+    //    segundos en el iPad 6). Cada línea se mide igual que antes: con sus
+    //    cortes puestos y sin sus huecos.
+    var broken = [];
     for (i = 0; i < items.length; i++) {
       var t = items[i];
       if (!t.breaks || !t.breaks.length) continue;
@@ -606,8 +612,11 @@ export const SHEET_LAYOUT_JS = `
       if (t.plan) {
         var ps2 = t.plan.segs;
         for (j = 0; j < ps2.length; j++) ps2[j].style.minWidth = '';
-        t.plan2 = chordPlan(t.atoms, gap, t.breaks);
+        broken.push(t);
       }
+    }
+    for (i = 0; i < broken.length; i++) {
+      broken[i].plan2 = chordPlan(broken[i].atoms, gap, broken[i].breaks);
     }
     for (i = 0; i < items.length; i++) if (items[i].plan2) applyPads(items[i].plan2);
   }
@@ -671,6 +680,14 @@ export const SHEET_LAYOUT_JS = `
     body.classList.add('cols');
     body.classList.add('auto-compact');
     var width = sheet.clientWidth;
+    // Mirar a columnas equilibradas es lo caro: el navegador reparte la
+    // letra probando alturas, y cada intento mide cada palabra varias veces
+    // (en el iPad 6, unos 200 ms por intento, y son hasta ocho). Antes se
+    // mira con el alto justo y la letra seguida —lo que no cabe pasa a
+    // columnas de más—, que no reparte nada: si así no cabe en k columnas,
+    // equilibradas tampoco (repartir no hace sitio). Solo si cabe se mira
+    // como siempre, así que se elige lo mismo que antes (11/12/2026).
+    var room = columnRoom(sheet, limitH);
     for (var si = 0; si < SCALES.length; si++) {
       var fs = base * SCALES[si], gap = fs * 2.2;
       var maxCols = Math.min(3, Math.floor((width + gap) / (fs * 19 + gap)));
@@ -681,7 +698,18 @@ export const SHEET_LAYOUT_JS = `
       var toK = pref > 1 ? fromK : maxCols;
       for (var k = fromK; k <= toK; k++) {
         sheet.style.columnCount = String(k);
-        relayout();
+        if (room >= 1) {
+          sheet.style.height = room + 'px';
+          sheet.style.columnFill = 'auto';
+          relayout();
+          var colW = (sheet.clientWidth - (k - 1) * gap) / k;
+          var over = columnsUsed(sheet, colW, gap) > k;
+          sheet.style.height = '';
+          sheet.style.columnFill = '';
+          if (over) continue;
+        } else {
+          relayout();
+        }
         if (fitsWithin(limitH)) return true;
       }
     }
@@ -786,11 +814,22 @@ ${SHEET_PAGES_JS}
   // La hoja llega con \`veil\` (invisible) y se enseña cuando la maquetación
   // lleva un rato quieta (o a los 1,2 s, pase lo que pase). Avisa con
   // \`sheet-ready\`: la pantalla la enseña entonces (cambio de canción).
-  var settleTimer = null, revealed = false, bornAt = Date.now();
+  var settleTimer = null, revealed = false, bornAt = Date.now(), loadDone = false;
   function settle() {
     if (revealed) return;
     if (settleTimer) clearTimeout(settleTimer);
-    settleTimer = setTimeout(unveil, Date.now() - bornAt > 1000 ? 0 : 200);
+    settleTimer = setTimeout(unveil, loadDone || Date.now() - bornAt > 1000 ? 0 : 200);
+  }
+  /**
+   * Quien pinta la hoja ya le ha mandado todo lo de la carga (estilo,
+   * directo, apuntes): se enseña en cuanto acabe la maquetación en marcha,
+   * sin esperar «por si llega algo más» (eran 200 ms en cada cambio de
+   * canción). Sin este aviso (MCM App, la vista previa del admin), como
+   * siempre.
+   */
+  function loaded() {
+    loadDone = true;
+    if (fits > 0 && !pending) settle();
   }
   function unveil() {
     if (revealed) return;
@@ -930,6 +969,7 @@ ${SHEET_PAGES_JS}
     page: goPage,
     mark: mark,
     reveal: reveal,
+    loaded: loaded,
     relayout: relayout,
     canRotate: canRotate,
     chooseBreaks: chooseBreaks,
@@ -1023,6 +1063,14 @@ ${SHEET_PAGES_JS}
   } else {
     schedule();
   }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  // Una letra que llega tarde (una fuente web): otra pasada cuando acaba de
+  // cargar, y solo entonces. \`fonts.ready\` se cumplía también sin ninguna
+  // letra que cargar (las de la hoja son las del sistema): era maquetar la
+  // canción entera otra vez por nada al abrirla (11/12/2026).
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener('loadingdone', schedule);
+  } else if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(schedule);
+  }
 })();
 `;
