@@ -223,8 +223,8 @@ export default function CantoralOnboarding({
         <StepBody step={step} palette={p} tags={tags} isDark={isDark} />
         {step === 'choir' ? (
           <Text style={[styles.footnote, { color: t.textMuted }]}>
-            Tu coro se cambia cuando quieras desde Tu selección, con el icono
-            del coro.
+            Tu coro se cambia cuando quieras desde tu playlist («Editar»), con
+            el icono del coro.
           </Text>
         ) : index === 0 || isLast ? (
           <Text style={[styles.footnote, { color: t.textMuted }]}>

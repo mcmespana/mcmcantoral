@@ -61,6 +61,8 @@ import {
 } from '@/utils/songNavList';
 import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
+import { useListVocab } from '@/hooks/useListVocab';
+import { displayListName } from '@/utils/vocab';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useLive } from '@/contexts/LiveContext';
 import { useSongVoicing, voicingText } from '@/hooks/useSongVoicing';
@@ -244,9 +246,9 @@ function SongDetailBody({
     trackOpened();
   }, [content]);
   const {
-    addSong,
-    removeSong,
-    isSongSelected,
+    addToPlaylist,
+    removeFromPlaylist,
+    isInPlaylist,
     getSelectedSong,
     setTranspose: setSelectionTranspose,
     setCapoOverride: setSelectionCapoOverride,
@@ -254,6 +256,7 @@ function SongDetailBody({
     setPart,
   } = useSelectedSongs();
   const { toast } = useToast();
+  const listVocab = useListVocab();
   const choir = useChoirSession();
   const live = useLive();
   const scheme = useColorScheme();
@@ -509,7 +512,10 @@ function SongDetailBody({
     abcFolded: foldedScores,
   });
 
-  const isSelected = isSongSelected(filename);
+  // El botón de la cabecera es el «+» de tu PLAYLIST (la destino): si estás
+  // tocando un repertorio de evento, no quita ni mete nada en él.
+  // El tono de la lista que se toca (la activa) es otra cosa: `selectedMeta`.
+  const isSelected = isInPlaylist(filename);
 
   // Si la canción no se puede leer, se avisa a la cola `songs/fallitos`.
   useReportFallito(songError, {
@@ -639,17 +645,17 @@ function SongDetailBody({
     const toggleSelected = () => {
       if (isSelected) {
         h.remove();
-        removeSong(filename);
+        removeFromPlaylist(filename);
         return;
       }
       h.add();
-      addSong(filename);
+      const into = addToPlaylist(filename);
       toast.show({
-        label: 'Añadida a tu selección',
+        label: `Añadida a «${displayListName(into.name, listVocab)}»`,
         actionLabel: 'Ver',
         onActionPress: ({ hide }) => {
           hide();
-          openCantoral('SelectedSongs');
+          openCantoral('Repertorio', { id: into.id });
         },
       });
     };
@@ -676,10 +682,11 @@ function SongDetailBody({
     songHasMedia,
     isSelected,
     filename,
-    addSong,
-    removeSong,
+    addToPlaylist,
+    removeFromPlaylist,
     readerMode,
     toast,
+    listVocab,
   ]);
 
   useEffect(() => {

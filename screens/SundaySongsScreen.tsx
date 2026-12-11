@@ -1,7 +1,7 @@
 /**
  * «Cantos para el domingo»: la misa que propone la app para una fecha
  * (entrada, salmo, aleluya, ofertorio, santo, comunión y salida), con el
- * tiempo litúrgico bien puesto. Un toque la pasa a «Tu selección» y de ahí al
+ * tiempo litúrgico bien puesto. Un toque la pasa a la playlist y de ahí al
  * coro. Doc viva: `docs/funcionalidades/CANTOS_DOMINGO.md`.
  *
  * La lógica está en `utils/sundaySongs.ts` y `hooks/useSundaySongs.ts`; aquí
@@ -28,6 +28,7 @@ import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useToast } from '@/contexts/AppToastContext';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
+import { displayListName, listVocab } from '@/utils/vocab';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { usePlaylistLink } from '@/hooks/usePlaylistLink';
@@ -48,7 +49,7 @@ import { songRouteParams } from '@/utils/songNavList';
 import { extractSongMedia } from '@/types/songMedia';
 import { massToSelection, type MomentSuggestion } from '@/utils/sundaySongs';
 
-/** Cuánto dura el «Deshacer» al pasar la misa a Tu selección. */
+/** Cuánto dura el «Deshacer» al pasar la misa a la playlist. */
 const UNDO_MS = 10_000;
 /** Tamaño del punto del color litúrgico. */
 const DOT = 12;
@@ -78,6 +79,7 @@ export default function SundaySongsScreen() {
     getSelectedSong,
     addSong,
     removeSong,
+    activeRepertorio,
   } = useSelectedSongs();
   const { choir } = useMyChoir();
   const { link, setLink } = usePlaylistLink();
@@ -116,7 +118,7 @@ export default function SundaySongsScreen() {
     [mass],
   );
 
-  /** Reemplaza Tu selección con la misa, con 10 s de «Deshacer». */
+  /** Reemplaza la playlist que se edita con la misa, con 10 s de «Deshacer». */
   const passToSelection = useCallback(() => {
     const songs = massToSelection(mass);
     if (songs.length === 0) return false;
@@ -126,7 +128,11 @@ export default function SundaySongsScreen() {
     setLink(null);
     h.add();
     toast.show({
-      label: `Cantos del ${shortDateEs(fecha)} en Tu selección`,
+      label: `Cantos del ${shortDateEs(fecha)} en ${
+        activeRepertorio
+          ? `«${displayListName(activeRepertorio.name, listVocab())}»`
+          : 'tu playlist'
+      }`,
       variant: 'success',
       duration: UNDO_MS,
       actionLabel: 'Deshacer',
@@ -138,9 +144,18 @@ export default function SundaySongsScreen() {
       },
     });
     return true;
-  }, [mass, selectedSongs, link, replaceAll, setLink, toast, fecha]);
+  }, [
+    mass,
+    selectedSongs,
+    link,
+    replaceAll,
+    setLink,
+    toast,
+    fecha,
+    activeRepertorio,
+  ]);
 
-  // Se entra casi siempre DESDE Tu selección: `dismissTo` vuelve a ella en vez
+  // Se entra casi siempre DESDE la playlist: `dismissTo` vuelve a ella en vez
   // de apilar otra; si no está debajo (desde Inicio), la pone en su lugar.
   const onPass = useCallback(() => {
     if (passToSelection())
@@ -277,7 +292,7 @@ export default function SundaySongsScreen() {
   const footer = (
     <View style={styles.footer}>
       <AppPrimaryButton
-        label="Pasar a Tu selección"
+        label="Pasar a la playlist"
         icon="playlist-add"
         onPress={onPass}
         disabled={chosenCount === 0}

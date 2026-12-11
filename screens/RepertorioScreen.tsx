@@ -9,8 +9,15 @@
  * 🎸 detrás, `utils/songLeads.ts`): sale de la canción (su `.cho` y sus
  * apuntes), como en el Atril.
  *
- * Un bloque del cantoral (`songs/packs`) es de solo lectura: al empezarlo se
- * usa una copia con el transporte calculado hasta el tono del día.
+ * Dos cosas distintas (`12-playlists-y-eventos.md` §2, D-24):
+ *
+ *  - **Repertorio de un evento** (`songs/packs`): de solo lectura. Al
+ *    empezarlo se usa una copia de trabajo con el tono del día (no sale en
+ *    tus playlists). «Dirigir» es el directo DEL EVENTO si es de la edición
+ *    de ahora (con su código); si es de un año anterior, un directo tuyo.
+ *    Para cambiar canciones: «Guardar copia como playlist».
+ *  - **Playlist** (tuya): se edita, se le añaden canciones y «Dirigir» abre
+ *    SIEMPRE un directo tuyo, nunca el del evento.
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -41,13 +48,23 @@ import { useRowVoicing } from '@/hooks/useRowVoicing';
 import VoicingLine from '@/components/song-detail/VoicingLine';
 import { useLive } from '@/contexts/LiveContext';
 import LiveStartSheet from '@/components/live/LiveStartSheet';
-import { openCantoral } from '@/utils/cantoralNavigation';
+import EventLeadSheet from '@/components/live/EventLeadSheet';
+import { MaterialIcons } from '@/components/ui/icons';
+import { openCantoral, openSongSearch } from '@/utils/cantoralNavigation';
 import {
+  editionLabel,
+  findEdition,
   isBreak,
+  isEventCopy,
   isSong,
   semitonesBetween,
   type Repertorio,
 } from '@/services/repertorios';
+import { useEventos } from '@/hooks/useEventos';
+import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { hasEventLead } from '@/services/live/eventLead';
+import { isoDateLocal, targetSunday } from '@/utils/liturgicalDay';
+import { h } from '@/utils/haptics';
 import {
   repertorioDurationLabel,
   shortDate,
@@ -64,9 +81,27 @@ export default function RepertorioScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const reps = useRepertorios();
   const v = useListVocab();
-  const rep = reps.byId(typeof id === 'string' ? id : undefined);
+  const found = reps.byId(typeof id === 'string' ? id : undefined);
+  // La copia de trabajo de un repertorio de evento se enseña como el
+  // repertorio (lo de tocar va igual: `activate` reutiliza la copia).
+  const rep =
+    found && isEventCopy(found)
+      ? (reps.byId(`pack:${found.source?.ref}`) ?? found)
+      : found;
+  const isEvent = !!rep && (!!rep.readOnly || isEventCopy(rep));
+  const eventos = useEventos();
+  const config = useCantoralConfig();
+  const edition = rep && isEvent ? findEdition(eventos.groups, rep.id) : null;
+  // ¿Es de la edición de ahora (la de la config)? Entonces su directo es el
+  // del evento.
+  const ofCurrentEdition =
+    !!rep && !!eventos.current?.repertorios.some((r) => r.id === rep.id);
+  const event = config.event;
+  const eventLeadable =
+    ofCurrentEdition && !!event?.liveKey && hasEventLead(event);
   const [menu, setMenu] = useState(false);
   const [directing, setDirecting] = useState<Repertorio | null>(null);
+  const [leadingEvent, setLeadingEvent] = useState(false);
   const live = useLive();
   const [renaming, setRenaming] = useState<string | null>(null);
   const leads = useSongLeads(rep?.items.filter(isSong));
@@ -109,13 +144,38 @@ export default function RepertorioScreen() {
     openCantoral('SelectedSongs');
   };
 
+  /** Esta playlist pasa a recibir el «+» y se abre el buscador. */
+  const addSongs = () => {
+    if (!rep || isEvent) return;
+    h.tap();
+    reps.activate(rep);
+    openSongSearch();
+  };
+
+  /** Rellenarla con los cantos del domingo que viene. */
+  const sundaySongs = () => {
+    if (!rep || isEvent) return;
+    h.tap();
+    reps.activate(rep);
+    openCantoral('SundaySongs', { fecha: targetSunday(isoDateLocal()) });
+  };
+
+  const direct = () => {
+    if (!rep) return;
+    if (isEvent && eventLeadable) {
+      setLeadingEvent(true);
+      return;
+    }
+    setDirecting(reps.activate(rep));
+  };
+
   if (!rep) {
     return (
       <View style={[styles.container, styles.centered]}>
         <Stack.Screen options={{ title: v.One }} />
         <EmptyState
           icon="queue-music"
-          title={`No encontramos ${v.thisOne}`}
+          title="No lo encontramos"
           subtitle={`Puede que se haya borrado. Vuelve a ${v.Many}.`}
         />
       </View>
@@ -125,7 +185,7 @@ export default function RepertorioScreen() {
   const menuActions: ContextMenuAction[] = [
     {
       key: 'duplicate',
-      label: rep.readOnly ? 'Guardar una copia' : 'Duplicar',
+      label: isEvent ? 'Guardar copia como playlist' : 'Duplicar',
       icon: 'content-copy',
       onPress: () => {
         const copy = reps.duplicate(rep);
@@ -135,7 +195,7 @@ export default function RepertorioScreen() {
         });
       },
     },
-    ...(rep.readOnly
+    ...(isEvent
       ? []
       : [
           {
@@ -167,7 +227,12 @@ export default function RepertorioScreen() {
 
   const meta = [
     rep.date ? shortDate(rep.date) : null,
-    rep.choir?.name ?? rep.event ?? null,
+    rep.start ?? null,
+    isEvent
+      ? edition
+        ? editionLabel(edition.group, edition.edition)
+        : (rep.event ?? null)
+      : (rep.choir?.name ?? rep.event ?? null),
     `${rep.items.filter(isSong).length} canciones`,
     duration && duration.seconds > 0
       ? `${duration.unknownSongs ? '~' : ''}${repertorioDurationLabel(duration.seconds)}`
@@ -177,7 +242,11 @@ export default function RepertorioScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: displayListName(rep.name, v) }} />
+      <Stack.Screen
+        options={{
+          title: isEvent ? 'Repertorio' : v.One,
+        }}
+      />
       <FlatList
         data={rep.items}
         keyExtractor={(it, i) => (isBreak(it) ? `b${i}` : `${it.filename}${i}`)}
@@ -208,11 +277,27 @@ export default function RepertorioScreen() {
               </Text>
             )}
             <Text style={styles.meta}>{meta.join(' · ')}</Text>
-            {rep.readOnly ? (
+            {isEvent ? (
               <Text style={styles.readOnly}>
-                Bloque del cantoral: al empezarlo se usa una copia con el tono
-                del día.
+                {ofCurrentEdition && event?.liveKey
+                  ? 'Repertorio del evento: «Dirigir» abre el directo del evento. '
+                  : 'Repertorio de un evento: se toca tal cual. '}
+                Lo que cambies de tono se queda en este aparato; para cambiar
+                canciones, guarda una copia como playlist.
               </Text>
+            ) : null}
+            {isEvent && edition ? (
+              <PressableFeedback
+                onPress={() => openCantoral('Evento', { id: edition.group.id })}
+                style={styles.eventLink}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver todo ${edition.group.title}`}
+              >
+                <PressableFeedback.Highlight />
+                <Text style={styles.eventLinkText}>
+                  Ver todo {edition.group.title} ›
+                </Text>
+              </PressableFeedback>
             ) : null}
           </View>
         }
@@ -264,11 +349,43 @@ export default function RepertorioScreen() {
           );
         }}
         ListEmptyComponent={
-          <EmptyState
-            icon="library-add"
-            title={v.empty}
-            subtitle="Pulsa «Editar» y añade canciones desde el cantoral."
-          />
+          isEvent ? (
+            <EmptyState icon="library-music" title="Repertorio vacío" />
+          ) : (
+            <View>
+              <EmptyState
+                icon="library-add"
+                title={v.empty}
+                subtitle="Busca canciones y añádelas con «+», o empieza por los cantos del domingo."
+                actionLabel="Buscar canciones"
+                onAction={addSongs}
+              />
+              <PressableFeedback
+                onPress={sundaySongs}
+                style={styles.addRow}
+                accessibilityRole="button"
+                accessibilityLabel="Rellenarla con los cantos del domingo"
+              >
+                <PressableFeedback.Highlight />
+                <MaterialIcons name="event" size={22} color={t.accentText} />
+                <Text style={styles.addText}>Cantos del domingo</Text>
+              </PressableFeedback>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          !isEvent && rep.items.length ? (
+            <PressableFeedback
+              onPress={addSongs}
+              style={styles.addRow}
+              accessibilityRole="button"
+              accessibilityLabel={`Añadir canciones a «${displayListName(rep.name, v)}»`}
+            >
+              <PressableFeedback.Highlight />
+              <MaterialIcons name="add" size={22} color={t.accentText} />
+              <Text style={styles.addText}>Añadir canciones</Text>
+            </PressableFeedback>
+          ) : undefined
         }
       />
       <BottomBar
@@ -290,11 +407,11 @@ export default function RepertorioScreen() {
                   label: 'Dirigir',
                   showLabel: true,
                   disabled: !rep.items.some(isSong),
-                  onPress: () => setDirecting(reps.activate(rep)),
+                  onPress: direct,
                 },
               ]
             : []),
-          ...(rep.readOnly
+          ...(isEvent
             ? []
             : [
                 {
@@ -317,8 +434,21 @@ export default function RepertorioScreen() {
         visible={!!directing}
         onClose={() => setDirecting(null)}
         repertorio={directing}
+        // Solo un repertorio de la edición de ahora va por la clave del
+        // evento (si el evento no tiene código para dirigir: panel viejo).
+        // Una playlist o un año anterior abren SIEMPRE un directo tuyo.
+        eventBlock={isEvent && ofCurrentEdition}
         onStarted={() => start(0)}
       />
+      {eventLeadable && event?.liveKey ? (
+        <EventLeadSheet
+          visible={leadingEvent}
+          onClose={() => setLeadingEvent(false)}
+          event={{ ...event, liveKey: event.liveKey }}
+          blocks={eventos.current?.repertorios ?? []}
+          preselect={rep}
+        />
+      ) : null}
       <ContextMenuSheet
         visible={menu}
         onClose={() => setMenu(false)}
@@ -351,6 +481,33 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.caption,
       color: t.textMuted,
       marginTop: spacing.sm,
+    },
+    eventLink: {
+      alignSelf: 'flex-start',
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    eventLinkText: {
+      ...typography.subhead,
+      color: t.accentText,
+      fontWeight: '600',
+    },
+    addRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+      marginTop: spacing.sm,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.accentSoft,
+      overflow: 'hidden',
+    },
+    addText: {
+      ...typography.button,
+      color: t.accentText,
     },
     songRow: {
       flexDirection: 'row',

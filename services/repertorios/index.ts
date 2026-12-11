@@ -9,6 +9,7 @@ import { fromShared } from './model';
 import { RepertoriosStore } from './store';
 
 export * from './model';
+export * from './eventos';
 export { RepertoriosStore } from './store';
 export type { RepertoriosState } from './store';
 

@@ -81,10 +81,10 @@ describe('parseScannedQr', () => {
 });
 
 describe('describeMismatch', () => {
-  it('en Navidad habla de repertorios', () => {
+  it('habla de playlists también en Navidad (D-24)', () => {
     const live = { kind: 'code', target: 'choir', code: '1234' } as const;
     expect(describeMismatch(live, 'playlist', listVocab('navidad'))).toBe(
-      'Ese QR es de un directo, no de un repertorio',
+      'Ese QR es de un directo, no de una playlist',
     );
     expect(describeMismatch(live, 'playlist')).toBe(
       'Ese QR es de un directo, no de una playlist',

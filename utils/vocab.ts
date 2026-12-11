@@ -1,12 +1,14 @@
 /**
- * La palabra para las listas de canciones que uno se arma: **«Playlist»** en
- * el modo normal y **«Repertorio»** en Navidad, donde el evento de los
- * Villancicos Solidarios trae su repertorio (decisión del usuario,
- * 03/12/2026; matiza D-12). Por dentro todo sigue llamándose `repertorio`
- * (rutas, `services/repertorios`, Firebase): esto es solo lo que se lee.
+ * La palabra para las listas de canciones que uno se arma: **«Playlist»,
+ * siempre**, también en Navidad (D-24, 11/12/2026: con «Repertorio» en
+ * Navidad, lo tuyo y lo del evento se llamaban igual y se mezclaba todo).
+ * «Repertorio» es SOLO lo de un evento (Villancicos Solidarios 2026 ·
+ * Mañana 1…), que publica el cantoral (`12-playlists-y-eventos.md` §2).
+ * Por dentro todo sigue llamándose `repertorio` (rutas,
+ * `services/repertorios`, Firebase): esto es solo lo que se lee.
  *
- * Las dos palabras tienen género distinto («la playlist», «el repertorio»),
- * así que van las frases enteras, no una palabra que se pega.
+ * `listVocab` sigue recibiendo el modo para no tocar a quien la usa; las dos
+ * tablas se quedan por si algún día hiciera falta otra palabra.
  */
 import type { CantoralMode } from '@/utils/cantoralConfig';
 
@@ -95,14 +97,17 @@ const REPERTORIO: ListVocab = {
   emptied: 'vaciado',
 };
 
-export function listVocab(mode: CantoralMode): ListVocab {
-  return mode === 'navidad' ? REPERTORIO : PLAYLIST;
+export function listVocab(_mode?: CantoralMode): ListVocab {
+  return PLAYLIST;
 }
 
+/** Las frases de lo de un evento («el repertorio», «Repertorios»…). */
+export const EVENT_VOCAB: ListVocab = REPERTORIO;
+
 /**
- * El nombre que se enseña de una lista. La que crea la app sola se guarda
+ * El nombre que se enseña de una lista. La que creaba la app sola se guardaba
  * como «Mi repertorio» (así viene de MCM App y así está en los móviles): se
- * lee en la palabra del modo. Las que ha nombrado alguien, tal cual.
+ * lee «Mi playlist». Las que ha nombrado alguien, tal cual.
  */
 export function displayListName(name: string, v: ListVocab): string {
   return name === 'Mi repertorio' || name === 'Mi playlist'

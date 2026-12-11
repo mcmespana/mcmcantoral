@@ -12,7 +12,7 @@ const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
 
 /**
  * Los botones de la cabecera de una canción: multimedia (si tiene algo que
- * ver o leer) y añadir/quitar de tu selección. Lo que hace cada uno lo pone
+ * ver o leer) y añadir/quitar de tu playlist. Lo que hace cada uno lo pone
  * la pantalla (`screens/SongDetailScreen.tsx`).
  */
 export default function SongHeaderActions({
@@ -46,7 +46,7 @@ export default function SongHeaderActions({
         hitSlop={HIT_SLOP}
         style={styles.btn}
         accessibilityLabel={
-          isSelected ? 'Quitar de tu selección' : 'Añadir a tu selección'
+          isSelected ? 'Quitar de tu playlist' : 'Añadir a tu playlist'
         }
       >
         <IconSymbol
