@@ -20,7 +20,13 @@
  * Las marcas de «empieza» / «solo» (`utils/songLeads.ts`) son de cada
  * canción: salen de su `.cho` y de sus apuntes (`useSongLeads`).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useState,
+} from 'react';
 import { Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -361,18 +367,18 @@ export function useAtril({
   // ‹ › y deslizar pasan por ella, como en un repertorio.
   const goneFree = live.role === 'follower' && live.free;
   const shortList = !list || list.length < 2;
+  // Solo al irse por libre o al cambiar de canción: `onRouteParams` es nueva
+  // en cada render (de ahí el `useEffectEvent`).
+  const setRouteParams = useEffectEvent(onRouteParams);
   useEffect(() => {
     if (!goneFree || !shortList || !liveNav) return;
     const at = liveNav.findIndex((s) => s.filename === currentSong.filename);
     if (at < 0) return;
-    onRouteParams({
+    setRouteParams({
       list: putSongNavList(liveNav),
       currentIndex: String(at),
       source: 'selection',
     });
-    // Solo al irse por libre o al cambiar de canción: `onRouteParams` es
-    // nueva en cada render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goneFree, shortList, liveNav, currentSong.filename]);
 
   // ── Editar la lista en marcha ──

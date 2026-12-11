@@ -4,7 +4,7 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-11 18:30 — Playlists y eventos: cada cosa en su sitio (D-24)
+## 2026-12-11 21:31 — Playlists y eventos: cada cosa en su sitio (D-24)
 
 - **«Playlist» es siempre lo tuyo**, con Navidad o sin ella; **«Repertorio»**
   solo la lista de un evento. Fuera «Tu selección» y «Bloque» de la
@@ -32,6 +32,29 @@
   `choir` y `order` de cada pack, y `eventId`, `year` y `choir` de
   `cantoralConfig.event`. Prompts pendientes para el repo del cantoral y
   MCM Panel en `docs/prompts/`.
+
+## 2026-12-11 19:05 — Pasar de canción en la mitad de tiempo (iPad 6)
+
+- Abrir una canción maqueta la hoja una vez, no tres. Al cargar, la
+  pantalla le volvía a mandar el estilo con el que ya se había pintado, y
+  las letras del sistema provocaban otra pasada «por si acaso»: ahora el
+  puente solo maqueta si de verdad se mueve la letra (los colores no
+  maquetan), y una letra solo maqueta otra vez si llega tarde de verdad.
+- Elegir entre columnas y páginas cuesta mucho menos: antes de repartir la
+  canción en columnas (lo caro), se mira con la letra seguida si puede caber;
+  y los cortes de línea se escriben todos y luego se miden, en vez de
+  recolocar la canción entera por cada línea partida.
+- La hoja se enseña en cuanto acaba de maquetar, sin los 200 ms de espera
+  «por si llega algo más».
+- En el laboratorio (CPU a ¼, como un iPad 6), los villancicos salen en
+  0,72 s en vez de 1,42 s en horizontal y en 0,51 s en vez de 1,41 s en
+  vertical; en el móvil, 0,24 s en vez de 0,52 s. Exactamente la misma
+  maquetación: las 294 canciones dan lo mismo en iPad 6 (las dos
+  orientaciones), iPad 13″ y móvil, en atril, directo y pantalla completa.
+- La pantalla de la canción y el Atril los optimiza ya el React Compiler
+  (antes se los saltaba por un comentario de lint).
+- Nuevo `node scripts/lab/rendimiento.js`: lo que tarda cada canción en
+  abrirse, para comparar antes y después (`docs/desarrollo/LABORATORIO.md`).
 
 ## 2026-12-11 00:51 — Partituras: desplegar sin recolocar la canción, lupa y a tu gusto para siempre
 

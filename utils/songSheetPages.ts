@@ -101,6 +101,24 @@ export const SHEET_PAGES_JS = `
     return Math.max(1, Math.round((sheet.scrollWidth + gap) / (colW + gap)));
   }
 
+  /**
+   * Alto que pueden tener como mucho las columnas para que la canción quepa
+   * en \`limitH\` (lo que mira \`fitsWithin\`), contado por lo alto: lo de
+   * encima de la hoja va sin el margen de la hoja (crece con la letra) y lo
+   * de debajo, sin el suyo. Así nunca se queda corto con ningún tamaño. Lo
+   * usa \`tryColumns\` para descartar columnas sin repartirlas.
+   */
+  function columnRoom(sheet, limitH) {
+    var wrap = pager() || sheet;
+    var s = sheet.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    var cs = getComputedStyle(sheet);
+    var pad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+    var inset = window.__SONG_VIEW_INSET__ || 0;
+    var top = s.top + (window.scrollY || 0) - (parseFloat(cs.marginTop) || 0);
+    var below = Math.max(0, w.bottom - s.bottom - (parseFloat(cs.marginBottom) || 0));
+    return limitH + 1 - inset - pad - top - below;
+  }
+
   // Pasar de página a media estrofa obliga a leerla en dos pantallas (en
   // directo, con la página pasando sola o con el pedal, se pierde el hilo).
   // Si una estrofa empieza en la última columna de una página, sigue en la

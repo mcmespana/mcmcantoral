@@ -259,6 +259,26 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     }
   }, [overlayScript, ready, view.swaps]);
 
+  // Lo último al cargar, detrás del estilo, el directo y los apuntes: la
+  // hoja ya no espera nada más y se enseña en cuanto acaba de maquetar (sin
+  // los 200 ms «por si acaso» en cada cambio de canción). Por el mismo canal
+  // que el estilo, para que en web llegue después de él.
+  useEffect(() => {
+    if (!ready) return;
+    const payload = JSON.stringify({ loaded: true });
+    if (Platform.OS === 'web') {
+      try {
+        iframeRef.current?.contentWindow?.postMessage(payload, '*');
+      } catch {
+        /* noop */
+      }
+    } else {
+      webViewRef.current?.injectJavaScript(
+        `(function(){try{if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(${payload});}}catch(_){};true;})();`,
+      );
+    }
+  }, [ready, view.loaded]);
+
   // Web (iframe): listen for window messages from the document. Solo los de
   // NUESTRO iframe: la pantalla completa (otro iframe) se queda montada encima
   // y sus mensajes también llegan a esta ventana.
