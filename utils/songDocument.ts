@@ -490,6 +490,17 @@ const themeVarsFor = (isDark: boolean, forced?: 'stage' | 'sun' | null) => {
   };
 };
 
+/**
+ * JSON para un `<script>` en línea: sin `</script>` que lo cierre ni
+ * separadores de línea que corten el literal en un motor antiguo.
+ */
+function scriptJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 /** `#RRGGBB` + opacidad → `rgba(…)` (para los degradados de pantalla completa). */
 function hexToRgba(hex: string, alpha: number): string {
   const h = hex.replace('#', '');
@@ -771,62 +782,75 @@ export function buildSongDocument(
   const bootstrap = `
     (function(){
       var docEl = document.documentElement;
+      // Lo que lleva puesto la hoja (lo de \`cssVars\`, abajo), tal cual: el
+      // navegador puede devolver otro texto para lo mismo (WebKit cambia las
+      // comillas de las familias de letra) y parecería un cambio.
+      var vars = ${scriptJson({
+        '--song-font-size': `${s.fontSize}em`,
+        '--song-font-family': s.fontFamily,
+        '--song-pad-top': `${s.topPadding}px`,
+        '--song-pad-bottom': `${s.bottomPadding}px`,
+      })};
       function apply(s) {
         if (!s || typeof s !== 'object') return;
-        var r = docEl.style;
-        if (typeof s.fontSize === 'number') r.setProperty('--song-font-size', s.fontSize + 'em');
-        if (typeof s.fontFamily === 'string') r.setProperty('--song-font-family', s.fontFamily);
-        if (typeof s.topPadding === 'number') r.setProperty('--song-pad-top', s.topPadding + 'px');
-        if (typeof s.bottomPadding === 'number') r.setProperty('--song-pad-bottom', s.bottomPadding + 'px');
+        var r = docEl.style, b = document.body.classList, moved = false;
+        // Solo lo que cambia de verdad, y solo se vuelve a maquetar si se
+        // mueve la letra: al cargar, la pantalla manda otra vez el estilo con
+        // el que ya se pintó, y maquetar la canción entera por nada era en el
+        // iPad 6 cerca de un segundo más en cada cambio de canción
+        // (11/12/2026). Los colores del tema no mueven nada.
+        function prop(name, value) {
+          if (vars[name] === value) return;
+          vars[name] = value;
+          r.setProperty(name, value);
+          moved = true;
+        }
+        function cls(name, on, colorOnly) {
+          if (b.contains(name) === on) return;
+          b.toggle(name, on);
+          if (!colorOnly) moved = true;
+        }
+        if (typeof s.fontSize === 'number') prop('--song-font-size', s.fontSize + 'em');
+        if (typeof s.fontFamily === 'string') prop('--song-font-family', s.fontFamily);
+        if (typeof s.topPadding === 'number') prop('--song-pad-top', s.topPadding + 'px');
+        if (typeof s.bottomPadding === 'number') prop('--song-pad-bottom', s.bottomPadding + 'px');
         if (typeof s.isDark === 'boolean' || 'sheetTheme' in s) {
           var forced = s.sheetTheme || null;
-          var dark = typeof s.isDark === 'boolean'
-            ? s.isDark
-            : document.body.classList.contains('theme-dark');
-          document.body.classList.toggle('theme-dark', forced === 'stage' || (dark && forced !== 'sun'));
-          document.body.classList.toggle('sheet-stage', forced === 'stage');
-          document.body.classList.toggle('sheet-sun', forced === 'sun');
+          var dark = typeof s.isDark === 'boolean' ? s.isDark : b.contains('theme-dark');
+          cls('theme-dark', forced === 'stage' || (dark && forced !== 'sun'), true);
+          cls('sheet-stage', forced === 'stage', true);
+          cls('sheet-sun', forced === 'sun', true);
         }
-        if (typeof s.chordsVisible === 'boolean') {
-          document.body.classList.toggle('chords-hidden', !s.chordsVisible);
-        }
-        if (typeof s.arrangementsVisible === 'boolean') {
-          document.body.classList.toggle('arr-hidden', !s.arrangementsVisible);
-        }
-        if (typeof s.compact === 'boolean') {
-          document.body.classList.toggle('compact', s.compact);
-        }
-        if (typeof s.verseNumbers === 'boolean') {
-          document.body.classList.toggle('nums-hidden', !s.verseNumbers);
-        }
+        if (typeof s.chordsVisible === 'boolean') cls('chords-hidden', !s.chordsVisible);
+        if (typeof s.arrangementsVisible === 'boolean') cls('arr-hidden', !s.arrangementsVisible);
+        if (typeof s.compact === 'boolean') cls('compact', s.compact);
+        if (typeof s.verseNumbers === 'boolean') cls('nums-hidden', !s.verseNumbers);
         if (typeof s.chorusStyle === 'string') {
           ${JSON.stringify(CHORUS_STYLE_CLASSES)}.forEach(function (c) {
-            document.body.classList.toggle(c, c === 'ch-' + s.chorusStyle);
+            cls(c, c === 'ch-' + s.chorusStyle);
           });
         }
-        if (typeof s.chorusLabel === 'boolean') {
-          document.body.classList.toggle('ch-nolabel', !s.chorusLabel);
+        if (typeof s.chorusLabel === 'boolean') cls('ch-nolabel', !s.chorusLabel);
+        if (typeof s.airy === 'boolean') cls('airy', s.airy);
+        // Las páginas solas (\`autopaged\`) las decide la maquetación: que la
+        // pantalla no pida páginas no las quita.
+        if (typeof s.paged === 'boolean' && (s.paged || !b.contains('autopaged'))) {
+          cls('paged', s.paged);
         }
-        if (typeof s.airy === 'boolean') {
-          document.body.classList.toggle('airy', s.airy);
-        }
-        if (typeof s.paged === 'boolean') {
-          document.body.classList.toggle('paged', s.paged);
-        }
-        if (typeof s.songMap === 'boolean') {
-          document.body.classList.toggle('show-map', s.songMap);
-        }
+        if (typeof s.songMap === 'boolean') cls('show-map', s.songMap);
         if ('columns' in s) {
           [1, 2, 3].forEach(function (n) {
-            document.body.classList.toggle('cols-' + n, s.columns === n);
+            cls('cols-' + n, s.columns === n);
           });
         }
-        if (typeof s.flow === 'boolean') {
-          document.body.classList.toggle('flow', s.flow);
-        }
+        if (typeof s.flow === 'boolean') cls('flow', s.flow);
         // Tamaño, letra, acordes o vista cambian el ancho de las palabras:
         // hay que volver a elegir dónde se parte cada línea.
-        if (window.__SONG_LAYOUT__) window.__SONG_LAYOUT__.refit();
+        var L = window.__SONG_LAYOUT__;
+        if (moved && L) L.refit();
+        // \`loaded\`: lo último que manda la pantalla al cargar la hoja (ver
+        // \`loaded\` en \`utils/songSheetLayout.ts\`).
+        if (s.loaded === true && L && L.loaded) L.loaded();
       }
       window.__SONG_BRIDGE__ = { apply: apply };
       function onMessage(ev) {

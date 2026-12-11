@@ -10,12 +10,13 @@ import { logger } from '@/utils/logger';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useState,
   useLayoutEffect,
   useRef,
   useMemo,
 } from 'react';
-import { StyleSheet, View, Platform, Dimensions } from 'react-native';
+import { StyleSheet, View, Platform, useWindowDimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -227,7 +228,7 @@ function SongDetailBody({
   // Analítica: una canción abierta por navegación, no por render. `source` lo
   // pone quien navega: 'category' desde una categoría, 'selection' desde la
   // playlist, y sin valor cuando se llega por la búsqueda global.
-  useEffect(() => {
+  const trackOpened = useEffectEvent(() => {
     trackEvent('cancion_abierta', {
       categoria: firebaseCategory ?? 'desconocida',
       origen:
@@ -237,8 +238,10 @@ function SongDetailBody({
             ? 'lista'
             : 'busqueda',
     });
-    // Solo al cambiar de canción, no en cada re-render de la misma.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  // Solo al cambiar de canción, no en cada re-render de la misma.
+  useEffect(() => {
+    trackOpened();
   }, [content]);
   const {
     addSong,
@@ -426,8 +429,10 @@ function SongDetailBody({
   // `utils/songSheetLayout.ts`), sin pasos intermedios. Vale también para
   // quien sigue al maestro. Si el aviso no llega, a los 1,5 s se enciende.
   const sheetOpacity = useSharedValue(1);
-  const revealSheet = () =>
-    sheetOpacity.set(withTiming(1, { duration: SHEET_FADE_IN_MS }));
+  const revealSheet = useCallback(
+    () => sheetOpacity.set(withTiming(1, { duration: SHEET_FADE_IN_MS })),
+    [sheetOpacity],
+  );
   const lastFile = useRef(filename);
   useEffect(() => {
     if (lastFile.current === filename) return;
@@ -436,8 +441,7 @@ function SongDetailBody({
       sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
     const t = setTimeout(revealSheet, 1500);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filename]);
+  }, [filename, sheetOpacity, revealSheet]);
   // Pastillas «Anterior/Siguiente» (SongSwipePeek): se apagan al cambiar de
   // canción para que no asome la del otro lado mientras entra la nueva.
   const peekEnabled = useSharedValue(1);
@@ -447,7 +451,7 @@ function SongDetailBody({
   const swipeHint = useGestureHint('cantoral.swipeSong');
   const markSwipeLearned = swipeHint.markLearned;
   const reducedMotion = useReducedMotion();
-  const screenWidth = Dimensions.get('window').width;
+  const screenWidth = useWindowDimensions().width;
 
   const songDuration = useSongDuration(firebaseCategory, filename);
   // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
@@ -766,14 +770,8 @@ function SongDetailBody({
       publishToChoir(newTranspose, currentCapoOverride);
     }
   };
-  const handleSetFontSize = (newSizeEm: number) =>
-    setSettings({ fontSize: newSizeEm });
-  const handleSetFontFamily = (newFontFamily: string) =>
-    setSettings({ fontFamily: newFontFamily });
   const handleToggleNotation = () =>
     setSettings({ notation: notation === 'EN' ? 'ES' : 'EN' });
-
-  const handleNavigateToFullscreen = openFullscreen;
 
   const handleCopyLyrics = async () => {
     if (!originalChordPro) return;
@@ -1031,10 +1029,10 @@ function SongDetailBody({
         notation={notation}
         onToggleChords={handleToggleChords}
         onSetTranspose={handleSetTranspose}
-        onSetFontSize={handleSetFontSize}
-        onSetFontFamily={handleSetFontFamily}
+        onSetFontSize={(fontSize) => setSettings({ fontSize })}
+        onSetFontFamily={(fontFamily) => setSettings({ fontFamily })}
         onToggleNotation={handleToggleNotation}
-        onNavigateToFullscreen={handleNavigateToFullscreen}
+        onNavigateToFullscreen={openFullscreen}
         onCopyLyrics={handleCopyLyrics}
         onOpenNotes={apuntes.openList}
         notesCount={apuntes.count}

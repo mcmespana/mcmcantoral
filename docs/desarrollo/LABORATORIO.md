@@ -75,6 +75,23 @@ Cada línea del resumen dice entonces cuántas canciones han mejorado y cuántas
 han empeorado. Un cambio en la hoja no se da por bueno con «0 peor» en una
 sola canción: en todo el cantoral.
 
+Un cambio solo de velocidad tiene que dar **lo mismo**: con `--json` de las
+dos, cada canción en cada aparato y pantalla con el mismo modo, letra,
+páginas y columnas (así se comprobó el 11/12/2026: 3528 de 3528).
+
+## Lo que tarda (rendimiento)
+
+```bash
+node scripts/lab/rendimiento.js                    # Navidad, iPad 6 horizontal, CPU a ¼
+node scripts/lab/rendimiento.js --bundle antes.js  # la hoja de antes, igual
+```
+
+Abre cada canción como la app (el estilo otra vez al cargar y `loaded`) con
+la CPU frenada 4× (≈ iPad 6) y dice cuándo se enseña (`ready`), cuántas
+maquetaciones enteras (`refit`) y pasadas de cortes (`relayout`) hace, y
+cuánto bloquean. Con `--no-loaded`, como MCM App. Es para comparar antes y
+después en la misma máquina; los milisegundos no son los del iPad.
+
 ## Límites
 
 - La letra del sistema no está en Linux: Inter se parece a la de iOS y
@@ -106,3 +123,14 @@ sola canción: en todo el cantoral.
 - **Arreglos más grandes**: a 0,88 de la letra, en el iPad 6 en directo
   cinco canciones bajaban un tamaño (del 86 al 80 %); a 0,84 y en
   seminegrita, ninguna.
+
+## Lo que encontró el de rendimiento (11/12/2026)
+
+Villancicos en el iPad 6 horizontal, CPU a ¼: la hoja salía a los 1,42 s.
+Tres maquetaciones enteras por carga (el estilo que volvía a entrar al
+cargar y `fonts.ready` sin nada que cargar) y, dentro de cada una, el coste
+de verdad: `tryColumns` repartiendo la canción en columnas equilibradas
+(unos 200 ms por intento, hasta ocho intentos) y `relayout` midiendo línea a
+línea entre escrituras. Ahora, una maquetación, columnas descartadas con la
+letra seguida y cortes escritos de una vez: 0,72 s, con la misma maquetación
+en todo el cantoral (`atril.js`, 3528 de 3528).
