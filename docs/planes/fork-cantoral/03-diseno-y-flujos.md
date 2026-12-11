@@ -82,11 +82,12 @@ Hojas a un toque desde donde haga falta: Afinador/Metrónomo · Tono · Apuntes 
 Avisos (maestro) · Unirse a un directo (QR / cerca de ti / código)
 ```
 
-**Vocabulario de la interfaz** (decisión D-12): _Cantoral_, _Repertorio_
-(lo que en MCM App es «Tu selección»/playlist; en datos sigue siendo
-`playlist`), _Directo_, _Dirige / Maestro_, _Sigue_, _Aviso_, _Apunte_,
+**Vocabulario de la interfaz** (decisión D-12, revisada el 11/12/2026 en
+D-24, `12-playlists-y-eventos.md` §2): _Cantoral_, _Playlist_ (lo tuyo; lo
+que en MCM App es «Tu selección»), _Repertorio_ (solo la lista de un
+**evento**, por años), _Directo_, _Dirige / Maestro_, _Sigue_, _Aviso_, _Apunte_,
 _Arreglo_ (el `{arr:}` oficial de la canción, como en MCM App). _Bloque_
-solo aparece **dentro de un evento** (los packs de villancicos). Todo tiene
+ya no sale en la interfaz (D-24). Todo tiene
 que tener sentido en el **modo normal**, después de Navidad: la app es para
 todo el año y el modo Navidad es una capa encima, no el centro.
 

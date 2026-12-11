@@ -5,10 +5,13 @@
  *
  *  - Si ya hay directo, se entra a dirigirlo con ese código (por la wifi del
  *    coro si está cerca; si no, por internet).
- *  - Si no lo hay y el evento tiene un solo bloque, se abre con él; si tiene
- *    varios, se elige (y también «Otra de tus playlists»); si no tiene
- *    ninguno (los ensayos), se elige una lista propia. Clave `liveKey`,
- *    `pin` = el código y el transporte del evento. Sin hoja intermedia.
+ *  - Si no lo hay: con el repertorio que se eligió al pulsar «Dirigir» en
+ *    él (`preselect`); si no, con el único que tenga la edición de ahora, o
+ *    se elige entre los suyos. Solo los repertorios DEL EVENTO: tus playlists
+ *    van por su propio «Dirigir» (`12-playlists-y-eventos.md` §6). Solo si la
+ *    edición aún no tiene ninguno (un ensayo sin preparar), se ofrecen tus
+ *    playlists, y lo dice. Clave `liveKey`, `pin` = el código y el
+ *    transporte del evento. Sin hoja intermedia.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -45,7 +48,7 @@ import LocalNetworkPrimer from '@/components/live/LocalNetworkPrimer';
 import { waitFor } from '@/utils/waitFor';
 import { useLocalNetworkPrimer } from '@/hooks/useLocalNetworkPrimer';
 import { repertorioMeta } from '@/utils/repertorioMeta';
-import { isSong, type Repertorio } from '@/services/repertorios';
+import { isPlaylist, isSong, type Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -60,12 +63,15 @@ export default function EventLeadSheet({
   onClose,
   event,
   blocks,
+  preselect,
 }: {
   visible: boolean;
   onClose: () => void;
   event: CantoralEvent & { liveKey: string };
-  /** Los bloques del evento, en el orden del día. */
+  /** Los repertorios de la edición de ahora, en el orden del día. */
   blocks: Repertorio[];
+  /** Se pulsó «Dirigir» en este repertorio: si aún no hay directo, con él. */
+  preselect?: Repertorio | null;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -76,12 +82,19 @@ export default function EventLeadSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const [showOwn, setShowOwn] = useState(false);
   const v = useListVocab();
+  // Tus playlists, solo si el evento aún no tiene repertorios (nunca las
+  // copias de trabajo de los bloques).
   const own = useMemo(
     () =>
-      ownListsForLead(reps.list, reps.activeId, (r) => r.items.some(isSong)),
-    [reps.list, reps.activeId],
+      blocks.length
+        ? []
+        : ownListsForLead(
+            reps.list,
+            reps.playlistId,
+            (r) => isPlaylist(r) && r.items.some(isSong),
+          ),
+    [blocks.length, reps.list, reps.playlistId],
   );
   const nearbyRef = useRef<FoundLive | null>(null);
   // iOS: sin la nota de «Red local» no se busca por la wifi.
@@ -96,7 +109,6 @@ export default function EventLeadSheet({
       setCode('');
       setError(null);
       setPicking(false);
-      setShowOwn(false);
     }
   }
 
@@ -193,6 +205,8 @@ export default function EventLeadSheet({
             : 'No se pudo entrar a dirigir. ¿Hay conexión?',
         );
       }
+    } else if (preselect && (step === 'pick-block' || step === 'start')) {
+      await startWith(preselect);
     } else if (step === 'pick-block') {
       h.tap();
       setPicking(true);
@@ -204,14 +218,18 @@ export default function EventLeadSheet({
   };
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Dirigir el directo">
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      title={`Dirigir ${event.title}`}
+    >
       <SheetScrollView keyboardShouldPersistTaps="handled">
         {picking ? (
           <>
             <Text style={styles.body}>
               {blocks.length
-                ? 'Aún no hay directo. ¿Con qué bloque empiezas?'
-                : `Aún no hay directo. ¿Con qué ${v.one} empiezas?`}
+                ? 'Aún no hay directo. ¿Con qué repertorio empiezas?'
+                : `Aún no hay directo y este evento todavía no tiene repertorios. ¿Con qué ${v.one} tuya empiezas?`}
             </Text>
             {blocks.map((b) => (
               <PickRow
@@ -222,33 +240,8 @@ export default function EventLeadSheet({
                 disabled={busy}
               />
             ))}
-            {blocks.length && !showOwn ? (
-              <PressableFeedback
-                onPress={() => {
-                  h.select();
-                  setShowOwn(true);
-                }}
-                style={styles.row}
-                accessibilityRole="button"
-                accessibilityLabel={otherOwnLabel(v)}
-              >
-                <PressableFeedback.Highlight />
-                <MaterialIcons name="queue-music" size={24} color={t.text} />
-                <Text style={[styles.rowTitle, styles.flex]}>
-                  {otherOwnLabel(v)}
-                </Text>
-                <MaterialIcons
-                  name="expand-more"
-                  size={22}
-                  color={t.textMuted}
-                />
-              </PressableFeedback>
-            ) : null}
-            {!blocks.length || showOwn ? (
+            {!blocks.length ? (
               <>
-                {blocks.length ? (
-                  <Text style={styles.label}>{v.yours}</Text>
-                ) : null}
                 {own.map((r) => (
                   <PickRow
                     key={r.id}

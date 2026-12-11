@@ -65,13 +65,13 @@ describe('blockSchedule', () => {
     expect(s[2].label).toBe('EN CURSO · 17:30');
   });
 
-  it('sin hora no se adivina: «BLOQUE n» (y en curso solo si es el del directo)', () => {
+  it('sin hora no se adivina: «REPERTORIO n» (y en curso solo si es el del directo)', () => {
     const plain = [{ id: 'a' }, { id: 'b' }];
     expect(
       blockSchedule(plain, { now: at('11:00'), eventDate: DAY }).map(
         (x) => x.label,
       ),
-    ).toEqual(['BLOQUE 1', 'BLOQUE 2']);
+    ).toEqual(['REPERTORIO 1', 'REPERTORIO 2']);
     expect(
       blockSchedule(plain, {
         now: at('11:00'),

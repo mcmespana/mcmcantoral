@@ -50,6 +50,7 @@ export const CANTORAL_SLUGS = {
   SundaySongs: 'domingo',
   Repertorios: 'repertorios',
   Repertorio: 'repertorio',
+  Evento: 'evento',
   EquipoBase: 'equipo-base',
   Montajes: 'montajes',
   Montaje: 'montaje',

@@ -4,6 +4,35 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 18:30 — Playlists y eventos: cada cosa en su sitio (D-24)
+
+- **«Playlist» es siempre lo tuyo**, con Navidad o sin ella; **«Repertorio»**
+  solo la lista de un evento. Fuera «Tu selección» y «Bloque» de la
+  interfaz (`12-playlists-y-eventos.md` §2).
+- **Eventos → año → repertorios**, de un coro: «Villancicos Solidarios»
+  con 2026 y 2025 (Edificio Hucha) por separado. Pantalla nueva **Evento**
+  (`/cancionero/evento`), con la edición en curso abierta y las anteriores
+  plegadas; sección «Eventos» en la lista de playlists.
+- **Inicio en Navidad** enseña solo los repertorios **de este año**: los de
+  `cantoralConfig.event` o, si no nombra ninguno, los de su edición. Nunca
+  los de 2025; si 2026 aún no tiene, lo dice.
+- **El «+» va siempre a una playlist** (la «EN USO»): tocar, dirigir o
+  editar un repertorio del evento ya no hace que las canciones caigan en
+  él. Las copias de trabajo de los repertorios no se listan, y «Guardar
+  copia como playlist» da una playlist suelta (las de antes se sueltan
+  solas al cargar).
+- **Nueva playlist rápida** desde Inicio, el menú «+» y la lista de
+  playlists: nombre y sugerencias («Misa · dom 13 dic», «Ensayo · …»), y
+  la playlist vacía ofrece «Buscar canciones» y «Cantos del domingo».
+- **Dirigir sin mezclar**: la tarjeta del evento solo dirige el evento (ya
+  no ofrece «Otra de tus playlists»); un repertorio de este año dirige el
+  directo del evento con él ya elegido; una playlist o un repertorio de
+  otro año, un directo propio con su código.
+- Datos: la app lee, si llegan, `eventId`, `eventTitle`, `year`, `place`,
+  `choir` y `order` de cada pack, y `eventId`, `year` y `choir` de
+  `cantoralConfig.event`. Prompts pendientes para el repo del cantoral y
+  MCM Panel en `docs/prompts/`.
+
 ## 2026-12-11 00:51 — Partituras: desplegar sin recolocar la canción, lupa y a tu gusto para siempre
 
 - Desplegar o plegar una partitura ya no vuelve a maquetar la hoja entera:

@@ -1,10 +1,12 @@
 /**
- * Repertorios (`03-diseno-y-flujos.md` §3): los tuyos (el que estás usando,
- * primero) y los bloques del cantoral agrupados por evento. Crear uno nuevo
- * está en la barra de abajo.
+ * Playlists y eventos (`12-playlists-y-eventos.md` §5): arriba **tus
+ * playlists** (la que recibe el «+», primero) y abajo los **eventos** (cada
+ * uno abre sus años y sus repertorios, `EventoScreen`). Las copias de
+ * trabajo de los repertorios de evento no salen: son un detalle interno.
+ * Crear una nueva está en la barra de abajo (un toque).
  */
 import React, { useMemo, useState } from 'react';
-import { SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SectionList, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,17 +18,46 @@ import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import { repertorioMeta, shortDate } from '@/components/home/HomeSections';
-import type { Repertorio } from '@/services/repertorios';
+import { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
+import {
+  isPlaylist,
+  type EventGroup,
+  type Repertorio,
+} from '@/services/repertorios';
+import { useEventos } from '@/hooks/useEventos';
+import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
+type Row =
+  | { kind: 'playlist'; rep: Repertorio }
+  | { kind: 'event'; group: EventGroup };
+
 interface Section {
   title: string;
-  data: Repertorio[];
+  data: Row[];
+}
+
+/** «2026 · 1 repertorio» / «3 años» de un evento. */
+export function eventRowMeta(
+  g: EventGroup,
+  currentYear?: number | null,
+): string {
+  const newest = g.editions[0];
+  const shown =
+    g.editions.find((e) => e.year === currentYear) ?? newest ?? null;
+  const n = shown?.repertorios.length ?? 0;
+  const parts = [
+    shown?.year ? String(shown.year) : null,
+    `${n} ${n === 1 ? 'repertorio' : 'repertorios'}`,
+  ].filter(Boolean);
+  const older = g.editions.filter((e) => e !== shown && e.year).length;
+  if (older)
+    parts.push(`${older} ${older === 1 ? 'año anterior' : 'años anteriores'}`);
+  return parts.join(' · ');
 }
 
 export default function RepertoriosScreen() {
@@ -35,77 +66,98 @@ export default function RepertoriosScreen() {
   const insets = useSafeAreaInsets();
   const reps = useRepertorios();
   const v = useListVocab();
-  const [naming, setNaming] = useState<string | null>(null);
+  const eventos = useEventos();
+  const [creating, setCreating] = useState(false);
+  const targetId = reps.playlistId;
 
   const sections = useMemo<Section[]>(() => {
-    const active = reps.list.find((r) => r.id === reps.activeId);
-    const mine = active
-      ? [active, ...reps.list.filter((r) => r.id !== active.id)]
-      : reps.list;
-    const out: Section[] = [{ title: v.yours, data: mine }];
-    const byEvent = new Map<string, Repertorio[]>();
-    for (const p of reps.packs) {
-      const key = p.event ?? 'Bloques del cantoral';
-      byEvent.set(key, [...(byEvent.get(key) ?? []), p]);
+    const playlists = reps.list.filter(isPlaylist);
+    const target = playlists.find((r) => r.id === targetId);
+    const mine = target
+      ? [target, ...playlists.filter((r) => r.id !== target.id)]
+      : playlists;
+    const out: Section[] = [
+      { title: v.yours, data: mine.map((rep) => ({ kind: 'playlist', rep })) },
+    ];
+    if (eventos.groups.length) {
+      out.push({
+        title: 'Eventos',
+        data: eventos.groups.map((group) => ({ kind: 'event', group })),
+      });
     }
-    for (const [title, data] of byEvent) out.push({ title, data });
     return out;
-  }, [reps.list, reps.activeId, reps.packs, v.yours]);
-
-  const createNow = () => {
-    const name = (naming ?? '').trim() || v.newOne;
-    const rep = reps.create(name);
-    setNaming(null);
-    openCantoral('Repertorio', { id: rep.id });
-  };
+  }, [reps.list, targetId, eventos.groups, v.yours]);
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: v.Many }} />
       <SectionList
         sections={sections}
-        keyExtractor={(r) => r.id}
+        keyExtractor={(r) =>
+          r.kind === 'playlist' ? r.rep.id : `e:${r.group.id}`
+        }
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
           padding: spacing.md,
           paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
         }}
         stickySectionHeadersEnabled={false}
-        ListHeaderComponent={
-          naming !== null ? (
-            <View style={styles.newCard}>
-              <TextInput
-                autoFocus
-                value={naming}
-                onChangeText={setNaming}
-                placeholder="Nombre (Eucaristía 23 nov, Ensayo…)"
-                placeholderTextColor={t.textMuted}
-                style={styles.input}
-                returnKeyType="done"
-                onSubmitEditing={createNow}
-                accessibilityLabel={`Nombre ${v.ofTheOne}`}
-              />
-              <PressableFeedback
-                onPress={createNow}
-                style={styles.createButton}
-                accessibilityRole="button"
-                accessibilityLabel={`Crear ${v.one}`}
-              >
-                <PressableFeedback.Highlight />
-                <Text style={styles.createText}>Crear</Text>
-              </PressableFeedback>
-            </View>
-          ) : undefined
-        }
         renderSectionHeader={({ section }) => (
           <Text style={styles.sectionLabel} accessibilityRole="header">
             {section.title}
           </Text>
         )}
-        renderItem={({ item, index, section }) => {
-          const d = reps.durationOf(item);
-          const active = item.id === reps.activeId;
+        renderItem={({ item: row, index, section }) => {
           const last = index === section.data.length - 1;
+          if (row.kind === 'event') {
+            const g = row.group;
+            const current = eventos.current?.eventId === g.id;
+            return (
+              <PressableFeedback
+                onPress={() => openCantoral('Evento', { id: g.id })}
+                style={[
+                  styles.row,
+                  index === 0 && styles.first,
+                  last && styles.last,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Evento ${g.title}${g.choir ? `, de ${g.choir.name}` : ''}`}
+              >
+                <PressableFeedback.Highlight />
+                <MaterialIcons
+                  name="event"
+                  size={22}
+                  color={current ? t.accentText : t.icon}
+                />
+                <View style={[styles.rowBody, !last && styles.divider]}>
+                  <View style={styles.flex}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>
+                      {g.title}
+                    </Text>
+                    <Text style={styles.rowMeta} numberOfLines={1}>
+                      {[
+                        g.choir?.name,
+                        eventRowMeta(
+                          g,
+                          current ? eventos.current?.year : undefined,
+                        ),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </View>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={20}
+                    color={t.textMuted}
+                  />
+                </View>
+              </PressableFeedback>
+            );
+          }
+          const item = row.rep;
+          const d = reps.durationOf(item);
+          const active = item.id === targetId;
           return (
             <PressableFeedback
               onPress={() => openCantoral('Repertorio', { id: item.id })}
@@ -115,11 +167,11 @@ export default function RepertoriosScreen() {
                 last && styles.last,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`${displayListName(item.name, v)}${active ? ', el que estás usando' : ''}`}
+              accessibilityLabel={`${displayListName(item.name, v)}${active ? ', la que estás usando: lo que añades va aquí' : ''}`}
             >
               <PressableFeedback.Highlight />
               <MaterialIcons
-                name={item.readOnly ? 'library-music' : 'queue-music'}
+                name="queue-music"
                 size={22}
                 color={active ? t.accentText : t.icon}
               />
@@ -147,10 +199,11 @@ export default function RepertoriosScreen() {
           <EmptyState
             icon="queue-music"
             title={`Sin ${v.many}`}
-            subtitle="Crea uno para la misa, el ensayo o el directo."
+            subtitle="Crea una para la misa, el ensayo o el directo."
           />
         }
       />
+      <NewPlaylistSheet visible={creating} onClose={() => setCreating(false)} />
       <BottomBar
         items={[
           {
@@ -162,7 +215,7 @@ export default function RepertoriosScreen() {
             showLabel: true,
             onPress: () => {
               h.tap();
-              setNaming('');
+              setCreating(true);
             },
           },
           {
@@ -224,29 +277,4 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.overline,
       color: t.accentText,
     },
-    newCard: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-      alignItems: 'center',
-      backgroundColor: t.card,
-      borderRadius: radii.lg,
-      padding: spacing.sm,
-      marginTop: spacing.sm,
-    },
-    input: {
-      flex: 1,
-      ...typography.body,
-      color: t.text,
-      paddingHorizontal: spacing.sm,
-      minHeight: TouchTarget.min,
-    },
-    createButton: {
-      backgroundColor: t.accent,
-      borderRadius: radii.pillFull,
-      paddingHorizontal: spacing.lg,
-      minHeight: TouchTarget.min,
-      justifyContent: 'center',
-      overflow: 'hidden',
-    },
-    createText: { ...typography.button, color: t.onAccent },
   });

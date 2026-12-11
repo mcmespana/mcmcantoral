@@ -1,7 +1,7 @@
 /**
- * La pantalla «Cantos para el domingo»: «Pasar a Tu selección» REEMPLAZA la
- * selección con la misa en orden de misa, deja el «Deshacer» de 10 s y abre
- * Tu selección.
+ * La pantalla «Cantos para el domingo»: «Pasar a la playlist» REEMPLAZA la
+ * playlist que se edita con la misa en orden de misa, deja el «Deshacer» de
+ * 10 s y vuelve a la playlist.
  */
 import React from 'react';
 import {
@@ -112,9 +112,9 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
-it('«Pasar a Tu selección» reemplaza la selección en orden de misa, con Deshacer', async () => {
+it('«Pasar a la playlist» reemplaza la playlist en orden de misa, con Deshacer', async () => {
   await render(<Screen />);
-  const button = await screen.findByText('Pasar a Tu selección');
+  const button = await screen.findByText('Pasar a la playlist');
   expect(screen.getByText('Domingo 22 de noviembre')).toBeTruthy();
 
   await fireEvent.press(button);
@@ -133,7 +133,7 @@ it('«Pasar a Tu selección» reemplaza la selección en orden de misa, con Desh
   expect(mockToastShow).toHaveBeenCalledWith(
     expect.objectContaining({ actionLabel: 'Deshacer', duration: 10_000 }),
   );
-  // Vuelve a la Tu selección de debajo, sin apilar otra.
+  // Vuelve a la playlist de debajo, sin apilar otra.
   expect(mockDismissTo).toHaveBeenCalledWith(
     expect.objectContaining({ pathname: '/cancionero/seleccion' }),
   );
@@ -146,13 +146,13 @@ it('«Pasar a Tu selección» reemplaza la selección en orden de misa, con Desh
 
 it('quitar un momento lo deja fuera de lo que se pasa', async () => {
   await render(<Screen />);
-  await screen.findByText('Pasar a Tu selección');
+  await screen.findByText('Pasar a la playlist');
   await fireEvent.press(screen.getByLabelText('Más opciones de salida'));
   await fireEvent.press(await screen.findByText('Quitar de la misa'));
   await waitFor(() =>
     expect(screen.getByText('Sin canto de salida')).toBeTruthy(),
   );
-  await fireEvent.press(screen.getByText('Pasar a Tu selección'));
+  await fireEvent.press(screen.getByText('Pasar a la playlist'));
   const songs = mockReplaceAll.mock.calls[0][0];
   expect(songs).toHaveLength(6);
 });

@@ -81,10 +81,29 @@ export interface PlaylistLink {
 export interface Repertorio {
   id: string;
   name: string;
+  /**
+   * El evento en texto libre, como lo escribió quien lo preparó
+   * («Villancicos Solidarios 2025 · Edificio Hucha»). Lo estructurado va en
+   * `eventId` / `eventTitle` / `year` / `place` (`eventos.ts`).
+   */
   event?: string;
+  /**
+   * Del evento al que pertenece un repertorio publicado (`songs/packs`,
+   * `12-playlists-y-eventos.md` §3). Opcionales: sin ellos se deducen de
+   * `event` y `date` (`services/repertorios/eventos.ts`).
+   */
+  eventId?: string;
+  eventTitle?: string;
+  /** La edición (el año) del evento: 2025, 2026… */
+  year?: number;
+  /** Dónde es esa edición («Edificio Hucha»). */
+  place?: string;
+  /** Orden dentro de su edición (si no, por fecha, hora y nombre). */
+  order?: number;
   /** `YYYY-MM-DD`. */
   date?: string;
-  choir?: { id: string; name: string };
+  /** El coro: el de una playlist subida o el dueño del evento (sin id si no se sabe). */
+  choir?: { id?: string; name: string };
   targetMinutes?: number;
   /**
    * Hora a la que empieza (`HH:MM`, hora local), solo en los bloques de un
@@ -103,6 +122,19 @@ export interface Repertorio {
 
 export const isBreak = (i: RepertorioItem): i is RepertorioBreakItem =>
   i.type === 'break';
+
+/**
+ * La copia de trabajo de un repertorio de evento: la que se crea al tocarlo
+ * (`useRepertorios.activate`) para guardar el tono del día y lo tocado. Es un
+ * detalle interno: **no es una playlist** y no sale en «Tus playlists» ni
+ * recibe las canciones del «+» (`12-playlists-y-eventos.md` §4).
+ */
+export const isEventCopy = (rep: Repertorio): boolean =>
+  !rep.readOnly && rep.source?.kind === 'pack';
+
+/** Una playlist: lo que alguien se arma (ni un repertorio publicado ni su copia). */
+export const isPlaylist = (rep: Repertorio): boolean =>
+  !rep.readOnly && rep.source?.kind !== 'pack';
 export const isSong = (i: RepertorioItem): i is RepertorioSongItem =>
   i.type !== 'break';
 
@@ -251,7 +283,6 @@ function parseItem(raw: unknown): RepertorioItem | null {
   return item;
 }
 
-/** Los bloques publicados en `songs/packs/data`, como repertorios de solo lectura. */
 /** Minutos desde medianoche de un «10:00» / «9:30» (null si no lo es). */
 export function parseClock(v: unknown): number | null {
   if (typeof v !== 'string') return null;
@@ -266,6 +297,25 @@ function clockText(v: unknown): string {
   return `${hh}:${String(min % 60).padStart(2, '0')}`;
 }
 
+/** Un año de edición razonable (número o texto «2026»). */
+function yearOf(v: unknown): number | undefined {
+  const n = typeof v === 'string' ? Number(v.trim()) : v;
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1900 && n < 3000
+    ? n
+    : undefined;
+}
+
+/** `{ id?, name }` o solo el nombre. */
+function choirOf(v: unknown): Repertorio['choir'] | undefined {
+  if (typeof v === 'string') return str(v) ? { name: str(v)! } : undefined;
+  if (!v || typeof v !== 'object') return undefined;
+  const c = v as Record<string, unknown>;
+  const name = str(c.name);
+  if (!name) return undefined;
+  return str(c.id) ? { id: str(c.id), name } : { name };
+}
+
+/** Los publicados en `songs/packs/data`, como repertorios de solo lectura. */
 export function parsePacks(raw: unknown): Repertorio[] {
   if (!raw || typeof raw !== 'object') return [];
   const out: Repertorio[] = [];
@@ -279,6 +329,12 @@ export function parsePacks(raw: unknown): Repertorio[] {
       id: `pack:${id}`,
       name: str(v.title) ?? id,
       ...(str(v.event) ? { event: str(v.event) } : {}),
+      ...(str(v.eventId) ? { eventId: str(v.eventId) } : {}),
+      ...(str(v.eventTitle) ? { eventTitle: str(v.eventTitle) } : {}),
+      ...(yearOf(v.year) ? { year: yearOf(v.year) } : {}),
+      ...(str(v.place) ? { place: str(v.place) } : {}),
+      ...(choirOf(v.choir) ? { choir: choirOf(v.choir) } : {}),
+      ...(typeof v.order === 'number' ? { order: v.order } : {}),
       ...(str(v.date) ? { date: str(v.date) } : {}),
       ...(typeof v.targetMinutes === 'number'
         ? { targetMinutes: v.targetMinutes }
@@ -293,14 +349,20 @@ export function parsePacks(raw: unknown): Repertorio[] {
   return out;
 }
 
-/** Copia editable de un repertorio (un bloque, uno compartido…). */
+/**
+ * Copia editable de un repertorio (uno de un evento, uno compartido…): una
+ * PLAYLIST. La de un repertorio de evento deja de estar ligada a él
+ * (`source`), si no se confundiría con su copia de trabajo (`isEventCopy`).
+ */
 export function duplicate(
   rep: Repertorio,
   now: number,
   id?: string,
 ): Repertorio {
+  const { source, ...rest } = rep;
   return {
-    ...rep,
+    ...rest,
+    ...(source && source.kind !== 'pack' ? { source } : {}),
     id: id ?? newId(now),
     name: rep.readOnly ? rep.name : `${rep.name} (copia)`,
     readOnly: undefined,

@@ -1,7 +1,7 @@
-import { displayListName, listVocab } from '@/utils/vocab';
+import { displayListName, EVENT_VOCAB, listVocab } from '@/utils/vocab';
 import { describeMismatch } from '@/utils/qrScan';
 
-describe('listVocab: playlist o repertorio según el modo', () => {
+describe('listVocab: lo tuyo es «playlist» siempre (D-24)', () => {
   it('en el modo normal, playlist (femenino)', () => {
     const v = listVocab('normal');
     expect(v.Many).toBe('Playlists');
@@ -10,22 +10,20 @@ describe('listVocab: playlist o repertorio según el modo', () => {
     expect(v.toTheOne).toBe('a la playlist');
   });
 
-  it('en Navidad, repertorio (masculino)', () => {
-    const v = listVocab('navidad');
-    expect(v.Many).toBe('Repertorios');
-    expect(v.newOne).toBe('Nuevo repertorio');
-    expect(v.empty).toBe('Repertorio vacío');
-    expect(v.toTheOne).toBe('al repertorio');
+  it('en Navidad, también playlist: «repertorio» es solo lo del evento', () => {
+    expect(listVocab('navidad')).toEqual(listVocab('normal'));
+    expect(EVENT_VOCAB.Many).toBe('Repertorios');
+    expect(EVENT_VOCAB.toTheOne).toBe('al repertorio');
   });
 
-  it('las dos tienen las mismas frases', () => {
+  it('las dos tablas tienen las mismas frases', () => {
     expect(Object.keys(listVocab('normal')).sort()).toEqual(
-      Object.keys(listVocab('navidad')).sort(),
+      Object.keys(EVENT_VOCAB).sort(),
     );
   });
 
-  it('ninguna frase del modo normal dice «repertorio»', () => {
-    for (const phrase of Object.values(listVocab('normal'))) {
+  it('ninguna frase de lo tuyo dice «repertorio»', () => {
+    for (const phrase of Object.values(listVocab('navidad'))) {
       expect(phrase).not.toMatch(/repertorio/i);
     }
     const off = { kind: 'offline', payload: '1~D5' } as const;
@@ -34,12 +32,12 @@ describe('listVocab: playlist o repertorio según el modo', () => {
 });
 
 describe('displayListName', () => {
-  it('la lista que crea la app se lee en la palabra del modo', () => {
+  it('la lista que creaba la app («Mi repertorio») se lee «Mi playlist»', () => {
     expect(displayListName('Mi repertorio', listVocab('normal'))).toBe(
       'Mi playlist',
     );
-    expect(displayListName('Mi playlist', listVocab('navidad'))).toBe(
-      'Mi repertorio',
+    expect(displayListName('Mi repertorio', listVocab('navidad'))).toBe(
+      'Mi playlist',
     );
   });
   it('las que ha nombrado alguien, tal cual', () => {

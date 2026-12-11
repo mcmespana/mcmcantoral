@@ -81,6 +81,23 @@ interface SelectedSongsContextType {
    * conservan aunque la selección no las vea.
    */
   activeRepertorio: Repertorio | null;
+
+  /**
+   * La PLAYLIST adonde va el «+» de una canción (`12-playlists-y-eventos.md`
+   * §4). Casi siempre es la activa; no lo es cuando lo activo es la copia de
+   * trabajo de un repertorio de evento (se está tocando «Mañana 1»): lo que se
+   * añade va a tu playlist, no al bloque. `null` hasta que haya una.
+   */
+  playlist: Repertorio | null;
+  isInPlaylist: (filename: string) => boolean;
+  /** La canción tal como está en esa playlist (su tono), si está. */
+  getPlaylistSong: (filename: string) => SelectedSong | undefined;
+  /** Añade a la playlist destino (la crea si no hay). Devuelve la playlist. */
+  addToPlaylist: (
+    filename: string,
+    opts?: { transpose?: number; categoryHint?: string },
+  ) => Repertorio;
+  removeFromPlaylist: (filename: string) => void;
 }
 
 const SelectedSongsContext = createContext<
@@ -125,6 +142,15 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     () => state.list.find((r) => r.id === state.activeId) ?? null,
     [state.list, state.activeId],
   );
+  const playlist = useMemo(
+    () => state.list.find((r) => r.id === state.playlistId) ?? null,
+    [state.list, state.playlistId],
+  );
+  const playlistSongs = useMemo(() => {
+    const m = new Map<string, SelectedSong>();
+    if (playlist) toSelection(playlist).forEach((s) => m.set(s.filename, s));
+    return m;
+  }, [playlist]);
   const selectedSongs = useMemo(
     () => (activeRepertorio ? toSelection(activeRepertorio) : []),
     [activeRepertorio],
@@ -195,6 +221,52 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     },
     [mutate],
   );
+
+  const isInPlaylist = useCallback(
+    (filename: string) => playlistSongs.has(filename),
+    [playlistSongs],
+  );
+  const getPlaylistSong = useCallback(
+    (filename: string) => playlistSongs.get(filename),
+    [playlistSongs],
+  );
+
+  const addToPlaylist = useCallback<SelectedSongsContextType['addToPlaylist']>(
+    (filename, opts) => {
+      const rep = repertoriosStore.ensurePlaylist();
+      const prev = toSelection(rep);
+      if (prev.some((s) => s.filename === filename)) return rep;
+      if (prev.length === 0) {
+        trackEvent('playlist_usada', { accion: 'creada', tamano: '1-5' });
+      }
+      const next: SelectedSong = {
+        filename,
+        transpose: opts?.transpose ?? 0,
+        order: prev.length,
+        categoryHint: opts?.categoryHint,
+        addedAt: Date.now(),
+      };
+      repertoriosStore.update(rep.id, (r) =>
+        applySelection(r, [...prev, next], Date.now()),
+      );
+      return repertoriosStore.get(rep.id) ?? rep;
+    },
+    [],
+  );
+
+  const removeFromPlaylist = useCallback((filename: string) => {
+    const rep = repertoriosStore.getPlaylist();
+    if (!rep) return;
+    const prev = toSelection(rep);
+    if (!prev.some((s) => s.filename === filename)) return;
+    repertoriosStore.update(rep.id, (r) =>
+      applySelection(
+        r,
+        normalizeOrder(prev.filter((s) => s.filename !== filename)),
+        Date.now(),
+      ),
+    );
+  }, []);
 
   const clearSelection = useCallback(() => {
     mutate(() => []);
@@ -282,6 +354,11 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       moveSong,
       replaceAll,
       activeRepertorio,
+      playlist,
+      isInPlaylist,
+      getPlaylistSong,
+      addToPlaylist,
+      removeFromPlaylist,
     }),
     [
       selectedSongs,
@@ -299,6 +376,11 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
       moveSong,
       replaceAll,
       activeRepertorio,
+      playlist,
+      isInPlaylist,
+      getPlaylistSong,
+      addToPlaylist,
+      removeFromPlaylist,
     ],
   );
 

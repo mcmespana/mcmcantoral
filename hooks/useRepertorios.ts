@@ -174,6 +174,8 @@ export function useRepertorios() {
     ready: state.ready,
     list: state.list,
     activeId: state.activeId,
+    /** La playlist adonde va el «+» (`RepertoriosStore.getPlaylist`). */
+    playlistId: state.playlistId,
     packs,
     byId,
     findSong,

@@ -83,7 +83,7 @@ export function blockSchedule(
     const label =
       status === 'now'
         ? `EN CURSO${time ? ` · ${time}` : ''}`
-        : (time ?? `BLOQUE ${i + 1}`);
+        : (time ?? `REPERTORIO ${i + 1}`);
     const a11y =
       status === 'now'
         ? 'en curso'
@@ -91,7 +91,7 @@ export function blockSchedule(
           ? 'ya ha pasado'
           : time
             ? `a las ${time}`
-            : `bloque ${i + 1}`;
+            : `repertorio ${i + 1}`;
     return { id: b.id, status, label, a11y };
   });
 }

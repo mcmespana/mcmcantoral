@@ -6,6 +6,22 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## ▶▶▶ Playlists y eventos (11/12/2026, D-24): prompts pendientes fuera de la app
+
+> La app ya está (`docs/planes/fork-cantoral/12-playlists-y-eventos.md`).
+> Falta ejecutar, cada uno en su repo, estos dos prompts (pegarlos tal cual):
+
+- [ ] **Repo del cantoral** (`mcmespana/mcmapp-cantoral`): eventos con
+      estructura en 🎼 Packs (evento → año, coro, orden) y publicarlos con
+      cada pack → [`docs/prompts/PROMPT_CANTORAL_EVENTOS.md`](docs/prompts/PROMPT_CANTORAL_EVENTOS.md).
+- [ ] **MCM Panel** (`mcmespana/mcmpanel`): elegir evento, año y coro en
+      `cantoralConfig.event` (los repertorios, opcionales) →
+      [`docs/prompts/PROMPT_MCM_PANEL_EVENTOS.md`](docs/prompts/PROMPT_MCM_PANEL_EVENTOS.md).
+- [ ] Mientras tanto, en MCM Panel: que `cantoralConfig.event` nombre en
+      `packs` los repertorios de 2026 (hoy `pack-nuevo`). Si no nombra
+      ninguno, la app enseña los de 2026 que deduce del texto `event` y
+      **nunca** los de 2025.
+
 ## ▶▶▶ iPad en el atril (10/12/2026): lo que queda de la tanda urgente
 
 > Hecha deprisa y **sin pasar tsc, lint ni tests** (lo pidió el usuario: «lo
@@ -144,7 +160,9 @@
 ### D. Coros (usuario, 6/12: «solo repertorios en cada coro y modo Navidad por coro»)
 
 - [ ] **D1. Repertorios dentro de cada coro** (`choirs`): los del coro se
-      ven al entrar en él y se sincronizan entre sus miembros.
+      ven al entrar en él y se sincronizan entre sus miembros. Base puesta
+      el 11/12 (D-24): cada evento tiene su coro (`choir` del pack o de
+      `cantoralConfig.event`, `12-playlists-y-eventos.md` §3).
 - [ ] **D2. Modo Navidad por coro**: el coro puede activarlo/desactivarlo
       por encima del global de `songs/cantoralConfig`.
 

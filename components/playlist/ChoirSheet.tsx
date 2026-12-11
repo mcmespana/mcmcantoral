@@ -501,7 +501,7 @@ const ChoirSheet: React.FC<Props> = ({
               <Text style={styles.heroTitle}>Subir la primera playlist</Text>
               <Text style={styles.heroSubtitle}>
                 {songCount === 0
-                  ? 'Este coro aún no tiene playlists. Añade canciones a tu selección y súbela desde aquí'
+                  ? 'Este coro aún no tiene playlists. Añade canciones a tu playlist y súbela desde aquí'
                   : `${songCount} ${songCount === 1 ? 'canción' : 'canciones'}`}
               </Text>
             </View>
@@ -555,7 +555,7 @@ const ChoirSheet: React.FC<Props> = ({
           'cloud-upload',
           linkedEntry ? `Guardar «${linkedEntry.name}»` : 'Subir mi playlist',
           songCount === 0
-            ? 'Tu selección está vacía'
+            ? 'Tu playlist está vacía'
             : linkedEntry
               ? 'Actualizar la del coro o subir una nueva'
               : `${songCount} ${songCount === 1 ? 'canción' : 'canciones'} para todo el coro`,

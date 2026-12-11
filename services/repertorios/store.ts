@@ -7,15 +7,25 @@
  * La primera vez migra la selección de MCM App (`@mcm_playlist_v2`) a un
  * repertorio, para que nadie pierda lo que tenía.
  *
+ * **Activo ≠ destino del «+»** (`12-playlists-y-eventos.md` §4). El activo es
+ * lo que se toca (puede ser la copia de trabajo de un repertorio de evento,
+ * `isEventCopy`); el destino (`playlistId`) es la última PLAYLIST que se ha
+ * usado, y es adonde van las canciones del «+». Así, tras ensayar «Mañana 1»,
+ * lo que añades para la misa de mañana no acaba dentro del bloque.
+ *
  * Disco y reloj por constructor (`__tests__/repertoriosStore.test.ts`).
  */
 import { logger } from '@/utils/logger';
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
 import {
   duplicate as duplicateModel,
+  isPlaylist,
   newRepertorio,
   type Repertorio,
 } from './model';
+
+/** El nombre de la playlist que la app crea sola. */
+export const DEFAULT_PLAYLIST_NAME = 'Mi playlist';
 
 const INDEX = 'indice.json';
 
@@ -23,6 +33,8 @@ interface StoredIndex {
   v: 1;
   ids: string[];
   activeId: string | null;
+  /** La playlist adonde va el «+» (desde el 11/12/2026; antes, el activo). */
+  playlistId?: string | null;
 }
 
 export interface RepertoriosState {
@@ -30,6 +42,8 @@ export interface RepertoriosState {
   /** Los del dispositivo, en su orden (el primero, el más reciente). */
   list: Repertorio[];
   activeId: string | null;
+  /** La playlist adonde van las canciones del «+» (`getPlaylist`). */
+  playlistId: string | null;
   version: number;
 }
 
@@ -47,6 +61,7 @@ export class RepertoriosStore {
     ready: false,
     list: [],
     activeId: null,
+    playlistId: null,
     version: 0,
   };
   private listeners = new Set<() => void>();
@@ -98,19 +113,48 @@ export class RepertoriosStore {
     }
     let activeId = index?.activeId ?? null;
     if (!index) {
-      // Primera vez: lo de MCM App (o uno vacío) pasa a ser el repertorio activo.
+      // Primera vez: lo de MCM App (o uno vacío) pasa a ser la playlist activa.
       const legacy = (await this.deps.legacy?.().catch(() => null)) ?? null;
-      const first = legacy ?? newRepertorio('Mi repertorio', this.deps.now());
+      const first =
+        legacy ?? newRepertorio(DEFAULT_PLAYLIST_NAME, this.deps.now());
       list.push(first);
       activeId = first.id;
-      this.set({ list, activeId, ready: true });
+      this.set({ list, activeId, playlistId: first.id, ready: true });
       this.persistAll();
       return;
+    }
+    // Las copias GUARDADAS de un bloque (antes de 11/12/2026 se quedaban con
+    // `source: pack`) son playlists: se sueltan del bloque. La copia de
+    // trabajo de cada bloque se distingue por su id (`b…`, `activate`).
+    const migrated: Repertorio[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      if (r.source?.kind === 'pack' && !r.readOnly && !r.id.startsWith('b')) {
+        const { source: _s, ...rest } = r;
+        list[i] = rest;
+        migrated.push(rest);
+      }
     }
     if (activeId && !list.some((r) => r.id === activeId)) {
       activeId = list[0]?.id ?? null;
     }
-    this.set({ list, activeId, ready: true });
+    const playlistId = this.pickPlaylist(list, index.playlistId, activeId);
+    this.set({ list, activeId, playlistId, ready: true });
+    migrated.forEach((r) => void this.persistOne(r));
+    if (playlistId !== (index.playlistId ?? null)) void this.persistIndex();
+  }
+
+  /** La playlist destino: la guardada si sigue siendo una, la activa o la primera. */
+  private pickPlaylist(
+    list: Repertorio[],
+    stored: string | null | undefined,
+    activeId: string | null,
+  ): string | null {
+    const ok = (id: string | null | undefined) =>
+      !!id && list.some((r) => r.id === id && isPlaylist(r));
+    if (ok(stored)) return stored!;
+    if (ok(activeId)) return activeId;
+    return list.find(isPlaylist)?.id ?? null;
   }
 
   /** Escrituras en cola: nunca dos a la vez sobre el mismo fichero. */
@@ -126,6 +170,7 @@ export class RepertoriosStore {
       v: 1,
       ids: this.state.list.map((r) => r.id),
       activeId: this.state.activeId,
+      playlistId: this.state.playlistId,
     };
     return this.enqueue(() =>
       this.deps.files.write(INDEX, JSON.stringify(index)),
@@ -158,10 +203,37 @@ export class RepertoriosStore {
     return this.get(this.state.activeId);
   }
 
-  /** Crea uno (vacío o a partir de otro) y lo deja activo y el primero. */
+  /** La playlist adonde van las canciones del «+» (puede no haber ninguna). */
+  getPlaylist(): Repertorio | undefined {
+    const rep = this.get(this.state.playlistId);
+    return rep && isPlaylist(rep) ? rep : undefined;
+  }
+
+  /**
+   * La playlist destino; si no hay ninguna, crea una («Mi playlist») SIN
+   * tocar lo activo: quien está tocando un bloque sigue con él.
+   */
+  ensurePlaylist(name: string = DEFAULT_PLAYLIST_NAME): Repertorio {
+    return (
+      this.getPlaylist() ?? this.create(name, { activate: false, target: true })
+    );
+  }
+
+  /** Cambia la playlist destino del «+» sin tocar lo activo. */
+  setPlaylist(id: string): void {
+    const rep = this.get(id);
+    if (!rep || !isPlaylist(rep) || this.state.playlistId === id) return;
+    this.set({ playlistId: id });
+    void this.persistIndex();
+  }
+
+  /**
+   * Crea uno (vacío o a partir de otro) y lo deja el primero; de serie,
+   * activo. Una playlist activa (o con `target`) pasa a ser el destino del «+».
+   */
   create(
     nameOrRep: string | Repertorio,
-    opts: { activate?: boolean } = { activate: true },
+    opts: { activate?: boolean; target?: boolean } = { activate: true },
   ): Repertorio {
     const now = this.deps.now();
     const rep =
@@ -169,9 +241,14 @@ export class RepertoriosStore {
         ? newRepertorio(nameOrRep, now)
         : { ...nameOrRep, readOnly: undefined, updatedAt: now };
     const list = [rep, ...this.state.list.filter((r) => r.id !== rep.id)];
+    const activate = opts.activate !== false;
     this.set({
       list,
-      activeId: opts.activate === false ? this.state.activeId : rep.id,
+      activeId: activate ? rep.id : this.state.activeId,
+      playlistId:
+        isPlaylist(rep) && (activate || opts.target)
+          ? rep.id
+          : this.state.playlistId,
     });
     void this.persistOne(rep);
     void this.persistIndex();
@@ -200,23 +277,36 @@ export class RepertoriosStore {
   }
 
   setActive(id: string): void {
-    if (!this.get(id) || this.state.activeId === id) return;
-    this.set({ activeId: id });
+    const rep = this.get(id);
+    if (!rep) return;
+    // Activar una playlist (tocarla, editarla) la deja de destino del «+».
+    const playlistId = isPlaylist(rep) ? id : this.state.playlistId;
+    if (this.state.activeId === id && this.state.playlistId === playlistId) {
+      return;
+    }
+    this.set({ activeId: id, playlistId });
     void this.persistIndex();
   }
 
   remove(id: string): void {
     const list = this.state.list.filter((r) => r.id !== id);
     let activeId = this.state.activeId;
-    if (activeId === id) activeId = list[0]?.id ?? null;
-    if (list.length === 0) {
-      // Siempre queda uno donde ir añadiendo canciones.
-      const empty = newRepertorio('Mi repertorio', this.deps.now());
-      list.push(empty);
-      activeId = empty.id;
+    if (activeId === id) {
+      activeId = (list.find(isPlaylist) ?? list[0])?.id ?? null;
+    }
+    if (!list.some(isPlaylist)) {
+      // Siempre queda una playlist donde ir añadiendo canciones.
+      const empty = newRepertorio(DEFAULT_PLAYLIST_NAME, this.deps.now());
+      list.unshift(empty);
+      if (!activeId || activeId === id) activeId = empty.id;
       void this.persistOne(empty);
     }
-    this.set({ list, activeId });
+    const playlistId = this.pickPlaylist(
+      list,
+      this.state.playlistId === id ? null : this.state.playlistId,
+      activeId,
+    );
+    this.set({ list, activeId, playlistId });
     void this.enqueue(() => this.deps.files.remove(fileOf(id)));
     void this.persistIndex();
   }
@@ -226,7 +316,13 @@ export class RepertoriosStore {
     if (files) (this.deps as { files: CatalogFiles }).files = files;
     this.initPromise = null;
     this.writes = Promise.resolve();
-    this.state = { ready: false, list: [], activeId: null, version: 0 };
+    this.state = {
+      ready: false,
+      list: [],
+      activeId: null,
+      playlistId: null,
+      version: 0,
+    };
     this.listeners.forEach((l) => l());
   }
 }
