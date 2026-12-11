@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-11 23:20 — Hoja: tres flecos de maquetación
+
+- En páginas, una sección de una sola línea («Laralala…», los acordes de un
+  instrumental) ya no se pega a la de antes y a la de después: se llevaba a
+  la columna siguiente las dos últimas líneas de la estrofa anterior y
+  dejaba media columna vacía. En el iPad 6 quedan menos huecos y alguna
+  canción ocupa una página menos (Oración, La Fuerza del Evangelio).
+- El último acorde de un renglón ya no se sale por la derecha ni se corta
+  (móvil a pantalla completa, un «Aaaaah» con varios acordes detrás): baja
+  al renglón siguiente con su trozo de palabra. Una palabra partida en un
+  renglón de continuación tampoco pasa del borde.
+- Pantalla completa en páginas: el título ya no sale dos veces (en la
+  cabecera y otra vez encima de la letra en cada página); ese renglón es
+  ahora para la letra.
+
 ## 2026-12-11 21:31 — Playlists y eventos: cada cosa en su sitio (D-24)
 
 - **«Playlist» es siempre lo tuyo**, con Navidad o sin ella; **«Repertorio»**
