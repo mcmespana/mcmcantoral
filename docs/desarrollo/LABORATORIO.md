@@ -156,6 +156,12 @@ en todo el cantoral (`atril.js`, 3528 de 3528).
   Tiempo, 5 páginas al 100 % en vez de 4 al 86 %).
 - **Título repetido** en pantalla completa en páginas: `body.paged h1` lo
   volvía a enseñar debajo de la cabecera, en cada página.
+- En todo el cantoral (8 aparatos × 4 escenas): «se sale» de 22 a 2. En los
+  móviles a pantalla completa con páginas, con un renglón más por página
+  (sin el título repetido), entre 58 y 92 canciones ocupan una página menos
+  y solo 3 una más; a cambio, en el iPhone hay 10 estrofas partidas más
+  (de 34 a 44): con las páginas más llenas, alguna ya no pasa entera a la
+  siguiente sin sumar una página, y la regla prefiere menos páginas.
 - Quedan sin tocar: una caja de estribillo vacía de un par de píxeles arriba
   de una página cuando el estribillo se parte justo al final (Con cuerdas de
   ternura, página 5, en el móvil) y alguna última página con solo un arreglo
