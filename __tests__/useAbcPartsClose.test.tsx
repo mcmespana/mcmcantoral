@@ -43,7 +43,7 @@ it('otra canción cierra la partitura en grande; la misma con más letra, no', a
   expect(isOpen(hook.result)).toBe(false);
 });
 
-it('la lupa abre el vistazo y desplegar o plegar se guarda', async () => {
+it('la lupa (también la de antes, `abc-peek`) abre el visor entero y desplegar o plegar se guarda', async () => {
   const hook = await renderHook(() => useAbcParts('y.cho', song('G2 A2')));
   const viewer = () =>
     (hook.result.current.viewer as React.ReactElement<{ source: unknown }>)
@@ -52,8 +52,10 @@ it('la lupa abre el vistazo y desplegar o plegar se guarda', async () => {
     hook.result.current.onMessage({ type: 'abc-peek', index: 0, tr: 2 });
   });
   expect(viewer()).toEqual(
-    expect.objectContaining({ label: 'Trompeta · Intro', tr: 2, peek: true }),
+    expect.objectContaining({ label: 'Trompeta · Intro', tr: 2 }),
   );
+  expect(viewer()).not.toHaveProperty('peek');
+  expect(hook.result.current.own).toEqual([0]); // toca viento: es suya
   // Quien toca viento pliega la suya: se guarda (no es lo de serie).
   let mine = false;
   await act(async () => {

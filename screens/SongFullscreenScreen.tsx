@@ -534,7 +534,7 @@ function SongFullscreenBody({
     sheetTheme: settings.sheetTheme,
     topInset: Math.max(insets.top, 16) + 56,
     bottomInset: Math.max(insets.bottom, 16) + 96,
-    abcFolded: abc.folded,
+    ...abc.sheet,
   });
 
   const webViewRef = useRef<WebView | null>(null);

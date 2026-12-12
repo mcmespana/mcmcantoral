@@ -79,7 +79,7 @@ it('«Desplegar» la abre, lo avisa para guardarlo y solo le hace sitio', async 
   );
 });
 
-it('«Plegar» la cierra y la lupa pide el vistazo sin abrirla', async () => {
+it('«Plegar» la cierra y la lupa la abre en grande sin desplegarla', async () => {
   layout.refit.mockClear();
   layout.reflow.mockClear();
   const violin = abcs()[0];
@@ -90,7 +90,22 @@ it('«Plegar» la cierra y la lupa pide el vistazo sin abrirla', async () => {
   expect(layout.reflow).toHaveBeenCalledWith(null);
   click(violin.querySelector('.abc-peek')!);
   await tick();
-  expect(posted.pop()).toEqual({ type: 'abc-peek', index: 0, tr: 2 });
+  // Lo mismo que tocar el pentagrama: el visor con ▶ Escuchar (12/12/2026).
+  expect(posted.pop()).toEqual({ type: 'abc-open', index: 0, tr: 2 });
   expect(violin.classList.contains('abc-folded')).toBe(true);
   expect(layout.refit).not.toHaveBeenCalled();
+});
+
+it('las tuyas llevan los botones grandes y las demás, los discretos', () => {
+  document.body.innerHTML = prepareAbcHtml(
+    `<html><head></head><body>${marker('Violín')}${marker('Trompeta')}</body></html>`,
+    [0, 1],
+    [0],
+  ).replace(/^[\s\S]*<body>|<\/body>[\s\S]*$/g, '');
+  expect(abcs()[0].classList.contains('abc-own')).toBe(true);
+  expect(abcs()[1].classList.contains('abc-own')).toBe(false);
+  // La capa también lo pone (hojas sin preparar) y lo quita.
+  run(abcFoldScript([0, 1], [1]));
+  expect(abcs()[0].classList.contains('abc-own')).toBe(false);
+  expect(abcs()[1].classList.contains('abc-own')).toBe(true);
 });
