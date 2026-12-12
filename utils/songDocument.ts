@@ -14,6 +14,7 @@ import { logger } from '@/utils/logger';
 import { convertChord, Notation } from './chordNotation';
 import { transposeKey } from './transposeKey';
 import { preprocessArrangements } from './arrangements';
+import { markFoldedEnvs } from './songFold';
 import {
   buildSheet,
   CHORUS_REF_SENTINEL,
@@ -129,7 +130,7 @@ export function parseChordPro(chordPro: string): ParsedResult {
   // Cada sustitución deja el mismo número de líneas: el modo admin señala
   // líneas del ChordPro original por su número (`data-line`).
   const cleaned = markEnvsWithAbc(
-    preprocessArrangements(chordPro)
+    markFoldedEnvs(preprocessArrangements(chordPro))
       .replace(/\{sov\}/gi, '{start_of_verse}')
       .replace(/\{eov\}/gi, '{end_of_verse}')
       .replace(/\{soc\}/gi, '{start_of_chorus}')

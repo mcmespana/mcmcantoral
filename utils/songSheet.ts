@@ -29,6 +29,7 @@
 import type { Song } from 'chordsheetjs';
 import { ARR_SENTINEL } from './arrangements';
 import { convertChord, type Notation } from './chordNotation';
+import { foldFromSentinel, foldGroupHtml, isFoldSentinel } from './songFold';
 
 /** Centinela de `{chorus}`: se convierte en comentario antes de parsear. */
 export const CHORUS_REF_SENTINEL = '@@CHORUS@@';
@@ -142,6 +143,8 @@ export interface SheetSection {
   } | null;
   /** El estribillo no venía marcado: se deduce porque el bloque se repite. */
   inferred?: boolean;
+  /** Parte plegada (`FOLD_SENTINEL`): su etiqueta («Otras estrofas»). */
+  fold?: string;
   /**
    * Líneas en blanco que había en el `.cho` justo antes de esta sección (0,
    * 1 o 2 = «dos o más»). Es el hueco que pidió quien maquetó la canción, y
@@ -465,6 +468,8 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
   let currentType = '';
   /** Dentro de un bloque con partitura (`ENV_SENTINEL`): su tipo y etiqueta. */
   let forced: { type: string; label: string | null } | null = null;
+  /** Dentro de una parte plegada (`FOLD_SENTINEL`): su etiqueta. */
+  let folding: string | null = null;
   /** Etiqueta de un `{c: …}` a la espera de la sección que encabeza. */
   let pendingLabel: {
     kind: SectionKind;
@@ -483,6 +488,7 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
       repeatOf: null,
       breakBefore: paraBreak,
     };
+    if (folding !== null) current.fold = folding;
     paraBreak = 0;
     currentType = type;
     sections.push(current);
@@ -612,6 +618,11 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
             text: value.slice(ARR_SENTINEL.length).trim(),
             src,
           });
+          continue;
+        }
+        if (isFoldSentinel(value)) {
+          close();
+          folding = foldFromSentinel(value);
           continue;
         }
         if (value.startsWith(ENV_END_SENTINEL)) {
@@ -1129,6 +1140,14 @@ export function renderSheetHtml(
     const label =
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);
+    if (s.fold) {
+      const g = foldGroupHtml(sections, i, (r) =>
+        sectionBody(r, lineNumbers, abcTranspose),
+      );
+      parts.push(g.html);
+      i += g.n;
+      continue;
+    }
     // Solo se pliega lo que se repite TAL CUAL: un estribillo con otros
     // acordes, cambios en la letra o un arreglo nuevo dentro sale entero
     // (plegado, el cambio no se veía; usuario, 10/12/2026).
