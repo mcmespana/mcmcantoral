@@ -57,8 +57,8 @@ import {
   type SongFullscreenRouteParams,
   type SongNavItem,
   type SongRouteParams,
-  type SongSource,
 } from '@/utils/songNavList';
+import type { SongDetailParams } from '@/screens/song-detail/params';
 import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useListVocab } from '@/hooks/useListVocab';
@@ -96,7 +96,7 @@ import FloatingMediaPlayer, {
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
-import { useAbcFoldedScores } from '@/hooks/useAbcFoldChoices';
+import { useAbcSheetScores } from '@/hooks/useAbcFoldChoices';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
@@ -108,25 +108,6 @@ const SHEET_FADE_OUT_MS = 80;
 const SHEET_FADE_IN_MS = 140;
 /** Lo que tarda la letra en salir por su lado al soltar el dedo. */
 const SWIPE_OUT_MS = 220;
-
-/** La canción que se pinta, ya resuelta (ver `hooks/useRouteSong.ts`). */
-interface SongDetailParams {
-  filename: string;
-  title?: string;
-  author?: string;
-  key?: string;
-  capo?: number;
-  content?: string;
-  media?: SongNavItem['media'];
-  /** Lista por la que se pasa de canción y su id en `utils/songNavList`. */
-  navigationList?: SongNavItem[];
-  currentIndex?: number;
-  /** Suelta tocada desde la lista: dónde se dejó (`utils/atrilList.ts`). */
-  anchor?: number;
-  listCategory?: string;
-  source?: SongSource;
-  firebaseCategory?: string;
-}
 
 /**
  * Ruta `/cancionero/cancion`. Los params son texto (`filename`, `list`,
@@ -461,7 +442,7 @@ function SongDetailBody({
   const [liveSpace, setLiveSpace] = useState(0);
   // Partituras plegadas: las que no son de tus instrumentos, con lo que
   // hayas desplegado o plegado a mano en esta canción (guardado).
-  const foldedScores = useAbcFoldedScores(filename, originalChordPro);
+  const abcScores = useAbcSheetScores(filename, originalChordPro);
   const {
     songHtml,
     isLoadingSong: isSongProcessing,
@@ -509,7 +490,7 @@ function SongDetailBody({
     adminMode: isAdmin,
     lineNotes: true,
     // Las partituras que no son de tu instrumento, ya plegadas al cargar.
-    abcFolded: foldedScores,
+    ...abcScores,
   });
 
   // El botón de la cabecera es el «+» de tu PLAYLIST (la destino): si estás
@@ -801,7 +782,7 @@ function SongDetailBody({
     filename,
     originalChordPro ?? content,
     apuntes,
-    foldedScores,
+    abcScores.abcFolded,
   );
 
   const animateAndSet = (
