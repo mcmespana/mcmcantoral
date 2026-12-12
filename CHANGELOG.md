@@ -4,6 +4,13 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-12 11:10 — Estrofas que no se cantan, plegadas
+
+- Una estrofa (o varias) puede marcarse como «Otras estrofas»: sale plegada en
+  la hoja y se abre al tocarla. En el `.cho` es una `{start_of_verse:
+  label="…"}` estándar con la marca `{x_mcm_collapsed}` (las directivas `x_`
+  las ignoran los demás lectores ChordPro: las canciones siguen sirviendo).
+  Editor: atajo «Estrofas plegadas». Detalle: `docs/funcionalidades/PARTES_PLEGADAS.md`.
 ## 2026-12-12 11:10 — Partituras: botones según de quién es y lupa con sonido
 
 - Una partitura plegada que **no es de tu instrumento** ya no lleva el
