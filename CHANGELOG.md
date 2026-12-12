@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-12 21:30 — Hoja: la letra también crece si sobra sitio
+
+- El ajuste automático de la letra ya no solo encoge: si la canción cabe
+  entera con sitio de sobra (un Aleluya corto, «Salid al encuentro» en el
+  iPad), la letra **crece** por encima del tamaño elegido hasta lo más grande
+  con lo que siga cabiendo (hasta ×1,8 y nunca más de 44 px). Vale en una
+  columna, a columnas y en páginas; no cambia columnas ni páginas. Con
+  «1 columna» elegida a mano, como antes. Solo MCM Cantoral (DIV-046).
+- Laboratorio, todo el cantoral: ninguna canción encoge ni cambia de
+  columnas o páginas; en el iPad 6 crecen 77 (horizontal) y 72 (vertical).
+
 ## 2026-12-12 11:10 — Estrofas que no se cantan, plegadas
 
 - Una estrofa (o varias) puede marcarse como «Otras estrofas»: sale plegada en
@@ -11,6 +22,7 @@
   label="…"}` estándar con la marca `{x_mcm_collapsed}` (las directivas `x_`
   las ignoran los demás lectores ChordPro: las canciones siguen sirviendo).
   Editor: atajo «Estrofas plegadas». Detalle: `docs/funcionalidades/PARTES_PLEGADAS.md`.
+
 ## 2026-12-12 11:10 — Partituras: botones según de quién es y lupa con sonido
 
 - Una partitura plegada que **no es de tu instrumento** ya no lleva el

@@ -37,6 +37,7 @@
  */
 import { SongSheetColors } from '@/constants/colors';
 import { SHEET_PAGES_JS } from '@/utils/songSheetPages';
+import { SHEET_ZOOM_JS } from '@/utils/songSheetZoom';
 
 /** Variantes del estribillo. La primera es la de serie. */
 export const CHORUS_STYLES = [
@@ -701,8 +702,6 @@ export const SHEET_LAYOUT_JS = `
    * columnas, así que allí esto no hace nada.
    */
   var SCALES = [1, 0.92, 0.86, 0.8];
-  /** Si la canción cabe en una página con sitio de sobra (atril). */
-  var SCALES_UP = [1.12, 1.06];
   function resetColumns(sheet) {
     document.body.classList.remove('cols');
     document.body.classList.remove('auto-compact');
@@ -806,6 +805,7 @@ export const SHEET_LAYOUT_JS = `
   }
 
 ${SHEET_PAGES_JS}
+${SHEET_ZOOM_JS}
 
   // ── Velo ─────────────────────────────────────────────────────────────────
   // La hoja llega con \`veil\` (invisible) y se enseña cuando la maquetación
@@ -875,11 +875,13 @@ ${SHEET_PAGES_JS}
     relayout();
     var pref = colsPref();
     if (pref === 1) { setRotateHint(false); return; }
-    if (pref === 0 && fitsWithin(window.innerHeight)) { setRotateHint(false); return; }
-    if (tryColumns(sheet, window.innerHeight, window.innerWidth, pref)) {
-      setRotateHint(false);
-      return;
+    // Si cabe a su tamaño, crece mientras quepa (\`SHEET_ZOOM_JS\`).
+    var fit = pref === 0 && fitsWithin(window.innerHeight);
+    if (fit) growSingle(sheet, window.innerHeight);
+    else if ((fit = tryColumns(sheet, window.innerHeight, window.innerWidth, pref)) && !sheet.style.fontSize) {
+      growColumns(sheet, window.innerHeight);
     }
+    if (fit) { setRotateHint(false); return; }
     if (body.classList.contains('flow') && roomForColumns(sheet, window.innerWidth)) {
       body.classList.add('autopaged');
       body.classList.add('paged');
@@ -973,7 +975,8 @@ ${SHEET_PAGES_JS}
     penalty: penalty,
     turnsPage: turnsPage,
     wholeUnits: wholeUnits,
-    keepChordsIn: keepChordsIn
+    keepChordsIn: keepChordsIn,
+    upScales: upScales, largestFitting: largestFitting
   };
 
   if (typeof document === 'undefined' || !document.addEventListener) return;
