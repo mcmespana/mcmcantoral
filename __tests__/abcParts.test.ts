@@ -1,6 +1,7 @@
 import {
   abcBlocks,
   abcFolded,
+  abcOwnScores,
   abcInstrument,
   abcInstruments,
   abcScoreKeys,
@@ -101,6 +102,14 @@ describe('partituras a tu gusto (10/12/2026)', () => {
     expect(abcFolded(b, ['cuerda', 'viento'])).toEqual([]);
   });
 
+  it('las tuyas: las que de serie salen abiertas', () => {
+    const b = abcBlocks(
+      '{soa: Violín}\nd|]\n{eoa}\n{soa: Trompeta}\nd|]\n{eoa}\n{soa}\nd|]\n{eoa}',
+    );
+    expect(abcOwnScores(b, ['cuerda'])).toEqual([0, 2]);
+    expect(abcOwnScores(b, [])).toEqual([2]);
+  });
+
   it('el HTML sale ya plegado y con los botones en la cabecera', () => {
     const html =
       '<html><head><style>x</style></head><body>' +
@@ -113,6 +122,10 @@ describe('partituras a tu gusto (10/12/2026)', () => {
     const head = out.slice(0, out.indexOf('</head>'));
     expect(head).toContain('<style id="abc-fold-style">');
     expect(head).toContain('window.__abcDecorate');
+    // Las tuyas, marcadas para los botones grandes.
+    expect(prepareAbcHtml(html, [1], [0, 1])).toContain(
+      '<div class="abc abc-own" data-abc="a"></div><div class="abc abc-folded abc-own" data-abc="b">',
+    );
     // Sin partituras, tal cual.
     const plain = '<html><head></head><body>Hola</body></html>';
     expect(prepareAbcHtml(plain, [])).toBe(plain);

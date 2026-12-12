@@ -2,11 +2,18 @@
  * Las partituras ABC de una canción (`{start_of_abc: Violín · Intro}`, `05`
  * §5) vistas por instrumento: **cada uno ve desplegadas las suyas** (las de
  * lo que toca y las de «Partituras abiertas») y las de los demás, plegadas en
- * su etiqueta con dos botones: «Desplegar» y la lupa (verla un momento en un
- * modal, sin tocar la hoja). Lo que cada uno despliega o pliega a mano se
- * guarda en el aparato, por canción y partitura (`hooks/useAbcFoldChoices.ts`),
- * y la hoja ya sale así. Tocar el pentagrama lo abre **en grande**
- * (`AbcViewer`).
+ * su etiqueta con dos botones: desplegar y la lupa. Lo que cada uno despliega
+ * o pliega a mano se guarda en el aparato, por canción y partitura
+ * (`hooks/useAbcFoldChoices.ts`), y la hoja ya sale así. La lupa y tocar el
+ * pentagrama abren lo mismo: la partitura **en grande**, con ▶ Escuchar y
+ * transportar (`AbcViewer`; usuario, 12/12/2026).
+ *
+ * Los botones de una plegada que **es tuya** (de serie sale abierta: tu
+ * instrumento, o sin instrumento dicho) son los grandes y de color
+ * («Desplegar»): si la plegaste, la vas a querer abrir. Los de una que no es
+ * tuya son dos redondos discretos, y la lupa va un poco más marcada: con la
+ * de otro instrumento, lo normal es echarle un vistazo en grande y ya
+ * (usuario, 12/12/2026). Las dos filas miden lo mismo: nada salta.
  *
  * La hoja (zona espejo, `utils/songSheetAbc.ts`) pinta todas igual; esto es
  * de MCM Cantoral: el HTML preparado (`prepareAbcHtml`) y `abcFoldScript`
@@ -104,6 +111,19 @@ export function abcFolded(
     .filter((i) => i >= 0);
 }
 
+/**
+ * Las que son «tuyas» (por posición): las que de serie salen abiertas para
+ * quien toca `mine` (`abcFolded` sin nada elegido a mano). Plegadas, llevan
+ * los botones grandes; las demás, los discretos.
+ */
+export function abcOwnScores(
+  blocks: readonly AbcBlock[],
+  mine: readonly Instrumento[],
+): number[] {
+  const folded = abcFolded(blocks, mine);
+  return blocks.map((_, i) => i).filter((i) => !folded.includes(i));
+}
+
 /** Los instrumentos con partitura en la canción (para la consola). */
 export function abcInstruments(
   content: string | null | undefined,
@@ -139,6 +159,14 @@ export const ABC_FOLD_CSS = [
   '.abc:not(.abc-folded) .abc-tg svg{transform:rotate(180deg)}',
   '.abc .abc-tg-t::before{content:"Plegar"}',
   '.abc.abc-folded .abc-tg-t::before{content:"Desplegar"}',
+  // Plegada y no tuya (sin `abc-own`): dos redondos sin borde, con un fondo
+  // suave del color del texto; la lupa, en el color de los acordes. Mismo
+  // alto que los grandes.
+  '.abc.abc-folded:not(.abc-own) .abc-btn{width:2.2em;min-width:2.2em;padding:0;border-color:transparent;color:var(--sh-label)}',
+  '.abc.abc-folded:not(.abc-own) .abc-btn::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:currentColor;opacity:.1;pointer-events:none}',
+  '.abc.abc-folded:not(.abc-own) .abc-peek{color:var(--sh-chord)}',
+  '.abc.abc-folded:not(.abc-own) .abc-peek::after{opacity:.16}',
+  '.abc.abc-folded:not(.abc-own) .abc-tg-t{display:none}',
   '.abc .abc-box{cursor:zoom-in}',
   // Plegada, aunque abcjs le ponga estilo en línea a la caja.
   '.abc.abc-folded>.abc-box{display:none!important}',
@@ -150,7 +178,7 @@ export const ABC_FOLD_CSS = [
  * así salen ya en el primer pintado. `__abcAria(el)`: lo que dicen los
  * botones según esté plegada o no.
  */
-export const ABC_DECORATE_JS = `window.__abcAria=window.__abcAria||function(el){var f=el.classList.contains('abc-folded'),n=el.getAttribute('data-label')||'',d=n?' de '+n:'';var tg=el.querySelector('.abc-tg');if(tg){tg.setAttribute('aria-expanded',String(!f));tg.setAttribute('aria-label',(f?'Desplegar':'Plegar')+' la partitura'+d);}var pk=el.querySelector('.abc-peek');if(pk)pk.setAttribute('aria-label','Ver la partitura'+d+' sin desplegarla');};window.__abcDecorate=window.__abcDecorate||function(el,lbl){if(!lbl||lbl.querySelector('.abc-tools'))return;var t=document.createElement('span');t.className='abc-tools';t.innerHTML='<button type="button" class="abc-btn abc-tg">${ICON_CHEVRON}<span class="abc-tg-t"></span></button><button type="button" class="abc-btn abc-peek">${ICON_LUPA}</button>';lbl.appendChild(t);window.__abcAria(el);};`;
+export const ABC_DECORATE_JS = `window.__abcAria=window.__abcAria||function(el){var f=el.classList.contains('abc-folded'),n=el.getAttribute('data-label')||'',d=n?' de '+n:'';var tg=el.querySelector('.abc-tg');if(tg){tg.setAttribute('aria-expanded',String(!f));tg.setAttribute('aria-label',(f?'Desplegar':'Plegar')+' la partitura'+d);}var pk=el.querySelector('.abc-peek');if(pk)pk.setAttribute('aria-label','Ver en grande y escuchar la partitura'+d);};window.__abcDecorate=window.__abcDecorate||function(el,lbl){if(!lbl||lbl.querySelector('.abc-tools'))return;var t=document.createElement('span');t.className='abc-tools';t.innerHTML='<button type="button" class="abc-btn abc-tg">${ICON_CHEVRON}<span class="abc-tg-t"></span></button><button type="button" class="abc-btn abc-peek">${ICON_LUPA}</button>';lbl.appendChild(t);window.__abcAria(el);};`;
 
 /**
  * La hoja de una canción con partituras, ya como la va a ver esta persona:
@@ -162,13 +190,20 @@ export const ABC_DECORATE_JS = `window.__abcAria=window.__abcAria||function(el){
 export function prepareAbcHtml(
   html: string,
   folded: readonly number[],
+  /** Las tuyas (`abcOwnScores`): plegadas, con los botones grandes. */
+  own: readonly number[] = [],
 ): string {
   const MARK = '<div class="abc" data-abc=';
   if (!html.includes(MARK)) return html;
   let i = -1;
-  const marked = html.replace(/<div class="abc" data-abc=/g, (m) => {
+  const marked = html.replace(/<div class="abc" data-abc=/g, () => {
     i++;
-    return folded.includes(i) ? '<div class="abc abc-folded" data-abc=' : m;
+    const cls = [
+      'abc',
+      folded.includes(i) && 'abc-folded',
+      own.includes(i) && 'abc-own',
+    ].filter(Boolean);
+    return `<div class="${cls.join(' ')}" data-abc=`;
   });
   const head = `<style id="abc-fold-style">${ABC_FOLD_CSS}</style><script>${ABC_DECORATE_JS}</script>`;
   return marked.includes('</head>')
@@ -183,15 +218,18 @@ export function prepareAbcHtml(
  *    `{type:'abc-fold', index, folded}` para guardarlo y la hoja le hace
  *    sitio con `reflow` (misma letra, mismas columnas, la recién abierta a
  *    la vista), no con una maquetación entera.
- *  - La lupa: `{type:'abc-peek', index, tr}`, verla en un modal sin tocar la
- *    hoja.
- *  - El pentagrama abierto: `{type:'abc-open', index, tr}`, en grande.
+ *  - La lupa y el pentagrama abierto: `{type:'abc-open', index, tr}`, en
+ *    grande (con ▶ Escuchar), sin tocar la hoja.
  * Lo que se abre o cierra a mano se respeta al volver a pintar (transportar,
  * etc.), recordado por partitura (etiqueta + música), no por posición. Si
  * la hoja no venía preparada (`prepareAbcHtml`), pone el CSS y los botones.
+ * `own`: las tuyas (`abcOwnScores`), con los botones grandes.
  */
-export function abcFoldScript(folded: readonly number[]): string {
-  return `(function(){var F=${JSON.stringify(folded)};var d=document;if(!d.querySelector('.abc[data-abc]'))return true;
+export function abcFoldScript(
+  folded: readonly number[],
+  own: readonly number[] = [],
+): string {
+  return `(function(){var F=${JSON.stringify(folded)},O=${JSON.stringify(own)};var d=document;if(!d.querySelector('.abc[data-abc]'))return true;
 if(!d.getElementById('abc-fold-style')){var st=d.createElement('style');st.id='abc-fold-style';st.textContent=${JSON.stringify(ABC_FOLD_CSS)};d.head.appendChild(st);}
 ${ABC_DECORATE_JS}
 window.__abcFold=F;window.__abcUser=window.__abcUser||{};
@@ -200,7 +238,7 @@ var L=window.__SONG_LAYOUT__;function fit(el){if(!L)return;if(L.reflow)L.reflow(
 var els=d.querySelectorAll('.abc[data-abc]'),grew=false;
 for(var i=0;i<els.length;i++){var el=els[i],lb=el.firstElementChild;
 if(lb&&lb.classList.contains('abc-lbl')&&!lb.querySelector('.abc-tools')){window.__abcDecorate(el,lb);grew=true;}
-var u=window.__abcUser[key(el)];var fold=u===undefined?F.indexOf(i)>=0:u;
+el.classList.toggle('abc-own',O.indexOf(i)>=0);var u=window.__abcUser[key(el)];var fold=u===undefined?F.indexOf(i)>=0:u;
 if(el.classList.contains('abc-folded')!==fold){el.classList.toggle('abc-folded',fold);grew=true;}
 window.__abcAria(el);}
 if(grew)fit(null);
@@ -209,7 +247,7 @@ function idx(el){var all=d.querySelectorAll('.abc[data-abc]');for(var k=0;k<all.
 function tr(el){return parseInt(el.getAttribute('data-tr')||'0',10)||0;}
 function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}
 window.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var abc=t.closest('.abc[data-abc]');if(!abc)return;
-if(t.closest('.abc-peek')){e.stopImmediatePropagation();post({type:'abc-peek',index:idx(abc),tr:tr(abc)});return;}
+if(t.closest('.abc-peek')){e.stopImmediatePropagation();post({type:'abc-open',index:idx(abc),tr:tr(abc)});return;}
 if(t.closest('.abc-lbl')){e.stopImmediatePropagation();L=window.__SONG_LAYOUT__;if(L&&L.mark)L.mark();var f=!abc.classList.contains('abc-folded');abc.classList.toggle('abc-folded',f);window.__abcUser[window.__abcKey(abc)]=f;window.__abcAria(abc);post({type:'abc-fold',index:idx(abc),folded:f});fit(f?null:abc);return;}
 if(t.closest('.abc-box')&&!abc.classList.contains('abc-folded')){e.stopImmediatePropagation();post({type:'abc-open',index:idx(abc),tr:tr(abc)});}},true);
 true;})();`;
@@ -249,8 +287,7 @@ export const ABC_PLAY_JS = `(function(){var ctx=null,nodes=[],timer=null,speed=1
 
 /**
  * HTML de la partitura en grande: solo el pentagrama, a todo el ancho, y
- * ▶ Escuchar con sus velocidades (sin `listen: false`, el vistazo de la
- * lupa: solo el pentagrama).
+ * ▶ Escuchar con sus velocidades (`listen: false`: solo el pentagrama).
  */
 export function abcViewerHtml(i: {
   abc: string;

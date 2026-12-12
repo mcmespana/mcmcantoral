@@ -11,6 +11,16 @@
   label="…"}` estándar con la marca `{x_mcm_collapsed}` (las directivas `x_`
   las ignoran los demás lectores ChordPro: las canciones siguen sirviendo).
   Editor: atajo «Estrofas plegadas». Detalle: `docs/funcionalidades/PARTES_PLEGADAS.md`.
+## 2026-12-12 11:10 — Partituras: botones según de quién es y lupa con sonido
+
+- Una partitura plegada que **no es de tu instrumento** ya no lleva el
+  «Desplegar» grande y de color: ahora son dos botones redondos discretos
+  (desplegar y la lupa, esta un poco más marcada, que es lo que se usa con
+  la de otro). Las tuyas que pliegues siguen con los grandes. La fila mide
+  lo mismo: la hoja no se mueve.
+- **La lupa abre el visor en grande** (▶ Escuchar, velocidades y
+  transportar), el mismo que sale tocando el pentagrama. Antes era un
+  vistazo mudo en una ficha.
 
 ## 2026-12-11 23:20 — Hoja: tres flecos de maquetación
 

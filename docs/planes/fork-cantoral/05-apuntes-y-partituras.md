@@ -98,8 +98,12 @@ d2 dB c2 cA | B4 G4 |]
 - **Plegadas por instrumento** (MCM Cantoral, 10/12/2026): cada uno ve
   desplegadas las de lo que toca y las de «Partituras abiertas» (Ajustes,
   varias a la vez: el mismo iPad para violín y trompeta); las demás, en su
-  etiqueta con **«Desplegar»** y una **lupa** que la enseña en una ficha
-  (solo el pentagrama, sin tocar la hoja). Lo que cada uno despliega o
+  etiqueta con **desplegar** y una **lupa**. La lupa abre lo mismo que
+  tocar el pentagrama: el visor en grande con ▶ Escuchar y transportar, sin
+  tocar la hoja (12/12/2026; antes era una ficha muda). Los botones de una
+  plegada tuya (de serie sale abierta) son los grandes y de color; los de
+  una de otro instrumento, dos redondos discretos con la lupa algo más
+  marcada (12/12/2026). Lo que cada uno despliega o
   pliega se guarda en el aparato por canción y partitura
   (`hooks/useAbcFoldChoices.ts`) y la hoja ya sale así. Abrir o plegar no
   maqueta la hoja entera: `reflow` (misma letra y mismas columnas, la recién

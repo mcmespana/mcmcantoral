@@ -3,8 +3,8 @@
  * script que pliega las que no son de tus instrumentos (`folded`, de
  * `useAbcFoldedScores`, el mismo que va en el HTML) y pone sus acordes en tu
  * notación; lo que despliegas o pliegas a mano, guardado
- * (`hooks/useAbcFoldChoices.ts`); la lupa (verla en un modal, sin tocar la
- * hoja) y el visor en grande que se abre tocando el pentagrama.
+ * (`hooks/useAbcFoldChoices.ts`); y el visor en grande (con ▶ Escuchar),
+ * que abren igual la lupa y tocar el pentagrama.
  */
 import React, { useMemo, useState } from 'react';
 import AbcViewer, {
@@ -16,7 +16,12 @@ import {
   useAbcFoldedScores,
   useScoreInstruments,
 } from '@/hooks/useAbcFoldChoices';
-import { abcBlocks, abcChordsScript, abcFoldScript } from '@/utils/abcParts';
+import {
+  abcBlocks,
+  abcChordsScript,
+  abcFoldScript,
+  abcOwnScores,
+} from '@/utils/abcParts';
 import { h } from '@/utils/haptics';
 
 export function useAbcParts(
@@ -25,15 +30,18 @@ export function useAbcParts(
   /** Las plegadas que van en el HTML; sin darlas, las calcula aquí. */
   given?: readonly number[],
 ) {
-  const own = useAbcFoldedScores(file, content);
-  const folded = given ?? own;
+  const computed = useAbcFoldedScores(file, content);
+  const folded = given ?? computed;
   const mine = useScoreInstruments();
   const { notation } = useSettings().settings;
   const blocks = useMemo(() => abcBlocks(content), [content]);
+  const own = useMemo(() => abcOwnScores(blocks, mine), [blocks, mine]);
   const script = useMemo(
     () =>
-      blocks.length ? abcFoldScript(folded) + abcChordsScript(notation) : null,
-    [blocks, folded, notation],
+      blocks.length
+        ? abcFoldScript(folded, own) + abcChordsScript(notation)
+        : null,
+    [blocks, folded, own, notation],
   );
   const [open, setOpen] = useState<AbcViewerSource | null>(null);
   // Otra canción (quien dirige pasa a la siguiente): la partitura en grande
@@ -61,17 +69,12 @@ export function useAbcParts(
           rememberAbcFold(file, blocks, mine, d.index as number, d.folded);
         }
         return true;
+      // La lupa y el pentagrama abren lo mismo (`abc-peek`: hojas de antes).
       case 'abc-open':
       case 'abc-peek':
         if (b) {
           h.tap();
-          setOpen({
-            label: b.label,
-            abc: b.abc,
-            tr: d.tr ?? 0,
-            notation,
-            peek: d.type === 'abc-peek',
-          });
+          setOpen({ label: b.label, abc: b.abc, tr: d.tr ?? 0, notation });
         }
         return true;
       default:
@@ -83,7 +86,12 @@ export function useAbcParts(
   /** Su script detrás de otro (los apuntes) para `overlayScript`. */
   const withScript = (other: string | null | undefined) =>
     [other, script].filter(Boolean).join('\n') || null;
-  return { script, withScript, onMessage, viewer, folded };
+  /** Para `useSongProcessor`: plegadas y tuyas, ya en el HTML. */
+  const sheet = useMemo(
+    () => ({ abcFolded: folded, abcOwn: own }),
+    [folded, own],
+  );
+  return { script, withScript, onMessage, viewer, folded, own, sheet };
 }
 
 /** Los mensajes de la hoja: el primero que lo reconoce se lo queda. */
