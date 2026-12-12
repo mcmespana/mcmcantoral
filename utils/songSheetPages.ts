@@ -235,7 +235,7 @@ export const SHEET_PAGES_JS = `
     // El tamaño de letra se ajusta un poco (hasta un 20 % menos) si así
     // salen MENOS páginas: «si me falta solo un poco para que quepa, que
     // quepa» (usuario, 10/12/2026). Nada de última página con dos líneas.
-    // Y si cabe en una con sitio de sobra, un poco más grande. Pasa con el
+    // Y si cabe en una con sitio de sobra, más grande. Pasa con el
     // velo puesto o anclado al sitio: no se ve probar tamaños.
     function layoutAt(scale) {
       var fs = base * scale, gap = fs * 2.2;
@@ -263,11 +263,14 @@ export const SHEET_PAGES_JS = `
       }
       if (chosen.pages === 1) break;
     }
+    // Cabe en una a su tamaño: lo más grande que siga cabiendo en una
+    // (\`SHEET_ZOOM_JS\`; hasta \`MAX_UP_PX\`).
     if (chosen.scale === 1 && chosen.pages === 1 && pref !== 1) {
-      for (var ui = 0; ui < SCALES_UP.length; ui++) {
-        last = layoutAt(SCALES_UP[ui]);
-        if (last.pages === 1) { chosen = last; break; }
-      }
+      var up = largestFitting(upScales(base, Infinity), function (s) {
+        last = layoutAt(s);
+        return last.pages === 1;
+      });
+      if (up) chosen = last = up === last.scale ? last : layoutAt(up);
     }
     if (chosen !== last) chosen = layoutAt(chosen.scale);
     var whole = keepWhole(sheet, chosen, pageH);
