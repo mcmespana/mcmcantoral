@@ -81,6 +81,13 @@ evalúan tal cual (`__tests__/songSheetLayout.test.ts`).
 3. **Columnas (iPad)**: si la canción entera cabe en pantalla a 2–3 columnas,
    achicando la letra hasta un 20 % si hace falta, se reparte en columnas. Si
    no, una columna a su tamaño. En el móvil nunca caben dos columnas.
+4. **Zoom hacia arriba** (`utils/songSheetZoom.ts`, solo Cantoral): si la
+   canción cabe entera con sitio de sobra (una columna, columnas o una sola
+   página), la letra **crece** por encima del tamaño elegido hasta lo más
+   grande con lo que siga cabiendo: ×1,06 … ×1,8, nunca más de 44 px. No
+   cambia columnas ni páginas. Con «1 columna» elegida a mano, ni crece ni
+   encoge. Si luego se abre una partitura y ya no cabe, se hace scroll (a
+   columnas, se recoloca como siempre).
 
 Se recoloca al cargar, al girar, al cargar las fuentes, al abrir un estribillo
 plegado y cada vez que el puente de estilos (`__SONG_BRIDGE__`) cambia letra,
