@@ -207,6 +207,10 @@ export function ChordProHelpers({
   const items: [string, string][] = [
     ['Estribillo', '\n\n{soc}\n\n{eoc}\n'],
     ['Estrofa', '\n\n{sov}\n\n{eov}\n'],
+    [
+      'Estrofas plegadas',
+      '\n\n{start_of_verse: label="Otras estrofas"}\n{x_mcm_collapsed}\n\n{end_of_verse}\n',
+    ],
     ['Repite estribillo', '\n\n{chorus}\n'],
     ['Nota', '\n{comment: }\n'],
     ['Arreglo', '\n{arr: }\n'],

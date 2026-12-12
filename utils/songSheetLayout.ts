@@ -118,7 +118,7 @@ export const SHEET_CSS = `
   body .sheet > .sec.cue + .sec.cued { margin-top: var(--gap-line); }
   .sec.cue { break-after: avoid; -webkit-column-break-after: avoid; }
   .sheet > .sec:first-child { margin-top: 0; }
-  .sec > * + *, .rep-one > * + *, .rep-fold > * + * { margin-top: var(--gap-line); }
+  .sec > * + *, .rep-one > * + *, .rep-fold > * + *, .extra-fold > * + * { margin-top: var(--gap-line); }
   .sec > .lbl + *, .rep-one > .lbl + * { margin-top: 0.2em; }
   .rep-one + .rep-one { margin-top: var(--gap-big); }
   .ln {
@@ -249,8 +249,10 @@ export const SHEET_CSS = `
      el estribillo ya está a la vista. */
   body:not(.compact):not(.auto-compact) .rep-fold { display: none; }
   body.compact .rep-full, body.auto-compact .rep-full { display: none; }
-  details.rep-fold { padding-top: 0.1em; padding-bottom: 0.1em; }
-  details.rep-fold > summary {
+  details.rep-fold,
+  details.extra-fold { padding-top: 0.1em; padding-bottom: 0.1em; }
+  details.rep-fold > summary,
+  details.extra-fold > summary {
     list-style: none;
     display: flex;
     align-items: baseline;
@@ -259,10 +261,14 @@ export const SHEET_CSS = `
     min-height: 1.6em;
     -webkit-tap-highlight-color: transparent;
   }
-  details.rep-fold > summary::-webkit-details-marker { display: none; }
-  details.rep-fold > summary .lbl { margin: 0; font-size: 0.68em; white-space: nowrap; }
-  details.rep-fold .x { opacity: 0.75; font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
-  details.rep-fold .pv {
+  details.rep-fold > summary::-webkit-details-marker,
+  details.extra-fold > summary::-webkit-details-marker { display: none; }
+  details.rep-fold > summary .lbl,
+  details.extra-fold > summary .lbl { margin: 0; font-size: 0.68em; white-space: nowrap; }
+  details.rep-fold .x,
+  details.extra-fold .x { opacity: 0.75; font-weight: 600; letter-spacing: 0.02em; text-transform: none; }
+  details.rep-fold .pv,
+  details.extra-fold .pv {
     flex: 1;
     min-width: 0;
     color: var(--sh-muted);
@@ -272,8 +278,10 @@ export const SHEET_CSS = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  details.rep-fold[open] > summary { margin-bottom: 0.35em; }
-  details.rep-fold[open] .pv { display: none; }
+  details.rep-fold[open] > summary,
+  details.extra-fold[open] > summary { margin-bottom: 0.35em; }
+  details.rep-fold[open] .pv,
+  details.extra-fold[open] .pv { display: none; }
   /* Sin acordes: fuera los acordes, las líneas de solo acordes y las
      intros instrumentales enteras. */
   body.chords-hidden .c,
