@@ -29,6 +29,7 @@
 import type { Song } from 'chordsheetjs';
 import { ARR_SENTINEL } from './arrangements';
 import { convertChord, type Notation } from './chordNotation';
+import { foldFromSentinel, foldGroupHtml, isFoldSentinel } from './songFold';
 
 /** Centinela de `{chorus}`: se convierte en comentario antes de parsear. */
 export const CHORUS_REF_SENTINEL = '@@CHORUS@@';
@@ -75,65 +76,6 @@ export function markEnvsWithAbc(text: string): string {
       if (env.abc) {
         lines[env.at] = `{comment: ${ENV_SENTINEL}${env.type}:${env.label}}`;
         lines[i] = `{comment: ${ENV_END_SENTINEL}}`;
-      }
-      env = null;
-    }
-  }
-  return lines.join('\n');
-}
-
-/**
- * Partes plegadas («Otras estrofas», las que no se suelen cantar). En el
- * `.cho` son una estrofa ESTÁNDAR con su etiqueta y una marca de extensión
- * que otros lectores ChordPro ignoran (la especificación reserva las
- * directivas `x_…` para esto y pide que no den ni aviso):
- *
- *     {start_of_verse: label="Otras estrofas"}
- *     {x_mcm_collapsed}
- *     …letra…
- *     {end_of_verse}
- *
- * Un lector cualquiera las enseña como una estrofa más; aquí salen
- * plegadas tras su etiqueta. `markFoldedEnvs` (lo llama `parseChordPro`)
- * cambia apertura y cierre por comentarios y `buildSheet` los lee. Deja el
- * mismo número de líneas.
- */
-export const FOLD_SENTINEL = '@@FOLD@@';
-export const FOLD_END_SENTINEL = '@@FOLDEND@@';
-export const FOLD_DIRECTIVE = 'x_mcm_collapsed';
-export const FOLD_DEFAULT_LABEL = 'Otras estrofas';
-const FOLD_MARK_RE = /^\s*\{\s*x_mcm_collapsed\s*\}\s*$/i;
-
-/** Etiqueta de un `{start_of_verse …}`: `label="…"` o el texto suelto. */
-function envLabel(arg: string): string {
-  const a = arg.trim();
-  const m = a.match(/\blabel\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-  if (m) return (m[1] ?? m[2] ?? '').trim();
-  return /^\w+\s*=/.test(a) ? '' : a;
-}
-
-export function markFoldedEnvs(text: string): string {
-  if (!/x_mcm_collapsed/i.test(text)) return text;
-  const lines = text.split('\n');
-  let env: { at: number; label: string; folded: boolean } | null = null;
-  for (let i = 0; i < lines.length; i++) {
-    const st = ENV_START_RE.exec(lines[i]);
-    if (st) {
-      env =
-        st[1].toLowerCase() === 'verse'
-          ? { at: i, label: envLabel(st[2] ?? ''), folded: false }
-          : null;
-      continue;
-    }
-    if (!env) continue;
-    if (FOLD_MARK_RE.test(lines[i])) {
-      env.folded = true;
-      continue;
-    }
-    if (ENV_END_RE.test(lines[i])) {
-      if (env.folded) {
-        lines[env.at] = `{comment: ${FOLD_SENTINEL}${env.label}}`;
-        lines[i] = `{comment: ${FOLD_END_SENTINEL}}`;
       }
       env = null;
     }
@@ -678,15 +620,9 @@ export function buildSheet(song: Song, opts: BuildSheetOptions): SheetModel {
           });
           continue;
         }
-        if (value.startsWith(FOLD_END_SENTINEL)) {
+        if (isFoldSentinel(value)) {
           close();
-          folding = null;
-          continue;
-        }
-        if (value.startsWith(FOLD_SENTINEL)) {
-          close();
-          folding =
-            value.slice(FOLD_SENTINEL.length).trim() || FOLD_DEFAULT_LABEL;
+          folding = foldFromSentinel(value);
           continue;
         }
         if (value.startsWith(ENV_END_SENTINEL)) {
@@ -1204,27 +1140,12 @@ export function renderSheetHtml(
     const label =
       s.label ??
       (s.kind === 'chorus' || s.kind === 'bridge' ? KIND_LABEL[s.kind] : null);
-    // Parte plegada («Otras estrofas»): las secciones seguidas con la misma
-    // etiqueta van juntas en UN `<details>` cerrado. Una sola `<section>`
-    // (como las repeticiones), así el paginado la trata como un bloque.
     if (s.fold) {
-      let n = 1;
-      while (i + n < sections.length && sections[i + n].fold === s.fold) n++;
-      const group = sections.slice(i, i + n);
-      const inner = group
-        .map(
-          (r) =>
-            `<div class="extra-one${r.breakBefore === 2 ? ' gap2' : ''}">${sectionBody(r, lineNumbers, abcTranspose)}</div>`,
-        )
-        .join('');
-      const preview = firstLyric(s);
-      parts.push(
-        `<section class="sec verse extra${s.breakBefore === 2 ? ' gap2' : s.breakBefore === 0 ? ' gap0' : ''}" data-i="${i}" data-n="${n}">` +
-          `<details class="extra-fold"><summary><span class="lbl">${s.fold}</span>` +
-          (preview ? `<span class="pv">${preview}</span>` : '') +
-          `</summary>${inner}</details></section>`,
+      const g = foldGroupHtml(sections, i, (r) =>
+        sectionBody(r, lineNumbers, abcTranspose),
       );
-      i += n;
+      parts.push(g.html);
+      i += g.n;
       continue;
     }
     // Solo se pliega lo que se repite TAL CUAL: un estribillo con otros

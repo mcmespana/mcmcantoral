@@ -14,11 +14,11 @@ import { logger } from '@/utils/logger';
 import { convertChord, Notation } from './chordNotation';
 import { transposeKey } from './transposeKey';
 import { preprocessArrangements } from './arrangements';
+import { markFoldedEnvs } from './songFold';
 import {
   buildSheet,
   CHORUS_REF_SENTINEL,
   markEnvsWithAbc,
-  markFoldedEnvs,
   renderSheetHtml,
   renderSongMapHtml,
   sheetHasAbc,

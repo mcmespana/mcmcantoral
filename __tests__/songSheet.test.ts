@@ -6,12 +6,12 @@
  */
 import { ChordProParser } from 'chordsheetjs';
 import { preprocessArrangements } from '@/utils/arrangements';
+import { markFoldedEnvs } from '@/utils/songFold';
 import {
   buildSheet,
   buildSongMap,
   CHORUS_REF_SENTINEL,
   lyricsSimilarity,
-  markFoldedEnvs,
   normalizeLyrics,
   renderSheetHtml,
   renderSongMapHtml,
