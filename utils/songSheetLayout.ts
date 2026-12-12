@@ -282,6 +282,11 @@ export const SHEET_CSS = `
   details.extra-fold[open] > summary { margin-bottom: 0.35em; }
   details.rep-fold[open] .pv,
   details.extra-fold[open] .pv { display: none; }
+  /* Partes plegadas («Otras estrofas»): cerradas hasta que se abren. */
+  details.extra-fold > summary::before { content: '\\25B8'; opacity: 0.6; }
+  details.extra-fold[open] > summary::before { content: '\\25BE'; }
+  .extra-one + .extra-one { margin-top: var(--gap-sec); }
+  .extra-one.gap2 { margin-top: var(--gap-big); }
   /* Sin acordes: fuera los acordes, las líneas de solo acordes y las
      intros instrumentales enteras. */
   body.chords-hidden .c,
