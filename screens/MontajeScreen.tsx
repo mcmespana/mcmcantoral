@@ -6,8 +6,13 @@
  * La fase (montaje / desmontaje) es de todo el equipo: cambiarla se confirma.
  * Elegir varias cosas del material (mantener una fila) cambia la barra a
  * «Cogido · No se lleva · No lo encuentro · Pendiente».
+ *
+ * Con el inventario técnico (F4, `13-inventario-tecnico.md` §5.6): lo que se
+ * pide «Del inventario» se agrupa por dónde está ahora, y al cogerlo (y
+ * recogerlo) sale (y vuelve) del inventario: la salida se calcula de las
+ * marcas y se escribe aquí. Una **instalación** dice «Montar» y «Recoger».
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -27,6 +32,7 @@ import SiteNameSheet from '@/components/montaje/SiteNameSheet';
 import ImportSheet from '@/components/montaje/ImportSheet';
 import ReportSheet from '@/components/montaje/ReportSheet';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
+import InventarioPickerSheet from '@/components/montaje/InventarioPickerSheet';
 import { TaskSheet, TeamSheet } from '@/components/montaje/TeamSheets';
 import BottomBar, {
   BOTTOM_BAR_SPACE,
@@ -40,6 +46,17 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useMontaje, useMontajes, usePeoplePool } from '@/hooks/useMontajes';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
+import {
+  useInventarioActions,
+  useInventarioIndex,
+  useInventarioState,
+} from '@/hooks/useInventario';
+import {
+  conSitiosVivos,
+  estadoInstalacion,
+  lineaInstalacion,
+  lugarInstalacion,
+} from '@/services/montaje/inventario';
 import {
   dateLabel,
   myTeams,
@@ -85,6 +102,27 @@ function MontajeBody({ id }: { id: string }) {
   const { montaje, meta, actions, online, pending, ready } = useMontaje(id);
   const list = useMontajes();
   const pool = usePeoplePool();
+  const inv = useInventarioState();
+  const ix = useInventarioIndex();
+  const invActions = useInventarioActions();
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // La salida del inventario, al día con las marcas: lo cogido a la ida
+  // menos lo recogido a la vuelta (solo escribe si cambia). Hace falta el
+  // inventario cargado: con uno a medias se borraría lo que sí salió.
+  const hasRef = !!montaje?.items.some((it) => it.ref);
+  const hasSalida = !!ix.inv.salidas[id];
+  useEffect(() => {
+    if (!montaje || !meta || !inv.loaded) return;
+    if (!hasRef && !hasSalida) return;
+    invActions.syncSalida(meta, montaje);
+  }, [montaje, meta, inv.loaded, hasRef, hasSalida, ix, invActions]);
+
+  // Para coger: lo del inventario, en el sitio donde está ahora.
+  const vivo = useMemo(
+    () => (montaje ? conSitiosVivos(montaje, ix, id) : null),
+    [montaje, ix, id],
+  );
 
   const [section, setSection] = useState<Section | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -159,18 +197,35 @@ function MontajeBody({ id }: { id: string }) {
   const phase = montaje.phase;
   const trip = tripOf(phase);
   const selecting = selected.size > 0;
+  const fija = meta?.kind === 'fija';
 
   const changePhase = (p: WorkPhase) => {
     if (p === phase) return;
-    void confirmAsync({
-      title:
-        p === 'desmontaje' ? '¿Pasar al desmontaje?' : '¿Volver al montaje?',
-      message:
-        p === 'desmontaje'
-          ? 'Cambia para todo el equipo: el material pasa a la vuelta (recoger) y las tareas, a las de desmontaje.'
-          : 'Cambia para todo el equipo: vuelve la lista de coger y las tareas de montaje.',
-      confirmLabel: p === 'desmontaje' ? 'Pasar' : 'Volver',
-    }).then((ok) => {
+    void confirmAsync(
+      fija
+        ? {
+            title:
+              p === 'desmontaje'
+                ? '¿Pasar a recoger la instalación?'
+                : '¿Volver a montarla?',
+            message:
+              p === 'desmontaje'
+                ? 'Cambia para todo el equipo: la lista pasa a lo que hay que recoger. Lo que no se recoja sigue allí.'
+                : 'Cambia para todo el equipo: vuelve la lista de montar.',
+            confirmLabel: p === 'desmontaje' ? 'Recoger' : 'Volver',
+          }
+        : {
+            title:
+              p === 'desmontaje'
+                ? '¿Pasar al desmontaje?'
+                : '¿Volver al montaje?',
+            message:
+              p === 'desmontaje'
+                ? 'Cambia para todo el equipo: el material pasa a la vuelta (recoger) y las tareas, a las de desmontaje.'
+                : 'Cambia para todo el equipo: vuelve la lista de coger y las tareas de montaje.',
+            confirmLabel: p === 'desmontaje' ? 'Pasar' : 'Volver',
+          },
+    ).then((ok) => {
       if (!ok) return;
       h.toggle();
       setSelected(new Set());
@@ -219,14 +274,25 @@ function MontajeBody({ id }: { id: string }) {
         </Text>
       </View>
     ) : null;
-  const kicker = [dateLabel(meta?.date), meta?.place]
-    .filter(Boolean)
-    .join(' · ');
+  const kicker = fija
+    ? ['Instalación', meta ? lugarInstalacion(ix, meta) : undefined]
+        .filter(Boolean)
+        .join(' · ')
+    : [dateLabel(meta?.date), meta?.place].filter(Boolean).join(' · ');
+  const estado =
+    fija && meta
+      ? lineaInstalacion(estadoInstalacion(montaje), meta, ix)
+      : undefined;
   const header = (
     <>
       {kicker ? (
         <Text style={styles.kicker} numberOfLines={1}>
           {kicker}
+        </Text>
+      ) : null}
+      {estado ? (
+        <Text style={styles.estado} accessibilityLiveRegion="polite">
+          {estado}
         </Text>
       ) : null}
       {syncLine}
@@ -241,8 +307,14 @@ function MontajeBody({ id }: { id: string }) {
       onPress: () => setReportOpen(true),
     },
     {
+      key: 'inv',
+      label: 'Añadir del inventario',
+      icon: 'inventory',
+      onPress: () => setPickerOpen(true),
+    },
+    {
       key: 'add',
-      label: 'Añadir material a la lista',
+      label: 'Añadir algo a mano (alquilado, prestado…)',
       icon: 'playlist-add',
       onPress: () => setItemSheet({ row: null }),
     },
@@ -260,7 +332,7 @@ function MontajeBody({ id }: { id: string }) {
     },
     {
       key: 'edit',
-      label: 'Nombre, fecha y sitio',
+      label: fija ? 'Nombre, lugar y fechas' : 'Nombre, fecha y sitio',
       icon: 'edit',
       onPress: () => setForm('edit'),
     },
@@ -281,7 +353,10 @@ function MontajeBody({ id }: { id: string }) {
           key: 'archive',
           label: 'Archivar',
           icon: 'archive',
-          onPress: () => list.setArchived(id, true),
+          onPress: () => {
+            list.setArchived(id, true);
+            if (meta?.kind === 'fija') invActions.soltarSalida(id);
+          },
         },
   ];
 
@@ -389,7 +464,9 @@ function MontajeBody({ id }: { id: string }) {
       {screenOptions}
       {section === 'material' ? (
         <MaterialView
-          montaje={montaje}
+          montaje={vivo ?? montaje}
+          fija={fija}
+          onAddFromInventario={() => setPickerOpen(true)}
           actions={actions}
           phase={phase}
           onPhase={changePhase}
@@ -548,18 +625,37 @@ function MontajeBody({ id }: { id: string }) {
               title: v.title,
               date: v.date ?? null,
               place: v.place ?? null,
+              kind: v.kind ?? null,
+              lugar: v.lugar ?? null,
+              hasta: v.hasta ?? null,
             });
             setForm(null);
             h.success();
             return;
           }
           const newId = list.create(
-            { title: v.title, date: v.date, place: v.place },
+            {
+              title: v.title,
+              date: v.date,
+              place: v.place,
+              kind: v.kind,
+              lugar: v.lugar,
+              hasta: v.hasta,
+            },
             v.from,
           );
           setForm(null);
           h.success();
           openCantoral('Montaje', { id: newId });
+        }}
+      />
+      <InventarioPickerSheet
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        selfUso={id}
+        onAdd={(lineas) => {
+          actions.addFromInventario(lineas);
+          setSection('material');
         }}
       />
       <ContextMenuSheet
@@ -585,6 +681,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.sectionLabel,
       color: t.accentText,
       marginTop: spacing.sm,
+    },
+    estado: {
+      ...typography.subhead,
+      color: t.text,
+      fontWeight: '600',
+      marginTop: spacing.xs,
     },
     sync: {
       flexDirection: 'row',

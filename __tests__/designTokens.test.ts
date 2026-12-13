@@ -15,7 +15,14 @@ import fs from 'fs';
 import path from 'path';
 
 import { Colors } from '@/constants/colors';
-import { Palette, SheetPalette } from '@/constants/theme';
+import {
+  InventoryCategoryHues,
+  Palette,
+  SheetPalette,
+  ZoneTapeColors,
+} from '@/constants/theme';
+import { CATEGORIES as INVENTORY_CATEGORIES } from '@/services/inventario/taxonomy';
+import { ZONE_COLORS } from '@/services/inventario/model';
 import { radii, shadows } from '@/constants/uiStyles';
 import { SHEET_CSS } from '@/utils/songSheetLayout';
 import { onColor } from '@/utils/colorUtils';
@@ -134,6 +141,33 @@ describe('Atril: la letra ≥ 7:1 (AAA) en los cuatro temas', () => {
   it('los acordes se distinguen también sin color: van en negrita', () => {
     const rule = SHEET_CSS.match(/\n\s*\.c \{[^}]*\}/)?.[0] ?? '';
     expect(rule).toMatch(/font-weight:\s*700/);
+  });
+});
+
+describe('iconos de categoría del inventario (≥ 3:1)', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const p = Palette[mode];
+    it.each(Object.entries(InventoryCategoryHues))(
+      `${mode}: %s`,
+      (_id, hue) => {
+        expect(contrast(hue[mode], p.card)).toBeGreaterThanOrEqual(3);
+        expect(contrast(hue[mode], p.backgroundSunken)).toBeGreaterThanOrEqual(
+          3,
+        );
+      },
+    );
+  }
+
+  it('hay un color por categoría de la taxonomía', () => {
+    expect(Object.keys(InventoryCategoryHues).sort()).toEqual(
+      INVENTORY_CATEGORIES.map((c) => c.id).sort(),
+    );
+  });
+
+  it('hay un color de cinta por color de zona', () => {
+    expect(Object.keys(ZoneTapeColors).sort()).toEqual(
+      ZONE_COLORS.map((c) => c.id).sort(),
+    );
   });
 });
 

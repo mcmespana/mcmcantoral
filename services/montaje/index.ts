@@ -8,11 +8,12 @@ import { firebaseMontajes } from './firebase';
 import { MontajeStore } from './store';
 
 export * from './model';
+export * from './csv';
 export * from './report';
 export { MontajeStore } from './store';
 export type { MontajesState, MontajeRemote } from './store';
 
 export const montajeStore = new MontajeStore({
-  files: makeFiles('montajes'),
+  files: makeFiles('tecnica-montajes'),
   remote: firebaseMontajes,
 });

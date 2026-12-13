@@ -185,3 +185,42 @@ export const MaterialCategoryHues = {
   instrumentos: { dark: '#72D9B8', light: '#1F7A5E' },
   otros: { dark: '#B5AC9C', light: '#6B6354' },
 } as const;
+
+/**
+ * Categorías del inventario técnico (`13-inventario-tecnico.md`): como
+ * `MaterialCategoryHues`, un color **solo para el icono** (≥ 3:1 sobre la
+ * tarjeta y el fondo hundido; lo vigila `designTokens`).
+ */
+export const InventoryCategoryHues = {
+  cables: { dark: '#D2AE8A', light: '#7A5634' },
+  corriente: { dark: '#FFB86B', light: '#9A5200' },
+  altavoces: { dark: '#8DB8FF', light: '#2F5FB3' },
+  micros: { dark: '#7FD3FF', light: '#0F6A8F' },
+  mesas: { dark: '#C9A3FF', light: '#6B3FB0' },
+  adaptadores: { dark: '#B9C98A', light: '#56661F' },
+  luces: { dark: '#FFE07A', light: '#7D6200' },
+  soportes: { dark: '#A9B8C9', light: '#4A5A6B' },
+  instrumentos: { dark: '#72D9B8', light: '#1F7A5E' },
+  cajas: { dark: '#FF9A7A', light: '#A3471F' },
+  video: { dark: '#F2A0D8', light: '#9C2F7C' },
+  otros: { dark: '#B5AC9C', light: '#6B6354' },
+} as const;
+
+/**
+ * Los colores de cinta de las zonas (Iglesia, Salón…): son un **dato** (la
+ * cinta que lleva el material de verdad), por eso no cambian con el tema.
+ * Se pintan como punto pequeño con borde (`border` del tema), nunca de
+ * fondo.
+ */
+export const ZoneTapeColors = {
+  rojo: '#D93A2B',
+  naranja: '#F08A24',
+  amarillo: '#F2C230',
+  verde: '#3FA34D',
+  azul: '#2F6FD6',
+  morado: '#8A4FC2',
+  rosa: '#E86BA8',
+  blanco: '#F4F1EA',
+  negro: '#1A1A1A',
+  gris: '#8C8C8C',
+} as const;

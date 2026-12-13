@@ -6,7 +6,7 @@
  *
  * Sin `item`, es la hoja de «Añadir a la lista».
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -26,13 +26,19 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import {
   CATEGORIES,
+  ORIGENES,
   categoryLabel,
+  origenLabel,
   type CategoryId,
   type ItemMark,
   type ItemState,
   type MaterialItem,
+  type Origen,
   type Trip,
 } from '@/services/montaje';
+import { SIN_SITIO, sitioDeRef } from '@/services/montaje/inventario';
+import { useInventarioIndex } from '@/hooks/useInventario';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
@@ -44,7 +50,15 @@ export interface ItemDraft {
   site: string;
   cat: CategoryId;
   note?: string;
+  /** De fuera del inventario (alquilado, prestado, de casa). */
+  origen?: Origen;
 }
+
+const DE_QUIEN: Record<Origen['k'], string> = {
+  alquilado: '¿A quién? (Sonido Levante…)',
+  prestado: '¿Quién lo presta?',
+  casa: '¿De casa de quién?',
+};
 
 export default function ItemSheet({
   visible,
@@ -76,7 +90,14 @@ export default function ItemSheet({
   const t = useTheme();
   const styles = createStyles(t);
   const { height } = useWindowDimensions();
+  const ix = useInventarioIndex();
   const creating = !item;
+  // Ir a la ficha del inventario: al acabar de cerrarse la hoja.
+  const fichaAfterClose = useRef<string | null>(null);
+  const ref = item?.ref;
+  const refFicha = ref ? ix.ficha.get(ref.f) : undefined;
+  const refPieza = ref?.p ? ix.pieza.get(ref.p) : undefined;
+  const refDonde = ref ? sitioDeRef(ix, ref) : undefined;
   const [note, setNote] = useState('');
   const [taken, setTaken] = useState(expected);
   const [editing, setEditing] = useState(false);
@@ -108,6 +129,7 @@ export default function ItemSheet({
               site: item.site,
               cat: item.cat,
               note: item.note,
+              origen: item.origen,
             }
           : {
               name: '',
@@ -204,6 +226,11 @@ export default function ItemSheet({
     <BottomSheet
       visible={visible}
       onClose={saveNoteAndClose}
+      onCloseComplete={() => {
+        const id = fichaAfterClose.current;
+        fichaAfterClose.current = null;
+        if (id) openCantoral('Ficha', { id });
+      }}
       title={creating ? 'Añadir a la lista' : item.name}
     >
       <SheetScrollView
@@ -217,7 +244,58 @@ export default function ItemSheet({
               {expected} {expected === 1 ? 'unidad' : 'unidades'} · {item.site}{' '}
               · {categoryLabel(item.cat)}
               {item.note ? ` · ${item.note}` : ''}
+              {item.origen ? ` · ${origenLabel(item.origen)}` : ''}
             </Text>
+            {ref ? (
+              <Pressable
+                onPress={() => {
+                  if (!refFicha) return;
+                  h.navigate();
+                  fichaAfterClose.current = refFicha.id;
+                  saveNoteAndClose();
+                }}
+                disabled={!refFicha}
+                style={({ pressed }) => [
+                  styles.refRow,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="link"
+                accessibilityLabel={
+                  refFicha
+                    ? `Del inventario: ${refFicha.name}${refDonde ? `, ${refDonde === SIN_SITIO ? 'sin sitio' : `ahora ${refDonde.startsWith('En ') ? refDonde.toLowerCase() : `en ${refDonde}`}`}` : ''}. Abrir su ficha`
+                    : 'Ya no está en el inventario'
+                }
+              >
+                <MaterialIcons
+                  name="inventory"
+                  size={22}
+                  color={t.textSecondary}
+                />
+                <View style={styles.refBody}>
+                  <Text style={styles.refTitle} numberOfLines={1}>
+                    {refFicha
+                      ? `Del inventario: ${refPieza?.alias ?? refFicha.name}`
+                      : 'Ya no está en el inventario'}
+                  </Text>
+                  {refFicha && refDonde ? (
+                    <Text style={styles.refSub} numberOfLines={2}>
+                      {refDonde === SIN_SITIO
+                        ? 'Aún sin sitio en el inventario'
+                        : refDonde.startsWith('En ')
+                          ? `Ahora ${refDonde.charAt(0).toLowerCase()}${refDonde.slice(1)}`
+                          : `Ahora en ${refDonde}`}
+                    </Text>
+                  ) : null}
+                </View>
+                {refFicha ? (
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={22}
+                    color={t.textMuted}
+                  />
+                ) : null}
+              </Pressable>
+            ) : null}
             <View style={styles.options}>
               {option(
                 'ok',
@@ -385,6 +463,50 @@ export default function ItemSheet({
                 />
               ))}
             </View>
+            {!item?.ref ? (
+              <>
+                <Text style={styles.label}>De dónde sale</Text>
+                <View style={styles.cats}>
+                  <FilterChip
+                    label="Nuestro"
+                    selected={!draft.origen}
+                    onPress={() =>
+                      setDraft((d) => ({ ...d, origen: undefined }))
+                    }
+                    onCard
+                  />
+                  {ORIGENES.map((o) => (
+                    <FilterChip
+                      key={o.id}
+                      label={o.label}
+                      selected={draft.origen?.k === o.id}
+                      onPress={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          origen: { k: o.id, de: d.origen?.de },
+                        }))
+                      }
+                      onCard
+                    />
+                  ))}
+                </View>
+                {draft.origen ? (
+                  <TextInput
+                    value={draft.origen.de ?? ''}
+                    onChangeText={(de) =>
+                      setDraft((d) =>
+                        d.origen ? { ...d, origen: { ...d.origen, de } } : d,
+                      )
+                    }
+                    placeholder={DE_QUIEN[draft.origen.k]}
+                    placeholderTextColor={t.textMuted}
+                    style={[styles.input, styles.gapTop]}
+                    maxLength={80}
+                    accessibilityLabel="De quién es"
+                  />
+                ) : null}
+              </>
+            ) : null}
             <Text style={styles.label}>Nota de la lista</Text>
             <TextInput
               value={draft.note ?? ''}
@@ -410,6 +532,14 @@ export default function ItemSheet({
                   site: draft.site.trim(),
                   cat: draft.cat,
                   note: draft.note?.trim() || undefined,
+                  origen: draft.origen
+                    ? {
+                        k: draft.origen.k,
+                        ...(draft.origen.de?.trim()
+                          ? { de: draft.origen.de.trim() }
+                          : {}),
+                      }
+                    : undefined,
                 });
                 onClose();
               }}
@@ -549,6 +679,20 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       paddingHorizontal: spacing.md,
       minHeight: TouchTarget.live,
     },
+    refRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: TouchTarget.live,
+      paddingHorizontal: spacing.md,
+      marginBottom: spacing.sm,
+      borderRadius: radii.lg,
+      backgroundColor: t.cardRaised,
+    },
+    refBody: { flex: 1, gap: 2, paddingVertical: spacing.xs },
+    refTitle: { ...typography.subhead, color: t.text, fontWeight: '600' },
+    refSub: { ...typography.caption, color: t.textSecondary },
+    gapTop: { marginTop: spacing.sm },
     editLink: {
       flexDirection: 'row',
       alignItems: 'center',
