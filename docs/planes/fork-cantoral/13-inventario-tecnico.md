@@ -103,9 +103,12 @@ tecnica/
                     dueno?, st?, anio?, note?, visto? {at, by?, ok, lugar?},
                     u }
     duenos/<id>   { name, kind: 'persona' | 'empresa', u }
-    salidas/<uso> { <pieza>: qty }   ← lo que está fuera, por montaje o
-                                        instalación (F4)
-    revisiones/<id> { lugar, at, by?, fin?, n? }                      (F5)
+    salidas/<uso> { t, k: 'evento' | 'fija', lugar?, piezas/<pieza>: qty,
+                    u }             ← lo que tiene cada montaje o
+                                      instalación (F4; <uso> = su id)
+    revisiones/<id> { lugar? | dentro?, at, by?, fin?, u,
+                      m/<pieza> { s: ok|falta|otro|aqui, lugar?, limpio?,
+                                  cintas?, probado?, by?, at } }    (F5)
   historial/<pieza>/<id> { at, by?, k, txt }   ← bajo demanda (I-13)
   montajes/lista/<id>   (el índice de hoy + kind: 'evento' | 'fija',
                          activa?, periodos?)
@@ -235,9 +238,9 @@ herramienta de escritorio, no como una app estirada.
 | F0   | Este plan                                                                                                                 | ✅ 13/12       |
 | F1   | Modelo puro (taxonomía, inventario, búsqueda y filtros), almacén sin red, Firebase en `tecnica/`, montajes mudados; tests | ✅ 13/12       |
 | F2   | Inventario en el móvil: entrada, lista con filtros, alta en ráfaga, ficha y pieza, lugares y cajas, edición en bloque     | ✅ 13/12       |
-| F3   | Códigos: escanear (abrir, asignar, alta), separar lote para etiquetar, PDF de pegatinas QR                                | pendiente      |
-| F4   | Montajes con el inventario (pedir, agrupar por sitio, salidas y vueltas, orígenes) e Instalaciones                        | pendiente      |
-| F5   | Revisar y ordenar; día de pruebas; historial a la vista                                                                   | pendiente      |
+| F3   | Códigos: escanear (abrir, asignar, alta), separar lote para etiquetar, PDF de pegatinas QR                                | ✅ 13/12       |
+| F4   | Montajes con el inventario (pedir, agrupar por sitio, salidas y vueltas, orígenes) e Instalaciones                        | ✅ 13/12       |
+| F5   | Revisar y ordenar; día de pruebas; historial a la vista                                                                   | en curso       |
 | F6   | Fotos (Storage) e IA (ficha desde modelo, pedido → borrador)                                                              | pendiente (§9) |
 | F7   | Escritorio web a fondo                                                                                                    | pendiente      |
 
@@ -291,3 +294,34 @@ herramienta de escritorio, no como una app estirada.
   (lote y uno a uno), lista, ficha y borrado, sin errores de consola.
 - Pendiente para F7: los chips que se deslizan no llevan el elegido a la
   vista al abrir una hoja de edición.
+
+**F3.** `services/inventario/codes.ts` (códigos `MCM-0001`, escanear,
+etiquetar separando una unidad de un lote, `ponerQR`), `pegatinas.ts`
+(los dos formatos de hoja, SVG del QR con `qrcode`) e `imprimir.ts`
+(expo-print y compartir en el móvil; ventana de imprimir en web).
+`components/inventario/CodeScanner.tsx` (cámara con carga perezosa; en web,
+un campo) y `useEscanearAbrir.tsx` (lo que pasa al escanear desde cualquier
+pantalla). Tests `inventarioCodes` e `inventarioPegatinas`.
+
+- Probado en web: escanear (escrito) un código nuevo → alta con ese código →
+  volver a escanearlo en minúsculas abre la pieza; PDF de pegatinas.
+- Ricky y Hannah llevan ya `MCM-0001` y `MCM-0002` (de la prueba; sirven).
+
+**F4.** `services/inventario/salidas.ts`: la salida de cada montaje se
+calcula de sus marcas (cogido a la ida − recogido a la vuelta) y se guarda en
+`inventario/salidas/<id>` solo si cambia (`MontajeScreen`). Una pieza
+concreta va tal cual; «2 SM58» reparte entre las que no tiene otro montaje,
+prefiriendo las que ya tenía. `lugarAhora` / `dondeAhora`: lo instalado
+cuenta en el lugar de la instalación (filtros, grupos, zonas, avisos); lo de
+un evento, en «En Villancicos». «Fuera» solo cuenta eventos. Borrar un
+montaje o archivar una instalación suelta su salida (`soltarSalida`); un
+evento archivado no, para que lo no recogido siga a la vista.
+
+- Montajes: `ref` y `origen` en las líneas (`services/montaje/model.ts`),
+  `services/montaje/inventario.ts` (sitios vivos, añadir sin repetir),
+  `InventarioPickerSheet`; `kind: 'fija'`, `lugar` y `hasta` en el índice;
+  «Instalaciones» aparte en la lista.
+- `model.ts` pasaba de 1000 líneas: la lectura está en `parse.ts`.
+- Probado en web: instalación en Iglesia › Coro, Ricky del inventario, marcado
+  cogido → el inventario lo agrupa en «Iglesia › Coro · …»; borrar el
+  montaje lo devuelve a su sitio. Los datos de prueba están borrados.

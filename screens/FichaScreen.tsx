@@ -4,9 +4,17 @@
  * por sitio, cada una con su número o mote, su código, su estado y de quién
  * es. Tocar una pieza = su hoja. Si es una caja, lo que lleva dentro.
  *
- * Barra: «Añadir más» · «Mover» (todas) · «Estado» (todas) · «Editar».
- * De la hoja de una pieza a «¿Dónde va?» se encadena: se cierra una y se
- * abre la otra al terminar (`design.md` §5).
+ * Barra: «Añadir más» · «Etiquetar» · «Editar» · «Más» (mover todo, estado
+ * de todo, pegatinas QR). De la hoja de una pieza a «¿Dónde va?» o a la
+ * cámara se encadena: se cierra una y se abre la otra al terminar
+ * (`design.md` §5; iOS no apila dos `Modal`).
+ *
+ * Códigos (F3):
+ * - `?pieza=` abre la hoja de esa pieza al llegar (desde el escáner).
+ * - `?asignar=CÓDIGO`: un código desconocido que se quiere poner a una de
+ *   estas piezas; tocar una se lo pone (de un lote se separa una unidad).
+ * - «Etiquetar»: la cámara en ráfaga; cada etiqueta va a la siguiente
+ *   unidad sin código.
  */
 import React, { useMemo, useRef, useState } from 'react';
 import {
@@ -21,6 +29,10 @@ import {
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
+import ContextMenuSheet from '@/components/ContextMenuSheet';
+import CodeScanner, {
+  type ScanFeedback,
+} from '@/components/inventario/CodeScanner';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -47,24 +59,36 @@ import typography from '@/constants/typography';
 import {
   colorDe,
   dondeLabel,
+  inventarioStore,
   lugarDe,
   piezaName,
+  sinEtiqueta,
   specsLine,
   totalFicha,
   type Index,
   type Pieza,
   type ZoneColor,
 } from '@/services/inventario';
+import { FORMATOS, pegatinasHtml } from '@/services/inventario/pegatinas';
+import {
+  PopupBlockedError,
+  imprimirPegatinas,
+} from '@/services/inventario/imprimir';
+import { confirmAsync } from '@/utils/confirmDialog';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { logger } from '@/utils/logger';
 import { h } from '@/utils/haptics';
 
 export default function FichaScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, pieza, asignar } = useLocalSearchParams<{
+    id?: string;
+    pieza?: string;
+    asignar?: string;
+  }>();
   return (
     <TechGate>
       {id ? (
-        <FichaBody id={id} />
+        <FichaBody id={id} piezaParam={pieza} asignar={asignar?.trim()} />
       ) : (
         <EmptyState icon="inventory-2" title="Falta el material" />
       )}
@@ -105,7 +129,19 @@ function contenidoResumen(ix: Index, cajaId: string) {
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-function FichaBody({ id }: { id: string }) {
+type Aviso = { tone: 'ok' | 'warn' | 'error'; text: string };
+
+function FichaBody({
+  id,
+  piezaParam,
+  asignar,
+}: {
+  id: string;
+  /** Abrir la hoja de esta pieza al llegar. */
+  piezaParam?: string;
+  /** Un código para ponérselo a la pieza que se toque. */
+  asignar?: string;
+}) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
@@ -115,12 +151,31 @@ function FichaBody({ id }: { id: string }) {
   const ficha = ix.ficha.get(id);
   const piezas = useMemo(() => ix.deFicha.get(id) ?? [], [ix, id]);
 
-  const [piezaSheet, setPiezaSheet] = useState<string | null>(null);
+  const [piezaSheet, setPiezaSheet] = useState<string | null>(
+    piezaParam ?? null,
+  );
+  // Si cambia `?pieza=` con la pantalla ya abierta, se abre esa.
+  const [lastPiezaParam, setLastPiezaParam] = useState(piezaParam);
+  if (piezaParam !== lastPiezaParam) {
+    setLastPiezaParam(piezaParam);
+    if (piezaParam) setPiezaSheet(piezaParam);
+  }
   const [moving, setMoving] = useState<string[] | null>(null);
   const [fichaSheet, setFichaSheet] = useState(false);
   const [estadoSheet, setEstadoSheet] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [formatos, setFormatos] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  // La cámara: en ráfaga para etiquetar, o una vez para el código de una
+  // pieza (con su hoja cerrada mientras tanto).
+  const [scanOpen, setScanOpen] = useState(false);
+  const [scanMode, setScanMode] = useState<'etiquetar' | 'pieza'>('etiquetar');
+  const [scanned, setScanned] = useState<string | undefined>(undefined);
   // De la hoja de una pieza a «¿Dónde va?»: se abre al cerrarse la primera.
   const pendingMove = useRef<string[] | null>(null);
+  // De la hoja de una pieza a la cámara, y vuelta a la hoja.
+  const pendingScan = useRef<string | null>(null);
+  const resumePieza = useRef<string | null>(null);
 
   const title = ficha?.name ?? 'Material';
   const screenOptions = <Stack.Screen options={{ title }} />;
@@ -165,6 +220,86 @@ function FichaBody({ id }: { id: string }) {
         : null;
   })();
 
+  const quedan = sinEtiqueta(ix, id);
+  const sueltas = piezas.filter((p) => p.qty === 1 && p.st !== 'baja');
+  const lotes = piezas.filter((p) => p.qty > 1 && p.st !== 'baja').length;
+
+  const etiquetar = (code: string): ScanFeedback => {
+    // Las hápticas las pone el escáner.
+    const r = actions.etiquetarFicha(id, code);
+    if (r.taken) {
+      return { tone: 'warn', text: `Ya es de ${piezaName(ix, r.taken)}` };
+    }
+    if (r.done)
+      return { tone: 'ok', text: 'Ya está todo etiquetado', close: true };
+    // El índice de después (el de este render es el de antes).
+    const now = inventarioStore.index();
+    const p = r.piezaId ? now.pieza.get(r.piezaId) : undefined;
+    const text = `${code} → ${p ? piezaName(now, p) : ficha.name}`;
+    return sinEtiqueta(now, id) === 0
+      ? { tone: 'ok', text: `${text}. Ya está todo etiquetado`, close: true }
+      : { tone: 'ok', text };
+  };
+
+  const asignarA = (p: Pieza) => {
+    if (!asignar) return;
+    const r = actions.etiquetarPieza(p.id, asignar);
+    if (r.taken) {
+      h.error();
+      setAviso({
+        tone: 'warn',
+        text: `Ese código ya es de ${piezaName(ix, r.taken)}`,
+      });
+      return;
+    }
+    const now = inventarioStore.index();
+    const done = r.piezaId ? now.pieza.get(r.piezaId) : undefined;
+    h.success();
+    setAviso({
+      tone: 'ok',
+      text: `${asignar} → ${done ? piezaName(now, done) : ficha.name}`,
+    });
+    router.setParams({ asignar: undefined });
+  };
+
+  const imprimir = async (formato: (typeof FORMATOS)[number]['id']) => {
+    if (!sueltas.length) return;
+    const nuevos = sueltas.filter((p) => !p.code).length;
+    const ok = await confirmAsync({
+      title: `¿Imprimir ${sueltas.length} ${
+        sueltas.length === 1 ? 'pegatina' : 'pegatinas'
+      }?`,
+      message: [
+        nuevos
+          ? `${nuevos} ${nuevos === 1 ? 'recibe' : 'reciben'} un código MCM nuevo; las que ya tienen código salen con el suyo.`
+          : 'Salen con el código que ya llevan.',
+        lotes
+          ? `Los lotes (${lotes}) no llevan pegatina: etiquétalos antes para separarlos.`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+      confirmLabel: 'Imprimir',
+    });
+    if (!ok) return;
+    try {
+      const { pegatinas } = actions.ponerQR(sueltas.map((p) => p.id));
+      const html = await pegatinasHtml(pegatinas, formato);
+      await imprimirPegatinas(html, `Pegatinas ${ficha.name}`);
+      h.success();
+    } catch (e) {
+      logger.warn('[inventario] no se pudieron imprimir las pegatinas', e);
+      h.error();
+      setAviso({
+        tone: 'error',
+        text:
+          e instanceof PopupBlockedError
+            ? 'El navegador ha bloqueado la ventana de imprimir: permite las ventanas emergentes de esta página y vuelve a probar'
+            : 'No se pudieron preparar las pegatinas',
+      });
+    }
+  };
+
   const openLink = (url: string) =>
     void Linking.openURL(url).catch((e) =>
       logger.warn('[inventario] no se pudo abrir el enlace', e),
@@ -181,7 +316,8 @@ function FichaBody({ id }: { id: string }) {
         <Pressable
           onPress={() => {
             h.tap();
-            setPiezaSheet(p.id);
+            if (asignar) asignarA(p);
+            else setPiezaSheet(p.id);
           }}
           accessibilityRole="button"
           accessibilityLabel={[
@@ -193,7 +329,11 @@ function FichaBody({ id }: { id: string }) {
           ]
             .filter(Boolean)
             .join(', ')}
-          accessibilityHint="Abre la pieza para cambiarla"
+          accessibilityHint={
+            asignar
+              ? `Le pone el código ${asignar}`
+              : 'Abre la pieza para cambiarla'
+          }
           style={({ pressed }) => [
             styles.pieza,
             pressed && { backgroundColor: t.accentSoft },
@@ -288,6 +428,41 @@ function FichaBody({ id }: { id: string }) {
       >
         <SyncLine online={state.online} pending={state.pending} />
 
+        {asignar ? (
+          <View style={styles.banner} accessibilityLiveRegion="polite">
+            <MaterialIcons name="qr-code" size={22} color={t.accentText} />
+            <Text style={[styles.flex, styles.bannerText]}>
+              Toca la pieza que lleva «{asignar}»
+            </Text>
+            <Pressable
+              onPress={() => router.setParams({ asignar: undefined })}
+              accessibilityRole="button"
+              hitSlop={spacing.xs}
+              style={styles.bannerBtn}
+            >
+              <Text style={styles.link}>Cancelar</Text>
+            </Pressable>
+          </View>
+        ) : null}
+        {aviso ? (
+          <Text
+            style={[
+              styles.aviso,
+              {
+                color:
+                  aviso.tone === 'ok'
+                    ? t.success
+                    : aviso.tone === 'warn'
+                      ? t.accentText
+                      : t.danger,
+              },
+            ]}
+            accessibilityLiveRegion="polite"
+          >
+            {aviso.text}
+          </Text>
+        ) : null}
+
         <View style={styles.head}>
           <CatIcon cat={ficha.cat} big />
           <View style={styles.flex}>
@@ -378,22 +553,21 @@ function FichaBody({ id }: { id: string }) {
             live: true,
             onPress: () => openCantoral('Alta', { ficha: id }),
           },
-          {
-            key: 'move',
-            icon: 'drive-file-move',
-            label: 'Mover todo',
-            live: true,
-            disabled: !piezas.length,
-            onPress: () => setMoving(allIds),
-          },
-          {
-            key: 'state',
-            icon: 'build',
-            label: 'Estado de todo',
-            live: true,
-            disabled: !piezas.length,
-            onPress: () => setEstadoSheet(true),
-          },
+          ...(quedan
+            ? [
+                {
+                  key: 'label',
+                  icon: 'qr-code-scanner' as const,
+                  label: `Etiquetar (quedan ${quedan})`,
+                  live: true,
+                  onPress: () => {
+                    setAviso(null);
+                    setScanMode('etiquetar');
+                    setScanOpen(true);
+                  },
+                },
+              ]
+            : []),
           {
             key: 'edit',
             icon: 'edit',
@@ -401,20 +575,113 @@ function FichaBody({ id }: { id: string }) {
             live: true,
             onPress: () => setFichaSheet(true),
           },
+          {
+            key: 'more',
+            icon: 'more-horiz',
+            label: 'Más',
+            live: true,
+            onPress: () => setMenu(true),
+          },
         ]}
+      />
+
+      <ContextMenuSheet
+        visible={menu}
+        onClose={() => setMenu(false)}
+        title={ficha.name}
+        actions={[
+          {
+            key: 'move',
+            label: 'Mover todo',
+            icon: 'drive-file-move',
+            disabled: !piezas.length,
+            onPress: () => setMoving(allIds),
+          },
+          {
+            key: 'state',
+            label: 'Estado de todo',
+            icon: 'build',
+            disabled: !piezas.length,
+            onPress: () => setEstadoSheet(true),
+          },
+          {
+            key: 'qr',
+            label: sueltas.length
+              ? `Pegatinas QR (${sueltas.length})`
+              : 'Pegatinas QR (separa antes el lote)',
+            icon: 'qr-code-2',
+            disabled: !sueltas.length,
+            onPress: () => setFormatos(true),
+          },
+        ]}
+      />
+      <ContextMenuSheet
+        visible={formatos}
+        onClose={() => setFormatos(false)}
+        title="¿Qué hoja de pegatinas?"
+        actions={FORMATOS.map((f) => ({
+          key: f.id,
+          label: `${f.label} · ${f.detalle}`,
+          icon: 'print' as const,
+          onPress: () => void imprimir(f.id),
+        }))}
+      />
+      <CodeScanner
+        visible={scanOpen}
+        title={
+          scanMode === 'etiquetar'
+            ? `Etiquetar ${ficha.name}`
+            : 'Escanea su etiqueta'
+        }
+        subtitle={
+          scanMode === 'etiquetar'
+            ? quedan
+              ? `Quedan ${quedan} sin etiqueta`
+              : 'Ya está todo etiquetado'
+            : undefined
+        }
+        continuous={scanMode === 'etiquetar'}
+        onCode={(code) => {
+          if (scanMode === 'etiquetar') return etiquetar(code);
+          // El escáner enseña el «ok» y se cierra solo (`onClose`).
+          setScanned(code);
+          return { tone: 'ok', text: code, close: true };
+        }}
+        onClose={() => setScanOpen(false)}
+        onDismissed={() => {
+          const back = resumePieza.current;
+          resumePieza.current = null;
+          if (back) setPiezaSheet(back);
+        }}
       />
 
       <PiezaSheet
         visible={!!piezaSheet}
         piezaId={piezaSheet ?? undefined}
-        onClose={() => setPiezaSheet(null)}
+        scanned={scanned}
+        onClose={() => {
+          setScanned(undefined);
+          setPiezaSheet(null);
+        }}
         onCloseComplete={() => {
           const next = pendingMove.current;
           pendingMove.current = null;
           if (next) setMoving(next);
+          const scan = pendingScan.current;
+          pendingScan.current = null;
+          if (scan) {
+            resumePieza.current = scan;
+            setScanMode('pieza');
+            setScanOpen(true);
+          }
         }}
         onMove={(pid) => {
           pendingMove.current = [pid];
+          setPiezaSheet(null);
+        }}
+        onScan={() => {
+          pendingScan.current = piezaSheet;
+          setScanned(undefined);
           setPiezaSheet(null);
         }}
       />
@@ -594,4 +861,19 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     contentText: { ...typography.subhead, color: t.text, flex: 1 },
     link: { ...typography.button, color: t.accentText },
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: t.accentSoft,
+      borderRadius: radii.lg,
+      paddingHorizontal: spacing.md,
+      minHeight: TouchTarget.live,
+    },
+    bannerText: { ...typography.body, color: t.text, fontWeight: '600' },
+    bannerBtn: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+    },
+    aviso: { ...typography.subhead, fontWeight: '600' },
   });

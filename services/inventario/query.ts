@@ -16,9 +16,7 @@ import {
   ESTADOS,
   ESTADOS_AVISO,
   colorDe,
-  dondeLabel,
   estadoLabel,
-  lugarDe,
   piezaName,
   rutaLugar,
   type Estado,
@@ -34,6 +32,7 @@ import {
   specsLine,
   tipoOf,
 } from './taxonomy';
+import { dondeAhora, enEvento, lugarAhora } from './salidas';
 
 export type Flag =
   | 'sinCodigo'
@@ -116,7 +115,7 @@ export function searchText(ix: Index, p: Pieza): string {
     p.code,
     p.note,
     p.n ? `#${p.n}` : '',
-    dondeLabel(ix, p),
+    dondeAhora(ix, p),
     p.dueno ? ix.dueno.get(p.dueno)?.name : '',
     p.st !== 'bien' ? estadoLabel(p.st) : '',
   ];
@@ -152,7 +151,7 @@ function flagOk(ix: Index, p: Pieza, flag: Flag): boolean {
     case 'conCodigo':
       return !!p.code;
     case 'sinSitio':
-      return !lugarDe(ix, p);
+      return !lugarAhora(ix, p) && !enEvento(ix, p);
     case 'cajas':
       return !!p.caja;
     case 'fuera':
@@ -194,7 +193,7 @@ function matcher(ix: Index, f: Filtro, skip?: Facet) {
     if (skip !== 'duenos' && duenos.size && !duenos.has(p.dueno ?? 'org'))
       return false;
     if (skip !== 'lugares' && lugares.size) {
-      const l = lugarDe(ix, p);
+      const l = lugarAhora(ix, p);
       if (!l || !lugares.has(l.id)) return false;
     }
     if (skip !== 'cajas' && cajas.size && !inCajas(ix, p, cajas)) return false;
@@ -243,7 +242,7 @@ export function facetas(ix: Index, f: Filtro) {
   const estados = countBy(without('estados'), (p) => p.st);
   const duenos = countBy(without('duenos'), (p) => p.dueno ?? 'org');
   const lugares = countBy(without('lugares'), (p) =>
-    rutaLugar(ix, lugarDe(ix, p)?.id).map((l) => l.id),
+    rutaLugar(ix, lugarAhora(ix, p)?.id).map((l) => l.id),
   );
   const flagBase = without('flags');
   const flags = new Map<string, number>();
@@ -319,7 +318,7 @@ export interface Fila {
   sitios: Sitio[];
   /** Los estados que no son «Bien», sin repetir. */
   avisos: Estado[];
-  /** Unidades fuera (en un montaje o instalación). */
+  /** Unidades fuera (en un evento; lo instalado está en su sitio). */
   fuera: number;
 }
 
@@ -336,11 +335,11 @@ export interface Grupo {
 function fila(ix: Index, key: string, ficha: Ficha, ps: Pieza[]): Fila {
   const sitios = new Map<string, Sitio>();
   for (const p of ps) {
-    const label = dondeLabel(ix, p);
+    const label = dondeAhora(ix, p);
     const cur = sitios.get(label);
     if (cur) cur.qty += p.qty;
     else {
-      const color = colorDe(ix, lugarDe(ix, p)?.id);
+      const color = colorDe(ix, lugarAhora(ix, p)?.id);
       sitios.set(label, { label, qty: p.qty, ...(color ? { color } : {}) });
     }
   }
@@ -403,10 +402,16 @@ export function agrupar(ix: Index, ps: Pieza[], by: Agrupar): Grupo[] {
     let color: ZoneColor | undefined;
     let cat: string | undefined;
     if (by === 'lugar') {
-      const l = lugarDe(ix, p);
-      title = dondeLabel(ix, p);
+      // Dónde está AHORA: lo de una instalación, en su lugar; lo que se ha
+      // llevado un evento, en su propio grupo («En Villancicos»), al final.
+      const l = lugarAhora(ix, p);
+      title = dondeAhora(ix, p);
       key = title;
-      const o = l ? (order?.get(l.id) ?? 9999) : 99999;
+      const o = l
+        ? (order?.get(l.id) ?? 9999)
+        : enEvento(ix, p)
+          ? 99998
+          : 99999;
       sort = `${String(o).padStart(5, '0')}|${title}`;
       color = colorDe(ix, l?.id);
     } else if (by === 'categoria') {
@@ -508,7 +513,7 @@ export function avisos(ix: Index): Aviso[] {
     {
       id: 'sinSitio',
       label: 'Sin sitio',
-      n: sum((p) => !lugarDe(ix, p)),
+      n: sum((p) => !lugarAhora(ix, p) && !enEvento(ix, p)),
       filtro: { flags: ['sinSitio'] },
     },
   );
@@ -522,7 +527,7 @@ export function porZona(ix: Index) {
   return zonas.map((z) => {
     const n = ps
       .filter((p) => {
-        const l = lugarDe(ix, p);
+        const l = lugarAhora(ix, p);
         return !!l && rutaLugar(ix, l.id)[0]?.id === z.id;
       })
       .reduce((s, p) => s + p.qty, 0);

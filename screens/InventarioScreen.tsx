@@ -11,9 +11,18 @@
  *
  * Abre con filtros desde fuera: `openCantoral('Inventario', { f: JSON })`
  * (la entrada, los lugares) y con `focus=1` va directo al buscador.
+ *
+ * Códigos (F3):
+ * - **Escanear** en la barra (`useEscanearAbrir`).
+ * - `asignar=<código>`: se llega desde un código que no es de nada; tocar
+ *   una fila abre su ficha para elegir la pieza que lleva la etiqueta.
+ * - Con varias elegidas, **Pegatinas QR**: las que no tienen código reciben
+ *   un `MCM-…` y se imprime la hoja (los lotes no llevan etiqueta).
  */
 import React, { useMemo, useState } from 'react';
 import {
+  Alert,
+  Platform,
   Pressable,
   SectionList,
   StyleSheet,
@@ -21,7 +30,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
 import BottomBar, {
@@ -38,6 +47,7 @@ import FacetSheet, {
 import DestinoSheet from '@/components/inventario/DestinoSheet';
 import EstadoSheet from '@/components/inventario/EstadoSheet';
 import DuenoSheet from '@/components/inventario/DuenoSheet';
+import { useEscanearAbrir } from '@/components/inventario/useEscanearAbrir';
 import {
   ChipStrip,
   Choice,
@@ -58,6 +68,7 @@ import {
   filtrar,
   isEmptyFilter,
   rutaLugar,
+  siguientesQR,
   type Agrupar,
   type Destino,
   type Fila,
@@ -65,6 +76,13 @@ import {
   type Grupo,
   type Index,
 } from '@/services/inventario';
+import {
+  FORMATOS,
+  pegatinasHtml,
+  type FormatoId,
+} from '@/services/inventario/pegatinas';
+import { imprimirPegatinas } from '@/services/inventario/imprimir';
+import { logger } from '@/utils/logger';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { TouchTarget } from '@/constants/theme';
@@ -145,11 +163,29 @@ function lugarOptions(ix: Index, counts: Map<string, number>): FacetOption[] {
   return out;
 }
 
+/** Un aviso con un solo botón (en web, `window.alert`). */
+function avisar(title: string, message: string) {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+}
+
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
 function InventarioBody() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ f?: string; focus?: string }>();
+  const params = useLocalSearchParams<{
+    f?: string;
+    focus?: string;
+    asignar?: string;
+  }>();
+  const asignar = params.asignar?.trim() || undefined;
+  const escanear = useEscanearAbrir();
   const state = useInventarioState();
   const ix = useInventarioIndex();
   const actions = useInventarioActions();
@@ -161,6 +197,7 @@ function InventarioBody() {
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [sheet, setSheet] = useState<'mover' | 'estado' | 'dueno' | null>(null);
   const [folded, setFolded] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<'formato' | 'mas' | null>(null);
 
   const piezas = useMemo(() => filtrar(ix, filtro), [ix, filtro]);
   const grupos = useMemo(() => agrupar(ix, piezas, by), [ix, piezas, by]);
@@ -168,7 +205,7 @@ function InventarioBody() {
     () => (facet ? facetas(ix, filtro) : null),
     [ix, filtro, facet],
   );
-  const selecting = sel.size > 0;
+  const selecting = !asignar && sel.size > 0;
   const unidades = piezas.reduce((s, p) => s + p.qty, 0);
   const empty = ix.inv.piezas.length === 0;
 
@@ -220,13 +257,83 @@ function InventarioBody() {
   };
 
   const selIds = [...sel];
+  const done = () => {
+    h.success();
+    setSel(new Set());
+  };
+
+  // ── Pegatinas QR ──
+  const sueltasElegidas = () =>
+    selIds
+      .map((id) => ix.pieza.get(id))
+      .filter((p) => !!p && p.st !== 'baja' && p.qty === 1);
+  const pegatinas = () => {
+    if (!sueltasElegidas().length) {
+      avisar(
+        'Son lotes',
+        'Un lote no lleva etiqueta: sepáralo en su ficha para etiquetar cada unidad.',
+      );
+      return;
+    }
+    setMenu('formato');
+  };
+  const imprimir = async (formato: FormatoId) => {
+    const sueltas = sueltasElegidas();
+    const lotes = selIds.filter(
+      (id) => (ix.pieza.get(id)?.qty ?? 0) > 1,
+    ).length;
+    const nuevos = sueltas.filter((p) => !p?.code).length;
+    const message = [
+      nuevos
+        ? `Se ponen ${plural(nuevos, 'código nuevo', 'códigos nuevos')} (desde ${siguientesQR(ix, 1)[0]}).`
+        : '',
+      `Se imprimen ${plural(sueltas.length, 'pegatina', 'pegatinas')}.`,
+      lotes
+        ? `${plural(lotes, 'lote se queda', 'lotes se quedan')} sin etiqueta: sepáralos en su ficha.`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const ok = await confirmAsync({
+      title: 'Pegatinas QR',
+      message,
+      confirmLabel: 'Imprimir',
+    });
+    if (!ok) return;
+    const r = actions.ponerQR(selIds);
+    try {
+      const html = await pegatinasHtml(r.pegatinas, formato);
+      await imprimirPegatinas(html, 'Pegatinas MCM');
+      done();
+    } catch (e) {
+      logger.error('No se pudieron imprimir las pegatinas', e);
+      avisar(
+        'No se pudo imprimir',
+        'Los códigos ya están puestos. Vuelve a elegirlas y prueba otra vez.',
+      );
+    }
+  };
+
+  const borrar = () =>
+    void confirmAsync({
+      title: `¿Borrar ${selIds.length === 1 ? 'esta pieza' : `estas ${selIds.length} piezas`}?`,
+      message:
+        'Se quitan del inventario para todo el equipo. Lo que lleven dentro se queda donde estaban.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    }).then((ok) => {
+      if (!ok) return;
+      actions.borrarPiezas(selIds);
+      done();
+    });
+
   const bar: BottomBarItem[] = selecting
     ? [
         {
           key: 'mover',
           icon: 'drive-file-move',
           label: 'Mover',
-          showLabel: true,
+          // Sin etiquetas: así caben las cuatro acciones a 390 pt.
           live: true,
           onPress: () => setSheet('mover'),
         },
@@ -234,35 +341,22 @@ function InventarioBody() {
           key: 'estado',
           icon: 'build',
           label: 'Estado',
-          showLabel: true,
           live: true,
           onPress: () => setSheet('estado'),
         },
         {
-          key: 'dueno',
-          icon: 'account-circle',
-          label: 'Dueño',
+          key: 'qr',
+          icon: 'qr-code-2',
+          label: 'Pegatinas QR',
           live: true,
-          onPress: () => setSheet('dueno'),
+          onPress: pegatinas,
         },
         {
-          key: 'borrar',
-          icon: 'delete-outline',
-          label: 'Borrar',
+          key: 'mas',
+          icon: 'more-horiz',
+          label: 'Más: dueño, borrar',
           live: true,
-          onPress: () =>
-            void confirmAsync({
-              title: `¿Borrar ${selIds.length === 1 ? 'esta pieza' : `estas ${selIds.length} piezas`}?`,
-              message:
-                'Se quitan del inventario para todo el equipo. Lo que lleven dentro se queda donde estaban.',
-              confirmLabel: 'Borrar',
-              destructive: true,
-            }).then((ok) => {
-              if (!ok) return;
-              actions.borrarPiezas(selIds);
-              h.success();
-              setSel(new Set());
-            }),
+          onPress: () => setMenu('mas'),
         },
         {
           key: 'cancel',
@@ -291,11 +385,38 @@ function InventarioBody() {
           live: true,
           onPress: () => openCantoral('Lugares'),
         },
+        {
+          key: 'scan',
+          icon: 'qr-code-scanner',
+          label: 'Escanear',
+          live: true,
+          onPress: escanear.abrir,
+        },
       ];
 
   const header = (
     <View style={styles.header}>
       <SyncLine online={state.online} pending={state.pending} />
+      {asignar ? (
+        <View style={styles.banner} accessibilityRole="summary">
+          <MaterialIcons name="label-outline" size={24} color={t.accentText} />
+          <View style={styles.flex}>
+            <Text style={styles.bannerTitle}>¿A qué le pones «{asignar}»?</Text>
+            <Text style={styles.bannerText}>
+              Busca o toca la cosa; en su ficha eliges la pieza.
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => router.setParams({ asignar: undefined })}
+            hitSlop={spacing.sm}
+            style={styles.bannerCancel}
+            accessibilityRole="button"
+            accessibilityLabel="Cancelar: no ponerle el código a nada"
+          >
+            <Text style={styles.link}>Cancelar</Text>
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.search}>
         <MaterialIcons name="search" size={22} color={t.textMuted} />
         <TextInput
@@ -476,11 +597,15 @@ function InventarioBody() {
               selecting={selecting}
               selected={isSel(item)}
               onPress={() =>
-                selecting
-                  ? toggleFila(item)
-                  : openCantoral('Ficha', { id: item.ficha.id })
+                asignar
+                  ? openCantoral('Ficha', { id: item.ficha.id, asignar })
+                  : selecting
+                    ? toggleFila(item)
+                    : openCantoral('Ficha', { id: item.ficha.id })
               }
-              onLongPress={() => toggleFila(item)}
+              onLongPress={() => {
+                if (!asignar) toggleFila(item);
+              }}
             />
           </View>
         )}
@@ -541,6 +666,38 @@ function InventarioBody() {
           setSel(new Set());
         }}
       />
+      <ContextMenuSheet
+        visible={menu === 'formato'}
+        onClose={() => setMenu(null)}
+        title="¿Qué hoja de pegatinas?"
+        actions={FORMATOS.map((f) => ({
+          key: f.id,
+          label: `${f.label} · ${f.detalle}`,
+          icon: 'qr-code-2',
+          onPress: () => void imprimir(f.id),
+        }))}
+      />
+      <ContextMenuSheet
+        visible={menu === 'mas'}
+        onClose={() => setMenu(null)}
+        title={`${selIds.length === 1 ? '1 pieza' : `${selIds.length} piezas`}`}
+        actions={[
+          {
+            key: 'dueno',
+            label: 'Cambiar el dueño',
+            icon: 'account-circle',
+            onPress: () => setSheet('dueno'),
+          },
+          {
+            key: 'borrar',
+            label: 'Borrar',
+            icon: 'delete-outline',
+            destructive: true,
+            onPress: borrar,
+          },
+        ]}
+      />
+      {escanear.element}
     </View>
   );
 }
@@ -582,6 +739,21 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       fontVariant: ['tabular-nums'],
     },
     link: { ...typography.button, color: t.accentText },
+    flex: { flex: 1 },
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: t.accentSoft,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+    },
+    bannerTitle: { ...typography.title, color: t.text },
+    bannerText: { ...typography.caption, color: t.textSecondary },
+    bannerCancel: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+    },
     groupHead: {
       flexDirection: 'row',
       alignItems: 'center',

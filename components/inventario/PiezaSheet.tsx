@@ -7,6 +7,12 @@
  *
  * Se edita un borrador y se guarda de una vez. Un código que ya lleva otra
  * pieza no se guarda: se avisa y la hoja sigue abierta.
+ *
+ * Escanear el código (F3): esta hoja es un `Modal` y la cámara es otro, y
+ * iOS no apila dos. Por eso el botón llama a `onScan`: el padre cierra la
+ * hoja, abre el escáner al terminar de cerrarse, y la vuelve a abrir con
+ * `scanned`, que se pone en el borrador sin perder lo demás que se había
+ * cambiado.
  */
 import React, { useState } from 'react';
 import {
@@ -82,6 +88,8 @@ export default function PiezaSheet({
   onCloseComplete,
   piezaId,
   onMove,
+  onScan,
+  scanned,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -89,6 +97,10 @@ export default function PiezaSheet({
   piezaId?: string;
   /** Mover esta pieza: el padre cierra esta hoja y abre la de destino. */
   onMove?: (piezaId: string) => void;
+  /** Escanear su código: el padre cierra esta hoja y abre la cámara. */
+  onScan?: () => void;
+  /** El código recién escaneado: se pone al abrir (con lo demás intacto). */
+  scanned?: string;
 }) {
   const t = useTheme();
   const styles = createStyles(t);
@@ -109,8 +121,16 @@ export default function PiezaSheet({
   if (visible !== opened.v || (visible && piezaId !== opened.id)) {
     setOpened({ v: visible, id: piezaId });
     if (visible) {
-      setDraft(draftOf(pieza));
-      setError(null);
+      const code = scanned?.trim();
+      // Vuelta del escáner a la misma pieza: se conserva el borrador.
+      const base = code && opened.id === piezaId ? draft : draftOf(pieza);
+      setDraft(code ? { ...base, code } : base);
+      const other = code ? ix.code.get(normCode(code)) : undefined;
+      setError(
+        other && other.id !== piezaId
+          ? `Ya lo lleva ${piezaName(ix, other)}`
+          : null,
+      );
     }
   }
 
@@ -278,20 +298,43 @@ export default function PiezaSheet({
             {!lote ? (
               <>
                 <Text style={styles.label}>Código de la etiqueta</Text>
-                <TextInput
-                  value={draft.code}
-                  onChangeText={(code) => set({ code })}
-                  placeholder="El de la pegatina"
-                  placeholderTextColor={t.textMuted}
-                  style={[
-                    styles.input,
-                    error ? { borderColor: t.danger } : null,
-                  ]}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={120}
-                  accessibilityLabel="Código de la etiqueta"
-                />
+                <View style={styles.codeLine}>
+                  <TextInput
+                    value={draft.code}
+                    onChangeText={(code) => set({ code })}
+                    placeholder="El de la pegatina"
+                    placeholderTextColor={t.textMuted}
+                    style={[
+                      styles.input,
+                      styles.flex,
+                      error ? { borderColor: t.danger } : null,
+                    ]}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    maxLength={120}
+                    accessibilityLabel="Código de la etiqueta"
+                  />
+                  {onScan ? (
+                    <Pressable
+                      onPress={() => {
+                        h.tap();
+                        onScan();
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Escanear el código"
+                      style={({ pressed }) => [
+                        styles.scanBtn,
+                        pressed && { backgroundColor: t.accentSoft },
+                      ]}
+                    >
+                      <MaterialIcons
+                        name="qr-code-scanner"
+                        size={24}
+                        color={t.accentText}
+                      />
+                    </Pressable>
+                  ) : null}
+                </View>
                 {error ? (
                   <Text style={styles.error} accessibilityLiveRegion="polite">
                     {error}
@@ -424,6 +467,16 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textSecondary,
       marginTop: spacing.md,
       marginBottom: spacing.xs,
+    },
+    flex: { flex: 1 },
+    codeLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    scanBtn: {
+      width: TouchTarget.live,
+      height: TouchTarget.live,
+      borderRadius: radii.md,
+      backgroundColor: t.backgroundSunken,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     input: {
       ...typography.body,

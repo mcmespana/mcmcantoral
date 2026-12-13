@@ -14,7 +14,11 @@
  *   mismo sitio): no se duplica.
  *
  * Parámetros: `lugar` o `dentro` (dónde), `ficha` (añadir más de una que ya
- * existe), `cat` (empezar en una categoría).
+ * existe), `cat` (empezar en una categoría), `code` (un código leído que no
+ * era de nada: la siguiente alta es una pieza suelta con ese código).
+ *
+ * «Escanear etiquetas» (F3): la cámara en ráfaga; cada etiqueta nueva es una
+ * pieza suelta más con lo que dice el formulario y ese código.
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -33,6 +37,9 @@ import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import SpecsEditor from '@/components/inventario/SpecsEditor';
 import DestinoSheet from '@/components/inventario/DestinoSheet';
+import CodeScanner, {
+  type ScanFeedback,
+} from '@/components/inventario/CodeScanner';
 import {
   BlockTitle,
   CatIcon,
@@ -56,12 +63,14 @@ import {
   dondeLabel,
   fichaIgual,
   individualPorDefecto,
+  inventarioStore,
   isCajaTipo,
   tipoOf,
   isCatId,
   lugarDe,
   lugarLabel,
   piezaName,
+  porCodigo,
   totalFicha,
   type CatId,
   type Destino,
@@ -137,6 +146,7 @@ function AltaBody() {
     dentro?: string;
     ficha?: string;
     cat?: string;
+    code?: string;
   }>();
   const state = useInventarioState();
   const ix = useInventarioIndex();
@@ -169,6 +179,16 @@ function AltaBody() {
   const [alias, setAlias] = useState('');
   const [picking, setPicking] = useState(false);
   const [hechos, setHechos] = useState<Hecho[]>([]);
+  const [scanning, setScanning] = useState(false);
+  // Un código que llegó sin dueño: la siguiente alta es una pieza con él.
+  const [codigo, setCodigo] = useState<string | undefined>(
+    params.code?.trim() || undefined,
+  );
+  const [lastCodeParam, setLastCodeParam] = useState(params.code);
+  if (params.code !== lastCodeParam) {
+    setLastCodeParam(params.code);
+    if (params.code?.trim()) setCodigo(params.code.trim());
+  }
 
   const ficha = fichaId ? ix.ficha.get(fichaId) : undefined;
   const where = vivo(ix, destino);
@@ -184,6 +204,9 @@ function AltaBody() {
     ? undefined
     : fichaIgual(ix, { cat, tipo, specs, marca, modelo, name: shownName });
   const catDef = categoryOf(cat);
+  const codigoDe = codigo ? porCodigo(ix, codigo) : undefined;
+  // Con código, una pieza suelta.
+  const n = codigo ? 1 : qty;
 
   // Un modelo elegido con chip es de su tipo: al cambiar de tipo se suelta
   // (lo escrito a mano se queda).
@@ -212,30 +235,45 @@ function AltaBody() {
     setIndividual(null);
   };
 
-  const add = () => {
+  /**
+   * Dar de alta lo del formulario. Con `code` (el escáner o `?code=`), una
+   * pieza suelta con ese código. Devuelve cómo se llama lo añadido.
+   */
+  const add = (code?: string, quiet = false): string => {
     const year = Number(anio);
+    const qn = code ? 1 : qty;
     const done = actions.alta({
       ...(fichaId ? { fichaId } : {}),
       cat: ficha?.cat ?? cat,
       ...((ficha?.tipo ?? tipo) ? { tipo: ficha?.tipo ?? tipo } : {}),
       ...(ficha ? {} : { specs, marca, modelo }),
       name: shownName,
-      qty,
-      individual: indiv,
+      qty: qn,
+      individual: code ? true : indiv,
+      ...(code ? { codes: [code] } : {}),
       destino: where,
       ...(dueno ? { dueno } : {}),
       st,
       ...(year >= 1950 && year <= 2200 ? { anio: Math.floor(year) } : {}),
       ...(note.trim() ? { note } : {}),
-      ...(alias.trim() && qty === 1 ? { alias } : {}),
+      ...(alias.trim() && qn === 1 ? { alias } : {}),
     });
-    h.success();
+    // Desde el escáner, las hápticas las pone él.
+    if (!quiet) h.success();
     recordar(where);
-    const label = alias.trim() && qty === 1 ? alias.trim() : shownName;
+    // El nombre de verdad («Shure SM58 #3»), del índice de después.
+    const now = inventarioStore.index();
+    const first =
+      done.piezaIds.length === 1 ? now.pieza.get(done.piezaIds[0]) : undefined;
+    const label = first
+      ? piezaName(now, first)
+      : alias.trim() && qn === 1
+        ? alias.trim()
+        : shownName;
     setHechos((list) => [
       {
-        key: `${Date.now()}`,
-        text: `${qty > 1 ? `${qty} × ` : ''}${label}`,
+        key: `${Date.now()}-${code ?? ''}`,
+        text: `${qn > 1 ? `${qn} × ` : ''}${label}${code ? ` · ${code}` : ''}`,
         done,
         ...(caja && done.piezaIds.length === 1
           ? { caja: done.piezaIds[0] }
@@ -247,6 +285,32 @@ function AltaBody() {
     setName('');
     setAlias('');
     setNote('');
+    return label;
+  };
+
+  const addMain = () => {
+    if (codigo && codigoDe) {
+      h.error();
+      return;
+    }
+    add(codigo);
+    setCodigo(undefined);
+  };
+
+  /** Cada etiqueta nueva, una pieza más; las conocidas se avisan. */
+  const onScan = (raw: string): ScanFeedback => {
+    // Las hápticas las pone el escáner.
+    if (!ficha && !tipo) {
+      return { tone: 'error', text: 'Elige primero qué es' };
+    }
+    const code = raw.trim();
+    // El índice al día: en una ráfaga se leen varias antes de repintar.
+    const now = inventarioStore.index();
+    const other = porCodigo(now, code);
+    if (other) {
+      return { tone: 'warn', text: `Ya es de ${piezaName(now, other)}` };
+    }
+    return { tone: 'ok', text: `${code} → ${add(code, true)}` };
   };
 
   const undo = (hecho: Hecho) => {
@@ -386,7 +450,33 @@ function AltaBody() {
         )}
 
         <BlockTitle title="Cuántos" />
-        <View style={styles.qtyRow}>
+        {codigo ? (
+          <View style={styles.codeChip}>
+            <MaterialIcons name="qr-code" size={20} color={t.accentText} />
+            <View style={styles.flex}>
+              <Text style={styles.codeText} numberOfLines={1}>
+                Una pieza con el código {codigo}
+              </Text>
+              {codigoDe ? (
+                <Text style={styles.codeWarn}>
+                  Ya es de {piezaName(ix, codigoDe)}
+                </Text>
+              ) : null}
+            </View>
+            <Pressable
+              onPress={() => {
+                h.select();
+                setCodigo(undefined);
+              }}
+              style={styles.codeClose}
+              accessibilityRole="button"
+              accessibilityLabel={`Quitar el código ${codigo}`}
+            >
+              <MaterialIcons name="close" size={22} color={t.textSecondary} />
+            </Pressable>
+          </View>
+        ) : null}
+        <View style={[styles.qtyRow, codigo ? styles.hidden : null]}>
           <Stepper value={qty} onChange={setQty} label="Unidades" />
           {qty > 1 && !caja ? (
             <SegmentedControl
@@ -402,7 +492,7 @@ function AltaBody() {
             />
           ) : null}
         </View>
-        {qty > 1 && !caja ? (
+        {qty > 1 && !caja && !codigo ? (
           <Text style={styles.hint}>
             {indiv
               ? `${qty} piezas sueltas, numeradas (para etiquetarlas una a una).`
@@ -447,7 +537,7 @@ function AltaBody() {
                 />
               </View>
             ) : null}
-            {qty === 1 ? (
+            {n === 1 ? (
               <TextInput
                 value={alias}
                 onChangeText={setAlias}
@@ -560,14 +650,34 @@ function AltaBody() {
           {
             key: 'add',
             icon: 'add',
-            label: `Añadir${qty > 1 ? ` ${qty}` : ''}: ${shownName}`,
+            label: `Añadir${n > 1 ? ` ${n}` : ''}: ${shownName}`,
             primary: true,
             grow: true,
             strong: true,
             live: true,
-            onPress: add,
+            disabled: !!codigoDe,
+            onPress: addMain,
+          },
+          {
+            key: 'scan',
+            icon: 'qr-code-scanner',
+            label: 'Dar de alta escaneando etiquetas',
+            live: true,
+            onPress: () => {
+              h.tap();
+              setScanning(true);
+            },
           },
         ]}
+      />
+
+      <CodeScanner
+        visible={scanning}
+        title="Dar de alta escaneando"
+        subtitle={ficha || tipo ? shownName : 'Elige antes qué es'}
+        continuous
+        onCode={onScan}
+        onClose={() => setScanning(false)}
       />
 
       <DestinoSheet
@@ -597,6 +707,25 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     flex: { flex: 1 },
     pressed: { opacity: 0.7 },
+    hidden: { display: 'none' },
+    codeChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: t.accentSoft,
+      borderRadius: radii.md,
+      paddingLeft: spacing.md,
+      minHeight: TouchTarget.live,
+      marginBottom: spacing.sm,
+    },
+    codeText: { ...typography.body, color: t.text, fontWeight: '600' },
+    codeWarn: { ...typography.caption, color: t.danger },
+    codeClose: {
+      width: TouchTarget.live,
+      height: TouchTarget.live,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     where: {
       flexDirection: 'row',
       alignItems: 'center',

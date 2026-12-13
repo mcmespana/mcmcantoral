@@ -9,7 +9,11 @@ import { InventarioStore } from './store';
 
 export * from './taxonomy';
 export * from './model';
+export * from './parse';
 export * from './query';
+export * from './codes';
+export * from './salidas';
+export * from './revisar';
 export { InventarioStore } from './store';
 export type { InventarioState, TecnicaRemote } from './store';
 

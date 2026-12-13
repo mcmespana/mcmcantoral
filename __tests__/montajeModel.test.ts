@@ -1,18 +1,14 @@
 import {
-  categoryFromText,
   copyTitle,
   createMontaje,
   dateLabel,
   duplicateDoc,
-  importChanges,
   initials,
-  materialToCsv,
   myTeams,
   nextMark,
   normalizeUrl,
   parseDayInput,
   parseIndex,
-  parseMaterialCsv,
   parseMontaje,
   peopleSuggestions,
   pctLabel,
@@ -33,6 +29,12 @@ import {
   type ItemMark,
   type Montaje,
 } from '@/services/montaje/model';
+import {
+  categoryFromText,
+  importChanges,
+  materialToCsv,
+  parseMaterialCsv,
+} from '@/services/montaje/csv';
 
 /** Aplica cambios de `datos` a un JSON, como el almacén. */
 function applied(raw: unknown, changes: Change[]): unknown {

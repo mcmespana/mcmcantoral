@@ -8,6 +8,7 @@ import { firebaseMontajes } from './firebase';
 import { MontajeStore } from './store';
 
 export * from './model';
+export * from './csv';
 export * from './report';
 export { MontajeStore } from './store';
 export type { MontajesState, MontajeRemote } from './store';

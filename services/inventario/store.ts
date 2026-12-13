@@ -18,13 +18,12 @@ import type { CatalogFiles } from '@/services/catalog/filesTypes';
 import { getIn, setIn } from '@/services/montaje/model';
 import {
   buildIndex,
-  parseInventario,
-  parseLog,
   type Change,
   type Index,
   type Inventario,
   type LogEntry,
 } from './model';
+import { parseInventario, parseLog } from './parse';
 
 /** Lo que el almacén necesita de Firebase (rutas relativas a `tecnica/`). */
 export interface TecnicaRemote {

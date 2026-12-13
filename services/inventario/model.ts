@@ -25,9 +25,6 @@ import {
   autoName,
   defaultLote,
   isCajaTipo,
-  isCatId,
-  parseSpecs,
-  tipoOf,
   type CatId,
   type Specs,
 } from './taxonomy';
@@ -46,7 +43,7 @@ export const ESTADOS = [
 
 export type Estado = (typeof ESTADOS)[number]['id'];
 
-const ESTADO_IDS = new Set<string>(ESTADOS.map((e) => e.id));
+export const ESTADO_IDS = new Set<string>(ESTADOS.map((e) => e.id));
 
 export const estadoLabel = (e: Estado): string =>
   ESTADOS.find((x) => x.id === e)?.label ?? 'Bien';
@@ -75,7 +72,7 @@ export const ZONE_COLORS = [
 
 export type ZoneColor = (typeof ZONE_COLORS)[number]['id'];
 
-const ZONE_IDS = new Set<string>(ZONE_COLORS.map((c) => c.id));
+export const ZONE_IDS = new Set<string>(ZONE_COLORS.map((c) => c.id));
 
 export interface Lugar {
   id: string;
@@ -117,6 +114,10 @@ export interface Visto {
   ok: boolean;
   /** Visto en otro sitio que el suyo. */
   lugar?: string;
+  /** Lo comprobado en la revisión (F5). */
+  limpio?: true;
+  cintas?: true;
+  probado?: true;
 }
 
 export interface Pieza {
@@ -159,8 +160,56 @@ export interface Inventario {
   fichas: Ficha[];
   piezas: Pieza[];
   duenos: Dueno[];
-  /** Lo que está fuera, por montaje o instalación (F4): pieza → unidades. */
-  salidas: Record<string, Record<string, number>>;
+  /** Lo que está fuera, por montaje o instalación (F4). */
+  salidas: Record<string, Salida>;
+  /** Revisiones de un lugar o una caja (F5), la más reciente primero. */
+  revisiones: Revision[];
+}
+
+/** Lo marcado de una pieza en una revisión. */
+export interface Marca {
+  /**
+   * ok = está · falta = no aparece · otro = está en otro sitio (`lugar`) ·
+   * aqui = no era de aquí pero está aquí (se mueve aquí al cerrar).
+   */
+  s: 'ok' | 'falta' | 'otro' | 'aqui';
+  lugar?: string;
+  limpio?: true;
+  cintas?: true;
+  probado?: true;
+  by?: string;
+  at: number;
+}
+
+/**
+ * «Revisar y ordenar» un lugar o una caja (`13-inventario-tecnico.md` §5.7):
+ * varias personas pueden marcar a la vez (cada pieza es su propia ruta).
+ */
+export interface Revision {
+  id: string;
+  /** Lo que se revisa: un lugar o una caja. */
+  lugar?: string;
+  dentro?: string;
+  at: number;
+  by?: string;
+  /** Cerrada: cuándo. */
+  fin?: number;
+  m: Record<string, Marca>;
+  u: number;
+}
+
+/**
+ * Lo que se ha llevado un montaje (`k: 'evento'`) o lo que está montado en
+ * una instalación (`k: 'fija'`, con su `lugar`: el coro de octubre a junio).
+ * La clave es el id del montaje. Lo escribe el montaje al coger y recoger.
+ */
+export interface Salida {
+  t: string;
+  k: 'evento' | 'fija';
+  lugar?: string;
+  /** Pieza → unidades. */
+  piezas: Record<string, number>;
+  u: number;
 }
 
 export const EMPTY: Inventario = {
@@ -169,165 +218,8 @@ export const EMPTY: Inventario = {
   piezas: [],
   duenos: [],
   salidas: {},
+  revisiones: [],
 };
-
-// ─── Lectura (sin fiarse de lo que llegue) ───────────────────────────────────
-
-type Raw = Record<string, unknown>;
-
-const isObj = (v: unknown): v is Raw =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
-
-function str(v: unknown, max = 500): string | undefined {
-  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
-}
-
-function entries(v: unknown): [string, unknown][] {
-  if (Array.isArray(v)) return v.map((x, i) => [String(i), x]);
-  return isObj(v) ? Object.entries(v) : [];
-}
-
-const opt = <K extends string, V>(k: K, v: V | undefined) =>
-  (v === undefined ? {} : { [k]: v }) as { [P in K]?: V };
-
-export function parseLugar(id: string, v: unknown): Lugar | null {
-  if (!isObj(v)) return null;
-  const name = str(v.name, 80);
-  if (!name) return null;
-  const color = typeof v.color === 'string' && ZONE_IDS.has(v.color);
-  return {
-    id,
-    name,
-    ...opt('parent', str(v.parent, 40)),
-    ...(color ? { color: v.color as ZoneColor } : {}),
-    order: num(v.order) ?? 0,
-    ...(v.ext === true ? { ext: true } : {}),
-    ...opt('note', str(v.note, 1000)),
-    u: num(v.u) ?? 0,
-  };
-}
-
-export function parseFicha(id: string, v: unknown): Ficha | null {
-  if (!isObj(v)) return null;
-  const name = str(v.name, 120);
-  if (!name) return null;
-  const links: Link[] = [];
-  for (const [lid, l] of entries(v.links)) {
-    if (!isObj(l)) continue;
-    const url = str(l.url, 2000);
-    if (url) links.push({ id: lid, title: str(l.title, 120) ?? url, url });
-  }
-  const cat = isCatId(v.cat) ? v.cat : 'otros';
-  const tipo = str(v.tipo, 40);
-  return {
-    id,
-    name,
-    cat,
-    ...(tipo && tipoOf(cat, tipo) ? { tipo } : {}),
-    ...opt('marca', str(v.marca, 60)),
-    ...opt('modelo', str(v.modelo, 80)),
-    ...opt('specs', parseSpecs(v.specs)),
-    ...opt('img', str(v.img, 2000)),
-    links,
-    ...opt('note', str(v.note, 2000)),
-    u: num(v.u) ?? 0,
-  };
-}
-
-function parseVisto(v: unknown): Visto | undefined {
-  if (!isObj(v)) return undefined;
-  const at = num(v.at);
-  if (at === undefined) return undefined;
-  return {
-    at,
-    ...opt('by', str(v.by, 4)),
-    ok: v.ok !== false,
-    ...opt('lugar', str(v.lugar, 40)),
-  };
-}
-
-export function parsePieza(id: string, v: unknown): Pieza | null {
-  if (!isObj(v)) return null;
-  const f = str(v.f, 40);
-  if (!f) return null;
-  const qty = num(v.qty);
-  const n = num(v.n);
-  const anio = num(v.anio);
-  const dentro = str(v.dentro, 40);
-  const lugar = dentro ? undefined : str(v.lugar, 40);
-  return {
-    id,
-    f,
-    qty: qty && qty >= 1 ? Math.floor(qty) : 1,
-    ...(n && n >= 1 ? { n: Math.floor(n) } : {}),
-    ...opt('alias', str(v.alias, 60)),
-    ...opt('code', str(v.code, 120)),
-    ...opt('lugar', lugar),
-    ...(dentro && dentro !== id ? { dentro } : {}),
-    ...(v.caja === true ? { caja: true } : {}),
-    ...opt('dueno', str(v.dueno, 40)),
-    st:
-      typeof v.st === 'string' && ESTADO_IDS.has(v.st)
-        ? (v.st as Estado)
-        : 'bien',
-    ...(anio && anio >= 1950 && anio <= 2200 ? { anio: Math.floor(anio) } : {}),
-    ...opt('note', str(v.note, 2000)),
-    ...opt('visto', parseVisto(v.visto)),
-    u: num(v.u) ?? 0,
-  };
-}
-
-export function parseDueno(id: string, v: unknown): Dueno | null {
-  if (!isObj(v)) return null;
-  const name = str(v.name, 80);
-  if (!name) return null;
-  return {
-    id,
-    name,
-    kind: v.kind === 'empresa' ? 'empresa' : 'persona',
-    u: num(v.u) ?? 0,
-  };
-}
-
-const byOrder = (a: Lugar, b: Lugar) =>
-  a.order - b.order || a.name.localeCompare(b.name, 'es');
-
-export function parseInventario(raw: unknown): Inventario {
-  const r = isObj(raw) ? raw : {};
-  const list = <T>(v: unknown, parse: (id: string, x: unknown) => T | null) =>
-    entries(v)
-      .map(([id, x]) => parse(id, x))
-      .filter((x): x is T => !!x);
-
-  const fichas = list(r.fichas, parseFicha);
-  const fichaIds = new Set(fichas.map((f) => f.id));
-  // Una pieza sin ficha no se puede pintar: fuera.
-  const piezas = list(r.piezas, parsePieza).filter((p) => fichaIds.has(p.f));
-
-  const salidas: Inventario['salidas'] = {};
-  for (const [uso, v] of entries(r.salidas)) {
-    const out: Record<string, number> = {};
-    for (const [pid, q] of entries(v)) {
-      const n = num(q);
-      if (n && n > 0) out[pid] = Math.floor(n);
-    }
-    if (Object.keys(out).length) salidas[uso] = out;
-  }
-
-  return {
-    lugares: list(r.lugares, parseLugar).sort(byOrder),
-    fichas: fichas.sort((a, b) => a.name.localeCompare(b.name, 'es')),
-    piezas,
-    duenos: list(r.duenos, parseDueno).sort((a, b) =>
-      a.name.localeCompare(b.name, 'es'),
-    ),
-    salidas,
-  };
-}
 
 // ─── Índice (búsquedas rápidas) ──────────────────────────────────────────────
 
@@ -347,8 +239,19 @@ export interface Index {
   enLugar: Map<string, Pieza[]>;
   /** Código → pieza. */
   code: Map<string, Pieza>;
-  /** Unidades fuera de cada pieza (todas las salidas). */
+  /**
+   * Unidades fuera de cada pieza: las que están en un evento. Lo instalado no
+   * cuenta: está en su sitio (el de la instalación), no «fuera».
+   */
   fuera: Map<string, number>;
+  /** En qué montajes o instalaciones está cada pieza, y cuántas. */
+  usos: Map<string, Uso[]>;
+}
+
+export interface Uso {
+  uso: string;
+  s: Salida;
+  qty: number;
 }
 
 function push<K, V>(m: Map<K, V[]>, k: K, v: V) {
@@ -377,9 +280,12 @@ export function buildIndex(inv: Inventario): Index {
   }
   for (const list of deFicha.values()) list.sort(byNum);
   const fuera = new Map<string, number>();
-  for (const out of Object.values(inv.salidas)) {
-    for (const [pid, q] of Object.entries(out)) {
-      fuera.set(pid, (fuera.get(pid) ?? 0) + q);
+  const usos = new Map<string, Uso[]>();
+  for (const [uso, sal] of Object.entries(inv.salidas)) {
+    for (const [pid, q] of Object.entries(sal.piezas)) {
+      if (!pieza.has(pid)) continue;
+      if (sal.k === 'evento') fuera.set(pid, (fuera.get(pid) ?? 0) + q);
+      push(usos, pid, { uso, s: sal, qty: q });
     }
   }
   return {
@@ -394,6 +300,7 @@ export function buildIndex(inv: Inventario): Index {
     enLugar,
     code,
     fuera,
+    usos,
   };
 }
 
@@ -551,6 +458,8 @@ export function newId(now: number, rand: () => number = Math.random): string {
 }
 
 /** Lo que se guarda: sin `id` ni campos vacíos (RTDB no quiere `undefined`). */
+type Raw = Record<string, unknown>;
+
 function clean(o: object): Raw {
   const out: Raw = {};
   for (const [k, v] of Object.entries(o)) {
@@ -630,24 +539,6 @@ export function logChange(piezaId: string, e: LogEntry): Change {
   return { path: ['historial', piezaId, e.id], value: clean(e) };
 }
 
-export function parseLog(raw: unknown): LogEntry[] {
-  const out: LogEntry[] = [];
-  for (const [id, v] of entries(raw)) {
-    if (!isObj(v)) continue;
-    const txt = str(v.txt, 500);
-    const t = num(v.at);
-    if (!txt || t === undefined) continue;
-    out.push({
-      id,
-      at: t,
-      ...opt('by', str(v.by, 4)),
-      k: (str(v.k, 20) ?? 'cambio') as LogKind,
-      txt,
-    });
-  }
-  return out.sort((a, b) => b.at - a.at);
-}
-
 /** Contexto de cada cambio: la hora, las iniciales y cómo hacer ids. */
 export interface Ctx {
   now: number;
@@ -668,7 +559,7 @@ function log(ctx: Ctx, piezaId: string, k: LogKind, txt: string): Change {
 /** Dónde poner algo: un lugar, una caja o ninguno («Sin sitio»). */
 export type Destino = { lugar: string } | { dentro: string } | null;
 
-function place(p: Pieza, d: Destino): Pieza {
+export function place(p: Pieza, d: Destino): Pieza {
   const { lugar: _l, dentro: _d, ...rest } = p;
   if (!d) return { ...rest };
   return 'lugar' in d

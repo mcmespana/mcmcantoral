@@ -4,7 +4,29 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-13 21:15 — Área técnica: espacios y cajas ya dados de alta
+## 2026-12-13 04:40 — Área técnica: códigos QR, pegatinas y montajes con el inventario
+
+- **Escanear** desde la entrada, el inventario y la ficha: un código conocido
+  abre su pieza; uno nuevo ofrece darlo de alta o ponérselo a algo. En web se
+  escribe (o lo teclea un lector USB).
+- **Etiquetar**: la ficha escanea pegatina tras pegatina; si es un lote, se
+  separa una unidad y se queda con el código. El alta también escanea en
+  ráfaga.
+- **Pegatinas QR** propias (`MCM-0001`…): se eligen piezas y sale un PDF para
+  imprimir, en hoja de 24 (70×37 mm) o de 65 (38×21 mm). Nueva dependencia
+  JS: `qrcode`.
+- **Montajes con el inventario**: añadir material del inventario (una pieza
+  concreta o «2 SM58»), con su sitio de ahora para ir a cogerlo; cada línea
+  puede ser alquilada, prestada o de casa de alguien.
+- Lo cogido a la ida sale del inventario («1 fuera») hasta que se recoge a la
+  vuelta. Al borrar un montaje, lo suyo vuelve.
+- **Instalaciones** (lo que se queda montado una temporada, como el coro):
+  un montaje fijo con lugar y fechas. Lo que lleva cuenta en ese lugar
+  («Ricky: Iglesia › Coro · Coro 26/27») y lo de dentro de sus cajas
+  también. Al archivarla, todo vuelve a su sitio.
+- Arreglado: una hoja sin título pintaba un texto vacío (error en web).
+
+## 2026-12-13 03:54 — Área técnica: espacios y cajas ya dados de alta
 
 - **Datos**: la Iglesia (bajo coro, coro, interior del bajo coro, sala bajo
   las escaleras) y el Salón de actos (cabina, escenario, almacén técnico,
@@ -18,7 +40,7 @@
 - La barra de la entrada ya no esconde botones: Montajes se abre desde su
   bloque.
 
-## 2026-12-13 20:30 — Área técnica: el inventario en el móvil
+## 2026-12-13 03:46 — Área técnica: el inventario en el móvil
 
 - «Equipo técnico» abre ahora una **entrada** propia: buscar material,
   pasos para empezar, el inventario por zonas con su color, lo que pide
@@ -34,7 +56,7 @@
 - **Lugares y cajas**: Iglesia y Salón de actos con sus estancias en un
   toque; cada zona nueva recibe sola un color de cinta.
 
-## 2026-12-13 18:00 — Área técnica: modelo del inventario y todo bajo `tecnica/`
+## 2026-12-13 03:21 — Área técnica: modelo del inventario y todo bajo `tecnica/`
 
 - Nuevo **inventario del equipo técnico** (plan `docs/planes/fork-cantoral/13-inventario-tecnico.md`),
   de momento solo por dentro: categorías y tipos con campos y nombre

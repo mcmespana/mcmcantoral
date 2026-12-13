@@ -42,6 +42,7 @@ import {
   type Trip,
   type WorkPhase,
 } from '@/services/montaje';
+import { planAnadir, type NuevaLinea } from '@/services/montaje/inventario';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 
 function useStoreState() {
@@ -79,7 +80,10 @@ export function useMontajes() {
     archived,
     /** Un montaje nuevo, vacío o copiado de otro (`from`). Devuelve su id. */
     create(
-      meta: Pick<MontajeMeta, 'title' | 'date' | 'place'>,
+      meta: Pick<
+        MontajeMeta,
+        'title' | 'date' | 'place' | 'kind' | 'lugar' | 'hasta'
+      >,
       from?: string,
     ): string {
       const id = makeId();
@@ -160,6 +164,22 @@ export function useMontaje(id: string) {
             : []),
         ]);
         return itemId;
+      },
+      /**
+       * Añadir del inventario (F4): lo que ya estaba en la lista suma
+       * unidades; lo nuevo entra al final.
+       */
+      addFromInventario(lineas: NuevaLinea[]) {
+        const m = current();
+        if (!m || !lineas.length) return;
+        const { suben, nuevas } = planAnadir(m, lineas);
+        let order = nextOrder(m.items);
+        apply([
+          ...suben.map((it) => putItem(id, it)),
+          ...nuevas.map((l) =>
+            putItem(id, { ...l, id: makeId(), order: order++ }),
+          ),
+        ]);
       },
       updateItem(item: MaterialItem) {
         apply(putItem(id, item));

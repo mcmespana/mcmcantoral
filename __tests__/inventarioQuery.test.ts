@@ -46,7 +46,9 @@ const ix = buildIndex(
       m4: { f: 'sm58', n: 4, st: 'baja' },
       caj: { f: 'cajon', visto: { at: 5, ok: false } },
     },
-    salidas: { villancicos: { xlrc: 4 } },
+    salidas: {
+      villancicos: { t: 'Villancicos', k: 'evento', piezas: { xlrc: 3 }, u: 1 },
+    },
   }),
 );
 
@@ -126,7 +128,7 @@ describe('agrupar', () => {
       r.fuera,
     ]);
     expect(coro).toEqual([
-      ['XLR 10 m', 4, [], 4],
+      ['XLR 10 m', 4, [], 3],
       ['Shure SM58', 2, ['averiado'], 0],
     ]);
   });
@@ -177,5 +179,58 @@ describe('cajas con nombre', () => {
       ['Ricky', 'Flight case', 1],
     ]);
     expect(new Set(g.filas.map((f) => f.key)).size).toBe(2);
+  });
+});
+
+describe('dónde está ahora (F4)', () => {
+  const ix2 = buildIndex(
+    parseInventario({
+      lugares: {
+        igl: { name: 'Iglesia', color: 'azul', order: 1 },
+        coro: { name: 'Coro', parent: 'igl', order: 1 },
+      },
+      fichas: {
+        fc: { name: 'Flight case', cat: 'cajas', tipo: 'flight' },
+        sm: { name: 'SM58', cat: 'micros', tipo: 'dinamico' },
+      },
+      piezas: {
+        r: { f: 'fc', qty: 1, alias: 'Ricky', caja: true },
+        s: { f: 'sm', qty: 1, lugar: 'igl' },
+      },
+      salidas: {
+        inst: {
+          t: 'Coro 26/27',
+          k: 'fija',
+          lugar: 'coro',
+          piezas: { r: 1 },
+          u: 1,
+        },
+        ev: { t: 'Villancicos', k: 'evento', piezas: { s: 1 }, u: 1 },
+      },
+    }),
+  );
+  const todo = filtrar(ix2, NO_FILTER);
+
+  it('lo de una instalación cuenta en su lugar; lo de un evento, en su grupo', () => {
+    expect(
+      agrupar(ix2, todo, 'lugar').map((g) => [g.title, g.color, g.qty]),
+    ).toEqual([
+      ['Iglesia › Coro · Coro 26/27', 'azul', 1],
+      ['En Villancicos', undefined, 1],
+    ]);
+    expect(
+      filtrar(ix2, { ...NO_FILTER, lugares: ['igl'] }).map((p) => p.id),
+    ).toEqual(['r']);
+    expect(porZona(ix2).map((z) => [z.lugar.name, z.n])).toEqual([
+      ['Iglesia', 1],
+    ]);
+    // Lo instalado no está «fuera»; lo del evento, sí.
+    expect(ix2.fuera.get('r')).toBeUndefined();
+    expect(ix2.fuera.get('s')).toBe(1);
+    // Ni uno ni otro están «sin sitio».
+    expect(avisos(ix2).find((a) => a.id === 'sinSitio')).toBeUndefined();
+    expect(filtrar(ix2, { ...NO_FILTER, q: 'coro' }).map((p) => p.id)).toEqual([
+      'r',
+    ]);
   });
 });

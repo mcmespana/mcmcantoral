@@ -9,6 +9,8 @@
  *   lista filtrada.
  * - Los **montajes** que vienen (el resto, en «Montajes»).
  * - La primera vez, los pasos: lugares → alta en ráfaga.
+ * - **Escanear** (barra): un código conocido abre su pieza; uno nuevo se da
+ *   de alta o se le pone a algo (`useEscanearAbrir`).
  */
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,6 +27,7 @@ import {
   estadoIcon,
   estadoTone,
 } from '@/components/inventario/parts';
+import { useEscanearAbrir } from '@/components/inventario/useEscanearAbrir';
 import { useTheme } from '@/hooks/useTheme';
 import { useInventarioIndex, useInventarioState } from '@/hooks/useInventario';
 import { useMontajes } from '@/hooks/useMontajes';
@@ -62,6 +65,7 @@ function TecnicaBody() {
   const ix = useInventarioIndex();
   const montajes = useMontajes();
   const keys = useAccessKeys();
+  const escanear = useEscanearAbrir();
 
   const zonas = useMemo(() => porZona(ix), [ix]);
   const alerts = useMemo(() => avisos(ix), [ix]);
@@ -251,6 +255,8 @@ function TecnicaBody() {
         )}
       </ScrollView>
 
+      {escanear.element}
+
       <BottomBar
         items={[
           {
@@ -263,11 +269,11 @@ function TecnicaBody() {
             onPress: () => openCantoral('Alta'),
           },
           {
-            key: 'inv',
-            icon: 'inventory',
-            label: 'Inventario',
+            key: 'scan',
+            icon: 'qr-code-scanner',
+            label: 'Escanear',
             live: true,
-            onPress: () => openCantoral('Inventario'),
+            onPress: escanear.abrir,
           },
           {
             key: 'lugares',

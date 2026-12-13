@@ -9,19 +9,29 @@
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
+  abiertaDe,
   alta,
   borrarFicha,
   colorLibre,
   borrarPiezas,
+  cerrar,
   deshacerAlta,
   duplicar,
   editFicha,
   editPieza,
+  etiquetarFicha,
+  etiquetarPieza,
   inventarioStore,
   juntar,
+  marcar,
   mover,
   newId,
+  nuevaRevision,
   nextOrder,
+  putSalida,
+  salidaCambia,
+  salidaDeMontaje,
+  ponerQR,
   putDueno,
   putLugar,
   removeLugar,
@@ -34,13 +44,21 @@ import {
   type Destino,
   type Dueno,
   type Estado,
+  type Etiquetado,
   type Ficha,
   type Index,
   type LogEntry,
+  type Marca,
   type Lugar,
+  type Pegatina,
   type Pieza,
+  type SitioRevision,
 } from '@/services/inventario';
-import { initials } from '@/services/montaje/model';
+import {
+  initials,
+  type Montaje,
+  type MontajeMeta,
+} from '@/services/montaje/model';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 
 export function useInventarioRead<T>(read: () => T): T {
@@ -131,6 +149,68 @@ export function useInventarioActions() {
         const r = setCode(ix(), id, code, ctx());
         apply(r.changes);
         return r.taken;
+      },
+      /**
+       * Etiquetar (F3): el código va a la siguiente unidad sin etiqueta de la
+       * ficha, o a esa pieza; de un lote se separa una unidad.
+       */
+      etiquetarFicha(fichaId: string, code: string): Etiquetado {
+        const r = etiquetarFicha(ix(), fichaId, code, ctx());
+        apply(r.changes);
+        return r;
+      },
+      etiquetarPieza(piezaId: string, code: string): Etiquetado {
+        const r = etiquetarPieza(ix(), piezaId, code, ctx());
+        apply(r.changes);
+        return r;
+      },
+      /**
+       * F4: dejar la salida de un montaje como dicen sus marcas (lo cogido a
+       * la ida menos lo recogido a la vuelta). Solo escribe si cambia.
+       */
+      syncSalida(
+        meta: Pick<MontajeMeta, 'id' | 'title' | 'kind' | 'lugar'> & {
+          archived?: boolean;
+        },
+        m: Montaje,
+      ): void {
+        const now = ix();
+        const next = salidaDeMontaje(now, meta, m, Date.now());
+        if (salidaCambia(now.inv.salidas[meta.id], next)) {
+          apply([putSalida(meta.id, next)]);
+        }
+      },
+      /**
+       * F4: soltar lo que tenía un montaje (al borrarlo, o al archivar una
+       * instalación). Lo suyo vuelve a contar en su sitio.
+       */
+      soltarSalida(id: string): void {
+        if (ix().inv.salidas[id]) apply([putSalida(id, null)]);
+      },
+      /** F5: la revisión abierta de un sitio, o una nueva. */
+      revisar(sitio: SitioRevision): string {
+        const open = abiertaDe(ix(), sitio);
+        if (open) return open.id;
+        const { id, change } = nuevaRevision(sitio, ctx());
+        apply([change]);
+        return id;
+      },
+      marcar(
+        revId: string,
+        piezaId: string,
+        marca: Omit<Marca, 'at' | 'by'> | null,
+      ): void {
+        apply([marcar(revId, piezaId, marca, ctx())]);
+      },
+      cerrarRevision(revId: string, sinMarcarFalta: boolean): void {
+        const r = ix().inv.revisiones.find((x) => x.id === revId);
+        if (r) apply(cerrar(ix(), r, ctx(), sinMarcarFalta));
+      },
+      /** QR propios para imprimir: guarda los códigos nuevos. */
+      ponerQR(ids: string[]): { pegatinas: Pegatina[]; lotes: number } {
+        const r = ponerQR(ix(), ids, ctx());
+        apply(r.changes);
+        return { pegatinas: r.pegatinas, lotes: r.lotes };
       },
       saveLugar(
         l: Omit<Lugar, 'id' | 'order' | 'u'> & { id?: string; order?: number },

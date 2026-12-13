@@ -33,6 +33,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import {
   categoryFromText,
+  origenLabel,
   pctLabel,
   siteGroups,
   statsOf,
@@ -61,6 +62,8 @@ export default function MaterialView({
   onNewSite,
   onRenameSite,
   onImport,
+  onAddFromInventario,
+  fija,
   bottomSpace,
   header,
 }: {
@@ -76,6 +79,10 @@ export default function MaterialView({
   onNewSite: () => void;
   onRenameSite: (site: string) => void;
   onImport: () => void;
+  /** Pedir material del inventario técnico (F4). */
+  onAddFromInventario?: () => void;
+  /** Una instalación: «Montar» y «Recoger» en vez de ida y vuelta. */
+  fija?: boolean;
   bottomSpace: number;
   header?: React.ReactNode;
 }) {
@@ -172,14 +179,25 @@ export default function MaterialView({
   const summary = (
     <View style={styles.summary}>
       <SegmentedControl<WorkPhase>
-        options={[
-          { value: 'montaje', label: 'Ida · coger' },
-          { value: 'desmontaje', label: 'Vuelta · recoger' },
-        ]}
+        options={
+          fija
+            ? [
+                { value: 'montaje', label: 'Montar' },
+                { value: 'desmontaje', label: 'Recoger' },
+              ]
+            : [
+                { value: 'montaje', label: 'Ida · coger' },
+                { value: 'desmontaje', label: 'Vuelta · recoger' },
+              ]
+        }
         value={phase}
         onChange={onPhase}
         accentColor={t.accent}
-        accessibilityLabel="Fase del montaje (para todo el equipo)"
+        accessibilityLabel={
+          fija
+            ? 'Fase de la instalación (para todo el equipo)'
+            : 'Fase del montaje (para todo el equipo)'
+        }
       />
       {stats.total ? (
         <>
@@ -239,6 +257,7 @@ export default function MaterialView({
           : '',
       r.mark?.note ?? '',
       r.item.note ?? '',
+      r.item.origen ? origenLabel(r.item.origen) : '',
       r.item.extra ? 'añadido' : '',
     ].filter(Boolean);
     return (
@@ -279,8 +298,16 @@ export default function MaterialView({
           >
             {r.item.name}
           </Text>
-          {sub.length || r.mark?.by ? (
+          {sub.length || r.mark?.by || r.item.ref ? (
             <View style={styles.subRow}>
+              {r.item.ref ? (
+                <MaterialIcons
+                  name="inventory"
+                  size={15}
+                  color={t.textMuted}
+                  accessibilityLabel="Del inventario"
+                />
+              ) : null}
               {r.state === 'lost' ? (
                 <MaterialIcons name="search-off" size={15} color={t.danger} />
               ) : null}
@@ -360,6 +387,19 @@ export default function MaterialView({
           }
         />
         <View style={styles.listFooter}>
+          {onAddFromInventario ? (
+            <Pressable
+              onPress={onAddFromInventario}
+              style={({ pressed }) => [
+                styles.footerBtn,
+                pressed && styles.rowPressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <MaterialIcons name="inventory" size={22} color={t.accentText} />
+              <Text style={styles.footerBtnText}>Del inventario</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={onNewSite}
             style={({ pressed }) => [
@@ -490,6 +530,23 @@ export default function MaterialView({
         }
         ListFooterComponent={
           <View style={styles.listFooter}>
+            {onAddFromInventario ? (
+              <Pressable
+                onPress={onAddFromInventario}
+                style={({ pressed }) => [
+                  styles.footerBtn,
+                  pressed && styles.rowPressed,
+                ]}
+                accessibilityRole="button"
+              >
+                <MaterialIcons
+                  name="inventory"
+                  size={22}
+                  color={t.accentText}
+                />
+                <Text style={styles.footerBtnText}>Del inventario</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={() => onAddItem()}
               style={({ pressed }) => [
