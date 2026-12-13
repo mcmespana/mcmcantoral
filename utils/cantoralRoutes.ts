@@ -54,6 +54,11 @@ export const CANTORAL_SLUGS = {
   EquipoBase: 'equipo-base',
   Montajes: 'montajes',
   Montaje: 'montaje',
+  Tecnica: 'tecnica',
+  Inventario: 'inventario',
+  Ficha: 'ficha',
+  Alta: 'alta',
+  Lugares: 'lugares',
 } as const;
 
 export type CantoralScreenName = keyof typeof CANTORAL_SLUGS;

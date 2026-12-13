@@ -4,6 +4,7 @@ import {
   autoName,
   borrarPiezas,
   buildIndex,
+  colorLibre,
   cabeEn,
   colorDe,
   contenido,
@@ -409,5 +410,22 @@ describe('cambios', () => {
       by: 'DP',
     });
     expect(setEstado(ix2, ['m1'], 'averiado', ctx())).toEqual([]);
+  });
+});
+
+describe('colorLibre', () => {
+  it('da a cada zona nueva un color que no lleva otra', () => {
+    const ix = buildIndex(
+      parseInventario({
+        lugares: {
+          a: { name: 'Iglesia', order: 1, color: 'rojo', u: 1 },
+          b: { name: 'Salón', order: 2, u: 1 },
+          c: { name: 'Coro', parent: 'a', order: 1, color: 'naranja', u: 1 },
+        },
+      }),
+    );
+    // Solo cuentan las zonas de arriba: el naranja del coro no lo gasta.
+    expect(colorLibre(ix)).toBe('naranja');
+    expect(colorLibre(buildIndex(parseInventario({})))).toBe('rojo');
   });
 });

@@ -233,8 +233,8 @@ herramienta de escritorio, no como una app estirada.
 | Fase | Qué                                                                                                                       | Estado         |
 | ---- | ------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | F0   | Este plan                                                                                                                 | ✅ 13/12       |
-| F1   | Modelo puro (taxonomía, inventario, búsqueda y filtros), almacén sin red, Firebase en `tecnica/`, montajes mudados; tests | en curso       |
-| F2   | Inventario en el móvil: entrada, lista con filtros, alta en ráfaga, ficha y pieza, lugares y cajas, edición en bloque     | en curso       |
+| F1   | Modelo puro (taxonomía, inventario, búsqueda y filtros), almacén sin red, Firebase en `tecnica/`, montajes mudados; tests | ✅ 13/12       |
+| F2   | Inventario en el móvil: entrada, lista con filtros, alta en ráfaga, ficha y pieza, lugares y cajas, edición en bloque     | ✅ 13/12       |
 | F3   | Códigos: escanear (abrir, asignar, alta), separar lote para etiquetar, PDF de pegatinas QR                                | pendiente      |
 | F4   | Montajes con el inventario (pedir, agrupar por sitio, salidas y vueltas, orígenes) e Instalaciones                        | pendiente      |
 | F5   | Revisar y ordenar; día de pruebas; historial a la vista                                                                   | pendiente      |
@@ -266,4 +266,26 @@ herramienta de escritorio, no como una app estirada.
 
 ## 10. Cómo quedó (se va rellenando)
 
-_(se completa al cerrar cada fase)_
+**F1.** `services/inventario/` (`taxonomy`, `model`, `query`, `store`,
+`firebase`) y `hooks/useInventario.ts`; tests `inventarioModel`,
+`inventarioQuery` e `inventarioStore`. Los montajes leen y escriben en
+`tecnica/montajes` (fichero local `tecnica-montajes`).
+
+**F2.** Rutas `tecnica` (entrada; «Equipo técnico» de Ajustes lleva aquí),
+`inventario`, `alta`, `ficha` y `lugares`, todas tras la contraseña del área.
+
+- Piezas en `components/inventario/`: `parts` (icono de categoría, punto de
+  zona, estado, contador de 56 pt, chips), `SpecsEditor`, `InvRow`,
+  `FacetSheet`, `DestinoSheet` (elegir sitio o caja, y crear un lugar sin
+  salir), `LugarSheet`, `EstadoSheet`, `DuenoSheet`, `PiezaSheet` (con su
+  historial) y `FichaSheet`.
+- Una zona nueva de arriba recibe sola un color de cinta libre
+  (`colorLibre`); «Empezar con Iglesia y Salón de actos» crea las dos con sus
+  estancias.
+- El alta recuerda el último sitio mientras la app sigue abierta y ofrece
+  **modelos habituales** por tipo (SM58, SM57, Beta 52A, Stagepas…):
+  `modelos` en la taxonomía.
+- Probado en web (Chromium, 390 pt): sembrar lugares, alta de cables y micros
+  (lote y uno a uno), lista, ficha y borrado, sin errores de consola.
+- Pendiente para F7: los chips que se deslizan no llevan el elegido a la
+  vista al abrir una hoja de edición.

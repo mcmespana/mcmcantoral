@@ -4,6 +4,22 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 20:30 — Área técnica: el inventario en el móvil
+
+- «Equipo técnico» abre ahora una **entrada** propia: buscar material,
+  pasos para empezar, el inventario por zonas con su color, lo que pide
+  atención (averiado, por probar, sin sitio…) y los próximos montajes.
+- **Inventario**: búsqueda sin tildes, filtros por sitio, tipo, estado y
+  dueño, agrupar por sitio, tipo o estado, y elegir varias cosas para
+  moverlas, cambiarles el estado o el dueño, o borrarlas.
+- **Dar de alta en ráfaga**: dónde → qué es → tipo → chips (largo,
+  conectores, tomas…) o un modelo habitual (SM58, Stagepas…) → cuántos, en
+  lote o uno a uno. Se queda listo para el siguiente, con deshacer.
+- **Ficha** de cada material (dónde está cada pieza, cajas con lo que
+  llevan) y hoja de cada pieza con su historial.
+- **Lugares y cajas**: Iglesia y Salón de actos con sus estancias en un
+  toque; cada zona nueva recibe sola un color de cinta.
+
 ## 2026-12-13 18:00 — Área técnica: modelo del inventario y todo bajo `tecnica/`
 
 - Nuevo **inventario del equipo técnico** (plan `docs/planes/fork-cantoral/13-inventario-tecnico.md`),

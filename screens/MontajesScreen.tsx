@@ -33,7 +33,7 @@ import { h } from '@/utils/haptics';
 export default function MontajesScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Equipo técnico' }} />
+      <Stack.Screen options={{ title: 'Montajes' }} />
       <TechGate>
         <MontajesList />
       </TechGate>

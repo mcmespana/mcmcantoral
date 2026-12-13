@@ -690,6 +690,17 @@ export function nextOrder(list: { order: number }[]): number {
 }
 
 /**
+ * El color de cinta para una zona nueva: el primero que no lleva ninguna
+ * otra zona de arriba (si están todos, se repite el ciclo). Así el código de
+ * colores sale solo y se cambia luego si se quiere.
+ */
+export function colorLibre(ix: Index): ZoneColor {
+  const usados = (ix.hijos.get('') ?? []).map((l) => l.color);
+  const libre = ZONE_COLORS.find((c) => !usados.includes(c.id));
+  return libre?.id ?? ZONE_COLORS[usados.length % ZONE_COLORS.length].id;
+}
+
+/**
  * Borrar un lugar: lo de dentro (sus estancias y sus cosas) sube al lugar de
  * arriba. Nada se pierde.
  */

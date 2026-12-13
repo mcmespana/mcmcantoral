@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   alta,
   borrarFicha,
+  colorLibre,
   borrarPiezas,
   deshacerAlta,
   duplicar,
@@ -135,10 +136,15 @@ export function useInventarioActions() {
         l: Omit<Lugar, 'id' | 'order' | 'u'> & { id?: string; order?: number },
       ): string {
         const id = l.id ?? newId(Date.now());
-        const siblings = ix().hijos.get(l.parent ?? '') ?? [];
+        const now = ix();
+        const siblings = now.hijos.get(l.parent ?? '') ?? [];
+        // Una zona nueva de arriba sin color: se le da uno libre.
+        const color =
+          l.color ?? (!l.id && !l.parent ? colorLibre(now) : undefined);
         apply([
           putLugar({
             ...l,
+            ...(color ? { color } : {}),
             id,
             order: l.order ?? nextOrder(siblings),
             u: Date.now(),

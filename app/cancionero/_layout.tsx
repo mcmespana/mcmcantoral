@@ -130,8 +130,28 @@ export default function CancioneroLayout() {
               options={{ title: 'Equipo base' }}
             />
             <Stack.Screen
-              name={CANTORAL_SLUGS.Montajes}
+              name={CANTORAL_SLUGS.Tecnica}
               options={{ title: 'Equipo técnico' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Inventario}
+              options={{ title: 'Inventario' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Ficha}
+              options={{ title: 'Material' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Alta}
+              options={{ title: 'Dar de alta' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Lugares}
+              options={{ title: 'Lugares y cajas' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Montajes}
+              options={{ title: 'Montajes' }}
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.Montaje}

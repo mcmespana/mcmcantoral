@@ -137,7 +137,17 @@ export interface TipoDef {
   lote?: boolean;
   /** Es un contenedor: flight case, bolsa, maleta… */
   caja?: boolean;
+  /** Modelos habituales: un toque y quedan la marca y el modelo. */
+  modelos?: readonly Modelo[];
 }
+
+export interface Modelo {
+  marca: string;
+  modelo: string;
+}
+
+const m = (marca: string, ...modelos: string[]): Modelo[] =>
+  modelos.map((modelo) => ({ marca, modelo }));
 
 export type Glyph =
   | 'cable'
@@ -273,7 +283,12 @@ export const CATEGORIES = [
       { id: 'monitor', label: 'Monitor', specs: ['pulg', 'w'] },
       { id: 'bateria', label: 'Altavoz con batería', specs: ['pulg', 'w'] },
       { id: 'sub', label: 'Subgrave', specs: ['pulg', 'w'] },
-      { id: 'compacto', label: 'Equipo compacto', specs: ['w', 'canales'] },
+      {
+        id: 'compacto',
+        label: 'Equipo compacto',
+        specs: ['w', 'canales'],
+        modelos: [...m('Yamaha', 'Stagepas 400BT', 'Stagepas 600BT')],
+      },
       { id: 'columna', label: 'Columna', specs: ['w'] },
     ],
   },
@@ -282,10 +297,25 @@ export const CATEGORIES = [
     label: 'Micros',
     icon: 'mic',
     tipos: [
-      { id: 'dinamico', label: 'Micro dinámico', specs: [] },
-      { id: 'condensador', label: 'Micro de condensador', specs: [] },
+      {
+        id: 'dinamico',
+        label: 'Micro dinámico',
+        specs: [],
+        modelos: [...m('Shure', 'SM58', 'SM57', 'Beta 58A', 'Beta 57A')],
+      },
+      {
+        id: 'condensador',
+        label: 'Micro de condensador',
+        specs: [],
+        modelos: [...m('Shure', 'PGA81', 'SM81'), ...m('AKG', 'C1000')],
+      },
       { id: 'ambiente', label: 'Micro ambiente', specs: [] },
-      { id: 'bombo', label: 'Micro de bombo', specs: [] },
+      {
+        id: 'bombo',
+        label: 'Micro de bombo',
+        specs: [],
+        modelos: [...m('Shure', 'Beta 52A', 'PGA52'), ...m('AKG', 'D112')],
+      },
       { id: 'inalambrico', label: 'Micro inalámbrico', specs: [] },
       { id: 'receptor', label: 'Receptor inalámbrico', specs: ['canales'] },
       { id: 'diadema', label: 'Diadema o solapa', specs: [] },
