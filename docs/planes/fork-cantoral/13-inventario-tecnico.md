@@ -240,7 +240,7 @@ herramienta de escritorio, no como una app estirada.
 | F2   | Inventario en el móvil: entrada, lista con filtros, alta en ráfaga, ficha y pieza, lugares y cajas, edición en bloque     | ✅ 13/12       |
 | F3   | Códigos: escanear (abrir, asignar, alta), separar lote para etiquetar, PDF de pegatinas QR                                | ✅ 13/12       |
 | F4   | Montajes con el inventario (pedir, agrupar por sitio, salidas y vueltas, orígenes) e Instalaciones                        | ✅ 13/12       |
-| F5   | Revisar y ordenar; día de pruebas; historial a la vista                                                                   | en curso       |
+| F5   | Revisar y ordenar; día de pruebas; historial a la vista                                                                   | ✅ 13/12       |
 | F6   | Fotos (Storage) e IA (ficha desde modelo, pedido → borrador)                                                              | pendiente (§9) |
 | F7   | Escritorio web a fondo                                                                                                    | pendiente      |
 
@@ -325,3 +325,24 @@ evento archivado no, para que lo no recogido siga a la vista.
 - Probado en web: instalación en Iglesia › Coro, Ricky del inventario, marcado
   cogido → el inventario lo agrupa en «Iglesia › Coro · …»; borrar el
   montaje lo devuelve a su sitio. Los datos de prueba están borrados.
+
+**F5.** `services/inventario/revisar.ts`: lo esperado de un lugar (con sus
+estancias y lo instalado allí; lo de dentro de una caja, con la caja),
+marcas por pieza en `revisiones/<id>/m/<pieza>` (cada una su ruta: varias
+personas a la vez sin pisarse), `cerrar` (visto, mover lo de otro sitio —un
+lugar o una caja— y lo encontrado, y lo no marcado a «no aparece» si se
+elige) y `probada` (estado, visto probado y línea en el historial aunque el
+estado no cambie). La revisión se crea con la primera marca.
+
+- Pantallas `RevisarScreen` (ruta `revisar`, con `lugar` o `dentro`; sin
+  ellos, elegir qué y las revisiones a medias) y `PruebasScreen` (ruta
+  `pruebas`). Accesos: bloque «Revisar y probar» de la entrada (el día de
+  pruebas solo si hay algo) y «Revisar lo de dentro de …» en la ficha de una
+  caja. La entrada enseña también las instalaciones activas.
+- Probado en web: revisar Iglesia › Coro, «Hay algo más» → Ricky, cerrar →
+  Ricky en el coro; volver a revisar, marcar y desmarcar, cerrar dejándolo
+  como estaba. Después se devolvió todo a «Sin sitio» (queda el rastro en el
+  historial de Ricky, Hannah y el flight case de la mesa, y la revisión
+  cerrada).
+- Para F7: la lista de revisar en escritorio puede ir a dos columnas; el día
+  de pruebas no separa lotes (un «funciona» vale para todo el lote).

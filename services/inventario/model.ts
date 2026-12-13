@@ -171,9 +171,11 @@ export interface Marca {
   /**
    * ok = está · falta = no aparece · otro = está en otro sitio (`lugar`) ·
    * aqui = no era de aquí pero está aquí (se mueve aquí al cerrar).
+   * Lo de otro sitio va a un `lugar` o `dentro` de una caja.
    */
   s: 'ok' | 'falta' | 'otro' | 'aqui';
   lugar?: string;
+  dentro?: string;
   limpio?: true;
   cintas?: true;
   probado?: true;
@@ -546,7 +548,12 @@ export interface Ctx {
   makeId: () => string;
 }
 
-function log(ctx: Ctx, piezaId: string, k: LogKind, txt: string): Change {
+export function log(
+  ctx: Ctx,
+  piezaId: string,
+  k: LogKind,
+  txt: string,
+): Change {
   return logChange(piezaId, {
     id: ctx.makeId(),
     at: ctx.now,

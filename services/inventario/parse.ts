@@ -156,6 +156,7 @@ function parseMarca(v: unknown): Marca | null {
   return {
     s,
     ...opt('lugar', str(v.lugar, 40)),
+    ...opt('dentro', str(v.dentro, 40)),
     ...(v.limpio === true ? { limpio: true as const } : {}),
     ...(v.cintas === true ? { cintas: true as const } : {}),
     ...(v.probado === true ? { probado: true as const } : {}),

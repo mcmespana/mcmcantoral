@@ -590,6 +590,16 @@ function FichaBody({
         onClose={() => setMenu(false)}
         title={ficha.name}
         actions={[
+          // Una caja se revisa por dentro (F5).
+          ...piezas
+            .filter((p) => p.caja && p.st !== 'baja')
+            .slice(0, 3)
+            .map((p) => ({
+              key: `rev-${p.id}`,
+              label: `Revisar lo de dentro de ${piezaName(ix, p)}`,
+              icon: 'fact-check' as const,
+              onPress: () => openCantoral('Revisar', { dentro: p.id }),
+            })),
           {
             key: 'move',
             label: 'Mover todo',

@@ -4,6 +4,24 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 04:48 — Área técnica: revisar sitios y cajas, y día de pruebas
+
+- **Revisar** (desde la entrada del área técnica o desde la ficha de una
+  caja): eliges un lugar o una caja y vas marcando cada cosa con ✓ está, ✗
+  no aparece o ↪ está en otro sitio (un lugar o una caja). Escanear marca ✓,
+  y lo escaneado que no era de allí se apunta para traerlo. «Hay algo más»
+  busca lo que no lleva código.
+- Al marcar ✓ se puede apuntar también «limpio», «cintas bien» y «probado».
+- El inventario no cambia hasta **cerrar**: entonces se mueve lo de otro
+  sitio y lo encontrado, y lo que quede sin marcar se apunta como «no
+  aparece» o se deja como estaba (se elige al cerrar). Las revisiones a
+  medias salen en la entrada y se pueden seguir entre varios.
+- **Día de pruebas**: lo que está por probar, averiado o en reparación, en
+  fila, con «Funciona», «Sigue mal» o «Retirar» y una nota. Queda en el
+  historial de cada cosa.
+- La entrada enseña las **instalaciones** activas (montada o no, dónde y
+  hasta cuándo) aparte de los montajes.
+
 ## 2026-12-13 04:40 — Área técnica: códigos QR, pegatinas y montajes con el inventario
 
 - **Escanear** desde la entrada, el inventario y la ficha: un código conocido

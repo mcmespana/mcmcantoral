@@ -150,6 +150,14 @@ export default function CancioneroLayout() {
               options={{ title: 'Lugares y cajas' }}
             />
             <Stack.Screen
+              name={CANTORAL_SLUGS.Revisar}
+              options={{ title: 'Revisar' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Pruebas}
+              options={{ title: 'Día de pruebas' }}
+            />
+            <Stack.Screen
               name={CANTORAL_SLUGS.Montajes}
               options={{ title: 'Montajes' }}
             />

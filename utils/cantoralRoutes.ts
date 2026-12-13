@@ -59,6 +59,8 @@ export const CANTORAL_SLUGS = {
   Ficha: 'ficha',
   Alta: 'alta',
   Lugares: 'lugares',
+  Revisar: 'revisar',
+  Pruebas: 'pruebas',
 } as const;
 
 export type CantoralScreenName = keyof typeof CANTORAL_SLUGS;

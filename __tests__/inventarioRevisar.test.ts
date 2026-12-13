@@ -1,6 +1,7 @@
 import { setIn } from '@/services/montaje/model';
 import {
   abiertaDe,
+  abiertas,
   buildIndex,
   cerrar,
   esperado,
@@ -8,6 +9,8 @@ import {
   nuevaRevision,
   paraProbar,
   parseInventario,
+  probada,
+  sitioRevisionLabel,
   recuento,
   type Change,
   type Ctx,
@@ -103,5 +106,49 @@ describe('revisar', () => {
   it('día de pruebas: por probar primero, luego lo averiado', () => {
     const raw = setIn(BASE, ['inventario', 'piezas', 's1', 'st'], 'probar');
     expect(paraProbar(ixOf(raw)).map((p) => p.id)).toEqual(['s1', 's2']);
+  });
+});
+
+describe('F5: mover a una caja y probar', () => {
+  it('«en otro sitio» puede ser dentro de una caja', () => {
+    let raw: unknown = BASE;
+    const c = ctx();
+    const { id, change } = nuevaRevision({ lugar: 'coro' }, c);
+    raw = applyAll(raw, [change]);
+    raw = applyAll(raw, [marcar(id, 's1', { s: 'otro', dentro: 'r' }, c)]);
+    const ix = ixOf(raw);
+    const r = ix.inv.revisiones.find((x) => x.id === id)!;
+    expect(r.m.s1).toMatchObject({ s: 'otro', dentro: 'r' });
+    const after = ixOf(applyAll(raw, cerrar(ix, r, c, false)));
+    expect(after.pieza.get('s1')).toMatchObject({ dentro: 'r' });
+    expect(after.pieza.get('s1')?.lugar).toBeUndefined();
+  });
+
+  it('probada: estado, visto y una línea aunque no cambie el estado', () => {
+    const ix = ixOf(BASE);
+    const c = ctx();
+    const ok = probada(ix, 's2', 'funciona', c);
+    const after = ixOf(applyAll(BASE, ok));
+    expect(after.pieza.get('s2')).toMatchObject({
+      st: 'bien',
+      visto: { ok: true, probado: true, by: 'DP' },
+    });
+    const mal = probada(ix, 's2', 'mal', c, 'el cable');
+    expect(mal).toHaveLength(2);
+    expect(mal[1].path[0]).toBe('historial');
+    expect(mal[1].value).toMatchObject({ txt: 'Probado: sigue mal. el cable' });
+    expect(probada(ix, 'nada', 'mal', c)).toEqual([]);
+  });
+
+  it('abiertas y su nombre', () => {
+    let raw: unknown = BASE;
+    const c = ctx();
+    const a = nuevaRevision({ dentro: 'r' }, c);
+    raw = applyAll(raw, [a.change]);
+    const ix = ixOf(raw);
+    expect(abiertas(ix).map((r) => r.id)).toEqual([a.id]);
+    expect(sitioRevisionLabel(ix, { dentro: 'r' })).toBe('Ricky');
+    expect(sitioRevisionLabel(ix, { lugar: 'coro' })).toBe('Iglesia › Coro');
+    expect(sitioRevisionLabel(ix, { lugar: 'zz' })).toBeUndefined();
   });
 });

@@ -24,6 +24,8 @@ import {
   inventarioStore,
   juntar,
   marcar,
+  probada,
+  type Prueba,
   mover,
   newId,
   nuevaRevision,
@@ -205,6 +207,10 @@ export function useInventarioActions() {
       cerrarRevision(revId: string, sinMarcarFalta: boolean): void {
         const r = ix().inv.revisiones.find((x) => x.id === revId);
         if (r) apply(cerrar(ix(), r, ctx(), sinMarcarFalta));
+      },
+      /** Día de pruebas: funciona, sigue mal o para retirar. */
+      probada(id: string, r: Prueba, note?: string): void {
+        apply(probada(ix(), id, r, ctx(), note));
       },
       /** QR propios para imprimir: guarda los códigos nuevos. */
       ponerQR(ids: string[]): { pegatinas: Pegatina[]; lotes: number } {

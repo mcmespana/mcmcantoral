@@ -15,10 +15,14 @@
 import {
   cabeEn,
   cajasDe,
+  log,
   lugarDe,
+  lugarLabel,
   mover,
+  piezaName,
   place,
   putPieza,
+  subLugares,
   type Change,
   type Ctx,
   type Destino,
@@ -35,23 +39,11 @@ export type SitioRevision = { lugar: string } | { dentro: string };
 const sitioDe = (r: Pick<Revision, 'lugar' | 'dentro'>): SitioRevision | null =>
   r.dentro ? { dentro: r.dentro } : r.lugar ? { lugar: r.lugar } : null;
 
-/** Los lugares de un árbol: él y todos los de debajo. */
-function subarbol(ix: Index, id: string): Set<string> {
-  const out = new Set<string>();
-  const walk = (x: string) => {
-    if (out.has(x)) return;
-    out.add(x);
-    for (const h of ix.hijos.get(x) ?? []) walk(h.id);
-  };
-  walk(id);
-  return out;
-}
-
 /** Lo que se espera encontrar en un lugar o una caja (sin lo retirado). */
 export function esperado(ix: Index, sitio: SitioRevision): Pieza[] {
   const vivas = ix.inv.piezas.filter((p) => p.st !== 'baja');
   if ('dentro' in sitio) return vivas.filter((p) => p.dentro === sitio.dentro);
-  const zona = subarbol(ix, sitio.lugar);
+  const zona = subLugares(ix, sitio.lugar);
   return vivas.filter((p) => {
     // Lo que va en una caja se revisa con la caja.
     if (p.dentro && ix.pieza.has(p.dentro)) return false;
@@ -184,6 +176,8 @@ export function cerrar(
       continue;
     }
     if (m.s === 'falta') ver(p, visto(m, false));
+    else if (m.s === 'otro' && m.dentro && cabeEn(ix, p.id, m.dentro))
+      moverYVer(p, { dentro: m.dentro }, visto(m, true));
     else if (m.s === 'otro' && m.lugar)
       moverYVer(p, { lugar: m.lugar }, visto(m, true));
     else ver(p, visto(m, true));
@@ -229,4 +223,63 @@ export function paraProbar(ix: Index): Pieza[] {
 /** ¿Va en una caja? (para enseñar «en Ricky» al probar). */
 export function cajaDe(ix: Index, p: Pieza): Pieza | undefined {
   return cajasDe(ix, p)[0];
+}
+
+export type Prueba = 'funciona' | 'mal' | 'retirar';
+
+const PRUEBA: Record<Prueba, { st: Pieza['st']; txt: string }> = {
+  funciona: { st: 'bien', txt: 'Probado: funciona' },
+  mal: { st: 'averiado', txt: 'Probado: sigue mal' },
+  retirar: { st: 'retirar', txt: 'Probado: para retirar' },
+};
+
+/**
+ * El resultado de probar algo: su estado, su `visto` (probado) y una línea
+ * en el historial. Se apunta aunque el estado no cambie («sigue mal»).
+ */
+export function probada(
+  ix: Index,
+  id: string,
+  r: Prueba,
+  ctx: Ctx,
+  note?: string,
+): Change[] {
+  const p = ix.pieza.get(id);
+  if (!p) return [];
+  const { st, txt } = PRUEBA[r];
+  return [
+    putPieza({
+      ...p,
+      st,
+      visto: {
+        at: ctx.now,
+        ...(ctx.by ? { by: ctx.by } : {}),
+        ok: true,
+        probado: true,
+      },
+      u: ctx.now,
+    }),
+    log(ctx, id, 'estado', note ? `${txt}. ${note}` : txt),
+  ];
+}
+
+/** Las revisiones a medias (para seguirlas desde la entrada). */
+export function abiertas(ix: Index): Revision[] {
+  return ix.inv.revisiones.filter((r) => !r.fin).sort((a, b) => b.at - a.at);
+}
+
+/** Cómo se llama lo que se revisa: «Iglesia › Coro» o «Ricky». */
+export function sitioRevisionLabel(
+  ix: Index,
+  sitio: SitioRevision,
+): string | undefined {
+  if ('dentro' in sitio) {
+    const c = ix.pieza.get(sitio.dentro);
+    return c ? piezaName(ix, c) : undefined;
+  }
+  return ix.lugar.has(sitio.lugar) ? lugarLabel(ix, sitio.lugar) : undefined;
+}
+
+export function sitioDeRevision(r: Revision): SitioRevision | null {
+  return sitioDe(r);
 }

@@ -7,7 +7,10 @@
  * - El inventario por zonas (con su color de cinta) y los **avisos**:
  *   averiado, por probar, no aparece, de personas, sin sitio. Tocar = la
  *   lista filtrada.
- * - Los **montajes** que vienen (el resto, en «Montajes»).
+ * - **Revisar** un sitio o una caja (y las revisiones a medias) y el **día
+ *   de pruebas** (F5).
+ * - Los **montajes** que vienen (el resto, en «Montajes») y las
+ *   **instalaciones** activas, con dónde están.
  * - La primera vez, los pasos: lugares → alta en ráfaga.
  * - **Escanear** (barra): un código conocido abre su pieza; uno nuevo se da
  *   de alta o se le pone a algo (`useEscanearAbrir`).
@@ -32,7 +35,15 @@ import { useTheme } from '@/hooks/useTheme';
 import { useInventarioIndex, useInventarioState } from '@/hooks/useInventario';
 import { useMontajes } from '@/hooks/useMontajes';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
-import { avisos, porZona, totales, type Aviso } from '@/services/inventario';
+import {
+  abiertas,
+  avisos,
+  lugarLabel,
+  paraProbar,
+  porZona,
+  totales,
+  type Aviso,
+} from '@/services/inventario';
 import { dateLabel, pctLabel } from '@/services/montaje';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -70,7 +81,10 @@ function TecnicaBody() {
   const zonas = useMemo(() => porZona(ix), [ix]);
   const alerts = useMemo(() => avisos(ix), [ix]);
   const tot = useMemo(() => totales(ix), [ix]);
-  const proximos = montajes.active.slice(0, 3);
+  const proximos = montajes.active.filter((m) => m.kind !== 'fija').slice(0, 3);
+  const instalaciones = montajes.active.filter((m) => m.kind === 'fija');
+  const probar = useMemo(() => paraProbar(ix).length, [ix]);
+  const aMedias = useMemo(() => abiertas(ix).length, [ix]);
   const sinLugares = ix.inv.lugares.length === 0;
   const sinMaterial = ix.inv.piezas.length === 0;
 
@@ -193,6 +207,96 @@ function TecnicaBody() {
                 );
               })}
             </View>
+          </>
+        ) : null}
+
+        {!sinMaterial ? (
+          <>
+            <BlockTitle title="Revisar y probar" />
+            <Pressable
+              onPress={() => openCantoral('Revisar')}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={`Revisar un sitio o una caja${aMedias ? `, ${aMedias} a medias` : ''}`}
+            >
+              <MaterialIcons
+                name="fact-check"
+                size={22}
+                color={t.textSecondary}
+              />
+              <Text style={styles.rowTitle}>Revisar un sitio o una caja</Text>
+              {aMedias ? (
+                <Text style={styles.meta}>{aMedias} a medias</Text>
+              ) : null}
+              <MaterialIcons
+                name="chevron-right"
+                size={22}
+                color={t.textMuted}
+              />
+            </Pressable>
+            {probar ? (
+              <Pressable
+                onPress={() => openCantoral('Pruebas')}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`Día de pruebas: ${probar} cosas`}
+              >
+                <MaterialIcons name="build" size={22} color={t.textSecondary} />
+                <Text style={styles.rowTitle}>Día de pruebas</Text>
+                <Text style={styles.rowN}>{probar}</Text>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={22}
+                  color={t.textMuted}
+                />
+              </Pressable>
+            ) : null}
+          </>
+        ) : null}
+
+        {instalaciones.length ? (
+          <>
+            <BlockTitle title="Instalaciones" />
+            {instalaciones.map((m) => {
+              const montada = !!ix.inv.salidas[m.id];
+              const donde = m.lugar ? lugarLabel(ix, m.lugar) : undefined;
+              return (
+                <Pressable
+                  key={m.id}
+                  onPress={() => openCantoral('Montaje', { id: m.id })}
+                  style={({ pressed }) => [
+                    styles.row,
+                    pressed && styles.pressed,
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <MaterialIcons
+                    name="push-pin"
+                    size={22}
+                    color={montada ? t.accentText : t.textMuted}
+                  />
+                  <View style={styles.flex}>
+                    <Text style={styles.stepTitle} numberOfLines={1}>
+                      {m.title}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {[
+                        montada ? 'Montada' : 'Sin montar',
+                        donde,
+                        m.hasta ? `hasta el ${dateLabel(m.hasta)}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </View>
+                  <MaterialIcons
+                    name="chevron-right"
+                    size={22}
+                    color={t.textMuted}
+                  />
+                </Pressable>
+              );
+            })}
           </>
         ) : null}
 
