@@ -91,7 +91,12 @@ export default function TrueSheetHost(props: BottomSheetProps) {
 
   const onDidDismiss = useCallback(() => {
     shown.current = false;
-    scrollRef.current = null;
+    // OJO: NO se suelta `scrollRef` aquí. TrueSheet deja el contenido
+    // montado entre aperturas, así que la lista (`SheetScrollView`) solo se
+    // registra al montarse; si se borrara al cerrar, la SEGUNDA vez que se
+    // abre la hoja no tendría `scrollableRef` y se queda sin alto ni teclado
+    // (editar una caja por segunda vez: no salían los campos, 13/12/2026).
+    // Si la lista se va de verdad, ella misma suelta el sitio al desmontarse.
     const byApp = closingByApp.current;
     closingByApp.current = false;
     if (!byApp) {

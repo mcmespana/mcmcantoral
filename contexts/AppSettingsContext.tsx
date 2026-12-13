@@ -22,6 +22,13 @@ interface AppSettings {
    * usuarios ni perfiles.
    */
   choirName: string;
+  /**
+   * Quién eres en el área técnica («Soy…»): marca tu equipo y las iniciales de
+   * lo que marcas. Vacío: se usa `choirName`. Solo en este dispositivo.
+   */
+  techMe: string;
+  /** Nombres de personas del equipo técnico que se recuerdan (autocompletar). */
+  techPeople: string[];
 }
 
 interface AppSettingsContextType {
@@ -36,6 +43,8 @@ const defaultSettings: AppSettings = {
   // siguen a un toque en Ajustes.
   theme: 'dark',
   choirName: '',
+  techMe: '',
+  techPeople: [],
 };
 
 const STORAGE_KEY = '@app_settings';

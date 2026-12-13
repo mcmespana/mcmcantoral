@@ -20,6 +20,8 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import {
+  initials,
+  isMe,
   myTeams,
   teamStats,
   teamTasks,
@@ -39,6 +41,7 @@ export default function TeamsView({
   phase,
   onPhase,
   myName,
+  onWho,
   onEditTeam,
   onEditTask,
   bottomSpace,
@@ -50,6 +53,8 @@ export default function TeamsView({
   phase: WorkPhase;
   onPhase: (p: WorkPhase) => void;
   myName?: string;
+  /** Cambiar quién eres («Soy…»). */
+  onWho: () => void;
   /** `null`: equipo nuevo. */
   onEditTeam: (team: Team | null) => void;
   onEditTask: (task: Task | null, teamId?: string) => void;
@@ -84,8 +89,9 @@ export default function TeamsView({
     const tasks = teamTasks(montaje, team.id, phase);
     const st = teamStats(montaje, team.id, phase);
     const isOpen = isOpenTeam(team.id);
+    const isMine = mineIds.has(team.id);
     return (
-      <View key={team.id} style={styles.card}>
+      <View key={team.id} style={[styles.card, isMine && styles.cardMine]}>
         <View style={styles.cardHead}>
           <Pressable
             onPress={() => {
@@ -105,6 +111,11 @@ export default function TeamsView({
             <Text style={styles.cardTitle} numberOfLines={1}>
               {team.name}
             </Text>
+            {isMine ? (
+              <View style={styles.mineBadge}>
+                <Text style={styles.mineBadgeText}>Tú</Text>
+              </View>
+            ) : null}
             {st.total ? (
               <Text style={styles.cardCount}>
                 {st.done}/{st.total}
@@ -135,14 +146,28 @@ export default function TeamsView({
             {team.functions ? (
               <Text style={styles.functions}>{team.functions}</Text>
             ) : null}
-            <View style={styles.people}>
-              <MaterialIcons name="group" size={18} color={t.textMuted} />
-              <Text style={styles.peopleText}>
-                {team.people.length
-                  ? team.people.join(', ')
-                  : 'Sin personas todavía'}
-              </Text>
-            </View>
+            {team.people.length ? (
+              <View style={styles.people}>
+                {team.people.map((p) => {
+                  const me = isMe(p, myName);
+                  return (
+                    <View
+                      key={p}
+                      style={[styles.person, me && styles.personMe]}
+                      accessibilityLabel={me ? `${p} (tú)` : p}
+                    >
+                      <Text
+                        style={[styles.personText, me && styles.personTextMe]}
+                      >
+                        {p}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={styles.peopleEmpty}>Sin personas todavía</Text>
+            )}
             <View style={styles.tasks}>
               {tasks.map((task, i) => {
                 const mark = montaje.taskMarks[task.id];
@@ -226,6 +251,43 @@ export default function TeamsView({
         style={styles.phase}
       />
 
+      <Pressable
+        onPress={() => {
+          h.select();
+          onWho();
+        }}
+        style={({ pressed }) => [styles.who, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={
+          myName?.trim()
+            ? `Eres ${myName.trim()}. Cambiar quién eres`
+            : 'Dime quién eres para ver tu equipo primero'
+        }
+      >
+        <View style={[styles.avatar, !myName?.trim() && styles.avatarEmpty]}>
+          {myName?.trim() ? (
+            <Text style={styles.avatarText}>{initials(myName)}</Text>
+          ) : (
+            <MaterialIcons name="person" size={22} color={t.textMuted} />
+          )}
+        </View>
+        <View style={styles.whoBody}>
+          <Text style={styles.whoTitle} numberOfLines={1}>
+            {myName?.trim() ? `Eres ${myName.trim()}` : '¿Quién eres?'}
+          </Text>
+          <Text style={styles.whoSub} numberOfLines={2}>
+            {myName?.trim()
+              ? mine.length
+                ? `Estás en ${mine.map((x) => x.name).join(', ')}`
+                : 'No estás en ningún equipo de este montaje'
+              : 'Dime tu nombre y verás tu equipo primero'}
+          </Text>
+        </View>
+        <Text style={styles.whoAction}>
+          {myName?.trim() ? 'Cambiar' : 'Elegir'}
+        </Text>
+      </Pressable>
+
       {montaje.teams.length === 0 ? (
         <EmptyState
           icon="groups"
@@ -247,11 +309,6 @@ export default function TeamsView({
                 <Text style={styles.section}>Los demás</Text>
               ) : null}
             </>
-          ) : !myName?.trim() ? (
-            <Text style={styles.hint}>
-              Pon tu nombre en Ajustes y, si estás en un equipo, lo verás aquí
-              primero.
-            </Text>
           ) : null}
           {others.map(card)}
           <Pressable
@@ -283,7 +340,55 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textSecondary,
       marginTop: spacing.md,
     },
-    hint: { ...typography.caption, color: t.textMuted },
+    who: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: TouchTarget.live,
+      padding: spacing.md,
+      borderRadius: radii.lg,
+      backgroundColor: t.card,
+    },
+    avatar: {
+      width: 44,
+      height: 44,
+      borderRadius: radii.pillFull,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.accent,
+    },
+    avatarEmpty: { backgroundColor: t.cardRaised },
+    avatarText: { ...typography.button, color: t.onAccent, fontWeight: '700' },
+    whoBody: { flex: 1, gap: 2 },
+    whoTitle: { ...typography.h3, color: t.text },
+    whoSub: { ...typography.caption, color: t.textSecondary },
+    whoAction: { ...typography.button, color: t.accentText },
+    cardMine: { backgroundColor: t.accentSoft },
+    mineBadge: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 2,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.accent,
+    },
+    mineBadgeText: {
+      ...typography.caption,
+      color: t.onAccent,
+      fontWeight: '700',
+    },
+    person: {
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 4,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+    },
+    personMe: { backgroundColor: t.accent },
+    personText: { ...typography.caption, color: t.text, fontWeight: '600' },
+    personTextMe: { color: t.onAccent, fontWeight: '700' },
+    peopleEmpty: {
+      ...typography.caption,
+      color: t.textMuted,
+      marginBottom: spacing.xs,
+    },
     card: {
       backgroundColor: t.card,
       borderRadius: radii.lg,
@@ -322,11 +427,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     people: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      flexWrap: 'wrap',
       gap: spacing.xs,
-      marginBottom: spacing.xs,
+      marginBottom: spacing.sm,
     },
-    peopleText: { ...typography.subhead, color: t.text, flex: 1 },
     tasks: { marginTop: spacing.xs },
     task: {
       flexDirection: 'row',

@@ -8,14 +8,7 @@
  * resultado, para poder deshacer el despiste con otro toque.
  */
 import React, { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
 import {
@@ -45,6 +38,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+import KeyboardScroll from '@/components/ui/KeyboardScroll';
 
 type Glyph = keyof typeof MaterialIcons.glyphMap;
 
@@ -97,7 +91,7 @@ function PruebasBody() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <KeyboardScroll
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -217,7 +211,7 @@ function PruebasBody() {
             </View>
           );
         })}
-      </ScrollView>
+      </KeyboardScroll>
     </View>
   );
 }

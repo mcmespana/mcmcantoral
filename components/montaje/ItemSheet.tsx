@@ -29,6 +29,7 @@ import {
   ORIGENES,
   categoryLabel,
   origenLabel,
+  parseLineasMaterial,
   type CategoryId,
   type ItemMark,
   type ItemState,
@@ -101,6 +102,10 @@ export default function ItemSheet({
   const [note, setNote] = useState('');
   const [taken, setTaken] = useState(expected);
   const [editing, setEditing] = useState(false);
+  // «Varias a la vez»: una cosa por línea, con el mismo sitio, categoría y
+  // origen (material alquilado o prestado: llega todo del mismo sitio).
+  const [many, setMany] = useState(false);
+  const [manyText, setManyText] = useState('');
   const [draft, setDraft] = useState<ItemDraft>({
     name: '',
     units: 1,
@@ -121,6 +126,8 @@ export default function ItemSheet({
           : Math.max(0, expected - 1),
       );
       setEditing(creating);
+      setMany(false);
+      setManyText('');
       setDraft(
         item
           ? {
@@ -219,8 +226,10 @@ export default function ItemSheet({
     </Pressable>
   );
 
-  const canSave =
-    !!draft.name.trim() && !!draft.site.trim() && draft.units >= 1;
+  const lineas = many ? parseLineasMaterial(manyText) : [];
+  const canSave = many
+    ? lineas.length > 0 && !!draft.site.trim()
+    : !!draft.name.trim() && !!draft.site.trim() && draft.units >= 1;
 
   return (
     <BottomSheet
@@ -403,26 +412,66 @@ export default function ItemSheet({
 
         {editing ? (
           <View style={item ? styles.editBox : undefined}>
-            <Text style={styles.label}>Qué es</Text>
-            <TextInput
-              value={draft.name}
-              onChangeText={(name) => setDraft((d) => ({ ...d, name }))}
-              placeholder="Micro inalámbrico"
-              placeholderTextColor={t.textMuted}
-              style={styles.input}
-              autoFocus={creating}
-              maxLength={120}
-              accessibilityLabel="Nombre"
-            />
-            <Text style={styles.label}>Unidades</Text>
-            <Stepper
-              value={draft.units}
-              min={1}
-              max={999}
-              onChange={(units) => setDraft((d) => ({ ...d, units }))}
-              label="Unidades"
-              large
-            />
+            {creating ? (
+              <View style={styles.cats}>
+                <FilterChip
+                  label="Una cosa"
+                  selected={!many}
+                  onPress={() => setMany(false)}
+                  onCard
+                />
+                <FilterChip
+                  label="Varias a la vez"
+                  selected={many}
+                  onPress={() => setMany(true)}
+                  onCard
+                />
+              </View>
+            ) : null}
+            {many ? (
+              <>
+                <Text style={styles.label}>Qué son (una por línea)</Text>
+                <TextInput
+                  value={manyText}
+                  onChangeText={setManyText}
+                  placeholder={'Micro inalámbrico\n4 atriles\n3 × cables XLR'}
+                  placeholderTextColor={t.textMuted}
+                  style={[styles.input, styles.manyInput]}
+                  multiline
+                  autoFocus
+                  autoCapitalize="sentences"
+                  accessibilityLabel="Lista de cosas, una por línea"
+                />
+                <Text style={styles.help}>
+                  {lineas.length
+                    ? `${lineas.length} ${lineas.length === 1 ? 'cosa' : 'cosas'} · ${lineas.reduce((n, l) => n + l.units, 0)} unidades. Un número delante son las unidades («4 atriles»).`
+                    : 'Un número delante son las unidades («4 atriles»). Todas llevarán el mismo sitio, categoría y origen.'}
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.label}>Qué es</Text>
+                <TextInput
+                  value={draft.name}
+                  onChangeText={(name) => setDraft((d) => ({ ...d, name }))}
+                  placeholder="Micro inalámbrico"
+                  placeholderTextColor={t.textMuted}
+                  style={styles.input}
+                  autoFocus={creating}
+                  maxLength={120}
+                  accessibilityLabel="Nombre"
+                />
+                <Text style={styles.label}>Unidades</Text>
+                <Stepper
+                  value={draft.units}
+                  min={1}
+                  max={999}
+                  onChange={(units) => setDraft((d) => ({ ...d, units }))}
+                  label="Unidades"
+                  large
+                />
+              </>
+            )}
             <Text style={styles.label}>Dónde está</Text>
             {sites.length ? (
               <SheetScrollView
@@ -518,7 +567,13 @@ export default function ItemSheet({
               accessibilityLabel="Nota de la lista"
             />
             <AppPrimaryButton
-              label={creating ? 'Añadir' : 'Guardar cambios'}
+              label={
+                creating
+                  ? many && lineas.length > 1
+                    ? `Añadir ${lineas.length} cosas`
+                    : 'Añadir'
+                  : 'Guardar cambios'
+              }
               icon={creating ? 'add' : 'check'}
               disabled={!canSave}
               color={t.accent}
@@ -526,9 +581,7 @@ export default function ItemSheet({
               style={styles.button}
               onPress={() => {
                 if (!canSave) return;
-                onSave({
-                  name: draft.name.trim(),
-                  units: draft.units,
+                const common = {
                   site: draft.site.trim(),
                   cat: draft.cat,
                   note: draft.note?.trim() || undefined,
@@ -540,7 +593,16 @@ export default function ItemSheet({
                           : {}),
                       }
                     : undefined,
-                });
+                };
+                if (many) {
+                  for (const l of lineas) onSave({ ...common, ...l });
+                } else {
+                  onSave({
+                    name: draft.name.trim(),
+                    units: draft.units,
+                    ...common,
+                  });
+                }
                 onClose();
               }}
             />
@@ -693,6 +755,11 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     refTitle: { ...typography.subhead, color: t.text, fontWeight: '600' },
     refSub: { ...typography.caption, color: t.textSecondary },
     gapTop: { marginTop: spacing.sm },
+    manyInput: {
+      minHeight: 120,
+      paddingTop: spacing.sm,
+      textAlignVertical: 'top',
+    },
     editLink: {
       flexDirection: 'row',
       alignItems: 'center',

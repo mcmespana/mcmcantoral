@@ -172,6 +172,8 @@ describe('AppSettingsContext (fuente y tema)', () => {
       fontScale: 1,
       theme: 'dark',
       choirName: '',
+      techMe: '',
+      techPeople: [],
     });
   });
 

@@ -78,3 +78,18 @@ it('ninguna hoja usa un ScrollView a pelo', () => {
   });
   expect(offenders.map((f) => path.relative(root, f))).toEqual([]);
 });
+
+it('cerrar una hoja nativa NO suelta el registro de su lista (la segunda apertura sigue teniendo scrollableRef)', () => {
+  // TrueSheet deja el contenido montado: la lista solo se registra al
+  // montarse. Si al cerrar se pusiera `scrollRef.current = null`, editar una
+  // caja por segunda vez dejaba la hoja sin alto ni teclado (13/12/2026).
+  const src = fs.readFileSync(
+    path.join(__dirname, '..', 'components', 'sheet', 'TrueSheetHost.tsx'),
+    'utf8',
+  );
+  const code = src
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('//'))
+    .join('\n');
+  expect(code).not.toMatch(/scrollRef\.current\s*=\s*null/);
+});

@@ -7,7 +7,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Linking,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -30,6 +29,7 @@ import {
 import type { useMontaje } from '@/hooks/useMontajes';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
+import KeyboardScroll from '@/components/ui/KeyboardScroll';
 import { logger } from '@/utils/logger';
 
 type Actions = ReturnType<typeof useMontaje>['actions'];
@@ -85,7 +85,7 @@ export default function DocsView({
   const notes = [...montaje.notes].sort((a, b) => b.at - a.at);
 
   return (
-    <ScrollView
+    <KeyboardScroll
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
@@ -244,7 +244,7 @@ export default function DocsView({
           </View>
         ))}
       </View>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

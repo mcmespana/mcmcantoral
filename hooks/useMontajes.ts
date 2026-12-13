@@ -11,6 +11,7 @@ import {
   duplicateDoc,
   importChanges,
   initials,
+  techMeName,
   montajeStore,
   newId,
   nextOrder,
@@ -114,7 +115,7 @@ export function useMontaje(id: string) {
   const state = useStoreState();
   useEffect(() => montajeStore.open(id), [id]);
   const { settings } = useAppSettings();
-  const by = initials(settings.choirName);
+  const by = initials(techMeName(settings.techMe, settings.choirName));
   const montaje = useMontajeRead(() => montajeStore.montaje(id));
   const meta = useMontajeRead(() => montajeStore.meta(id));
 

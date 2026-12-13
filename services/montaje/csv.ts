@@ -210,3 +210,33 @@ export function importChanges(
   }
   return out;
 }
+
+export interface LineaMaterial {
+  name: string;
+  units: number;
+}
+
+/**
+ * Varias cosas escritas de golpe, una por línea, para darlas de alta con el
+ * mismo sitio, categoría y origen (el material alquilado o prestado llega
+ * así: una furgoneta de cosas de un mismo sitio). Cada línea es «nombre» o
+ * «3 nombre» / «3x nombre» / «3 × nombre» (unidades delante). Las líneas
+ * vacías se saltan; las unidades van de 1 a 999.
+ */
+export function parseLineasMaterial(text: string): LineaMaterial[] {
+  const out: LineaMaterial[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^[-•*]\s+/, '');
+    if (!line) continue;
+    const m = /^(\d{1,3})\s*(?:[x×*]\s*|\s)(\S.*)$/i.exec(line);
+    if (m) {
+      const units = Number(m[1]);
+      if (units >= 1) {
+        out.push({ name: m[2].trim().slice(0, 120), units });
+        continue;
+      }
+    }
+    out.push({ name: line.slice(0, 120), units: 1 });
+  }
+  return out;
+}

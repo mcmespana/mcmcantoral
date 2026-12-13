@@ -992,15 +992,8 @@ export function initials(name?: string | null): string | undefined {
  * primer nombre, sin tildes ni mayúsculas).
  */
 export function myTeams(m: Montaje, name?: string | null): Team[] {
-  const me = fold(name ?? '');
-  if (!me) return [];
-  const first = me.split(/\s+/)[0];
-  return m.teams.filter((t) =>
-    t.people.some((p) => {
-      const f = fold(p);
-      return f === me || f === first || f.split(/\s+/)[0] === me;
-    }),
-  );
+  if (!fold(name ?? '')) return [];
+  return m.teams.filter((t) => t.people.some((p) => isMe(p, name)));
 }
 
 /**
@@ -1028,6 +1021,40 @@ export function peopleSuggestions(
     }
   }
   return out;
+}
+
+/**
+ * Quién eres en el área técnica: el nombre que has elegido ahí («Soy…») o, si
+ * no, el del coro. Con él se sacan «tu equipo» y las iniciales de quien marca.
+ */
+export function techMeName(me?: string | null, choirName?: string | null) {
+  return (me ?? '').trim() || (choirName ?? '').trim();
+}
+
+/**
+ * Las personas que se recuerdan (de siempre) más las de los montajes, sin
+ * repetir (sin tildes ni mayúsculas) y en orden alfabético.
+ */
+export function mergePeople(...lists: (string[] | undefined)[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of lists.flatMap((l) => l ?? [])) {
+    const v = p.trim();
+    const f = fold(v);
+    if (!f || seen.has(f)) continue;
+    seen.add(f);
+    out.push(v);
+  }
+  return out.sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+/** ¿Es esta persona «yo»? (nombre completo o primer nombre) */
+export function isMe(person: string, me?: string | null): boolean {
+  const m = fold(me ?? '');
+  if (!m) return false;
+  const f = fold(person);
+  const first = m.split(/\s+/)[0];
+  return f === m || f === first || f.split(/\s+/)[0] === m;
 }
 
 /** Todas las personas de unos montajes (para autocompletar). */

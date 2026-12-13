@@ -190,8 +190,8 @@ export function TeamSheet({
           </View>
         ) : null}
         <Text style={styles.help}>
-          Cambian cada vez. Si pones tu nombre igual que en Ajustes, al entrar
-          verás tu equipo primero.
+          Cambian cada vez. Si estás en un equipo, al entrar lo verás primero
+          (el nombre lo eliges en «¿Quién eres?»).
         </Text>
 
         <AppPrimaryButton
@@ -442,6 +442,118 @@ export function TaskSheet({
           >
             <MaterialIcons name="delete-outline" size={22} color={t.danger} />
             <Text style={styles.deleteText}>Borrar la tarea</Text>
+          </Pressable>
+        ) : null}
+      </SheetScrollView>
+    </BottomSheet>
+  );
+}
+
+/**
+ * «¿Quién eres?»: eliges tu nombre entre las personas que ya se conocen (las
+ * de los equipos de siempre) o escribes uno nuevo. Se recuerda en el
+ * dispositivo y de ahí salen «tu equipo» y las iniciales de lo que marcas.
+ */
+export function WhoSheet({
+  visible,
+  onClose,
+  me,
+  people,
+  onPick,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** Quién eres ahora (vacío: nadie). */
+  me: string;
+  /** Las personas conocidas. */
+  people: string[];
+  onPick: (name: string) => void;
+}) {
+  const t = useTheme();
+  const styles = createStyles(t);
+  const { height } = useWindowDimensions();
+  const [query, setQuery] = useState('');
+  const [lastVisible, setLastVisible] = useState(visible);
+  if (visible !== lastVisible) {
+    setLastVisible(visible);
+    if (visible) setQuery('');
+  }
+  const typed = query.trim().replace(/\s+/g, ' ');
+  const shown =
+    typed.length >= 1 ? peopleSuggestions(people, typed, [], 12) : people;
+
+  const pick = (name: string) => {
+    h.success();
+    onPick(name);
+    onClose();
+  };
+
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title="¿Quién eres?">
+      <SheetScrollView
+        style={{ maxHeight: height * 0.75 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
+        <Text style={styles.help}>
+          Con tu nombre ves tu equipo primero y las cosas que marcas llevan tus
+          iniciales. Se recuerda en este móvil.
+        </Text>
+        <Text style={styles.label}>Tu nombre</Text>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={() => typed && pick(typed)}
+          placeholder={me || 'Escribe tu nombre'}
+          placeholderTextColor={t.textMuted}
+          style={styles.input}
+          returnKeyType="done"
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={60}
+          accessibilityLabel="Tu nombre"
+        />
+        {typed && !people.some((p) => fold(p) === fold(typed)) ? (
+          <AppPrimaryButton
+            label={`Soy ${typed}`}
+            icon="check"
+            color={t.accent}
+            textColor={t.onAccent}
+            style={styles.button}
+            onPress={() => pick(typed)}
+          />
+        ) : null}
+        {shown.length ? (
+          <>
+            <Text style={styles.label}>Gente de los equipos</Text>
+            <View style={styles.chips}>
+              {shown.map((p) => (
+                <FilterChip
+                  key={p}
+                  label={p}
+                  selected={fold(p) === fold(me)}
+                  onPress={() => pick(p)}
+                  onCard
+                  accessibilityLabel={`Soy ${p}`}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
+        {me ? (
+          <Pressable
+            onPress={() => pick('')}
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <MaterialIcons
+              name="person-off"
+              size={22}
+              color={t.textSecondary}
+            />
+            <Text style={[styles.deleteText, { color: t.textSecondary }]}>
+              Quitar mi nombre
+            </Text>
           </Pressable>
         ) : null}
       </SheetScrollView>

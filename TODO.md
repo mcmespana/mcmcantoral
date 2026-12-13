@@ -8,25 +8,31 @@
 
 ## ▶▶▶ Área técnica: lista de fallos y mejoras (13/12/2026, probando F1–F5 en preview)
 
-> Anotado por el usuario; se hacen después, por tandas. Contexto:
-> `docs/planes/fork-cantoral/13-inventario-tecnico.md`.
+> Anotado por el usuario. Hechos el 13/12 (solo JS, sin build nativa); **falta
+> probarlos en el móvil** (los de teclado y hojas, sobre todo, que no se pueden
+> ver desde un test). Contexto: `docs/planes/fork-cantoral/13-inventario-tecnico.md`.
 
-- [ ] **Material prestado/alquilado en bloque**: al añadir material de origen
-      alquilado, prestado o de casa, poder crear varias líneas a la vez y que
-      todas lleven el mismo origen (y el mismo «de quién»), porque son varias
-      cosas del mismo sitio.
-- [ ] **Rediseñar «Equipos» del montaje**: que se vea claro y marque quién soy
-      yo (mi equipo, delante). Recordar los nombres de las personas y quién
-      soy yo para la próxima vez (hoy solo hay iniciales de `choirName`).
-- [ ] **Campos que no suben con el teclado** (fallo): algunos campos quedan
-      tapados y no se pueden escribir. Visto en las **anotaciones al dar de
-      alta un material**. Revisar **todos** los campos de texto del área
-      técnica (alta, ficha, pieza, lugares, montaje, revisar, pruebas) en
-      `BottomSheet` y en pantalla: `KeyboardAvoidingView` / scroll hasta el
-      campo con foco.
-- [ ] **Editar una maleta (caja) por segunda vez** (fallo): al volver a editarla
-      no salen los campos del editor, aunque fuera se ve bien. Reproducir:
-      editar una caja → guardar → abrir editar otra vez.
+- [x] **Material prestado/alquilado en bloque**: al añadir a la lista del
+      montaje, «Varias a la vez»: una cosa por línea (con «4 atriles» o
+      «3 × XLR» para las unidades), todas con el mismo sitio, categoría y
+      origen (`parseLineasMaterial`).
+- [x] **Rediseñar «Equipos» del montaje**: arriba «Eres …» (cambiar con
+      `WhoSheet`), tu equipo delante, resaltado y con «Tú», y la gente como
+      chips con tu nombre marcado. Quién eres (`techMe`) y los nombres de las
+      personas (`techPeople`) se recuerdan en Ajustes del dispositivo
+      (`useTechMe`); las iniciales de lo que marcas salen de ahí.
+- [x] **Campos que no suben con el teclado**: las pantallas con campos (alta,
+      pruebas, documentos) usan `KeyboardScroll` (iOS: insets automáticos;
+      Android: hueco del teclado y scroll hasta el campo) y la lista de
+      «¿Qué más hay aquí?» de Revisar ya es `SheetScrollView`. Las hojas se
+      arreglan con lo de la caja (abajo).
+- [x] **Editar una maleta (caja) por segunda vez**: la causa era
+      `TrueSheetHost`, que soltaba el `scrollableRef` al cerrar y el contenido
+      sigue montado, así que la segunda apertura se quedaba sin alto ni
+      teclado. Ya no se suelta (test en `sheetScrollView.test.tsx`).
+- [ ] **Probar en el iPhone y en Android**: editar una caja dos veces; escribir
+      en «Nota de la lista» y en «Anotaciones» del alta con el teclado
+      abierto; «Equipos» con y sin nombre; «Varias a la vez» con origen.
 
 ## ▶▶▶ Playlists y eventos (11/12/2026, D-24): prompts pendientes fuera de la app
 

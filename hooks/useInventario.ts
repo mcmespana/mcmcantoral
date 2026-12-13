@@ -58,6 +58,7 @@ import {
 } from '@/services/inventario';
 import {
   initials,
+  techMeName,
   type Montaje,
   type MontajeMeta,
 } from '@/services/montaje/model';
@@ -89,7 +90,7 @@ export type AltaHecha = ReturnType<typeof alta> & { before: Index };
 
 export function useInventarioActions() {
   const { settings } = useAppSettings();
-  const by = initials(settings.choirName);
+  const by = initials(techMeName(settings.techMe, settings.choirName));
 
   return useMemo(() => {
     const ctx = (): Ctx => ({

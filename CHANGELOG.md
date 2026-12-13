@@ -4,6 +4,24 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 14:30 — Área técnica: equipos, varias a la vez y teclado
+
+- **Equipos** rehecho: arriba «Eres …» para cambiar quién eres, tu equipo
+  primero y resaltado con «Tú», y la gente como chips con tu nombre marcado.
+  Tu nombre en el área técnica y las personas de los equipos se recuerdan en
+  el dispositivo (ajustes `techMe` y `techPeople`).
+- **Añadir a la lista del montaje, «Varias a la vez»**: una cosa por línea,
+  con las unidades delante, y todas con el mismo sitio, categoría y origen
+  (alquilado, prestado o de casa) y «de quién».
+- **Teclado**: las pantallas del área técnica con campos de texto (alta,
+  pruebas, documentos) llevan el campo enfocado por encima del teclado
+  (`components/ui/KeyboardScroll.tsx`).
+- **Fallo de las hojas nativas**: al volver a abrir una hoja (editar una caja
+  por segunda vez) no salían los campos; `TrueSheetHost` ya no suelta el
+  registro de su lista al cerrarse.
+- Se traen a `main` la documentación de la revisión de Apple
+  (`docs/desarrollo/REVISION_APPLE.md`) y la lista de pendientes del área técnica.
+
 ## 2026-12-13 04:48 — Área técnica: revisar sitios y cajas, y día de pruebas
 
 - **Revisar** (desde la entrada del área técnica o desde la ficha de una

@@ -21,18 +21,12 @@
  * pieza suelta más con lo que dice el formulario y ese código.
  */
 import React, { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import KeyboardScroll from '@/components/ui/KeyboardScroll';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
 import SpecsEditor from '@/components/inventario/SpecsEditor';
@@ -323,7 +317,7 @@ function AltaBody() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <KeyboardScroll
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -643,7 +637,7 @@ function AltaBody() {
             </View>
           </>
         ) : null}
-      </ScrollView>
+      </KeyboardScroll>
 
       <BottomBar
         items={[

@@ -33,7 +33,12 @@ import ImportSheet from '@/components/montaje/ImportSheet';
 import ReportSheet from '@/components/montaje/ReportSheet';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
 import InventarioPickerSheet from '@/components/montaje/InventarioPickerSheet';
-import { TaskSheet, TeamSheet } from '@/components/montaje/TeamSheets';
+import {
+  TaskSheet,
+  TeamSheet,
+  WhoSheet,
+} from '@/components/montaje/TeamSheets';
+import { useTechMe } from '@/hooks/useTechMe';
 import BottomBar, {
   BOTTOM_BAR_SPACE,
   type BottomBarItem,
@@ -44,8 +49,7 @@ import ContextMenuSheet, {
 } from '@/components/ContextMenuSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
-import { useMontaje, useMontajes, usePeoplePool } from '@/hooks/useMontajes';
-import { useAppSettings } from '@/contexts/AppSettingsContext';
+import { useMontaje, useMontajes } from '@/hooks/useMontajes';
 import {
   useInventarioActions,
   useInventarioIndex,
@@ -98,10 +102,10 @@ function MontajeBody({ id }: { id: string }) {
   // Con la etiqueta del activo no caben las cuatro + «⋯» en un móvil de
   // 390 pt (la tira desliza y «Docs» queda fuera): ahí, solo iconos.
   const wide = useWindowDimensions().width >= 420;
-  const { settings } = useAppSettings();
   const { montaje, meta, actions, online, pending, ready } = useMontaje(id);
   const list = useMontajes();
-  const pool = usePeoplePool();
+  const { me, people: pool, remember, setMe } = useTechMe();
+  const [whoOpen, setWhoOpen] = useState(false);
   const inv = useInventarioState();
   const ix = useInventarioIndex();
   const invActions = useInventarioActions();
@@ -154,9 +158,7 @@ function MontajeBody({ id }: { id: string }) {
   // Ajustado en el render (patrón de React), no en un efecto: así no se pinta
   // un fotograma sin sección.
   if (!section && montaje) {
-    setSection(
-      myTeams(montaje, settings.choirName).length ? 'equipos' : 'material',
-    );
+    setSection(myTeams(montaje, me).length ? 'equipos' : 'material');
   }
 
   // Lo elegido que ya no está (lo ha quitado otro) sale de la selección.
@@ -487,7 +489,8 @@ function MontajeBody({ id }: { id: string }) {
           actions={actions}
           phase={phase}
           onPhase={changePhase}
-          myName={settings.choirName}
+          myName={me}
+          onWho={() => setWhoOpen(true)}
           onEditTeam={(team) => setTeamSheet({ team })}
           onEditTask={(task, teamId) => setTaskSheet({ task, teamId })}
           bottomSpace={bottomSpace}
@@ -560,6 +563,13 @@ function MontajeBody({ id }: { id: string }) {
           setSiteSheet(null);
         }}
       />
+      <WhoSheet
+        visible={whoOpen}
+        onClose={() => setWhoOpen(false)}
+        me={me}
+        people={pool}
+        onPick={setMe}
+      />
       <TeamSheet
         visible={!!teamSheet}
         onClose={() => setTeamSheet(null)}
@@ -567,6 +577,7 @@ function MontajeBody({ id }: { id: string }) {
         pool={pool}
         onSave={(d) => {
           h.success();
+          remember(d.people);
           actions.saveTeam(d);
           setTeamSheet(null);
         }}

@@ -24,6 +24,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet from '@/components/BottomSheet';
+import SheetScrollView from '@/components/sheet/sheetScroll';
 import TechGate from '@/components/montaje/KeyPrompt';
 import CodeScanner, {
   type ScanFeedback,
@@ -818,7 +819,10 @@ function BuscarSheet({
           autoFocus
           autoCorrect={false}
         />
-        <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+        <SheetScrollView
+          style={styles.results}
+          keyboardShouldPersistTaps="handled"
+        >
           {shown.map((p) => (
             <Pressable
               key={p.id}
@@ -844,7 +848,7 @@ function BuscarSheet({
           {needle && !shown.length ? (
             <Text style={styles.meta}>Nada con «{q.trim()}».</Text>
           ) : null}
-        </ScrollView>
+        </SheetScrollView>
       </View>
     </BottomSheet>
   );
