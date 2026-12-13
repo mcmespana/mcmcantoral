@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 21:15 — Área técnica: espacios y cajas ya dados de alta
+
+- **Datos**: la Iglesia (bajo coro, coro, interior del bajo coro, sala bajo
+  las escaleras) y el Salón de actos (cabina, escenario, almacén técnico,
+  truss frontal y lateral) ya están en la base de datos, con su color. También
+  las cajas con nombre: Ricky, Hannah, el flight case de la mesa, la bolsa de
+  regletas, la de alimentación, la maleta de micros y las fundas de pies de
+  micro (sin sitio: se colocan desde la app).
+- Fuera el botón «Empezar con Iglesia y Salón de actos».
+- En el inventario, cada caja y cada pieza con mote va en su fila y se llama
+  por su nombre («Ricky», no «Flight case ×3»).
+- La barra de la entrada ya no esconde botones: Montajes se abre desde su
+  bloque.
+
 ## 2026-12-13 20:30 — Área técnica: el inventario en el móvil
 
 - «Equipo técnico» abre ahora una **entrada** propia: buscar material,

@@ -6,8 +6,8 @@
  *
  * - Tocar un lugar abre el inventario filtrado por él (con lo de debajo).
  * - ✎ edita el lugar (nombre, dónde cuelga, color, fuera del colegio).
- * - La primera vez, un toque crea la Iglesia y el Salón de actos con sus
- *   estancias de siempre: dar de alta los espacios se hace una vez.
+ * - Los espacios de siempre (Iglesia y Salón de actos con sus estancias) ya
+ *   están en la base de datos: aquí solo se añaden o se cambian.
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,11 +25,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
-import {
-  useInventarioActions,
-  useInventarioIndex,
-  useInventarioState,
-} from '@/hooks/useInventario';
+import { useInventarioIndex, useInventarioState } from '@/hooks/useInventario';
 import {
   colorDe,
   contenido,
@@ -47,29 +43,6 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
-
-/** Los espacios de siempre (usuario, 13/12/2026). */
-const SEMILLA: { name: string; hijos: string[] }[] = [
-  {
-    name: 'Iglesia',
-    hijos: [
-      'Bajo coro',
-      'Coro',
-      'Interior del bajo coro',
-      'Sala bajo las escaleras',
-    ],
-  },
-  {
-    name: 'Salón de actos',
-    hijos: [
-      'Cabina',
-      'Escenario',
-      'Almacén técnico',
-      'Truss frontal',
-      'Truss lateral',
-    ],
-  },
-];
 
 /** Unidades en cada lugar, con lo de debajo (sin lo retirado). */
 function unitsByLugar(ix: Index): Map<string, number> {
@@ -101,7 +74,6 @@ function LugaresBody() {
   const insets = useSafeAreaInsets();
   const state = useInventarioState();
   const ix = useInventarioIndex();
-  const actions = useInventarioActions();
   const [sheet, setSheet] = useState<{
     lugarId?: string;
     parent?: string;
@@ -125,14 +97,6 @@ function LugaresBody() {
 
   const openLugar = (id: string) =>
     openCantoral('Inventario', { f: JSON.stringify({ lugares: [id] }) });
-
-  const seed = () => {
-    for (const z of SEMILLA) {
-      const parent = actions.saveLugar({ name: z.name });
-      for (const name of z.hijos) actions.saveLugar({ name, parent });
-    }
-    h.success();
-  };
 
   /** Las estancias de una zona, en árbol, con su profundidad. */
   const subTree = (zona: Lugar) => {
@@ -299,18 +263,10 @@ function LugaresBody() {
               accentColor={t.accentText}
             />
             <AppPrimaryButton
-              label="Empezar con Iglesia y Salón de actos"
-              icon="auto-awesome"
-              color={t.accent}
-              textColor={t.onAccent}
-              style={styles.bigButton}
-              onPress={seed}
-            />
-            <AppPrimaryButton
               label="Crear una zona"
               icon="add"
-              color={t.card}
-              textColor={t.text}
+              color={t.accent}
+              textColor={t.onAccent}
               style={styles.bigButton}
               onPress={() => setSheet({})}
             />
@@ -333,7 +289,7 @@ function LugaresBody() {
             key: 'zona',
             icon: 'add-location-alt',
             label: 'Nueva zona',
-            // Vacío, el ámbar es «Empezar con Iglesia…»: uno por pantalla.
+            // Vacío, el ámbar es «Crear una zona»: uno por pantalla.
             primary: zonas.length > 0,
             showLabel: true,
             live: true,

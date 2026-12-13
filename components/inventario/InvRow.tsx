@@ -38,11 +38,16 @@ export default function InvRow({
   const styles = createStyles(t);
   const { ficha, qty, sitios, avisos, fuera, piezas } = fila;
   const single = piezas.length === 1 ? piezas[0] : null;
+  // Con nombre propio («Ricky»), la ficha («Flight case») va debajo.
+  const name = fila.title ?? ficha.name;
   const sub = [
+    fila.title && fila.title !== ficha.name ? ficha.name : '',
     ficha.marca && !ficha.name.includes(ficha.marca)
       ? [ficha.marca, ficha.modelo].filter(Boolean).join(' ')
       : '',
-    single?.alias && single.alias !== ficha.name ? `«${single.alias}»` : '',
+    !fila.title && single?.alias && single.alias !== ficha.name
+      ? `«${single.alias}»`
+      : '',
     single?.code ? single.code : '',
   ]
     .filter(Boolean)
@@ -61,7 +66,7 @@ export default function InvRow({
       accessibilityRole="button"
       accessibilityState={selecting ? { selected } : undefined}
       accessibilityLabel={[
-        ficha.name,
+        name,
         qty > 1 ? `${qty} unidades` : '',
         showWhere && where ? where.label : '',
         avisos.length ? avisos.join(', ') : '',
@@ -87,7 +92,7 @@ export default function InvRow({
       <View style={styles.body}>
         <View style={styles.titleLine}>
           <Text style={styles.name} numberOfLines={2}>
-            {ficha.name}
+            {name}
           </Text>
           {qty > 1 ? <Text style={styles.qty}>×{qty}</Text> : null}
         </View>

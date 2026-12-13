@@ -277,13 +277,6 @@ function TecnicaBody() {
             onPress: () => openCantoral('Lugares'),
           },
           {
-            key: 'montajes',
-            icon: 'construction',
-            label: 'Montajes',
-            live: true,
-            onPress: () => openCantoral('Montajes'),
-          },
-          {
             key: 'lock',
             icon: 'lock',
             label: 'Cerrar con llave en este móvil',

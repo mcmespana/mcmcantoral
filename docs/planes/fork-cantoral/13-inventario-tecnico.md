@@ -280,8 +280,10 @@ herramienta de escritorio, no como una app estirada.
   salir), `LugarSheet`, `EstadoSheet`, `DuenoSheet`, `PiezaSheet` (con su
   historial) y `FichaSheet`.
 - Una zona nueva de arriba recibe sola un color de cinta libre
-  (`colorLibre`); «Empezar con Iglesia y Salón de actos» crea las dos con sus
-  estancias.
+  (`colorLibre`). Los espacios y las cajas con nombre del §1 se metieron en
+  la base de datos el 13/12 (Iglesia azul, Salón rojo; las cajas, sin sitio).
+- Las cajas y las piezas con mote van en su fila del inventario, con su
+  nombre (`Fila.title`).
 - El alta recuerda el último sitio mientras la app sigue abierta y ofrece
   **modelos habituales** por tipo (SM58, SM57, Beta 52A, Stagepas…):
   `modelos` en la taxonomía.

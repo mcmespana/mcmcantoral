@@ -159,3 +159,23 @@ describe('la entrada', () => {
     expect(totales(ix)).toEqual({ unidades: 29, fichas: 4 });
   });
 });
+
+describe('cajas con nombre', () => {
+  it('cada caja va en su fila y se llama por su mote', () => {
+    const ix2 = buildIndex(
+      parseInventario({
+        fichas: { fc: { name: 'Flight case', cat: 'cajas', tipo: 'flight' } },
+        piezas: {
+          r: { f: 'fc', qty: 1, alias: 'Ricky', st: 'bien' },
+          h: { f: 'fc', qty: 1, alias: 'Hannah', st: 'bien' },
+        },
+      }),
+    );
+    const [g] = agrupar(ix2, filtrar(ix2, NO_FILTER), 'lugar');
+    expect(g.filas.map((f) => [f.title, f.ficha.name, f.qty])).toEqual([
+      ['Hannah', 'Flight case', 1],
+      ['Ricky', 'Flight case', 1],
+    ]);
+    expect(new Set(g.filas.map((f) => f.key)).size).toBe(2);
+  });
+});

@@ -19,6 +19,7 @@ import {
   dondeLabel,
   estadoLabel,
   lugarDe,
+  piezaName,
   rutaLugar,
   type Estado,
   type Ficha,
@@ -26,7 +27,13 @@ import {
   type Pieza,
   type ZoneColor,
 } from './model';
-import { CATEGORIES, categoryOf, specsLine, tipoOf } from './taxonomy';
+import {
+  CATEGORIES,
+  categoryOf,
+  isCajaTipo,
+  specsLine,
+  tipoOf,
+} from './taxonomy';
 
 export type Flag =
   | 'sinCodigo'
@@ -298,9 +305,14 @@ export interface Sitio {
 }
 
 export interface Fila {
-  /** `<grupo>|<ficha>`: estable para las listas. */
+  /** `<grupo>|<ficha>` (o `|<ficha>#<pieza>` si va sola): estable. */
   key: string;
   ficha: Ficha;
+  /**
+   * Una pieza con nombre propio (una caja, o con mote): va en su fila y se
+   * la llama así («Ricky», no «Flight case ×3»).
+   */
+  title?: string;
   piezas: Pieza[];
   qty: number;
   /** Dónde están sus piezas (con unidades), de más a menos. */
@@ -344,6 +356,13 @@ function fila(ix: Index, key: string, ficha: Ficha, ps: Pieza[]): Fila {
     avisos,
     fuera: ps.reduce((s, p) => s + Math.min(p.qty, ix.fuera.get(p.id) ?? 0), 0),
   };
+}
+
+/** Las cajas y las piezas con mote se ven por su nombre, cada una en su fila. */
+function conNombre(ix: Index, p: Pieza): boolean {
+  if (p.alias) return true;
+  const f = ix.ficha.get(p.f);
+  return !!f && isCajaTipo(f.cat, f.tipo);
 }
 
 /** El orden de los sitios: el del árbol de lugares (zona, estancia…). */
@@ -421,17 +440,26 @@ export function agrupar(ix: Index, ps: Pieza[], by: Agrupar): Grupo[] {
     .map(([key, g]) => {
       const byFicha = new Map<string, Pieza[]>();
       for (const p of g.ps) {
-        const list = byFicha.get(p.f);
+        const k = conNombre(ix, p) ? `${p.f}#${p.id}` : p.f;
+        const list = byFicha.get(k);
         if (list) list.push(p);
-        else byFicha.set(p.f, [p]);
+        else byFicha.set(k, [p]);
       }
       const filas = [...byFicha.entries()]
-        .map(([fid, list]) => fila(ix, key, ix.ficha.get(fid) as Ficha, list))
+        .map(([k, list]) => {
+          const r = fila(ix, key, ix.ficha.get(list[0].f) as Ficha, list);
+          if (!k.includes('#')) return r;
+          return { ...r, key: `${key}|${k}`, title: piezaName(ix, list[0]) };
+        })
         .sort(
           (a, b) =>
             (catIndex.get(a.ficha.cat) ?? 99) -
               (catIndex.get(b.ficha.cat) ?? 99) ||
-            a.ficha.name.localeCompare(b.ficha.name, 'es', { numeric: true }),
+            (a.title ?? a.ficha.name).localeCompare(
+              b.title ?? b.ficha.name,
+              'es',
+              { numeric: true },
+            ),
         );
       return {
         key,
