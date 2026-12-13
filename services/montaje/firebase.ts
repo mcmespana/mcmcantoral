@@ -1,14 +1,15 @@
 /**
- * Firebase del área técnica: `montajes/lista` (índice) y `montajes/datos/<id>`.
- * La regla vive en `mcmapp` (`mcm-app/database.rules.json`); el guardarraíl,
- * en `__tests__/firebaseNodesGuard.test.ts`.
+ * Firebase de los montajes: `tecnica/montajes/lista` (índice) y
+ * `tecnica/montajes/datos/<id>` (desde el 13/12/2026, todo el área técnica
+ * cuelga de `tecnica/`: `13-inventario-tecnico.md` I-01). La regla va en
+ * `mcmapp`; el guardarraíl, en `__tests__/firebaseNodesGuard.test.ts`.
  */
 import { getDatabase, onValue, ref, update } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { logger } from '@/utils/logger';
 import type { MontajeRemote } from './store';
 
-const ROOT = 'montajes';
+const ROOT = 'tecnica/montajes';
 
 const db = () => getDatabase(getFirebaseApp());
 

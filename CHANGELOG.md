@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 18:00 — Área técnica: modelo del inventario y todo bajo `tecnica/`
+
+- Nuevo **inventario del equipo técnico** (plan `docs/planes/fork-cantoral/13-inventario-tecnico.md`),
+  de momento solo por dentro: categorías y tipos con campos y nombre
+  automático («XLR 10 m», «Regleta 6 tomas 3 m»), fichas y piezas (sueltas
+  o en lote), lugares en árbol con color de cinta, cajas (lo de dentro va
+  con la caja), dueños, estados, historial por pieza, búsqueda sin tildes y
+  filtros combinables. Sin red primero, como los montajes.
+- **Datos**: el área técnica pasa entera a `tecnica/` (`inventario`,
+  `historial`, `montajes/lista`, `montajes/datos`). Los montajes de prueba
+  que había en `montajes/` se quedan allí y no se leen. Regla para `mcmapp`
+  en el §9 del plan.
+
 ## 2026-12-12 21:30 — Hoja: la letra también crece si sobra sitio
 
 - El ajuste automático de la letra ya no solo encoge: si la canción cabe

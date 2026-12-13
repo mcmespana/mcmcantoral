@@ -13,6 +13,6 @@ export { MontajeStore } from './store';
 export type { MontajesState, MontajeRemote } from './store';
 
 export const montajeStore = new MontajeStore({
-  files: makeFiles('montajes'),
+  files: makeFiles('tecnica-montajes'),
   remote: firebaseMontajes,
 });

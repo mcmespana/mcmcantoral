@@ -7,11 +7,11 @@
  * de desmontaje), su **documentación** (enlaces) y sus **notas**. Se marca
  * a la ida (coger) y a la vuelta (recoger).
  *
- * En Firebase (regla en `mcmapp`, `mcm-app/database.rules.json`):
+ * En Firebase, bajo `tecnica/montajes/` (`13-inventario-tecnico.md` I-01):
  *
- *   montajes/lista/<id>  = { title, date?, place?, archived?, createdAt,
- *                            updatedAt, pct? }            ← el índice, ligero
- *   montajes/datos/<id>  = { v: 1, phase, items, marks: { ida, vuelta },
+ *   lista/<id>  = { title, date?, place?, archived?, createdAt,
+ *                   updatedAt, pct? }            ← el índice, ligero
+ *   datos/<id>  = { v: 1, phase, items, marks: { ida, vuelta },
  *                            teams, tasks, taskMarks, docs, notes }
  *
  * Cada check es un cambio pequeño en SU ruta (`marks/ida/<item>`), con su
