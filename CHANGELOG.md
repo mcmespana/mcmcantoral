@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 15:10 — Salto a la versión 1.1.0 (runtime nuevo) [skip-ota]
+
+- `version` y `runtimeVersion` pasan de 1.0.0 a **1.1.0**: la próxima build
+  nativa (OTA en segundo plano, Android con R8, `expo-system-ui`, RN 0.88.2…)
+  ya sale con el runtime nuevo. Los binarios 1.0.0 de las tiendas reciben su
+  última OTA (`cd1fe3e8`) justo antes y no más.
+- `production` no se mueve hasta que la 1.1.0 esté en tiendas. La nota de
+  ritmo de `docs/desarrollo/OTA.md` queda al día: las OTA vuelven a salir a
+  `production` desde la publicación en tiendas.
+
 ## 2026-12-13 14:30 — Área técnica: equipos, varias a la vez y teclado
 
 - **Equipos** rehecho: arriba «Eres …» para cambiar quién eres, tu equipo

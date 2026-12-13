@@ -1,7 +1,7 @@
 {
   "name": "mcm-cantoral",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scripts": {
     "build:sheet-bundle": "node scripts/build-sheet-bundle.js",
     "build:abcjs": "node scripts/build-abcjs-inline.js",

@@ -11,7 +11,7 @@
 
 Una OTA (EAS Update) es **el bundle JS entero del commit publicado**, no solo
 tu cambio. Lo recibe **todo binario instalado con la misma `runtimeVersion`**
-(hoy `1.0.0`, en `app.json`) que mire ese canal. Dos consecuencias:
+(hoy `1.1.0`, en `app.json`; la 1.0.0 es la de tiendas hasta que salga la nueva) que mire ese canal. Dos consecuencias:
 
 - Si el JS del commit necesita un módulo nativo que el binario de las tiendas
   no tiene, la app **crashea** al arrancar con esa OTA.
@@ -47,13 +47,23 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 
 ### Norma de ritmo (decisión del usuario, 2026-11-07)
 
-> **Hasta la publicación en tiendas (decisión del usuario, 2026-12-06)**:
-> las OTA salen **solo a `preview`**: `main` → `preview`
-> (`git push origin HEAD:main && git push origin HEAD:preview`), y
-> **`production` no se mueve**. El 06/12 se igualó `preview` con
-> `production` (`34bb651`) para partir del mismo sitio. Al publicar en
-> tiendas se decide cómo vuelve `production`. (Sustituye a la del
-> 2026-12-04, que publicaba solo en `production`.)
+> **Desde la publicación en tiendas (decisión del usuario, 13/12/2026)**: la
+> app ya está publicada, así que las OTA vuelven a salir **a `production`**
+> (y a `preview` a la vez): `git push origin HEAD:main`, y
+> `main` → `preview` → `production` por avance rápido
+> (`git push origin origin/main:refs/heads/preview origin/main:refs/heads/production`).
+> Las tres ramas se mantienen iguales mientras no haya nada nativo
+> pendiente. El 13/12 salió la primera (`cd1fe3e8`) con las tres iguales.
+> (Sustituye a la del 06/12, «solo preview».)
+>
+> **Cambio de `runtimeVersion` (1.0.0 → 1.1.0, 13/12/2026)**: la última OTA
+> para los binarios 1.0.0 salió justo antes del salto. Desde ese commit
+> `main` es la línea **1.1.0**: sus OTA solo las reciben las builds 1.1.0,
+> que **aún no existen en tiendas**. Mientras tanto `production` **no se
+> mueve** del último commit 1.0.0 (`cd1fe3e8`); un arreglo urgente para los
+> 1.0.0 va por una rama `hotfix/ota-rt-1.0.0` (sección «OTA a una versión
+> vieja»). Cuando la build 1.1.0 esté en las tiendas, `production` vuelve a
+> seguir a `main`.
 >
 > Ojo: si el push a `preview` arrastra commits con `[skip-ota]` pero lo
 > nativo del commit es **idéntico al de `production`** (ya está en el
