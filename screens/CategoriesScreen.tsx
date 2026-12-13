@@ -300,13 +300,13 @@ export default function CategoriesScreen() {
         sfSymbol: 'waveform',
         onPress: () => openCantoral('Tuner'),
       },
-      // El área del equipo técnico (`10`): discreta, con su contraseña.
+      // El área del equipo técnico (`10`, `13`): discreta, con su contraseña.
       {
         key: 'technical',
         label: 'Equipo técnico',
         icon: 'engineering',
         sfSymbol: 'wrench.and.screwdriver',
-        onPress: () => openCantoral('Montajes'),
+        onPress: () => openCantoral('Tecnica'),
       },
       ...(hasTags
         ? [

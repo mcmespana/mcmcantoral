@@ -3,6 +3,10 @@
  * cómo va su material y sus tareas. Se entra con contraseña (`TechGate`) desde
  * Ajustes. Los archivados, abajo y plegados: el año que viene se duplica
  * «Villancicos 2026» como «Villancicos 2027».
+ *
+ * Las **instalaciones** (F4: el coro montado de octubre a junio) van arriba,
+ * en su sección, con dónde están y si están montadas (lo dice el inventario:
+ * mientras tienen material fuera, lo están).
  */
 import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +25,11 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useMontajes } from '@/hooks/useMontajes';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
+import {
+  useInventarioActions,
+  useInventarioIndex,
+} from '@/hooks/useInventario';
+import { lugarInstalacion, periodoLabel } from '@/services/montaje/inventario';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { dateLabel, pctLabel, type MontajeMeta } from '@/services/montaje';
@@ -33,7 +42,7 @@ import { h } from '@/utils/haptics';
 export default function MontajesScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Equipo técnico' }} />
+      <Stack.Screen options={{ title: 'Montajes' }} />
       <TechGate>
         <MontajesList />
       </TechGate>
@@ -47,6 +56,8 @@ function MontajesList() {
   const insets = useSafeAreaInsets();
   const store = useMontajes();
   const keys = useAccessKeys();
+  const ix = useInventarioIndex();
+  const inv = useInventarioActions();
   const [form, setForm] = useState<{ from?: string } | null>(null);
   const [menuFor, setMenuFor] = useState<MontajeMeta | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -72,7 +83,10 @@ function MontajesList() {
               key: 'archive',
               label: 'Archivar',
               icon: 'archive',
-              onPress: () => store.setArchived(menuFor.id, true),
+              onPress: () => {
+                store.setArchived(menuFor.id, true);
+                if (menuFor.kind === 'fija') inv.soltarSalida(menuFor.id);
+              },
             },
         {
           key: 'delete',
@@ -87,14 +101,27 @@ function MontajesList() {
                 'Se borra para todo el equipo: material, equipos, tareas y notas. Si es de otro año, mejor archívalo.',
               confirmLabel: 'Borrar',
               destructive: true,
-            }).then((ok) => ok && store.remove(target.id));
+            }).then((ok) => {
+              if (!ok) return;
+              store.remove(target.id);
+              inv.soltarSalida(target.id);
+            });
           },
         },
       ]
     : [];
 
+  const instalaciones = store.active.filter((m) => m.kind === 'fija');
+  const eventos = store.active.filter((m) => m.kind !== 'fija');
+
   const card = (m: MontajeMeta) => {
-    const kicker = [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
+    const fija = m.kind === 'fija';
+    const donde = fija ? lugarInstalacion(ix, m) : undefined;
+    const kicker = fija
+      ? [donde, periodoLabel(m)].filter(Boolean).join(' · ')
+      : [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
+    // Montada = tiene material fuera en el inventario.
+    const montada = fija && !!ix.inv.salidas[m.id];
     return (
       <PressableFeedback
         key={m.id}
@@ -127,7 +154,18 @@ function MontajesList() {
           </Text>
           <MaterialIcons name="chevron-right" size={24} color={t.textMuted} />
         </View>
-        {m.pct?.mat !== undefined || m.pct?.tasks !== undefined ? (
+        {fija ? (
+          <View style={styles.estadoLine}>
+            <MaterialIcons
+              name={montada ? 'check-circle' : 'radio-button-unchecked'}
+              size={18}
+              color={montada ? t.success : t.textMuted}
+            />
+            <Text style={[styles.cardMeta, montada && styles.estadoOn]}>
+              {montada ? 'Montada' : 'Sin montar'}
+            </Text>
+          </View>
+        ) : m.pct?.mat !== undefined || m.pct?.tasks !== undefined ? (
           <View style={styles.bars}>
             {m.pct?.mat !== undefined ? (
               <BarLine label="Material" pct={m.pct.mat} styles={styles} />
@@ -169,15 +207,24 @@ function MontajesList() {
           </View>
         ) : null}
 
+        {instalaciones.length ? (
+          <>
+            <Text style={styles.section}>Instalaciones</Text>
+            {instalaciones.map(card)}
+            <Text style={styles.section}>Eventos</Text>
+          </>
+        ) : null}
         {store.active.length === 0 ? (
           <EmptyState
             icon="construction"
             title="Aún no hay montajes"
-            subtitle="Crea el primero con su material, sus equipos y sus tareas. El año que viene se duplica y listo."
+            subtitle="Crea el primero con su material, sus equipos y sus tareas. El año que viene se duplica y listo. Lo que se queda montado una temporada (el coro), como instalación."
             accentColor={t.accentText}
           />
+        ) : eventos.length ? (
+          eventos.map(card)
         ) : (
-          store.active.map(card)
+          <Text style={styles.cardMeta}>Ningún evento a la vista.</Text>
         )}
 
         {store.archived.length ? (
@@ -237,7 +284,14 @@ function MontajesList() {
         initialFrom={form?.from}
         onSubmit={(v) => {
           const id = store.create(
-            { title: v.title, date: v.date, place: v.place },
+            {
+              title: v.title,
+              date: v.date,
+              place: v.place,
+              kind: v.kind,
+              lugar: v.lugar,
+              hasta: v.hasta,
+            },
             v.from,
           );
           setForm(null);
@@ -311,6 +365,17 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     cardTitle: { ...typography.h3, color: t.text, flex: 1 },
     cardMeta: { ...typography.caption, color: t.textMuted },
+    section: {
+      ...typography.sectionLabel,
+      color: t.textSecondary,
+      marginTop: spacing.sm,
+    },
+    estadoLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    estadoOn: { color: t.success, fontWeight: '600' },
     bars: { gap: spacing.xs, marginTop: spacing.xs },
     barLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     barLabel: {

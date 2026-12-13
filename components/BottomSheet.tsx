@@ -602,7 +602,9 @@ function JsBottomSheet({
               {headerLeft && (
                 <View style={styles.headerLeft}>{headerLeft}</View>
               )}
-              {title && (
+              {/* `title ? … : null`, no `title && …`: un título vacío ('')
+                  quedaría como texto suelto dentro de un View (error en web). */}
+              {title ? (
                 <Text
                   style={[
                     styles.titleText,
@@ -612,7 +614,7 @@ function JsBottomSheet({
                 >
                   {title}
                 </Text>
-              )}
+              ) : null}
               {headerRight && (
                 <View style={styles.headerRight}>{headerRight}</View>
               )}

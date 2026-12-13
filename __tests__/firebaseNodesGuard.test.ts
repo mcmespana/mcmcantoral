@@ -20,7 +20,7 @@ const ALLOWED_PREFIXES = [
   'choirs', // coros
   'playlistShares', // repertorios compartidos
   'users', // `users/<uid>/isAdmin`, solo lectura, admin por código (`06`)
-  'montajes', // área técnica: `lista` y `datos/<id>` (`10-material-y-montaje.md`)
+  'tecnica', // área técnica: inventario, historial y montajes (`13-inventario-tecnico.md`)
   '.info/connected', // ruta del propio cliente: ¿hay conexión? (cola sin red)
 ];
 
@@ -38,6 +38,7 @@ const ALLOWED_FILES = new Set([
   'services/live/cloud.ts',
   'services/adminService.ts',
   'services/montaje/firebase.ts',
+  'services/inventario/firebase.ts',
 ]);
 
 function walk(dir: string): string[] {

@@ -4,6 +4,89 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-13 04:48 — Área técnica: revisar sitios y cajas, y día de pruebas
+
+- **Revisar** (desde la entrada del área técnica o desde la ficha de una
+  caja): eliges un lugar o una caja y vas marcando cada cosa con ✓ está, ✗
+  no aparece o ↪ está en otro sitio (un lugar o una caja). Escanear marca ✓,
+  y lo escaneado que no era de allí se apunta para traerlo. «Hay algo más»
+  busca lo que no lleva código.
+- Al marcar ✓ se puede apuntar también «limpio», «cintas bien» y «probado».
+- El inventario no cambia hasta **cerrar**: entonces se mueve lo de otro
+  sitio y lo encontrado, y lo que quede sin marcar se apunta como «no
+  aparece» o se deja como estaba (se elige al cerrar). Las revisiones a
+  medias salen en la entrada y se pueden seguir entre varios.
+- **Día de pruebas**: lo que está por probar, averiado o en reparación, en
+  fila, con «Funciona», «Sigue mal» o «Retirar» y una nota. Queda en el
+  historial de cada cosa.
+- La entrada enseña las **instalaciones** activas (montada o no, dónde y
+  hasta cuándo) aparte de los montajes.
+
+## 2026-12-13 04:40 — Área técnica: códigos QR, pegatinas y montajes con el inventario
+
+- **Escanear** desde la entrada, el inventario y la ficha: un código conocido
+  abre su pieza; uno nuevo ofrece darlo de alta o ponérselo a algo. En web se
+  escribe (o lo teclea un lector USB).
+- **Etiquetar**: la ficha escanea pegatina tras pegatina; si es un lote, se
+  separa una unidad y se queda con el código. El alta también escanea en
+  ráfaga.
+- **Pegatinas QR** propias (`MCM-0001`…): se eligen piezas y sale un PDF para
+  imprimir, en hoja de 24 (70×37 mm) o de 65 (38×21 mm). Nueva dependencia
+  JS: `qrcode`.
+- **Montajes con el inventario**: añadir material del inventario (una pieza
+  concreta o «2 SM58»), con su sitio de ahora para ir a cogerlo; cada línea
+  puede ser alquilada, prestada o de casa de alguien.
+- Lo cogido a la ida sale del inventario («1 fuera») hasta que se recoge a la
+  vuelta. Al borrar un montaje, lo suyo vuelve.
+- **Instalaciones** (lo que se queda montado una temporada, como el coro):
+  un montaje fijo con lugar y fechas. Lo que lleva cuenta en ese lugar
+  («Ricky: Iglesia › Coro · Coro 26/27») y lo de dentro de sus cajas
+  también. Al archivarla, todo vuelve a su sitio.
+- Arreglado: una hoja sin título pintaba un texto vacío (error en web).
+
+## 2026-12-13 03:54 — Área técnica: espacios y cajas ya dados de alta
+
+- **Datos**: la Iglesia (bajo coro, coro, interior del bajo coro, sala bajo
+  las escaleras) y el Salón de actos (cabina, escenario, almacén técnico,
+  truss frontal y lateral) ya están en la base de datos, con su color. También
+  las cajas con nombre: Ricky, Hannah, el flight case de la mesa, la bolsa de
+  regletas, la de alimentación, la maleta de micros y las fundas de pies de
+  micro (sin sitio: se colocan desde la app).
+- Fuera el botón «Empezar con Iglesia y Salón de actos».
+- En el inventario, cada caja y cada pieza con mote va en su fila y se llama
+  por su nombre («Ricky», no «Flight case ×3»).
+- La barra de la entrada ya no esconde botones: Montajes se abre desde su
+  bloque.
+
+## 2026-12-13 03:46 — Área técnica: el inventario en el móvil
+
+- «Equipo técnico» abre ahora una **entrada** propia: buscar material,
+  pasos para empezar, el inventario por zonas con su color, lo que pide
+  atención (averiado, por probar, sin sitio…) y los próximos montajes.
+- **Inventario**: búsqueda sin tildes, filtros por sitio, tipo, estado y
+  dueño, agrupar por sitio, tipo o estado, y elegir varias cosas para
+  moverlas, cambiarles el estado o el dueño, o borrarlas.
+- **Dar de alta en ráfaga**: dónde → qué es → tipo → chips (largo,
+  conectores, tomas…) o un modelo habitual (SM58, Stagepas…) → cuántos, en
+  lote o uno a uno. Se queda listo para el siguiente, con deshacer.
+- **Ficha** de cada material (dónde está cada pieza, cajas con lo que
+  llevan) y hoja de cada pieza con su historial.
+- **Lugares y cajas**: Iglesia y Salón de actos con sus estancias en un
+  toque; cada zona nueva recibe sola un color de cinta.
+
+## 2026-12-13 03:21 — Área técnica: modelo del inventario y todo bajo `tecnica/`
+
+- Nuevo **inventario del equipo técnico** (plan `docs/planes/fork-cantoral/13-inventario-tecnico.md`),
+  de momento solo por dentro: categorías y tipos con campos y nombre
+  automático («XLR 10 m», «Regleta 6 tomas 3 m»), fichas y piezas (sueltas
+  o en lote), lugares en árbol con color de cinta, cajas (lo de dentro va
+  con la caja), dueños, estados, historial por pieza, búsqueda sin tildes y
+  filtros combinables. Sin red primero, como los montajes.
+- **Datos**: el área técnica pasa entera a `tecnica/` (`inventario`,
+  `historial`, `montajes/lista`, `montajes/datos`). Los montajes de prueba
+  que había en `montajes/` se quedan allí y no se leen. Regla para `mcmapp`
+  en el §9 del plan.
+
 ## 2026-12-12 21:30 — Hoja: la letra también crece si sobra sitio
 
 - El ajuste automático de la letra ya no solo encoge: si la canción cabe
