@@ -42,7 +42,7 @@ PR → main ──merge→ preview ──(se prueba en el iPhone del usuario)─
 3. **A `production`**, solo cuando el usuario diga que está bien. Para que
    salga **exactamente lo que se probó**, mergea `preview` (no `main`, que
    puede haber avanzado con commits sin probar): `git checkout production &&
-git merge preview && git push`. La reciben todos en el siguiente arranque
+   git merge preview && git push`. La reciben todos en el siguiente arranque
    (`checkAutomatically: ON_LOAD`) o cada ~15 min con la app abierta.
 
 ### Norma de ritmo (decisión del usuario, 2026-11-07)
@@ -57,13 +57,14 @@ git merge preview && git push`. La reciben todos en el siguiente arranque
 > (Sustituye a la del 06/12, «solo preview».)
 >
 > **Cambio de `runtimeVersion` (1.0.0 → 1.1.0, 13/12/2026)**: la última OTA
-> para los binarios 1.0.0 salió justo antes del salto. Desde ese commit
-> `main` es la línea **1.1.0**: sus OTA solo las reciben las builds 1.1.0,
-> que **aún no existen en tiendas**. Mientras tanto `production` **no se
-> mueve** del último commit 1.0.0 (`cd1fe3e8`); un arreglo urgente para los
-> 1.0.0 va por una rama `hotfix/ota-rt-1.0.0` (sección «OTA a una versión
-> vieja»). Cuando la build 1.1.0 esté en las tiendas, `production` vuelve a
-> seguir a `main`.
+> para los binarios 1.0.0 es `cd1fe3e8`. Desde `8b9d332c` las tres ramas
+> (`main`, `preview`, `production`) están en la línea **1.1.0**; sus OTA solo
+> las reciben las builds 1.1.0, que **aún no existen en tiendas**. Los
+> binarios 1.0.0 (también con el canal alpha) ya no reciben nada nuevo: un
+> arreglo urgente para ellos va por una rama `hotfix/ota-rt-1.0.0` (sección
+> «OTA a una versión vieja») desde `cd1fe3e8`. Ojo: el push a `production`
+> con `[skip-ota]` en el rango no publica; el de `preview` sí pudo hacerlo
+> (el guard de preview es distinto) y salió una OTA 1.1.0 que nadie recibe.
 >
 > Ojo: si el push a `preview` arrastra commits con `[skip-ota]` pero lo
 > nativo del commit es **idéntico al de `production`** (ya está en el
@@ -228,7 +229,7 @@ Traído del «Laboratorio Alpha» de MCM App (`services/previewChannel.ts`,
 - **Dónde**: Ajustes → mantener pulsada la versión del pie → «Canal alpha».
   Mientras está encendido el bloque se ve siempre y el pie dice «· alpha».
 - **Cómo**: `Updates.setUpdateRequestHeadersOverride({'expo-channel-name':
-'preview'})`. Cambia la cabecera de la petición de updates en caliente y
+  'preview'})`. Cambia la cabecera de la petición de updates en caliente y
   queda guardado en nativo, así que el chequeo del arranque ya va a
   `preview`. **No** necesita `disableAntiBrickingMeasures`; solo que la
   build declare `expo-channel-name` (EAS lo pone a partir del `channel` de

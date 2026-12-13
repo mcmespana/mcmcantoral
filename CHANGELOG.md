@@ -10,7 +10,8 @@
   nativa (OTA en segundo plano, Android con R8, `expo-system-ui`, RN 0.88.2…)
   ya sale con el runtime nuevo. Los binarios 1.0.0 de las tiendas reciben su
   última OTA (`cd1fe3e8`) justo antes y no más.
-- `production` no se mueve hasta que la 1.1.0 esté en tiendas. La nota de
+- `main`, `preview` y `production` quedan iguales en 1.1.0 (`8b9d332c`); los
+  1.0.0 de tienda no reciben más OTA salvo hotfix desde `cd1fe3e8`. La nota de
   ritmo de `docs/desarrollo/OTA.md` queda al día: las OTA vuelven a salir a
   `production` desde la publicación en tiendas.
 
