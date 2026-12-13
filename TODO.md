@@ -6,6 +6,28 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## ▶▶▶ Área técnica: lista de fallos y mejoras (13/12/2026, probando F1–F5 en preview)
+
+> Anotado por el usuario; se hacen después, por tandas. Contexto:
+> `docs/planes/fork-cantoral/13-inventario-tecnico.md`.
+
+- [ ] **Material prestado/alquilado en bloque**: al añadir material de origen
+      alquilado, prestado o de casa, poder crear varias líneas a la vez y que
+      todas lleven el mismo origen (y el mismo «de quién»), porque son varias
+      cosas del mismo sitio.
+- [ ] **Rediseñar «Equipos» del montaje**: que se vea claro y marque quién soy
+      yo (mi equipo, delante). Recordar los nombres de las personas y quién
+      soy yo para la próxima vez (hoy solo hay iniciales de `choirName`).
+- [ ] **Campos que no suben con el teclado** (fallo): algunos campos quedan
+      tapados y no se pueden escribir. Visto en las **anotaciones al dar de
+      alta un material**. Revisar **todos** los campos de texto del área
+      técnica (alta, ficha, pieza, lugares, montaje, revisar, pruebas) en
+      `BottomSheet` y en pantalla: `KeyboardAvoidingView` / scroll hasta el
+      campo con foco.
+- [ ] **Editar una maleta (caja) por segunda vez** (fallo): al volver a editarla
+      no salen los campos del editor, aunque fuera se ve bien. Reproducir:
+      editar una caja → guardar → abrir editar otra vez.
+
 ## ▶▶▶ Playlists y eventos (11/12/2026, D-24): prompts pendientes fuera de la app
 
 > La app ya está (`docs/planes/fork-cantoral/12-playlists-y-eventos.md`).
