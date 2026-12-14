@@ -34,7 +34,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import { convertChord } from '../utils/chordNotation';
 import { transposeKey, transposeLabel } from '../utils/transposeKey';
 import { MaterialIcons } from '@/components/ui/icons';
-import {
+import brand, {
   Colors,
   HighlightColors,
   KeyPillColors,
@@ -260,7 +260,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
           armAt={ARM_AT}
           onArm={onArm}
         >
-          <IconSymbol name="plus.circle" size={22} color="#fff" />
+          <IconSymbol name="plus.circle" size={22} color={brand.white} />
           <Text style={styles.actionText}>Añadir</Text>
         </SwipeActionContent>
       </TouchableOpacity>
@@ -287,7 +287,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
           armAt={ARM_AT}
           onArm={onArm}
         >
-          <IconSymbol name="minus.circle" size={22} color="#fff" />
+          <IconSymbol name="minus.circle" size={22} color={brand.white} />
           <Text style={styles.actionText}>Quitar</Text>
         </SwipeActionContent>
       </TouchableOpacity>
@@ -736,7 +736,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       justifyContent: 'center',
     },
     actionText: {
-      color: '#fff',
+      color: brand.white,
       ...typography.footnote,
       fontWeight: '600',
       marginTop: 4,

@@ -529,7 +529,7 @@ export default function SongsListScreen() {
               {Platform.OS !== 'ios' && search.length > 0 && (
                 <TouchableOpacity
                   onPress={() => setSearch('')}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={styles.clearButton}
                   accessibilityRole="button"
                   accessibilityLabel="Borrar la búsqueda"
                 >

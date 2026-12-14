@@ -2,8 +2,9 @@
 import { Platform, StyleSheet } from 'react-native';
 import { focusRing, radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
-import { SystemGray, themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
+import { TouchTarget } from '@/constants/theme';
 import {
   LIST_INSET_WIDE,
   TAG_LIST_INSET,
@@ -28,24 +29,37 @@ export const createStyles = (
       justifyContent: 'center',
     },
     headerButton: {
-      padding: 8,
-      marginRight: Platform.OS === 'web' ? 8 : 0,
+      padding: spacing.sm,
+      marginRight: Platform.OS === 'web' ? spacing.sm : 0,
     },
     // Una sola columna: el buscador, los chips y las tarjetas van de borde a
     // borde de `listContent`; los textos sueltos (recuento, cabeceras de
     // grupo) se meten lo mismo que el contenido de las filas.
     searchContainer: {
-      paddingTop: 10,
-      paddingBottom: 4,
+      paddingTop: spacing.sm + 2,
+      paddingBottom: spacing.xs,
     },
+    // El ✕ de borrar: 44 pt de toque sin agrandar la caja (cuenta 20 de alto
+    // en la fila, como el texto: no salta al empezar a escribir).
+    clearButton: {
+      width: TouchTarget.min,
+      height: TouchTarget.min,
+      marginVertical: -spacing.sm - spacing.xs,
+      marginRight: -spacing.sm - 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    // Solo en web (en iOS/Android el buscador es el de la cabecera). 44 pt
+    // de alto en el móvil (antes 34), 48 en ancho; el borde de 2 del anillo
+    // ya cuenta.
     searchBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: isDark ? SystemGray.dark.gray5 : SystemGray.light.gray5,
+      backgroundColor: themeColors(isDark).separator,
       borderRadius: radii.md,
-      paddingHorizontal: isWide ? 14 : 10,
-      paddingVertical: isWide ? 12 : Platform.OS === 'ios' ? 9 : 7,
-      gap: 8,
+      paddingHorizontal: isWide ? spacing.sm + spacing.xs : spacing.sm,
+      paddingVertical: isWide ? spacing.sm + spacing.xs - 2 : spacing.sm,
+      gap: spacing.sm,
       // Reservado siempre, para que el anillo de foco no mueva nada.
       borderWidth: focusRing.borderWidth,
       borderColor: 'transparent',
@@ -55,7 +69,7 @@ export const createStyles = (
     },
     searchInput: {
       flex: 1,
-      fontSize: isWide ? 17 : 16,
+      ...(isWide ? { fontSize: typography.title.fontSize } : typography.body),
       color: themeColors(isDark).text,
       padding: 0,
       margin: 0,
@@ -76,6 +90,8 @@ export const createStyles = (
       // Era un gris a mano que se quedaba en 2:1 (claro) y 2,8:1 (oscuro).
       color: themeColors(isDark).textMuted,
       letterSpacing: 0.2,
+      // Cambia al escribir en el buscador: que no baile.
+      fontVariant: ['tabular-nums'],
     },
     legend: {
       flexDirection: 'row',

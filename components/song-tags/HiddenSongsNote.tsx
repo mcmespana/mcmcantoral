@@ -25,7 +25,8 @@ export default function HiddenSongsNote({
         h.tap();
         onReveal();
       }}
-      hitSlop={8}
+      // El texto mide ~16 pt: 44 de toque en alto.
+      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
       accessibilityRole="button"
       accessibilityLabel={`Ver ${count} ${
         count === 1 ? 'canción escondida' : 'canciones escondidas'
