@@ -191,7 +191,7 @@ export default function HomeSections({
               <PressableFeedback.Highlight />
               <LiveDot />
               <View style={styles.flex}>
-                <Text style={styles.kicker}>EN DIRECTO</Text>
+                <Text style={styles.context}>En directo</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {liveText.title}
                 </Text>
@@ -213,7 +213,7 @@ export default function HomeSections({
             <View key="choir" style={[styles.card, styles.liveCard]}>
               <LiveDot />
               <View style={styles.flex}>
-                <Text style={styles.kicker}>TU CORO ESTÁ EN DIRECTO</Text>
+                <Text style={styles.context}>Tu coro está en directo</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {c.title}
                 </Text>
@@ -332,9 +332,18 @@ export default function HomeSections({
               accessibilityLabel={`${displayListName(rep.name, v)}${rep.id === reps.playlistId ? `, ${v.theOne} donde se añaden las canciones` : ''}`}
             >
               <PressableFeedback.Highlight />
-              <Text style={styles.repName} numberOfLines={2}>
-                {displayListName(rep.name, v)}
-              </Text>
+              <View>
+                <Text style={styles.repName} numberOfLines={2}>
+                  {displayListName(rep.name, v)}
+                </Text>
+                {/* La fecha, en su línea: con ella delante, la de abajo
+                    juntaba tres datos con dos puntitos. */}
+                {rep.date ? (
+                  <Text style={styles.cardMeta} numberOfLines={1}>
+                    {shortDate(rep.date)}
+                  </Text>
+                ) : null}
+              </View>
               <View style={styles.repMetaRow}>
                 {/* La que recibe el «+» de las canciones: un icono discreto,
                     no un borde ámbar (el ámbar es de la acción principal). */}
@@ -349,7 +358,6 @@ export default function HomeSections({
                   style={[styles.cardMeta, styles.repMeta]}
                   numberOfLines={1}
                 >
-                  {rep.date ? `${shortDate(rep.date)} · ` : ''}
                   {repertorioMeta(rep, d.seconds, d.unknownSongs)}
                 </Text>
               </View>
@@ -426,11 +434,8 @@ function EventCard({
   const showAction = mine || !!event.liveKey;
   return (
     <View style={[styles.card, styles.eventCard]}>
-      <Text style={styles.kicker}>
-        {[shortDate(event.date), event.place]
-          .filter(Boolean)
-          .join(' · ')
-          .toUpperCase()}
+      <Text style={styles.context} numberOfLines={1}>
+        {[shortDate(event.date), event.place].filter(Boolean).join(' · ')}
       </Text>
       <Text style={styles.eventTitle} accessibilityRole="header">
         {event.title}
@@ -658,9 +663,13 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       gap: spacing.md,
       minHeight: TouchTarget.live,
     },
-    kicker: {
-      ...typography.overline,
-      color: t.accentText,
+    // El contexto encima del título («En directo», «sáb 19 dic · Auditorio»):
+    // en minúsculas y en gris. Antes, mayúsculas con tracking en ámbar
+    // (kicker): el ámbar ya lo lleva la acción y el rojo, el punto.
+    context: {
+      ...typography.caption,
+      fontWeight: '600',
+      color: t.textSecondary,
     },
     cardTitle: {
       ...typography.title,

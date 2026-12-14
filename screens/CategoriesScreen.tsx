@@ -130,6 +130,9 @@ export default function CategoriesScreen() {
     setRefreshing(false);
   }, [refresh]);
   const config = useCantoralConfig();
+  // La tarjeta del evento lleva su propio botón ámbar (`HomeSections`).
+  const eventJoinShown =
+    config.effectiveMode === 'navidad' && !!config.event?.liveKey;
   const v = useListVocab();
   const { sortedCategories, baseCategoryItems, featuredSubs } = useMemo(() => {
     // Orden: `order` del generador si lo trae, si no la letra del título; en
@@ -764,7 +767,9 @@ export default function CategoriesScreen() {
             key: 'add',
             icon: 'add',
             label: `${v.newOne}, unirse a un directo o escanear`,
-            primary: true,
+            // En Navidad, con evento en directo, la acción principal es
+            // «Unirme al directo» (su tarjeta): un solo relleno ámbar.
+            primary: !eventJoinShown,
             onPress: () => setShowAdd(true),
           },
         ]}
