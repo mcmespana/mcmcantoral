@@ -37,6 +37,12 @@ export const Palette = {
     card: '#1B1915',
     /** Superficie elevada sobre una tarjeta (chips, campos). */
     cardRaised: '#26231D',
+    /**
+     * Lo elegido encima de `cardRaised` (el segmento activo de un
+     * conmutador): un escalón más claro, sin color. El ámbar queda para la
+     * acción principal (uno por pantalla).
+     */
+    cardSelected: '#3D382F',
     separator: '#2C2822',
     text: '#F5F0E6',
     textSecondary: '#BDB4A4',
@@ -71,6 +77,7 @@ export const Palette = {
     backgroundSunken: '#EFE9DC',
     card: '#FFFFFF',
     cardRaised: '#F5F0E4',
+    cardSelected: '#FFFFFF',
     separator: '#E3DBCB',
     text: '#17140F',
     textSecondary: '#5A5244',

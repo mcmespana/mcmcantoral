@@ -93,7 +93,6 @@ export default function PanelView({
         ]}
         value={phase}
         onChange={onPhase}
-        accentColor={t.accent}
         accessibilityLabel="Fase del montaje (para todo el equipo)"
       />
 

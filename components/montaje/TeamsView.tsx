@@ -246,7 +246,6 @@ export default function TeamsView({
         ]}
         value={phase}
         onChange={onPhase}
-        accentColor={t.accent}
         accessibilityLabel="Fase del montaje (para todo el equipo)"
         style={styles.phase}
       />

@@ -241,7 +241,6 @@ export default function LiveStartSheet({
             ]}
             value={choice}
             onChange={setChoice}
-            accentColor={t.accent}
             accessibilityLabel="Por dónde va el directo"
           />
           <Text style={styles.help}>

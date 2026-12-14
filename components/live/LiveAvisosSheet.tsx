@@ -180,7 +180,6 @@ export default function LiveAvisosSheet({
           ]}
           value={kind === 'cuenta' ? 'cinta' : kind}
           onChange={setKind}
-          accentColor={t.accent}
           accessibilityLabel="Cómo se ve el aviso"
         />
         <View style={styles.inputRow}>
@@ -278,7 +277,6 @@ export default function LiveAvisosSheet({
           ]}
           value={state?.reactionsOff ? 'off' : 'on'}
           onChange={(v) => live.setReactionsOff(v === 'off')}
-          accentColor={t.accent}
           accessibilityLabel="Reacciones del directo"
         />
 

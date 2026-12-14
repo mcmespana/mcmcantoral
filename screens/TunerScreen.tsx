@@ -158,7 +158,6 @@ export default function TunerScreen() {
           options={MODES}
           value={mode}
           onChange={setMode}
-          accentColor={theme.link}
           accessibilityLabel="Afinador o metrónomo"
         />
       </View>

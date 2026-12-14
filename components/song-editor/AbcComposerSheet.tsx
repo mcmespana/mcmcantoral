@@ -278,7 +278,6 @@ function Body({ songKey, capo = 0, content, line, onDone }: Props) {
         ]}
         value={place}
         onChange={setPlace}
-        accentColor={t.accent}
         accessibilityLabel="Dónde va"
       />
       {place === 'here' && line === undefined && lyrics.length > 0 ? (
@@ -344,7 +343,6 @@ function Body({ songKey, capo = 0, content, line, onDone }: Props) {
         ]}
         value={mode}
         onChange={(m) => !busy && setMode(m)}
-        accentColor={t.accent}
         accessibilityLabel="Cómo escribirla"
       />
 

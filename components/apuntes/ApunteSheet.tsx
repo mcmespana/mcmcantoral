@@ -187,7 +187,6 @@ export default function ApunteSheet({
           ]}
           value={f.kind}
           onChange={(kind) => patch({ kind })}
-          accentColor={t.accent}
           accessibilityLabel="Qué es el apunte"
         />
 

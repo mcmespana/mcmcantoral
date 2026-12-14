@@ -1,5 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import PressableScale from '@/components/ui/PressableScale';
+import { TouchTarget } from '@/constants/theme';
 import { MaterialIcons } from '@/components/ui/icons';
 import { radii } from '@/constants/uiStyles';
 import { useThemeColor } from '@/hooks/useThemeColor';
@@ -12,8 +14,6 @@ type MaterialIconName = React.ComponentProps<typeof MaterialIcons>['name'];
 interface EmptyStateProps {
   /** Material icon name shown above the title. */
   icon?: MaterialIconName;
-  /** Optional emoji to use instead of an icon. */
-  emoji?: string;
   /** Bold heading. */
   title: string;
   /** Optional explanatory subtitle (1–2 lines). */
@@ -54,7 +54,6 @@ interface EmptyStateProps {
  */
 export default function EmptyState({
   icon,
-  emoji,
   title,
   subtitle,
   actionLabel,
@@ -72,11 +71,7 @@ export default function EmptyState({
 
   return (
     <View style={[styles.root, compact && styles.rootCompact]}>
-      {emoji ? (
-        <Text style={[styles.emoji, compact && styles.emojiCompact]}>
-          {emoji}
-        </Text>
-      ) : icon && !compact ? (
+      {icon && !compact ? (
         <View
           style={[styles.iconWrap, { backgroundColor: hexAlpha(tone, '1A') }]}
         >
@@ -98,13 +93,13 @@ export default function EmptyState({
         <Text style={[styles.subtitle, { color: mutedColor }]}>{subtitle}</Text>
       ) : null}
       {actionLabel && onAction ? (
-        <TouchableOpacity
-          activeOpacity={0.7}
+        <PressableScale
           onPress={onAction}
+          accessibilityRole="button"
           style={[styles.cta, { backgroundColor: hexAlpha(tone, '17') }]}
         >
           <Text style={[styles.ctaText, { color: tone }]}>{actionLabel}</Text>
-        </TouchableOpacity>
+        </PressableScale>
       ) : null}
     </View>
   );
@@ -119,8 +114,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rootCompact: { paddingVertical: 20, paddingHorizontal: spacing.md, gap: 4 },
-  emoji: { fontSize: 48, marginBottom: 4 },
-  emojiCompact: { ...typography.h1, marginBottom: 0 },
   iconWrap: {
     width: 64,
     height: 64,
@@ -130,7 +123,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   title: {
-    fontSize: 17,
+    ...typography.title,
     fontWeight: '700',
     textAlign: 'center',
     letterSpacing: -0.2,
@@ -144,10 +137,11 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   cta: {
-    marginTop: 16,
+    marginTop: spacing.md,
+    minHeight: TouchTarget.min,
+    justifyContent: 'center',
     paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: radii.xl,
+    borderRadius: radii.pillFull,
   },
-  ctaText: { fontSize: 14, fontWeight: '700' },
+  ctaText: { ...typography.subhead, fontWeight: '700' },
 });
