@@ -253,6 +253,69 @@ describe('renderSheetHtml', () => {
     expect(html).toContain('<span class="pv">Seas quien seas</span>');
   });
 
+  describe('qué se pliega (usuario, 10/12 y 14/12/2026)', () => {
+    const C = '{soc}\n[C]Seas quien seas\n[F]esta es tu casa\n{eoc}';
+    const withArr = (a: string) =>
+      `{soc}\n[C]Seas quien seas\n{arr: ${a}}\n[F]esta es tu casa\n{eoc}`;
+
+    it('cada plegado dice de qué estribillo es (`data-of`)', () => {
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${C}`));
+      expect(html).toMatch(
+        /class="sec chorus rep" data-i="2" data-n="1" data-of="0"/,
+      );
+    });
+
+    it('otros acordes: sale entero, sin plegar', () => {
+      const other = C.replace('[C]', '[D]');
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${other}`));
+      expect(html).not.toContain('<details');
+    });
+
+    it('solo cambia un arreglo: plegado, con el arreglo debajo de la línea', () => {
+      const html = renderSheetHtml(
+        sheet(`${C}\n\n[C]Estrofa\n\n${withArr('Solo voces')}`),
+      );
+      expect(html.match(/<details class="rep-fold"/g)).toHaveLength(1);
+      expect(html).toMatch(
+        /<\/details><div class="rep-notes"><div class="arrangement">\| Solo voces<\/div><\/div><\/section>/,
+      );
+    });
+
+    it('lo mismo dentro (sin cambios): sin notas debajo', () => {
+      const html = renderSheetHtml(
+        sheet(`${withArr('Suave')}\n\n[C]Estrofa\n\n${withArr('Suave')}`),
+      );
+      expect(html).toContain('<details');
+      expect(html).not.toContain('rep-notes');
+    });
+
+    it('dos seguidas con arreglos distintos no se juntan en «×2»', () => {
+      const html = renderSheetHtml(
+        sheet(
+          `${C}\n\n[C]Estrofa\n\n${withArr('Todos')}\n\n${withArr('Solo mujeres')}`,
+        ),
+      );
+      expect(html.match(/<details/g)).toHaveLength(2);
+      expect(html).not.toContain('×2');
+    });
+
+    it('con una partitura dentro que cambia, sale entero', () => {
+      const abc =
+        '{soc}\n[C]Seas quien seas\n{start_of_abc}\nX:1\nK:C\nCDEF|\n{end_of_abc}\n[F]esta es tu casa\n{eoc}';
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${abc}`));
+      expect(html).not.toContain('<details');
+    });
+
+    it('«×2» desplegado: la marca va solo en la etiqueta de la primera vuelta', () => {
+      const html = renderSheetHtml(sheet(`${C}\n\n[C]Estrofa\n\n${C}\n\n${C}`));
+      const full = html.match(/<div class="rep-full">.*?<details/)![0];
+      expect(full.match(/class="x xn"> ×2</g)).toHaveLength(1);
+      expect(full.indexOf('xn')).toBeLessThan(
+        full.indexOf('</div><div class="rep-one">'),
+      );
+    });
+  });
+
   it('cada línea lleva su número de línea del ChordPro (modo admin)', () => {
     const m = sheet('{title: X}\n[C]Uno\n{arr: Suave}\n[G]Dos');
     expect(renderSheetHtml(m)).not.toContain('data-line');

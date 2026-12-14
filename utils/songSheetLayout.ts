@@ -36,7 +36,7 @@
  * `fn.toString()`. Los tests lo evalúan tal cual (`__tests__/songSheetLayout`).
  */
 import { SongSheetColors } from '@/constants/colors';
-import { SHEET_PAGES_JS } from '@/utils/songSheetPages';
+import { SHEET_PAGES_CSS, SHEET_PAGES_JS } from '@/utils/songSheetPages';
 import { SHEET_ZOOM_JS } from '@/utils/songSheetZoom';
 
 /** Variantes del estribillo. La primera es la de serie. */
@@ -107,8 +107,10 @@ export const SHEET_CSS = `
   .sec.chorus, .sec.chorus + .sec,
   .sec.bridge, .sec.bridge + .sec { margin-top: var(--gap-big); }
   /* Un estribillo plegado es una sola línea: hueco normal, no de bloque. */
-  body.compact .sec.rep:not(.gap2), body.compact .sec.rep + .sec:not(.gap2),
-  body.auto-compact .sec.rep:not(.gap2), body.auto-compact .sec.rep + .sec:not(.gap2) {
+  body.compact .sec.rep:not(.gap2):not(.unfold),
+  body.compact .sec.rep:not(.unfold) + .sec:not(.gap2),
+  body.auto-compact .sec.rep:not(.gap2):not(.unfold),
+  body.auto-compact .sec.rep:not(.unfold) + .sec:not(.gap2) {
     margin-top: var(--gap-sec);
   }
   /* Un arreglo suelto («| Solo: violín», \`.cue\`) anuncia la sección de
@@ -328,12 +330,7 @@ export const SHEET_CSS = `
     break-before: avoid;
     -webkit-column-break-before: avoid;
   }
-  /* …y al pasar de página, entera si cabe en una: \`turn\` la lleva a la
-     página siguiente (lo decide \`keepWhole\`). */
-  body.paged .turn {
-    break-before: column;
-    -webkit-column-break-before: always;
-  }
+${SHEET_PAGES_CSS}
   /* La cabecera se repite en cada página: en una sola línea (título, autor
      e insignias), que el alto es para la letra. */
   body.paged h1,
@@ -975,6 +972,7 @@ ${SHEET_ZOOM_JS}
     penalty: penalty,
     turnsPage: turnsPage,
     wholeUnits: wholeUnits,
+    unfoldAlone: unfoldAlone,
     keepChordsIn: keepChordsIn,
     upScales: upScales, largestFitting: largestFitting
   };

@@ -4,6 +4,23 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-14 21:15 — Un estribillo plegado siempre se puede leer en su página
+
+- **En páginas (iPad, escritorio, pantalla completa con el pedal)**, un
+  estribillo repetido solo va plegado en una línea si en esa misma página
+  está el estribillo entero. Si no (la página 3 de una canción larga, con el
+  estribillo en la 1), se despliega el primero de esa página —una sola
+  vuelta, con «×2» en la etiqueta si eran dos seguidas— y los demás de la
+  página se leen en él. Antes había que tocar la línea para leer la letra.
+- **Un estribillo que solo cambia en un arreglo o un comentario** (no en la
+  letra ni en los acordes) se pliega igual, con ese arreglo o comentario
+  debajo de su línea (Himno, Hallelujah «| Capella final», Haciendo el
+  Bien). Si cambia una partitura dentro, sale entero como hasta ahora.
+- Un `{arr:}` dentro de un estribillo ya no hace que su repetición salga
+  como «otros acordes».
+- Laboratorio del atril: marca nueva `plegado`. En los 26 villancicos pasa
+  de hasta 16 canciones marcadas por aparato a ninguna.
+
 ## 2026-12-13 15:10 — Salto a la versión 1.1.0 (runtime nuevo) [skip-ota]
 
 - `version` y `runtimeVersion` pasan de 1.0.0 a **1.1.0**: la próxima build
