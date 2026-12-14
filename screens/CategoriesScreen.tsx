@@ -974,7 +974,10 @@ const createStyles = (
       // oscuro (0,4 en web) y dejaba un halo sucio alrededor de cada tarjeta.
       ...shadows.card,
     },
-    gridFiller: { flex: 1 },
+    // El hueco lleva el mismo relleno que la tarjeta: en web el relleno
+    // cuenta para el reparto y, sin él, una fila incompleta salía con las
+    // tarjetas 32 pt más anchas que las de arriba.
+    gridFiller: { flex: 1, paddingHorizontal: ROW_INSET },
     gridCardEmojiWrap: {
       width: 52,
       height: 52,
