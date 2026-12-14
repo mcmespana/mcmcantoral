@@ -367,7 +367,9 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
               (hovered || pressed) && styles.hovered,
               pressed && styles.pressed,
             ]}
-            accessibilityRole="button"
+            // En la web, `button` pinta un <button> y el «+» de dentro es
+            // otro: un botón dentro de otro no es HTML válido.
+            accessibilityRole={isWeb ? 'link' : 'button'}
             accessibilityLabel={[
               leadCode,
               cleanTitle,
