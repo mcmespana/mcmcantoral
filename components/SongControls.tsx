@@ -15,6 +15,7 @@ import {
 import { useFocusEffect } from 'expo-router/react-navigation';
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -273,6 +274,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   // se quedaba en su sitio relativo al padre, o sea, desplazada hacia abajo
   // tanto como medía el menú: se veía «caer» por encima del botón.
   const menuAnim = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
 
   // En iPad / web amplio el contenido del SongDetail está centrado con
   // `contentMaxWidth`. Alineamos el FAB con el borde derecho de ese
@@ -296,6 +298,11 @@ const SongControls: React.FC<SongControlsProps> = ({
     currentFontSizeEm !== DEFAULT_FONT_SIZE_EM ||
     (availableFonts.length > 0 &&
       currentFontFamily !== availableFonts[0].cssValue);
+  // En el iPad (y la web ancha) sobra sitio: cada botón dice qué es, que
+  // ⇅ Tт ⛶ sueltos no se entienden. Con «Siguiente · …» (que se queda lo que
+  // sobre) no: ahí los títulos de la lista mandan.
+  const wideLabels =
+    layout.isWide && ![...leadingItems, ...trailingItems].some((it) => it.grow);
   const songBadge = [
     currentTranspose !== 0 ? transposeLabel(currentTranspose) : null,
     hasCapoOverride ? `C${currentCapoOverride}` : null,
@@ -353,13 +360,20 @@ const SongControls: React.FC<SongControlsProps> = ({
     }, [showActionButtons, setMenuOpen]),
   );
 
-  // Opacidad y un desplazamiento corto desde el botón. Sin entradas
-  // encadenadas por ítem: el menú no salta de la nada encima del dedo.
+  // Opacidad, un desplazamiento corto y un poco de escala, todo desde el «⋯»
+  // (`transformOrigin` abajo a la derecha): el menú sale del botón que lo
+  // abre. Sin entradas encadenadas por ítem. Con «reducir movimiento», solo
+  // la opacidad.
   const menuStyle = useAnimatedStyle(() => {
     const p = menuAnim.get();
     return {
       opacity: p,
-      transform: [{ translateY: (1 - p) * spacing.sm }],
+      transform: reducedMotion
+        ? []
+        : [
+            { translateY: (1 - p) * spacing.sm },
+            { scale: MENU_SCALE_FROM + (1 - MENU_SCALE_FROM) * p },
+          ],
     };
   });
   const scrimStyle = useAnimatedStyle(() => ({ opacity: menuAnim.get() }));
@@ -490,7 +504,7 @@ const SongControls: React.FC<SongControlsProps> = ({
               )}
               <ActionButton
                 icon="fullscreen"
-                label="Pantalla completa (atril)"
+                label="Pantalla completa"
                 onPress={() => {
                   setMenuOpen(false);
                   onNavigateToFullscreen();
@@ -518,7 +532,7 @@ const SongControls: React.FC<SongControlsProps> = ({
                 label="Copiar letra"
                 onPress={() => {
                   onCopyLyrics();
-                  toast.show({ label: 'Letra copiada al portapapeles' });
+                  toast.show({ label: 'Letra copiada' });
                 }}
               />
               {Platform.OS === 'web' && !!songContent && (
@@ -593,10 +607,23 @@ const SongControls: React.FC<SongControlsProps> = ({
             {
               key: 'transpose',
               icon: 'swap-vert',
-              label: songBadge
-                ? `Tono y cejilla · ${songBadge}`
-                : 'Tono y cejilla',
-              badge: transposeBadge(currentTranspose, currentCapoOverride),
+              // Con texto (iPad), lo cambiado va escrito («Tono +2») y en
+              // ámbar; sin él, en la insignia del icono.
+              ...(wideLabels
+                ? {
+                    label: songBadge ? `Tono ${songBadge}` : 'Tono',
+                    showLabel: true,
+                    active: !!songBadge,
+                  }
+                : {
+                    label: songBadge
+                      ? `Tono y cejilla · ${songBadge}`
+                      : 'Tono y cejilla',
+                    badge: transposeBadge(
+                      currentTranspose,
+                      currentCapoOverride,
+                    ),
+                  }),
               onPress: handleOpenTransposeBottomSheet,
             },
             ...(onOpenNotes
@@ -605,7 +632,11 @@ const SongControls: React.FC<SongControlsProps> = ({
                     key: 'notes',
                     icon: 'edit-note' as const,
                     label: notesCount ? `Apuntes (${notesCount})` : 'Apuntes',
-                    badge: notesCount ? String(notesCount) : undefined,
+                    showLabel: wideLabels,
+                    badge:
+                      notesCount && !wideLabels
+                        ? String(notesCount)
+                        : undefined,
                     onPress: () => {
                       setMenuOpen(false);
                       onOpenNotes();
@@ -617,6 +648,7 @@ const SongControls: React.FC<SongControlsProps> = ({
               key: 'font',
               icon: 'text-fields',
               label: 'Letra y vista',
+              showLabel: wideLabels,
               active: fontChanged,
               onPress: handleOpenFontPanel,
             },
@@ -625,7 +657,10 @@ const SongControls: React.FC<SongControlsProps> = ({
                   {
                     key: 'reader',
                     icon: 'fit-screen' as const,
-                    label: 'Solo la letra: quitar los menús',
+                    label: wideLabels
+                      ? 'Solo la letra'
+                      : 'Solo la letra: quitar los menús',
+                    showLabel: wideLabels,
                     onPress: () => {
                       setMenuOpen(false);
                       onReaderMode();
@@ -640,6 +675,7 @@ const SongControls: React.FC<SongControlsProps> = ({
                     key: 'tuner',
                     icon: 'graphic-eq' as const,
                     label: 'Afinador',
+                    showLabel: wideLabels,
                     onPress: () => openCantoral('Tuner'),
                   },
                 ]),
@@ -701,6 +737,9 @@ const SongControls: React.FC<SongControlsProps> = ({
   );
 };
 
+/** El menú «⋯» crece desde el botón; nunca desde cero. */
+const MENU_SCALE_FROM = 0.96;
+
 const styles = StyleSheet.create({
   scrim: {
     ...StyleSheet.absoluteFill,
@@ -716,6 +755,7 @@ const styles = StyleSheet.create({
   // El menú «⋯»: la superficie elevada de la casa con su contorno (antes,
   // blanco con el azul de MCM App al marcar algo).
   menuContainer: {
+    transformOrigin: 'bottom right',
     marginBottom: spacing.sm,
     borderRadius: radii.lg,
     borderWidth: StyleSheet.hairlineWidth,

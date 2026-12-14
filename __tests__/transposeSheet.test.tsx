@@ -83,7 +83,7 @@ describe('TransposeBottomSheet', () => {
     expect(t).toContain('Original: DO');
     expect(t).toContain('+9 semitonos');
     expect(button(tree, /^Subir un semitono/).props.accessibilityLabel).toBe(
-      'Subir un semitono, a LA#',
+      'Subir un semitono, a SI♭',
     );
   });
 
@@ -91,8 +91,9 @@ describe('TransposeBottomSheet', () => {
     const { tree } = render({ songKey: 'D', notation: 'EN' });
     const t = texts(tree);
     expect(t).toContain('D');
-    expect(t).toContain('Tono original');
+    // «Original» lo dice la tarjeta, una vez (antes, también la caja).
     expect(t).toContain('Original');
+    expect(t).not.toContain('Tono original');
   });
 
   it('sin tonalidad: cae a semitonos', () => {

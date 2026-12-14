@@ -730,6 +730,7 @@ export function useAtril({
           nextTitle={layout.isWide && hasNextSong ? nextSongTitle : undefined}
           pageLabel={paged ? `${pages.page + 1} / ${pages.count}` : undefined}
           live={live.role !== 'off'}
+          nav={hasPrevSong || hasNextSong}
         />
       ) : null}
       <LiveMando

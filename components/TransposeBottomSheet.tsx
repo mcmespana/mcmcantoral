@@ -17,8 +17,8 @@ import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { convertChord, type Notation } from '@/utils/chordNotation';
-import { transposeKey } from '@/utils/transposeKey';
+import type { Notation } from '@/utils/chordNotation';
+import { keyName } from '@/utils/songVoicing';
 import VoicingScope, {
   type VoicingScopeProps,
 } from '@/components/song-sheet/VoicingScope';
@@ -92,11 +92,13 @@ export default function TransposeBottomSheet({
     : baseCapo;
   const isTransposed = currentTranspose !== 0;
 
-  /** Nombre del tono a `n` semitonos del original, en la notación elegida. */
-  const keyAt = (n: number) =>
-    songKey
-      ? convertChord(transposeKey(songKey.toUpperCase(), n), notation)
-      : '';
+  /**
+   * Nombre del tono a `n` semitonos del original, en la notación elegida y
+   * como lo dice el resto del Atril («DO#», «MI♭», `utils/songVoicing.ts`):
+   * antes salía «REB» (Re bemol con una B mayúscula, que se leía como otra
+   * nota) y «RE#» donde la línea de «Tú» decía «MI♭».
+   */
+  const keyAt = (n: number) => (songKey ? keyName(songKey, n, notation) : '');
 
   // El prop puede llegar con un frame de retraso al repetir rápido; el ref
   // acumula los pasos para que cada pulsación cuente siempre.
@@ -197,23 +199,19 @@ export default function TransposeBottomSheet({
                     ? `${currentTranspose > 0 ? '+' : ''}${currentTranspose}`
                     : 'Original'}
               </Animated.Text>
-              <Text
-                style={[
-                  styles.valueCaption,
-                  { color: isTransposed ? p.active.fg : p.label },
-                ]}
-                numberOfLines={1}
-              >
-                {songKey
-                  ? isTransposed
+              {/* Sin cambiar, nada: «Original» ya lo dice la tarjeta. */}
+              {isTransposed ? (
+                <Text
+                  style={[styles.valueCaption, { color: p.active.fg }]}
+                  numberOfLines={1}
+                >
+                  {songKey
                     ? `Original: ${originalKey}`
-                    : 'Tono original'
-                  : isTransposed
-                    ? Math.abs(currentTranspose) === 1
+                    : Math.abs(currentTranspose) === 1
                       ? 'semitono'
-                      : 'semitonos'
-                    : ' '}
-              </Text>
+                      : 'semitonos'}
+                </Text>
+              ) : null}
             </Animated.View>
 
             <HoldStepButton
@@ -276,12 +274,14 @@ export default function TransposeBottomSheet({
           <SheetCard
             palette={p}
             label="Cejilla"
+            // Como la del tono: el valor va en la caja; aquí, si es el de la
+            // canción. Antes decía «Sin cejilla» encima de «Sin cejilla».
             status={
-              baseCapo > 0
-                ? `Original: ${baseCapo}`
-                : isCapoOverridden
-                  ? 'Original: sin cejilla'
-                  : 'Sin cejilla'
+              !isCapoOverridden
+                ? 'Original'
+                : baseCapo > 0
+                  ? `Original: ${baseCapo}`
+                  : 'Original: sin cejilla'
             }
             statusActive={isCapoOverridden}
             onReset={() => {
@@ -312,6 +312,13 @@ export default function TransposeBottomSheet({
                   capo.style,
                 ]}
                 accessibilityLiveRegion="polite"
+                accessibilityLabel={
+                  effectiveCapo === 0
+                    ? 'Sin cejilla'
+                    : `Cejilla en el traste ${effectiveCapo}${
+                        isCapoOverridden ? ', cambiada' : ''
+                      }`
+                }
               >
                 <Animated.Text
                   style={[
@@ -373,7 +380,10 @@ const styles = StyleSheet.create({
   },
   valueBox: {
     flex: 1,
-    height: 64,
+    // Mínimo, no fijo: con la letra del sistema grande el valor y su
+    // pie no caben en 64.
+    minHeight: 64,
+    paddingVertical: spacing.xs,
     borderRadius: radii.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -389,6 +399,7 @@ const styles = StyleSheet.create({
   valueMainSmall: {
     ...typography.title,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   valueCaption: {
     ...typography.overline,

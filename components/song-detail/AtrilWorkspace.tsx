@@ -30,11 +30,18 @@ import Animated, {
 } from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
 import { useTheme } from '@/hooks/useTheme';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
+import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
+
+// Los cajones entran con la curva de las hojas de iOS y salen deprisa, sin
+// arrancar despacio: la curva de serie de Reanimated (ease-in-out) retrasaba
+// justo el principio, que es lo que se mira.
+const DRAWER_IN = motionEasings.sheet;
+const DRAWER_OUT = motionEasings.out;
 
 export default function AtrilWorkspace({
   docked,
@@ -91,8 +98,8 @@ export default function AtrilWorkspace({
       ) : null}
       {!docked && left ? (
         <Animated.View
-          entering={SlideInLeft.duration(durations.base)}
-          exiting={SlideOutLeft.duration(durations.quick)}
+          entering={SlideInLeft.duration(durations.base).easing(DRAWER_IN)}
+          exiting={SlideOutLeft.duration(durations.quick).easing(DRAWER_OUT)}
           style={styles.drawerLeft}
         >
           {left}
@@ -100,8 +107,8 @@ export default function AtrilWorkspace({
       ) : null}
       {!docked && right ? (
         <Animated.View
-          entering={SlideInRight.duration(durations.base)}
-          exiting={SlideOutRight.duration(durations.quick)}
+          entering={SlideInRight.duration(durations.base).easing(DRAWER_IN)}
+          exiting={SlideOutRight.duration(durations.quick).easing(DRAWER_OUT)}
           style={styles.drawerRight}
         >
           {right}
@@ -135,6 +142,8 @@ export function PageBadge({
         onPress();
       }}
       style={[styles.pageBadge, { top, backgroundColor: t.card }]}
+      // Se ve de 32 pt (no tapa letra) y se toca de 44.
+      hitSlop={PAGE_BADGE_SLOP}
       accessibilityRole="button"
       accessibilityLabel={`Página ${page + 1} de ${count}. ${
         page >= count - 1 ? 'Toca para volver a la primera' : 'Toca para pasar'
@@ -147,6 +156,14 @@ export function PageBadge({
     </PressableFeedback>
   );
 }
+
+const PAGE_BADGE_H = 32;
+const PAGE_BADGE_SLOP = {
+  top: (TouchTarget.min - PAGE_BADGE_H) / 2,
+  bottom: (TouchTarget.min - PAGE_BADGE_H) / 2,
+  left: spacing.xs,
+  right: spacing.xs,
+};
 
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
@@ -163,7 +180,7 @@ const styles = StyleSheet.create({
   pageBadge: {
     position: 'absolute',
     right: spacing.md,
-    minHeight: 32,
+    minHeight: PAGE_BADGE_H,
     paddingHorizontal: spacing.md,
     borderRadius: radii.pillFull,
     alignItems: 'center',

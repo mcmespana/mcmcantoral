@@ -30,6 +30,7 @@ export default function ReaderPill({
   nextTitle,
   pageLabel,
   live = false,
+  nav = true,
 }: {
   onShowMenus: () => void;
   onPrev?: () => void;
@@ -40,6 +41,11 @@ export default function ReaderPill({
   pageLabel?: string;
   /** En directo: botones de 56 pt (controles de directo, `03` §1). */
   live?: boolean;
+  /**
+   * Hay por dónde pasar (una lista). Una canción suelta no lleva ‹ ›: eran
+   * dos botones apagados que no hacían nada, siempre a la vista.
+   */
+  nav?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -58,14 +64,16 @@ export default function ReaderPill({
       <View style={styles.pill}>
         <GlassSurface variant="regular" style={styles.glass} />
         {pageLabel ? <Text style={styles.page}>{pageLabel}</Text> : null}
-        <Button
-          icon="chevron-left"
-          label="Canción anterior"
-          onPress={onPrev}
-          styles={styles}
-          color={t.text}
-          live={live}
-        />
+        {nav ? (
+          <Button
+            icon="chevron-left"
+            label="Canción anterior"
+            onPress={onPrev}
+            styles={styles}
+            color={t.text}
+            live={live}
+          />
+        ) : null}
         <Button
           icon="menu-open"
           label="Mostrar los menús"
@@ -74,15 +82,17 @@ export default function ReaderPill({
           color={t.text}
           live={live}
         />
-        <Button
-          icon="chevron-right"
-          label={nextTitle ? `Siguiente: ${nextTitle}` : 'Canción siguiente'}
-          text={nextTitle}
-          onPress={onNext}
-          styles={styles}
-          color={t.text}
-          live={live}
-        />
+        {nav ? (
+          <Button
+            icon="chevron-right"
+            label={nextTitle ? `Siguiente: ${nextTitle}` : 'Canción siguiente'}
+            text={nextTitle}
+            onPress={onNext}
+            styles={styles}
+            color={t.text}
+            live={live}
+          />
+        ) : null}
       </View>
     </View>
   );
