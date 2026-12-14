@@ -839,8 +839,6 @@ const createStyles = (
     centered: {
       justifyContent: 'center',
     },
-    // Botones del header NATIVO (sugerir/buscar). Minimal —solo padding, sin
-    // fondo— para que iOS 26 los envuelva en su cápsula liquid-glass.
     // Atajos a las etiquetas elegidas en el onboarding.
     featuredTags: {
       flexDirection: 'row',
@@ -853,9 +851,11 @@ const createStyles = (
     headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      marginRight: Platform.OS === 'web' ? 8 : 0,
+      gap: spacing.xs,
+      marginRight: Platform.OS === 'web' ? spacing.sm : 0,
     },
+    // Botones del header NATIVO (coro, «⋯»): solo padding, sin fondo, para
+    // que iOS 26 los envuelva en su cápsula liquid-glass.
     headerNativeButton: {
       padding: 6,
     },

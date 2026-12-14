@@ -77,7 +77,7 @@ export default function WelcomeStep({
         <Animated.View entering={enter(0)} style={styles.column}>
           <Image
             source={ICON}
-            style={styles.icon}
+            style={[styles.icon, { borderColor: t.separator }]}
             accessibilityIgnoresInvertColors
             accessible={false}
           />
@@ -165,6 +165,9 @@ const styles = StyleSheet.create({
     width: ICON_SIZE,
     height: ICON_SIZE,
     borderRadius: radii.lg,
+    // Un filete fino: el icono es oscuro y sobre la tinta del fondo no se
+    // veía dónde acababa.
+    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: spacing.lg,
   },
   title: { ...typography.h0 },

@@ -77,6 +77,9 @@ import { h } from '@/utils/haptics';
 
 export { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 
+/** «Ver todas» mide ~18 pt de alto: se toca como 44 (`TouchTarget.min`). */
+const SEE_ALL_SLOP = { top: 13, bottom: 13, left: 12, right: 12 };
+
 /**
  * Los repertorios de la edición de ahora del evento, en el orden del día:
  * los que nombre la config o, si no, los de su evento y su año. Antes, sin
@@ -218,7 +221,9 @@ export default function HomeSections({
                   {c.title}
                 </Text>
                 {c.by?.name ? (
-                  <Text style={styles.cardMeta}>dirige {c.by.name}</Text>
+                  <Text style={styles.cardMeta} numberOfLines={1}>
+                    dirige {c.by.name}
+                  </Text>
                 ) : null}
               </View>
               {live.role !== 'master' ? (
@@ -288,7 +293,7 @@ export default function HomeSections({
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Repertorios')}
-          hitSlop={10}
+          hitSlop={SEE_ALL_SLOP}
           accessibilityRole="button"
           accessibilityLabel={`${v.seeAll}: ${v.yours.toLowerCase()} y los eventos`}
         >
@@ -558,7 +563,7 @@ function EventBlocks({
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Evento', { id: eventId })}
-          hitSlop={10}
+          hitSlop={SEE_ALL_SLOP}
           accessibilityRole="button"
           accessibilityLabel="Ver el evento: todos sus repertorios y años anteriores"
         >

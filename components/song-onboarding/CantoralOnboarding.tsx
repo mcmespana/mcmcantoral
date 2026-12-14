@@ -883,6 +883,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
+    // Que el resaltado al pulsar respete las esquinas.
+    overflow: 'hidden',
   },
   nextBtn: { flex: 1 },
 });
