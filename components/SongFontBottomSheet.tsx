@@ -12,6 +12,7 @@ import {
   valueBoxStyle,
 } from '@/components/song-sheet/sheetKit';
 import { radii } from '@/constants/uiStyles';
+import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -732,9 +733,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: TouchTarget.min,
     borderRadius: radii.md,
-    gap: 6,
+    gap: spacing.xs,
   },
   resetAllText: {
     ...typography.caption,

@@ -480,7 +480,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       paddingHorizontal: spacing.xs,
       paddingBottom: spacing.sm,
     },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    // «3 de 24»: cambia en cada canción, con cifras del mismo ancho.
+    kicker: {
+      ...typography.sectionLabel,
+      color: t.accentText,
+      fontVariant: ['tabular-nums'],
+    },
     title: { ...typography.h3, color: t.text },
     caption: { ...typography.caption, color: t.textSecondary },
     close: {
@@ -523,7 +528,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     rowEdit: { gap: spacing.xs, paddingRight: 0, paddingLeft: spacing.xs },
     editOn: { backgroundColor: t.accent },
     editButton: {
-      width: TouchTarget.min - spacing.xs,
+      width: TouchTarget.min,
       height: ROW_H,
       alignItems: 'center',
       justifyContent: 'center',
