@@ -9,11 +9,13 @@ import React, {
 } from 'react';
 import {
   TouchableOpacity,
+  Pressable,
   Text,
   View,
   StyleSheet,
   Animated,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import Swipeable, {
   type SwipeableMethods,
@@ -27,6 +29,7 @@ import { IconSymbol } from './ui/IconSymbol';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useLargeText from '@/hooks/useLargeText';
 import { useContextMenu } from '@/hooks/useContextMenu';
+import { listVocab } from '@/utils/vocab';
 import { useSettings } from '../contexts/SettingsContext';
 import { convertChord } from '../utils/chordNotation';
 import { transposeKey, transposeLabel } from '../utils/transposeKey';
@@ -93,6 +96,11 @@ interface SongListItemProps {
   onHintShown?: (filename: string) => void;
   /** El usuario ha añadido deslizando: ya conoce el gesto. */
   onSwipeAdd?: () => void;
+  /**
+   * «playlist» / «repertorio» (`useListVocab().one`). Lo pasa la lista: un
+   * hook por fila suscribiría cientos de veces la configuración.
+   */
+  listWord?: string;
 }
 
 /** Espera antes de la demostración: que la lista se haya posado. */
@@ -104,6 +112,15 @@ const HINT_HOLD_MS = 1100;
  * los 100 px de la acción, el umbral por defecto de `ReanimatedSwipeable`.
  */
 const ARM_AT = 50;
+/**
+ * Ancho de la columna del número (a letra normal): «186» en una categoría,
+ * «I186» en «Buscar», donde lleva la letra de la categoría. Fijo y a la
+ * derecha, para que los títulos empiecen todos en la misma vertical.
+ */
+const NUMBER_COL = 28;
+const CODE_COL = 40;
+/** El puntito verde de «en tu playlist». */
+const SELECTED_DOT = 6;
 
 const SongListItem: React.FC<SongListItemProps> = React.memo(
   function SongListItem({
@@ -121,6 +138,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     hintSwipe = false,
     onHintShown,
     onSwipeAdd,
+    listWord = listVocab().one,
   }) {
     const { settings } = useSettings();
     const { notation } = settings;
@@ -130,6 +148,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     // Letra del sistema grande: el título cabía en ~10 caracteres a una
     // línea; pasa a poder ocupar varias.
     const large = useLargeText();
+    const { fontScale } = useWindowDimensions();
     // Estilos de módulo, uno por tema: antes cada fila hacía su propio
     // `StyleSheet.create` de ~45 estilos al montarse.
     const styles = isDark ? stylesDark : stylesLight;
@@ -275,6 +294,26 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     );
 
     const cleanTitle = song.title.replace(/^\d+\.\s*/, '');
+    // Lo que va en la columna del número. Sin ceros a la izquierda («2», no
+    // «02»).
+    const number = song.numericFilenamePart
+      ? String(
+          parseInt(song.numericFilenamePart, 10) || song.numericFilenamePart,
+        )
+      : '';
+    const leadCode =
+      isSearchAllMode && number
+        ? `${song.originalCategoryKey ?? ''}${number}`
+        : number;
+    const shownKey = song.key
+      ? convertChord(
+          transposeKey(song.key.toUpperCase(), selectedTranspose),
+          notation,
+        )
+      : '';
+    const toggleLabel = isSelected
+      ? `Quitar de tu ${listWord}`
+      : `Añadir a tu ${listWord}`;
 
     // Indicador sutil de multimedia (▶ vídeo / 🎧 audio / 🔗 enlaces) en la fila.
     const kinds = useMemo(() => mediaKinds(extractSongMedia(song)), [song]);
@@ -316,106 +355,111 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
           style={[styles.songItemOuter, animatedStyle]}
           {...hoverProps}
         >
-          <TouchableOpacity
+          {/* Fuera del flujo, en el margen: si empujara el número, los
+              títulos de las filas seleccionadas no empezarían donde los
+              demás. */}
+          {isSelected && <View style={styles.selectedDot} />}
+          <Pressable
             onPress={() => onPress(song)}
-            style={[
+            style={({ pressed }) => [
               styles.songItemInner,
               hideSeparator && styles.noSeparator,
-              hovered && styles.hovered,
+              (hovered || pressed) && styles.hovered,
+              pressed && styles.pressed,
             ]}
-            activeOpacity={0.6}
+            accessibilityRole="button"
+            accessibilityLabel={[
+              leadCode,
+              cleanTitle,
+              song.author,
+              shownKey ? `tono ${shownKey}` : undefined,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            accessibilityState={{ selected: isSelected }}
+            accessibilityActions={[{ name: 'toggle', label: toggleLabel }]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName !== 'toggle') return;
+              if (isSelected) onRemoveSong(song.filename);
+              else onAddSong(song.filename);
+            }}
             {...contextMenuProps}
           >
             <View style={styles.leftSection}>
-              {isSelected && <View style={styles.selectedDot} />}
-              {/* El número va delante, en su columna: en misa se busca
-                  «la 98», y escondido en gris detrás de «#» al lado del autor
-                  costaba encontrarlo. Sin ceros a la izquierda («2», no
-                  «02»). En «Buscar general» la pastilla de categoría ya lo
-                  lleva. */}
-              {!isSearchAllMode && !!song.numericFilenamePart && (
-                <Text style={styles.numberColumn}>
-                  {parseInt(song.numericFilenamePart, 10) ||
-                    song.numericFilenamePart}
+              {/* El número va delante, en su columna fija y a la derecha: en
+                  misa se busca «la 98». En «Buscar» lleva además la letra de
+                  la categoría («I86»), en el mismo sitio. */}
+              {!!leadCode && (
+                <Text
+                  style={[
+                    styles.numberColumn,
+                    {
+                      width:
+                        (isSearchAllMode ? CODE_COL : NUMBER_COL) *
+                        Math.max(fontScale, 1),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {leadCode}
                 </Text>
               )}
               <View style={styles.songInfoContainer}>
-                <Text
-                  style={styles.songTitle}
-                  numberOfLines={large ? 3 : 1}
-                  ellipsizeMode="tail"
-                >
+                {/* El título es lo que identifica la canción: dos líneas
+                    antes que «Vive y comunica el Caris…». */}
+                <Text style={styles.songTitle} numberOfLines={large ? 4 : 2}>
                   {cleanTitle}
                 </Text>
-                <View style={styles.metaLine}>
-                  {isSearchAllMode &&
-                  song.originalCategoryKey &&
-                  song.numericFilenamePart ? (
-                    <View style={styles.metaPills}>
-                      <View style={[styles.categoryPill, { marginRight: 8 }]}>
-                        <Text style={styles.categoryPillText}>
-                          {`${song.originalCategoryKey}${song.numericFilenamePart}`}
+                {(!!song.author ||
+                  !!badge ||
+                  (featuredTags && featuredTags.length > 0)) && (
+                  <View style={styles.metaLine}>
+                    {!!song.author && (
+                      <Text
+                        style={styles.authorText}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                      >
+                        {song.author}
+                      </Text>
+                    )}
+                    {!!badge && (
+                      <View style={styles.tagPill} accessibilityLabel={badge}>
+                        <Text style={styles.tagPillText} numberOfLines={1}>
+                          {badge}
                         </Text>
                       </View>
-                      {!!song.author && (
-                        <Text
-                          style={styles.authorText}
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                        >
-                          {song.author}
+                    )}
+                    {featuredTags && featuredTags.length > 0 && (
+                      // Una pastilla callada, como las del tono: en texto
+                      // suelto detrás del autor parecía un segundo autor.
+                      <View
+                        style={styles.tagPill}
+                        accessibilityLabel={`Etiquetas: ${featuredTags
+                          .map((t) => t.label)
+                          .join(', ')}`}
+                      >
+                        {featuredTags[0].emoji ? (
+                          <Text style={styles.tagPillText}>
+                            {featuredTags[0].emoji}
+                          </Text>
+                        ) : (
+                          <MaterialIcons
+                            name="local-offer"
+                            size={10}
+                            color={themeColors(isDark).textMuted}
+                          />
+                        )}
+                        <Text style={styles.tagPillText} numberOfLines={1}>
+                          {featuredTags[0].label}
+                          {featuredTags.length > 1
+                            ? ` +${featuredTags.length - 1}`
+                            : ''}
                         </Text>
-                      )}
-                    </View>
-                  ) : (
-                    <View style={styles.metaPills}>
-                      {!!song.author && (
-                        <Text
-                          style={styles.authorText}
-                          numberOfLines={1}
-                          ellipsizeMode="tail"
-                        >
-                          {song.author}
-                        </Text>
-                      )}
-                    </View>
-                  )}
-                  {!!badge && (
-                    <View style={styles.tagPill} accessibilityLabel={badge}>
-                      <Text style={styles.tagPillText} numberOfLines={1}>
-                        {badge}
-                      </Text>
-                    </View>
-                  )}
-                  {featuredTags && featuredTags.length > 0 && (
-                    // Una pastilla callada, como las del tono: en texto
-                    // suelto detrás del autor parecía un segundo autor.
-                    <View
-                      style={styles.tagPill}
-                      accessibilityLabel={`Etiquetas: ${featuredTags
-                        .map((t) => t.label)
-                        .join(', ')}`}
-                    >
-                      {featuredTags[0].emoji ? (
-                        <Text style={styles.tagPillText}>
-                          {featuredTags[0].emoji}
-                        </Text>
-                      ) : (
-                        <MaterialIcons
-                          name="local-offer"
-                          size={10}
-                          color={themeColors(isDark).textMuted}
-                        />
-                      )}
-                      <Text style={styles.tagPillText} numberOfLines={1}>
-                        {featuredTags[0].label}
-                        {featuredTags.length > 1
-                          ? ` +${featuredTags.length - 1}`
-                          : ''}
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                      </View>
+                    )}
+                  </View>
+                )}
                 {sung.enabled ? (
                   <SungDots history={sung.history?.get(song.filename)} />
                 ) : null}
@@ -452,32 +496,21 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                   <Text style={styles.capoText}>{`C${song.capo}`}</Text>
                 </View>
               ) : null}
-              {song.key ? (
+              {shownKey ? (
                 selectedTranspose !== 0 ? (
+                  // Sin tachados en las listas (design.md §4): el tono de tu
+                  // playlist, con borde, y los semitonos detrás.
                   <View style={styles.toneTransposedWrap}>
-                    <Text style={styles.toneOriginalStriked}>
-                      {convertChord(song.key.toUpperCase(), notation)}
-                    </Text>
                     <View style={styles.keyPillTransposed}>
-                      <Text style={styles.keyTextTransposed}>
-                        {convertChord(
-                          transposeKey(
-                            song.key.toUpperCase(),
-                            selectedTranspose,
-                          ),
-                          notation,
-                        )}
-                      </Text>
+                      <Text style={styles.keyTextTransposed}>{shownKey}</Text>
                     </View>
                     <Text style={styles.transposeParenLabel}>
-                      ({transposeLabel(selectedTranspose)})
+                      {transposeLabel(selectedTranspose)}
                     </Text>
                   </View>
                 ) : (
                   <View style={styles.keyPill}>
-                    <Text style={styles.keyText}>
-                      {convertChord(song.key.toUpperCase(), notation)}
-                    </Text>
+                    <Text style={styles.keyText}>{shownKey}</Text>
                   </View>
                 )
               ) : null}
@@ -490,23 +523,21 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                   }
                   style={styles.webSelectButton}
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    isSelected
-                      ? `Quitar «${cleanTitle}» de tu playlist`
-                      : `Añadir «${cleanTitle}» a tu playlist`
-                  }
+                  accessibilityLabel={`${toggleLabel}: «${cleanTitle}»`}
                 >
-                  <IconSymbol
-                    name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
+                  {/* Contorno neutro: el ámbar de relleno es de la acción
+                      principal de la pantalla, no de cada fila. */}
+                  <MaterialIcons
+                    name={isSelected ? 'check-circle' : 'add-circle-outline'}
                     size={22}
                     color={
-                      isSelected ? SwipeColors.add : themeColors(isDark).link
+                      isSelected ? SwipeColors.add : themeColors(isDark).icon
                     }
                   />
                 </PressableFeedback>
               )}
             </View>
-          </TouchableOpacity>
+          </Pressable>
         </Animated.View>
       </Swipeable>
     );
@@ -536,6 +567,13 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
         ? StateColors.hoverOverlayDark
         : StateColors.hoverOverlay,
     },
+    // Al pulsar, la fila se ilumina al instante (como las listas del
+    // sistema): sin animación, que esto se toca decenas de veces.
+    pressed: {
+      backgroundColor: isDark
+        ? StateColors.pressedOverlayDark
+        : StateColors.pressedOverlay,
+    },
     // 44 pt de área táctil; el margen negativo lo come el padding de la fila
     // para que la altura no crezca.
     webSelectButton: {
@@ -553,18 +591,24 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       alignItems: 'center',
       marginRight: 12,
     },
+    // En el margen izquierdo de la fila, centrado en sus 16 pt.
     selectedDot: {
-      width: 6,
-      height: 6,
+      position: 'absolute',
+      left: (spacing.md - SELECTED_DOT) / 2,
+      top: '50%',
+      marginTop: -SELECTED_DOT / 2,
+      width: SELECTED_DOT,
+      height: SELECTED_DOT,
       borderRadius: radii.pillFull,
       backgroundColor: SwipeColors.add,
-      marginRight: 10,
+      zIndex: 1,
     },
     songInfoContainer: {
       flex: 1,
     },
     songTitle: {
       ...typography.body,
+      lineHeight: 21,
       color: themeColors(isDark).text,
       fontWeight: '500',
       letterSpacing: -0.2,
@@ -572,34 +616,17 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
     metaLine: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 4,
+      gap: spacing.sm,
+      marginTop: spacing.xs,
     },
-    metaPills: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flex: 1,
-    },
-    categoryPill: {
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-      borderRadius: radii.pillFull,
-      backgroundColor: themeColors(isDark).separator,
-      borderWidth: 1,
-      borderColor: isDark ? SystemGray.dark.gray3 : SystemGray.light.gray4,
-    },
-    categoryPillText: {
-      ...typography.micro,
-      fontWeight: '700',
-      color: themeColors(isDark).textSecondary,
-      fontVariant: ['tabular-nums'],
-    },
+    // Ancho fijo (lo pone la fila según la escala de letra), a la derecha.
     numberColumn: {
       ...typography.subhead,
       fontWeight: '600',
       color: themeColors(isDark).textSecondary,
       fontVariant: ['tabular-nums'],
-      minWidth: 26,
-      marginRight: spacing.xs + 2,
+      textAlign: 'right',
+      marginRight: spacing.sm + spacing.xs,
     },
     // Discretas: que se vean sin competir con el título ni el autor.
     tagPill: {
@@ -608,7 +635,6 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       gap: 3,
       flexShrink: 1,
       maxWidth: '55%',
-      marginLeft: spacing.sm,
       paddingHorizontal: 6,
       paddingVertical: 1,
       borderRadius: radii.pillFull,
@@ -625,7 +651,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       // Era #8E8E93 en claro: 3,3:1 sobre blanco, por debajo del mínimo.
       color: themeColors(isDark).textSecondary,
       fontStyle: 'italic',
-      flex: 1,
+      flexShrink: 1,
     },
     rightSection: {
       flexDirection: 'row',
@@ -665,12 +691,6 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-    },
-    toneOriginalStriked: {
-      ...typography.footnote,
-      fontWeight: '500',
-      color: themeColors(isDark).textMuted,
-      textDecorationLine: 'line-through',
     },
     keyPillTransposed: {
       flexDirection: 'row',

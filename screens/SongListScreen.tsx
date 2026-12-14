@@ -30,7 +30,9 @@ import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import SongListItem from '@/components/SongListItem';
-import BottomSheet from '@/components/BottomSheet';
+import ContextMenuSheet, {
+  type ContextMenuAction,
+} from '@/components/ContextMenuSheet';
 import { MaterialIcons } from '@/components/ui/icons';
 import { extractSongMedia, mediaKinds } from '@/types/songMedia';
 import { useSongTagIndex } from '@/hooks/useSongTags';
@@ -58,6 +60,8 @@ import {
   buildTagSongList,
   ERROR_COPY,
   getSongsData,
+  LIST_INSET_WIDE,
+  songCountLabel,
   SONG_ROW_HEIGHT,
   subcategoryLabel,
   TAG_LIST_INSET,
@@ -68,6 +72,9 @@ import {
   type SongListError,
 } from '@/screens/song-list/songListData';
 import { createStyles } from '@/screens/song-list/styles';
+
+/** Lo que se puede buscar: el texto incluye las etiquetas de la canción. */
+const SEARCH_PLACEHOLDER = 'Título, autor o etiqueta';
 
 export default function SongsListScreen() {
   const navigation = useNavigation();
@@ -107,6 +114,9 @@ export default function SongsListScreen() {
     [scheme, insets.bottom, layout.isWide, layout.readableMaxWidth],
   );
   const isDark = scheme === 'dark';
+  // El margen lateral de la columna: lo que sale de borde a borde (los
+  // carruseles de chips) lo anula y lo devuelve como padding.
+  const listInset = layout.isWide ? LIST_INSET_WIDE : TAG_LIST_INSET;
   // El «+» va SIEMPRE a una playlist (la destino), nunca a la copia de un
   // repertorio de evento que se esté tocando (`12-playlists-y-eventos.md` §4).
   const {
@@ -123,6 +133,9 @@ export default function SongsListScreen() {
     [addToPlaylist],
   );
   const [search, setSearch] = useState('');
+  // Web: el campo pinta su propio anillo al enfocarlo (el del navegador era
+  // un rectángulo dentro de la caja redondeada).
+  const [searchFocused, setSearchFocused] = useState(false);
   const { toast } = useToast();
 
   // ── Modo etiqueta ────────────────────────────────────────────────────────
@@ -213,10 +226,10 @@ export default function SongsListScreen() {
     setActiveSlugs([tag.slug]);
     setSearch('');
   }, []);
+  // La canción del menú se queda al cerrarlo: así el título no desaparece
+  // mientras la hoja se va.
   const [menuSong, setMenuSong] = useState<Song | null>(null);
-  // Message to share — stored in a ref so we can fire it after the sheet
-  // Modal is fully dismissed (iOS can't present two Modals simultaneously).
-  const pendingShareRef = useRef<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const isSearchAll = categoryId === '__ALL__';
   // Búsqueda NATIVA de iOS/Android (headerSearchBarOptions) en TODAS las
   // categorías —no solo en "Buscar general"— para que sea el mismo buscador en
@@ -249,7 +262,7 @@ export default function SongsListScreen() {
       title: isTagMode ? tagTitle : isSearchAll ? 'Buscar' : cleanCategoryName,
       headerSearchBarOptions: nativeSearch
         ? {
-            placeholder: 'Busca por título, autor...',
+            placeholder: SEARCH_PLACEHOLDER,
             // En "Buscar general" la barra está siempre visible y con foco; en
             // una categoría se oculta al hacer scroll (estándar iOS) y no roba
             // el foco al entrar.
@@ -395,49 +408,56 @@ export default function SongsListScreen() {
 
   const handleSongLongPress = useCallback((song: Song) => {
     setMenuSong(song);
+    setMenuOpen(true);
   }, []);
 
-  const handleMenuSelect = useCallback(() => {
-    if (!menuSong) return;
-    if (isSongSelected(menuSong.filename)) {
-      h.remove();
-      removeSong(menuSong.filename);
-    } else {
-      h.add();
-      const into = addToPlaylist(menuSong.filename);
-      // Desde el menú no se ve el puntito verde de la fila (la hoja lo
-      // tapa): se confirma dónde ha ido y cómo llegar.
-      toast.show({
-        label: `Añadida a «${displayListName(into.name, v)}»`,
-        actionLabel: 'Ver',
-        onActionPress: ({ hide }) => {
-          hide();
-          openCantoral('Repertorio', { id: into.id });
+  // El menú (mantener pulsado / clic derecho) es el `ContextMenuSheet` de
+  // toda la app: la acción corre cuando la hoja ya se ha ido, así compartir
+  // (que abre la hoja del sistema) no choca con ella en iOS.
+  const menuActions = useMemo<ContextMenuAction[]>(() => {
+    if (!menuSong) return [];
+    const song = menuSong;
+    const inList = isSongSelected(song.filename);
+    const cleanTitle = song.title.replace(/^\d+\.\s*/, '');
+    return [
+      {
+        key: 'toggle',
+        label: inList ? `Quitar de tu ${v.one}` : `Añadir a tu ${v.one}`,
+        icon: inList ? 'playlist-remove' : 'playlist-add',
+        onPress: () => {
+          if (inList) {
+            h.remove();
+            removeSong(song.filename);
+            return;
+          }
+          h.add();
+          const into = addToPlaylist(song.filename);
+          // Desde el menú no se ve el puntito verde de la fila (la hoja lo
+          // tapa): se confirma dónde ha ido y cómo llegar.
+          toast.show({
+            label: `Añadida a «${displayListName(into.name, v)}»`,
+            actionLabel: 'Ver',
+            onActionPress: ({ hide }) => {
+              hide();
+              openCantoral('Repertorio', { id: into.id });
+            },
+          });
         },
-      });
-    }
-    setMenuSong(null);
+      },
+      {
+        key: 'share',
+        label: 'Compartir',
+        icon: 'share',
+        onPress: () =>
+          // En un navegador sin Web Share copia y avisa, en vez de fallar
+          // mudo.
+          shareText(
+            song.author ? `${cleanTitle}, ${song.author}` : cleanTitle,
+            { notify: (label) => toast.show({ label }) },
+          ),
+      },
+    ];
   }, [menuSong, isSongSelected, addToPlaylist, removeSong, toast, v]);
-
-  // Captures the share message and closes the sheet. The actual Share.share()
-  // call happens in handleSheetCloseComplete, fired after the Modal is gone.
-  const handleMenuShare = useCallback(() => {
-    if (!menuSong) return;
-    const cleanTitle = menuSong.title.replace(/^\d+\.\s*/, '');
-    pendingShareRef.current = menuSong.author
-      ? `${cleanTitle}, ${menuSong.author}`
-      : cleanTitle;
-    setMenuSong(null);
-  }, [menuSong]);
-
-  const handleSheetCloseComplete = useCallback(() => {
-    const msg = pendingShareRef.current;
-    if (msg) {
-      pendingShareRef.current = null;
-      // En un navegador sin Web Share copia y avisa, en vez de fallar mudo.
-      shareText(msg, { notify: (label) => toast.show({ label }) });
-    }
-  }, [toast]);
 
   const handleSongPress = useCallback(
     (song: Song) => {
@@ -485,7 +505,9 @@ export default function SongsListScreen() {
       <View>
         {!nativeSearch && (
           <View style={styles.searchContainer}>
-            <View style={styles.searchBox}>
+            <View
+              style={[styles.searchBox, searchFocused && styles.searchFocused]}
+            >
               <MaterialIcons
                 name="search"
                 size={18}
@@ -493,10 +515,13 @@ export default function SongsListScreen() {
               />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Busca por título, autor..."
+                placeholder={SEARCH_PLACEHOLDER}
                 placeholderTextColor={themeColors(isDark).textMuted}
                 value={search}
                 onChangeText={setSearch}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                accessibilityLabel="Buscar canciones"
                 autoFocus={isSearchAll}
                 returnKeyType="search"
                 clearButtonMode="while-editing"
@@ -525,13 +550,14 @@ export default function SongsListScreen() {
             isDark={isDark}
             onAddTag={handleAddTag}
             onRemoveTag={handleRemoveTag}
-            edgeInset={layout.isWide ? 0 : TAG_LIST_INSET}
+            edgeInset={listInset}
           />
         )}
         {hasSubcategories && (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.subChipsBleed}
             contentContainerStyle={styles.subChips}
             accessibilityRole="tablist"
           >
@@ -556,32 +582,34 @@ export default function SongsListScreen() {
             ))}
           </ScrollView>
         )}
-        {/* Conteo de canciones — siempre visible, muy sutil */}
-        <View style={[styles.countRow, styles.countRowTag]}>
-          <Text style={styles.songCount}>
-            {filteredSongs.length}{' '}
-            {filteredSongs.length === 1 ? 'canción' : 'canciones'}
-            {search.length > 0 ? ' encontradas' : ''}
-          </Text>
-          <HiddenSongsNote count={hiddenCount} onReveal={revealHidden} />
-          {hasAnyMedia && (
-            <View style={styles.legend}>
-              <MaterialIcons
-                name="play-arrow"
-                size={13}
-                color={themeColors(isDark).textMuted}
-              />
-              <Text style={styles.legendText}>vídeo</Text>
-              <Text style={styles.legendDot}>·</Text>
-              <MaterialIcons
-                name="headphones"
-                size={12}
-                color={themeColors(isDark).textMuted}
-              />
-              <Text style={styles.legendText}>audio</Text>
-            </View>
-          )}
-        </View>
+        {/* Conteo de canciones, muy sutil. Con cero lo dice el vacío de
+            abajo: «0 canciones encontradas» encima de «Sin resultados» era
+            decirlo dos veces. */}
+        {(filteredSongs.length > 0 || hiddenCount > 0) && (
+          <View style={styles.countRow}>
+            <Text style={styles.songCount}>
+              {songCountLabel(filteredSongs.length, search.trim().length > 0)}
+            </Text>
+            <HiddenSongsNote count={hiddenCount} onReveal={revealHidden} />
+            {hasAnyMedia && (
+              <View style={styles.legend}>
+                <MaterialIcons
+                  name="play-arrow"
+                  size={13}
+                  color={themeColors(isDark).textMuted}
+                />
+                <Text style={styles.legendText}>vídeo</Text>
+                <Text style={styles.legendDot}>·</Text>
+                <MaterialIcons
+                  name="headphones"
+                  size={12}
+                  color={themeColors(isDark).textMuted}
+                />
+                <Text style={styles.legendText}>audio</Text>
+              </View>
+            )}
+          </View>
+        )}
       </View>
     ),
     [
@@ -600,11 +628,12 @@ export default function SongsListScreen() {
       candidateTags,
       handleAddTag,
       handleRemoveTag,
-      layout.isWide,
       hasSubcategories,
       subcategories,
       activeSub,
       subLabels,
+      searchFocused,
+      listInset,
     ],
   );
 
@@ -663,6 +692,7 @@ export default function SongsListScreen() {
           hintSwipe={item.filename === hintFilename}
           onHintShown={onHintShown}
           onSwipeAdd={onSwipeAdd}
+          listWord={v.one}
         />
       );
       // En una etiqueta cada categoría es una tarjeta: las filas de los
@@ -693,6 +723,7 @@ export default function SongsListScreen() {
       hintFilename,
       onHintShown,
       onSwipeAdd,
+      v.one,
       styles.sectionHeader,
       styles.sectionHeaderEmoji,
       styles.sectionHeaderText,
@@ -729,55 +760,14 @@ export default function SongsListScreen() {
     );
   }
 
-  const menuSongClean = menuSong ? menuSong.title.replace(/^\d+\.\s*/, '') : '';
-  const menuSongSelected = menuSong ? isSongSelected(menuSong.filename) : false;
-
   return (
     <View style={styles.container}>
-      <BottomSheet
-        visible={!!menuSong}
-        onClose={() => setMenuSong(null)}
-        title={menuSongClean}
-        onCloseComplete={handleSheetCloseComplete}
-      >
-        <View style={styles.menuActions}>
-          <TouchableOpacity
-            style={styles.menuAction}
-            onPress={handleMenuSelect}
-          >
-            <MaterialIcons
-              name={menuSongSelected ? 'playlist-remove' : 'playlist-add'}
-              size={22}
-              color={themeColors(isDark).link}
-            />
-            <Text
-              style={[
-                styles.menuActionText,
-                { color: themeColors(isDark).text },
-              ]}
-            >
-              {menuSongSelected
-                ? 'Quitar de tu playlist'
-                : 'Añadir a tu playlist'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuAction} onPress={handleMenuShare}>
-            <MaterialIcons
-              name="share"
-              size={22}
-              color={themeColors(isDark).link}
-            />
-            <Text
-              style={[
-                styles.menuActionText,
-                { color: themeColors(isDark).text },
-              ]}
-            >
-              Compartir
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </BottomSheet>
+      <ContextMenuSheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={menuSong?.title.replace(/^\d+\.\s*/, '')}
+        actions={menuActions}
+      />
       {isTagMode && (
         <TagCloudSheet
           visible={showTagSheet}
@@ -811,21 +801,24 @@ export default function SongsListScreen() {
         ListEmptyComponent={
           // El mismo molde que Grupos y Contactos: icono, «Sin resultados»
           // y una pista concreta. Nada de emoji como icono (design.md §8).
-          isTagMode && search.length === 0 ? (
+          isTagMode && search.trim().length === 0 ? (
             <EmptyState
               icon="label-off"
               title="Ninguna canción con estas etiquetas"
               subtitle="Suelta alguna de las etiquetas de arriba para ver más."
             />
-          ) : (
+          ) : search.trim().length > 0 ? (
             <EmptyState
               icon="search-off"
               title="Sin resultados"
-              subtitle={
-                search.length > 0
-                  ? 'Prueba con otro título o autor.'
-                  : undefined
-              }
+              subtitle="Prueba con otro título, autor o etiqueta."
+            />
+          ) : (
+            // Una categoría (o subcategoría) sin canciones todavía: no es que
+            // la búsqueda no haya encontrado nada.
+            <EmptyState
+              icon="library-music"
+              title="Aún no hay canciones aquí"
             />
           )
         }

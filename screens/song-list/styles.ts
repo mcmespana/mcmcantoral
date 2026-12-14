@@ -1,10 +1,13 @@
 /** Estilos de `SongListScreen` (fábrica por tema, ancho e inset inferior). */
 import { Platform, StyleSheet } from 'react-native';
-import { radii } from '@/constants/uiStyles';
+import { focusRing, radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import { SystemGray, themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
-import { TAG_LIST_INSET } from '@/screens/song-list/songListData';
+import {
+  LIST_INSET_WIDE,
+  TAG_LIST_INSET,
+} from '@/screens/song-list/songListData';
 
 export const createStyles = (
   scheme: 'light' | 'dark' | null,
@@ -13,6 +16,7 @@ export const createStyles = (
   maxWidth: number = 9999,
 ) => {
   const isDark = scheme === 'dark';
+  const inset = isWide ? LIST_INSET_WIDE : TAG_LIST_INSET;
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -27,8 +31,10 @@ export const createStyles = (
       padding: 8,
       marginRight: Platform.OS === 'web' ? 8 : 0,
     },
+    // Una sola columna: el buscador, los chips y las tarjetas van de borde a
+    // borde de `listContent`; los textos sueltos (recuento, cabeceras de
+    // grupo) se meten lo mismo que el contenido de las filas.
     searchContainer: {
-      paddingHorizontal: isWide ? 0 : 16,
       paddingTop: 10,
       paddingBottom: 4,
     },
@@ -40,6 +46,12 @@ export const createStyles = (
       paddingHorizontal: isWide ? 14 : 10,
       paddingVertical: isWide ? 12 : Platform.OS === 'ios' ? 9 : 7,
       gap: 8,
+      // Reservado siempre, para que el anillo de foco no mueva nada.
+      borderWidth: focusRing.borderWidth,
+      borderColor: 'transparent',
+    },
+    searchFocused: {
+      borderColor: themeColors(isDark).link,
     },
     searchInput: {
       flex: 1,
@@ -47,12 +59,15 @@ export const createStyles = (
       color: themeColors(isDark).text,
       padding: 0,
       margin: 0,
+      // El anillo lo pinta la caja (`searchFocused`).
+      ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
     },
     countRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: isWide ? 4 : 20,
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
       paddingTop: 10,
       paddingBottom: 2,
     },
@@ -81,19 +96,19 @@ export const createStyles = (
     // franja blanca más entre filas blancas (que es lo que había y por lo que
     // no se distinguía dónde acababa un grupo). Es el mismo molde que
     // «Por categoría» en la playlist.
-    countRowTag: {
-      paddingHorizontal: spacing.xs,
+    subChipsBleed: {
+      marginHorizontal: -inset,
     },
     subChips: {
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingBottom: spacing.sm,
+      paddingHorizontal: inset,
+      paddingTop: spacing.sm,
     },
     sectionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingHorizontal: spacing.xs,
+      paddingHorizontal: spacing.md,
       paddingTop: spacing.lg,
       paddingBottom: spacing.sm,
     },
@@ -125,7 +140,7 @@ export const createStyles = (
       borderBottomRightRadius: radii.lg,
     },
     listContent: {
-      paddingHorizontal: isWide ? 20 : TAG_LIST_INSET,
+      paddingHorizontal: inset,
       ...(isWide
         ? {
             maxWidth,
@@ -133,21 +148,6 @@ export const createStyles = (
             alignSelf: 'center',
           }
         : null),
-    },
-    menuActions: {
-      paddingBottom: 8,
-    },
-    menuAction: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      paddingVertical: 14,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-    },
-    menuActionText: {
-      ...typography.body,
-      fontWeight: '500',
     },
   });
 };
