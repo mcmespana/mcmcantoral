@@ -64,7 +64,7 @@ import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface Props {
@@ -208,7 +208,7 @@ export default function CantoralOnboarding({
           era un salto seco. */}
       <Animated.View
         key={step}
-        entering={FadeIn.duration(durations.base)}
+        entering={FadeIn.duration(durations.base).easing(motionEasings.out)}
         style={styles.stepContent}
       >
         <Text
@@ -282,22 +282,36 @@ export default function CantoralOnboarding({
                   </Text>
                 </PressableFeedback>
               </View>
+              {/* El progreso cuenta solo los ajustes opcionales («Más
+                  ajustes»): en la primera pregunta, seis rayitas prometían
+                  seis pasos a quien solo tiene que elegir y darle a «Listo».
+                  La fila se queda (vacía) para que nada salte al entrar. */}
               <View
                 style={styles.dots}
-                accessibilityLabel={`Paso ${index + 1} de ${steps.length}`}
+                accessibilityElementsHidden={index === 0}
+                importantForAccessibility={
+                  index === 0 ? 'no-hide-descendants' : 'auto'
+                }
+                accessibilityLabel={
+                  index > 0
+                    ? `Ajuste ${index} de ${steps.length - 1}`
+                    : undefined
+                }
               >
-                {steps.map((s, i) => (
-                  <View
-                    key={s}
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor:
-                          i <= index ? UIColors.accentYellow : t.separator,
-                      },
-                    ]}
-                  />
-                ))}
+                {index > 0
+                  ? steps.slice(1).map((s, i) => (
+                      <View
+                        key={s}
+                        style={[
+                          styles.dot,
+                          {
+                            backgroundColor:
+                              i < index ? UIColors.accentYellow : t.separator,
+                          },
+                        ]}
+                      />
+                    ))
+                  : null}
               </View>
             </View>
 
@@ -756,7 +770,7 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   headerTitle: { flex: 1, ...typography.title },
-  dots: { flexDirection: 'row', gap: spacing.xs },
+  dots: { flexDirection: 'row', gap: spacing.xs, minHeight: 4 },
   dot: { flex: 1, maxWidth: 40, height: 4, borderRadius: radii.xs },
   skip: {
     minHeight: TouchTarget.min,
