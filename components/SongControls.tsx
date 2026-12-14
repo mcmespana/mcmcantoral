@@ -584,7 +584,7 @@ const SongControls: React.FC<SongControlsProps> = ({
               )}
               <ActionButton
                 icon="bug-report"
-                label="Reportar error"
+                label="Avisar de un error"
                 onPress={() => setShowReportBugsModal(true)}
               />
             </SheetScrollView>

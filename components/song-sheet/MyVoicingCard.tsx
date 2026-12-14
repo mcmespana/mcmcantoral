@@ -39,7 +39,7 @@ export default function MyVoicingCard({
   const mine = useMyInstrument();
   const [open, setOpen] = useState(false);
   const name = mine.preset
-    ? `${mine.preset.mark} ${mine.preset.label}`
+    ? [mine.preset.mark, mine.preset.label].filter(Boolean).join(' ')
     : '¿Qué tocas?';
   return (
     <SheetCard

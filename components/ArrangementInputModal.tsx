@@ -142,7 +142,6 @@ export default function ArrangementInputModal({
           <AppPrimaryButton
             label={saving ? 'Guardando…' : editing ? 'Guardar' : 'Añadir'}
             icon="check"
-            color={Palette.light.accentText}
             onPress={() => onSave(text)}
             disabled={!canSave}
             loading={saving}
