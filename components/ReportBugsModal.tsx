@@ -108,7 +108,7 @@ export default function ReportBugsModal({
     <BottomSheet
       visible={visible}
       onClose={handleClose}
-      title="Reportar fallitos 🐛"
+      title="Avisar de un error"
       paddingHorizontal={0}
     >
       <SheetScrollView
