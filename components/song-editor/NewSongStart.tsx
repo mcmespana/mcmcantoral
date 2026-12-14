@@ -208,7 +208,6 @@ export default function NewSongStart({
           iconPosition="right"
           onPress={() => void fromText()}
           disabled={!text.trim()}
-          color={theme.link}
         />
       </ScrollView>
     );

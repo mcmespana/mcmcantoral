@@ -105,7 +105,6 @@ function Body({ used, notation, current, onPick }: Props) {
           label="Poner"
           onPress={() => onPick(custom)}
           disabled={!custom}
-          color={theme.link}
         />
       </View>
     </View>

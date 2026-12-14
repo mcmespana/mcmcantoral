@@ -20,6 +20,7 @@ import { PressableFeedback } from 'heroui-native';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import { KeyPillColors, themeColors } from '@/constants/colors';
+import { theme as paletteFor } from '@/constants/theme';
 import { durations, motionEasings } from '@/constants/animations';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
@@ -28,7 +29,6 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
 import { useMetronome } from '@/hooks/useMetronome';
 import { useRepeatPress } from '@/hooks/useRepeatPress';
-import { onColor } from '@/utils/colorUtils';
 import { h } from '@/utils/haptics';
 import { BEATS_OPTIONS, MAX_BPM, MIN_BPM } from '@/utils/metronome';
 
@@ -221,7 +221,13 @@ export default function MetronomePanel() {
           h.toggle();
           m.toggle();
         }}
-        style={[styles.play, shadows.raised, { backgroundColor: accent }]}
+        // El relleno es el ámbar de la acción principal en los dos modos (en
+        // claro, `link` es el ámbar oscurecido para TEXTO y salía marrón).
+        style={[
+          styles.play,
+          shadows.raised,
+          { backgroundColor: paletteFor(isDark).accent },
+        ]}
         accessibilityRole="button"
         accessibilityLabel={
           m.playing ? 'Parar el metrónomo' : 'Empezar el metrónomo'
@@ -230,7 +236,9 @@ export default function MetronomePanel() {
         <MaterialIcons
           name={m.playing ? 'stop' : 'play-arrow'}
           size={40}
-          color={onColor(accent)}
+          color={paletteFor(isDark).onAccent}
+          // El triángulo pesa a la izquierda: centrado óptico, no geométrico.
+          style={m.playing ? undefined : styles.playGlyph}
         />
       </PressableScale>
 
@@ -349,6 +357,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  playGlyph: { marginLeft: 3 },
   tap: {
     flexDirection: 'row',
     alignItems: 'center',

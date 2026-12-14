@@ -184,9 +184,8 @@ export default function ReportBugsModal({
 
         {/* Botón principal */}
         <AppPrimaryButton
-          label={isSubmitting ? 'Enviando...' : 'Enviar'}
+          label={isSubmitting ? 'Enviando…' : 'Enviar'}
           icon="bug-report"
-          color="#FF3B30"
           onPress={handleSubmit}
           disabled={!canSubmit}
           loading={isSubmitting}

@@ -37,7 +37,7 @@ interface AppPrimaryButtonProps {
    * empuja hacia delante); `left` el de "guardar/enviar".
    */
   iconPosition?: 'left' | 'right';
-  /** Color de fondo cuando está activo. Por defecto el azul MCM (zona institucional); cada zona pasa el suyo. */
+  /** Relleno cuando está activo. Por defecto, el ámbar de la acción principal (`accent`). En claro NO le pases `link`/`accentText`: es el ámbar para TEXTO y como relleno sale marrón. */
   color?: string;
   /**
    * Color del texto/icono cuando está activo. Si no se pasa, **lo decide el
@@ -58,8 +58,7 @@ interface AppPrimaryButtonProps {
   accessibilityLabel?: string;
 }
 
-// El azul MCM, no el azul de sistema de iOS (#007AFF): era el único botón de la
-// app que no era de la casa (auditoría de coherencia, 05/11/2026).
+// El ámbar de la vela (`Palette.*.accent`, el mismo en claro y oscuro).
 const DEFAULT_COLOR = brand.primary;
 
 export default function AppPrimaryButton({

@@ -88,7 +88,7 @@ export default function SavedPanel({
           </View>
         ))}
       </View>
-      <AppPrimaryButton label="Hecho" onPress={onClose} color={theme.link} />
+      <AppPrimaryButton label="Hecho" onPress={onClose} />
     </View>
   );
 }
