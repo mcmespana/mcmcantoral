@@ -210,9 +210,7 @@ export default function SetlistPanel({
             >
               {looseTitle}
             </Text>
-            <Text style={[styles.rowSub, styles.onAccentSoft]}>
-              ahora · suelta
-            </Text>
+            <Text style={[styles.rowSub, styles.onAccentSoft]}>ahora</Text>
           </View>
         </View>
       ) : null}

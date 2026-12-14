@@ -76,7 +76,7 @@ export default function ArrangementInputModal({
     <BottomSheet
       visible={visible}
       onClose={onCancel}
-      title={editing ? '✍️ Cambiar arreglo' : '✍️ Añadir arreglo'}
+      title={editing ? 'Cambiar arreglo' : 'Añadir arreglo'}
     >
       <View style={styles.container}>
         <Text style={[styles.hint, { color: theme.icon }]}>
