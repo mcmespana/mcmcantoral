@@ -31,8 +31,7 @@ import useLargeText from '@/hooks/useLargeText';
 import { useContextMenu } from '@/hooks/useContextMenu';
 import { listVocab } from '@/utils/vocab';
 import { useSettings } from '../contexts/SettingsContext';
-import { convertChord } from '../utils/chordNotation';
-import { transposeKey, transposeLabel } from '../utils/transposeKey';
+import { keyLabel, transposeLabel } from '../utils/transposeKey';
 import { MaterialIcons } from '@/components/ui/icons';
 import brand, {
   Colors,
@@ -305,12 +304,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
       isSearchAllMode && number
         ? `${song.originalCategoryKey ?? ''}${number}`
         : number;
-    const shownKey = song.key
-      ? convertChord(
-          transposeKey(song.key.toUpperCase(), selectedTranspose),
-          notation,
-        )
-      : '';
+    const shownKey = keyLabel(song.key, selectedTranspose, notation);
     const toggleLabel = isSelected
       ? `Quitar de tu ${listWord}`
       : `Añadir a tu ${listWord}`;

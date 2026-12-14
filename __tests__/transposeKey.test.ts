@@ -1,4 +1,4 @@
-import { transposeKey, transposeLabel } from '@/utils/transposeKey';
+import { keyLabel, transposeKey, transposeLabel } from '@/utils/transposeKey';
 
 describe('transposeKey', () => {
   it('transpone tonos mayores devolviendo el tono destino real', () => {
@@ -34,5 +34,23 @@ describe('transposeLabel', () => {
     expect(transposeLabel(5)).toBe('+5');
     expect(transposeLabel(-3)).toBe('-3');
     expect(transposeLabel(0)).toBe('');
+  });
+});
+
+describe('keyLabel', () => {
+  it('mayúsculas solo en la nota: «Aadd9» no acaba en «LAADD9»', () => {
+    expect(keyLabel('Aadd9', 0, 'ES')).toBe('LAadd9');
+    expect(keyLabel('Aadd9', 0, 'EN')).toBe('Aadd9');
+  });
+  it('menores en minúscula en español, bemoles con «b»', () => {
+    expect(keyLabel('Em', 0, 'ES')).toBe('mim');
+    expect(keyLabel('Dbm', 0, 'EN')).toBe('Dbm');
+    expect(keyLabel('Db', 0, 'EN')).toBe('Db');
+    expect(keyLabel('Bb', 0, 'EN')).toBe('Bb');
+  });
+  it('transpone y respeta el bajo', () => {
+    expect(keyLabel('C', 2, 'ES')).toBe('RE');
+    expect(keyLabel('D/F#', 0, 'EN')).toBe('D/F#');
+    expect(keyLabel('', 3, 'ES')).toBe('');
   });
 });
