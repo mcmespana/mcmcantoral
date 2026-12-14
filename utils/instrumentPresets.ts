@@ -53,7 +53,8 @@ export const PRESETS: Record<MiInstrumento, InstrumentPreset> = {
   voz: p('Voz', '🎤', 'voz', { chords: false }),
   guitarra: p('Guitarra', '🎸', 'guitarra', { capo: true, capoChoice: true }),
   teclado: p('Teclado', '🎹', 'teclado', { capo: true, capoChoice: true }),
-  bajo: p('Bajo', '🎸', 'bajo', { capoChoice: true }),
+  // Sin emoji: no hay uno de bajo y el 🎸 es de la guitarra (design.md §4).
+  bajo: p('Bajo', '', 'bajo', { capoChoice: true }),
   bateria: p('Batería', '🥁', 'percusion', { chords: false }),
   violin: p('Violín', '🎻', 'cuerda', {}),
   flauta: p('Flauta', '🎶', 'viento', { tuningChoice: true }),

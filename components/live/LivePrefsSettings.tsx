@@ -85,7 +85,7 @@ export function InstrumentPicker({ onPick }: { onPick?: () => void } = {}) {
           >
             <PressableFeedback.Highlight />
             <Text style={[styles.chipText, on && styles.chipTextOn]}>
-              {pr.mark} {pr.label}
+              {pr.mark ? `${pr.mark} ${pr.label}` : pr.label}
             </Text>
           </PressableFeedback>
         );

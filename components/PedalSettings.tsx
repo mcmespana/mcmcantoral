@@ -64,9 +64,8 @@ export default function PedalSettings() {
         <View style={styles.rowText}>
           <Text style={styles.rowTitle}>Si diriges, pasa de sección</Text>
           <Text style={styles.help}>
-            En directo, siguiente y anterior marcan «estamos aquí» en la sección
-            siguiente o anterior (como el doble toque). En la última, el pedal
-            vuelve a pasar página.
+            En directo marca «estamos aquí» sección a sección, como el doble
+            toque. Desde la última, vuelve a pasar página.
           </Text>
         </View>
         <Switch
