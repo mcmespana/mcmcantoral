@@ -1,5 +1,5 @@
 /**
- * «3 escondidas · Ver»: al lado del recuento de una categoría cuando las
+ * «Ver 3 escondidas»: al lado del recuento de una categoría cuando las
  * canciones de las etiquetas ocultas no se muestran (`useSongListTags`).
  */
 import React from 'react';
@@ -32,7 +32,7 @@ export default function HiddenSongsNote({
       } por tus etiquetas`}
     >
       <Text style={[styles.note, { color: themeColors(isDark).link }]}>
-        {count} escondida{count === 1 ? '' : 's'} · Ver
+        Ver {count} escondida{count === 1 ? '' : 's'}
       </Text>
     </PressableFeedback>
   );

@@ -86,10 +86,9 @@ export const createStyles = (
       ...typography.micro,
       color: themeColors(isDark).textMuted,
     },
-    legendDot: {
-      ...typography.micro,
-      color: isDark ? '#48484A' : '#D1D1D6',
-      marginHorizontal: 1,
+    // Aire entre «▶ vídeo» y «🎧 audio», en vez de un puntito.
+    legendGroupEnd: {
+      marginRight: spacing.sm - 3,
     },
     // Modo etiqueta: lista agrupada al estilo de Ajustes de iOS. Cada
     // categoría es una tarjeta con su cabecera ENCIMA, sobre el fondo, no una

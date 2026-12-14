@@ -598,8 +598,9 @@ export default function SongsListScreen() {
                   size={13}
                   color={themeColors(isDark).textMuted}
                 />
-                <Text style={styles.legendText}>vídeo</Text>
-                <Text style={styles.legendDot}>·</Text>
+                <Text style={[styles.legendText, styles.legendGroupEnd]}>
+                  vídeo
+                </Text>
                 <MaterialIcons
                   name="headphones"
                   size={12}
@@ -659,9 +660,8 @@ export default function SongsListScreen() {
         );
       }
       const item = row.song;
-      // ⚡ Bolt: Short-circuit optimization. We check the O(1) boolean `isSongSelected` first.
-      // If false, we skip the `getSelectedSong` lookup entirely, avoiding redundant object mapping
-      // for the vast majority of unselected songs during list re-renders.
+      // `isSongSelected` primero: si no está, ni se busca su ficha en la
+      // playlist (la gran mayoría de filas).
       const isSelected = isSongSelected(item.filename);
       const listItem = (
         <SongListItem
