@@ -20,7 +20,7 @@ leyendo el código.
 - [x] 4. Atril — `SongDetailScreen`, `components/song-detail/`, `SongDisplay`, `SongControls`, hojas de tono y letra (ce27ed8 f8bd368 1829225 531c1a6)
 - [x] 5. Pantalla completa — `SongFullscreenScreen` (50d9c3b fd4d65d 5a0d5c9 e6bde17)
 - [x] 6. Directo — `components/live/` (d5f27b5 3f0a600 183d5c9)
-- [ ] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen`
+- [x] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen` (edd9f74 c2fb4aa db056b6 d3beb8d)
 - [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (revisado, sin cambios)
 - [x] 9. Afinador — `TunerScreen`, `components/tuner/`
 - [ ] 10. Editor — `SongEditorScreen`, `components/song-editor/`
