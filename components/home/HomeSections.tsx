@@ -306,24 +306,28 @@ export default function HomeSections({
         style={styles.stripScroll}
         contentContainerStyle={styles.strip}
       >
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            setCreating(true);
-          }}
-          style={[styles.repCard, styles.newCard]}
-          accessibilityRole="button"
-          accessibilityLabel={v.newOne}
-        >
-          <PressableFeedback.Highlight />
-          {/* Neutra: el ámbar de Inicio es el «+» de la barra (la acción
-              principal). Con esta en ámbar y el borde ámbar de la playlist
-              activa, competían tres. */}
-          <MaterialIcons name="add" size={24} color={t.textSecondary} />
-          <Text style={styles.newCardText} numberOfLines={2}>
-            {v.newOne}
-          </Text>
-        </PressableFeedback>
+        {/* Invitación solo mientras no hay más que la de serie: luego crear
+            vive en el «+» de la barra y en «Ver todas», y la tarjeta solo
+            empujaba las playlists de verdad fuera de la pantalla. */}
+        {ordered.length < 2 ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              setCreating(true);
+            }}
+            style={[styles.repCard, styles.newCard]}
+            accessibilityRole="button"
+            accessibilityLabel={v.newOne}
+          >
+            <PressableFeedback.Highlight />
+            {/* Neutra: el ámbar de Inicio es el «+» de la barra (la acción
+                principal). */}
+            <MaterialIcons name="add" size={24} color={t.textSecondary} />
+            <Text style={styles.newCardText} numberOfLines={2}>
+              {v.newOne}
+            </Text>
+          </PressableFeedback>
+        ) : null}
         {ordered.map((rep) => {
           const d = reps.durationOf(rep);
           // Con una sola no hay nada que distinguir.
