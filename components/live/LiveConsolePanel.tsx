@@ -16,10 +16,11 @@
  * completa (`LiveMando`, el botón ⤢ junto a la ✕): un aparato para la letra
  * y otro para dirigir.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
   type StyleProp,
@@ -59,6 +60,8 @@ import { h } from '@/utils/haptics';
 const REACTIONS_WINDOW_MS = 60_000;
 const COUNTDOWNS_MIN = [1, 2, 5];
 const COUNTDOWN_LABEL = 'Cambio de bloque';
+/** Cuánto se queda el ✓ en el aviso que se acaba de mandar. */
+const SENT_MS = 1_500;
 
 export default function LiveConsolePanel({
   onClose,
@@ -161,6 +164,14 @@ export function LiveConsoleBody({
   const leaveLive = useLeaveLive();
   const now = useNow(live.role === 'master');
   const { notation } = useSettings().settings;
+  // El aviso recién mandado lleva un ✓ un momento: con prisa y sin mirar la
+  // otra pantalla, quien dirige sabe que ha salido.
+  const [sentId, setSentId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sentId) return;
+    const id = setTimeout(() => setSentId(null), SENT_MS);
+    return () => clearTimeout(id);
+  }, [sentId]);
 
   const state = live.view.state;
   const content = state?.song?.content;
@@ -252,14 +263,18 @@ export function LiveConsoleBody({
               onPress={() => {
                 h.tap();
                 live.sendAviso({ kind: p.kind, text: p.text, preset: p.id });
+                setSentId(p.id);
               }}
               style={styles.tile}
               accessibilityRole="button"
               accessibilityLabel={`Mandar a todos: ${p.text}`}
+              accessibilityHint={sentId === p.id ? 'Mandado' : undefined}
             >
               <PressableFeedback.Highlight />
-              {p.kind === 'destello' ? (
-                <MaterialIcons name="flash-on" size={16} color={t.accentText} />
+              {sentId === p.id ? (
+                <MaterialIcons name="check" size={18} color={t.success} />
+              ) : p.kind === 'destello' ? (
+                <MaterialIcons name="flash-on" size={18} color={t.accentText} />
               ) : null}
               <Text style={styles.tileText} numberOfLines={2}>
                 {p.text}
@@ -268,49 +283,15 @@ export function LiveConsoleBody({
           ))}
         </View>
         {showRibbonToggle ? (
-          <PressableFeedback
-            onPress={() => {
-              h.tap();
-              live.setPrefs({ avisosRibbon: !live.prefs.avisosRibbon });
-            }}
-            style={styles.toggleRow}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: live.prefs.avisosRibbon }}
-            accessibilityLabel="Cinta de avisos debajo de la letra"
-          >
-            <PressableFeedback.Highlight />
-            <Text style={styles.toggleText} numberOfLines={2}>
-              Cinta de avisos en la letra
-            </Text>
-            <MaterialIcons
-              name={live.prefs.avisosRibbon ? 'toggle-on' : 'toggle-off'}
-              size={40}
-              color={live.prefs.avisosRibbon ? t.accent : t.textMuted}
-            />
-          </PressableFeedback>
+          <ToggleRow
+            label="Cinta de avisos en la letra"
+            value={live.prefs.avisosRibbon}
+            onChange={(avisosRibbon) => live.setPrefs({ avisosRibbon })}
+            styles={styles}
+          />
         ) : null}
 
         <Text style={styles.label}>Ahora hacemos</Text>
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            live.setPrefs({ cueOnTurn: !live.prefs.cueOnTurn });
-          }}
-          style={styles.toggleRow}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: live.prefs.cueOnTurn }}
-          accessibilityLabel="Al pasar página, vamos por la primera sección de la página"
-        >
-          <PressableFeedback.Highlight />
-          <Text style={styles.toggleText} numberOfLines={2}>
-            Al pasar página, «vamos por aquí» salta a mi página
-          </Text>
-          <MaterialIcons
-            name={live.prefs.cueOnTurn ? 'toggle-on' : 'toggle-off'}
-            size={40}
-            color={live.prefs.cueOnTurn ? t.accent : t.textMuted}
-          />
-        </PressableFeedback>
         <View style={styles.chips}>
           {cues.map((c) => {
             const active =
@@ -326,7 +307,9 @@ export function LiveConsoleBody({
               />
             );
           })}
-          {state?.section != null && state.section >= 0 ? (
+          {/* También las de siempre (sin sección propia, `section: -1`):
+              antes no se podían quitar. */}
+          {state?.section != null ? (
             <Chip
               label="Quitar"
               onPress={() => live.cueSection(null)}
@@ -334,6 +317,13 @@ export function LiveConsoleBody({
             />
           ) : null}
         </View>
+        {/* El ajuste, después de los botones: lo de cada momento, primero. */}
+        <ToggleRow
+          label="Al pasar página, marcar la sección de esa página"
+          value={live.prefs.cueOnTurn}
+          onChange={(cueOnTurn) => live.setPrefs({ cueOnTurn })}
+          styles={styles}
+        />
 
         <Text style={styles.label}>
           {countdown ? (
@@ -373,7 +363,9 @@ export function LiveConsoleBody({
           accessibilityLabel={`Conectados: ${presence.total}${via ? `. ${via}` : ''}`}
         >
           <Text style={styles.statLabel}>Conectados</Text>
-          <Text style={styles.statValue}>{presence.total}</Text>
+          <Text style={[styles.statValue, styles.tabular]}>
+            {presence.total}
+          </Text>
           {via ? <Text style={styles.statMeta}>{via}</Text> : null}
         </View>
 
@@ -458,6 +450,38 @@ export function LiveConsoleBody({
 }
 
 type Styles = ReturnType<typeof createStyles>;
+
+/** Un ajuste de la consola: el interruptor del sistema, como en Ajustes. */
+function ToggleRow({
+  label,
+  value,
+  onChange,
+  styles,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  styles: Styles;
+}) {
+  const t = useTheme();
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.toggleText} numberOfLines={3}>
+        {label}
+      </Text>
+      <Switch
+        value={value}
+        onValueChange={(v) => {
+          h.select();
+          onChange(v);
+        }}
+        trackColor={{ false: t.separator, true: t.accent }}
+        thumbColor={t.card}
+        accessibilityLabel={label}
+      />
+    </View>
+  );
+}
 
 function Chip({
   label,
@@ -583,8 +607,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flexShrink: 1,
     },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+    // «Ahora hacemos» y la cuenta atrás se tocan con prisa: 56 pt.
     chip: {
-      minHeight: TouchTarget.min,
+      minHeight: TouchTarget.live,
       paddingHorizontal: spacing.md,
       borderRadius: radii.pillFull,
       backgroundColor: t.cardRaised,
@@ -592,9 +617,11 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    chipActive: { backgroundColor: t.accent },
+    // Lo marcado, en ámbar suave (como en la hoja de avisos): el relleno
+    // ámbar del mando es su ›.
+    chipActive: { backgroundColor: t.accentSoft },
     chipText: { ...typography.subhead, color: t.text, fontWeight: '600' },
-    chipTextActive: { color: t.onAccent, fontWeight: '700' },
+    chipTextActive: { color: t.accentText, fontWeight: '700' },
     divider: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: t.separator,

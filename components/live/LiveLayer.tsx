@@ -47,7 +47,7 @@ import {
 import LiveAvisosSheet from '@/components/live/LiveAvisosSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
@@ -64,6 +64,11 @@ export function viaLabel(via: LiveTransport[]): string {
   if (via.includes('local')) return 'wifi del coro';
   if (via.includes('cloud')) return 'internet';
   return 'sin conexión · sigues con lo último';
+}
+
+/** Lo mismo para quien dirige: sin conexión, lo que cambia no le llega a nadie. */
+export function masterViaLabel(via: LiveTransport[]): string {
+  return via.length ? viaLabel(via) : 'sin conexión · tus cambios no llegan';
 }
 
 /** «1:45» de unos milisegundos (nunca negativo). */
@@ -182,8 +187,16 @@ export default function LiveLayer({
   const cueBand = cueLive ? (
     <Animated.View
       key={cueLive.at}
-      entering={reduced ? undefined : FadeIn.duration(durations.quick)}
-      exiting={reduced ? undefined : FadeOut.duration(durations.slow * 2)}
+      entering={
+        reduced
+          ? undefined
+          : FadeIn.duration(durations.quick).easing(motionEasings.out)
+      }
+      exiting={
+        reduced
+          ? undefined
+          : FadeOut.duration(durations.slow).easing(motionEasings.out)
+      }
       pointerEvents="none"
       style={[styles.cueFloat, { bottom: bottomOffset + wrapH }]}
       accessibilityLiveRegion="polite"
@@ -223,27 +236,45 @@ export default function LiveLayer({
         ) : null}
 
         {aviso ? (
-          <PressableFeedback
-            onPress={() => setDismissed((d) => [...d.slice(-20), aviso.id])}
-            style={[
-              styles.cinta,
-              aviso.kind === 'destello' && styles.cintaFlash,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={`Aviso: ${aviso.text}. Toca para quitarlo`}
-            accessibilityLiveRegion="assertive"
+          // Un aviso nuevo entra con un fundido corto (ocasional: se mira);
+          // empuja la letra igual, pero no aparece de golpe.
+          <Animated.View
+            key={aviso.id}
+            entering={
+              reduced
+                ? undefined
+                : FadeIn.duration(durations.base).easing(motionEasings.out)
+            }
           >
-            <PressableFeedback.Highlight />
-            {aviso.to && aviso.to !== 'todos' ? (
-              <Text style={styles.cintaTo} numberOfLines={1}>
-                {/* Su nombre («Percusión»), no la clave («percusion»). */}
-                {(INSTRUMENTO_LABEL[aviso.to] ?? aviso.to).toUpperCase()}
-              </Text>
-            ) : null}
-            <Text style={styles.cintaText} numberOfLines={3}>
-              {aviso.text}
-            </Text>
-          </PressableFeedback>
+            <PressableFeedback
+              onPress={() => setDismissed((d) => [...d.slice(-20), aviso.id])}
+              style={[
+                styles.cinta,
+                aviso.kind === 'destello' && styles.cintaFlash,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={`Aviso${
+                aviso.to && aviso.to !== 'todos'
+                  ? ` para ${INSTRUMENTO_LABEL[aviso.to] ?? aviso.to}`
+                  : ''
+              }: ${aviso.text}. Toca para quitarlo`}
+              accessibilityLiveRegion="assertive"
+            >
+              <PressableFeedback.Highlight />
+              <View style={styles.cintaBody}>
+                {aviso.to && aviso.to !== 'todos' ? (
+                  // A un metro: el destinatario también se lee (antes, 10 pt).
+                  <Text style={styles.cintaTo} numberOfLines={1}>
+                    {/* Su nombre («Percusión»), no la clave («percusion»). */}
+                    {INSTRUMENTO_LABEL[aviso.to] ?? aviso.to}
+                  </Text>
+                ) : null}
+                <Text style={styles.cintaAviso} numberOfLines={3}>
+                  {aviso.text}
+                </Text>
+              </View>
+            </PressableFeedback>
+          </Animated.View>
         ) : null}
 
         {compact ? null : isMaster ? (
@@ -256,12 +287,13 @@ export default function LiveLayer({
                 shortIcon="chevron-right"
                 // Plegada, solo la pestañita «›» en rojo: «estás dirigiendo».
                 title={followersLine(presence?.total ?? 0)}
+                off={live.via.length === 0}
                 meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
                   // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
                   // por dónde vas tú.
-                  presence?.total
+                  presence?.total && live.via.length
                     ? viaBreakdown(presence.byVia, { short: true })
-                    : viaLabel(live.via)
+                    : masterViaLabel(live.via)
                 }`}
               />
               {fold.open ? null : spacer}
@@ -401,7 +433,7 @@ export default function LiveLayer({
               ) : null}
               <LiveButton
                 icon={live.free ? 'sensors' : 'directions-walk'}
-                label={live.free ? 'Volver a directo' : 'Ir por libre'}
+                label={live.free ? 'Volver al directo' : 'Ir por libre'}
                 onPress={() => {
                   if (prefs.freeUses < FREE_LABEL_USES)
                     live.setPrefs({ freeUses: prefs.freeUses + 1 });
@@ -471,7 +503,9 @@ function StatusPill({
   return (
     <Animated.View
       layout={
-        reducedMotion ? undefined : LinearTransition.duration(durations.quick)
+        reducedMotion
+          ? undefined
+          : LinearTransition.duration(durations.quick).easing(motionEasings.out)
       }
       style={open ? pillStyles.wrapOpen : pillStyles.wrap}
     >
@@ -519,7 +553,8 @@ function StatusPill({
               </Text>
             ) : (
               <MaterialIcons
-                name={shortIcon ?? 'chevron-right'}
+                // Sin conexión se ve plegada, sin tocar nada: «wifi tachada».
+                name={off ? 'wifi-off' : (shortIcon ?? 'chevron-right')}
                 size={22}
                 color={tint}
               />
@@ -574,7 +609,6 @@ const pillStyles = StyleSheet.create({
   texts: { flexShrink: 1 },
   title: { ...typography.title },
   meta: { ...typography.caption },
-  short: { ...typography.title, fontVariant: ['tabular-nums'] },
 });
 
 /** Botón de directo: 56 pt siempre (guantes y prisa, design.md §6). */
@@ -685,6 +719,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     cintaCuenta: {
       backgroundColor: t.accent,
     },
+    cintaBody: { flex: 1 },
+    cintaAviso: { ...typography.h1, color: t.text },
     cintaText: {
       ...typography.h1,
       color: t.text,
@@ -696,7 +732,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flex: 1,
     },
     cintaTo: {
-      ...typography.overline,
+      ...typography.title,
+      fontWeight: '700',
       color: t.accentText,
     },
     reactions: {

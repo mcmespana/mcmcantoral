@@ -229,7 +229,8 @@ export default function EventLeadSheet({
             <Text style={styles.body}>
               {blocks.length
                 ? 'Aún no hay directo. ¿Con qué repertorio empiezas?'
-                : `Aún no hay directo y este evento todavía no tiene repertorios. ¿Con qué ${v.one} tuya empiezas?`}
+                : // «tuya» solo vale para «playlist»: en Navidad es «repertorio».
+                  `Aún no hay directo y este evento todavía no tiene repertorios. ¿Con cuál de tus ${v.many} empiezas?`}
             </Text>
             {blocks.map((b) => (
               <PickRow

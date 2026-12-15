@@ -24,6 +24,7 @@ import {
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
+import LiveDot from '@/components/live/LiveDot';
 import { InstrumentPicker } from '@/components/live/LivePrefsSettings';
 import LocalNetworkPrimer, {
   LocalNetworkDeniedHint,
@@ -340,7 +341,9 @@ export default function LiveJoinSheet({
               >
                 <PressableFeedback.Highlight />
                 {row.live ? (
-                  <View style={styles.liveDot} />
+                  <View style={styles.rowIcon}>
+                    <LiveDot />
+                  </View>
                 ) : (
                   <MaterialIcons name="event" size={24} color={t.accentText} />
                 )}
@@ -419,7 +422,7 @@ export default function LiveJoinSheet({
               setError(null);
               setCode(v.trim());
             }}
-            placeholder="1234"
+            placeholder="4 cifras"
             placeholderTextColor={t.textMuted}
             keyboardType="number-pad"
             style={[styles.input, styles.flex]}
@@ -446,6 +449,12 @@ export default function LiveJoinSheet({
             )}
           </PressableFeedback>
         </View>
+        {/* El error, junto a la clave (antes, debajo de «Escanear el QR»). */}
+        {error ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
 
         <PressableFeedback
           onPress={() => {
@@ -460,8 +469,6 @@ export default function LiveJoinSheet({
           <MaterialIcons name="qr-code-scanner" size={24} color={t.text} />
           <Text style={[styles.rowTitle, styles.flex]}>Escanear el QR</Text>
         </PressableFeedback>
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
 
         <Text style={styles.label}>¿Qué tocas?</Text>
         <InstrumentPicker />
@@ -523,7 +530,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     body: { ...typography.body, color: t.text },
     help: { ...typography.caption, color: t.textMuted },
-    error: { ...typography.subhead, color: t.danger, marginTop: spacing.md },
+    error: { ...typography.subhead, color: t.danger, marginTop: spacing.sm },
     wait: {
       backgroundColor: t.cardRaised,
       borderRadius: radii.lg,
@@ -557,13 +564,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.sm,
       overflow: 'hidden',
     },
-    liveDot: {
-      width: spacing.md,
-      height: spacing.md,
-      marginHorizontal: spacing.xs,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.live,
-    },
+    // El punto del directo, centrado en el hueco de un icono de 24.
+    rowIcon: { width: 24, alignItems: 'center' },
     rowTitle: { ...typography.title, color: t.text },
     fold: { marginTop: spacing.lg },
     foldText: { ...typography.body, color: t.textSecondary, fontWeight: '600' },

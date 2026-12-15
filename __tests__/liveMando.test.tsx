@@ -221,7 +221,7 @@ it('un aviso a un instrumento dice su nombre, no la clave', async () => {
     setPrefs: jest.fn(),
   });
   await showLayer();
-  expect(screen.getByText('PERCUSIÓN')).toBeTruthy();
+  expect(screen.getByText('Percusión')).toBeTruthy();
 });
 
 it('«Ahora: …» flota aparte: no cuenta en el alto de la capa (no mueve la letra)', async () => {

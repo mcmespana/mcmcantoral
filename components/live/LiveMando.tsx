@@ -164,7 +164,6 @@ function MandoScreen({
               ]}
               value={tab}
               onChange={setTab}
-              accentColor={t.accent}
               style={styles.tabs}
               accessibilityLabel="Qué ver en el mando"
             />
@@ -192,7 +191,6 @@ function MandoScreen({
             nextTitle ? `. Siguiente: ${nextTitle}` : ''
           }`}
         >
-          <Text style={styles.nowKicker}>Ahora</Text>
           <Text style={styles.nowTitle} numberOfLines={1}>
             {currentTitle}
           </Text>
@@ -301,7 +299,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       backgroundColor: t.background,
     },
     nowBox: { flex: 1, minWidth: 0, alignItems: 'center' },
-    nowKicker: { ...typography.overline, color: t.textSecondary },
     nowTitle: { ...typography.title, color: t.text },
     nowNext: { ...typography.caption, color: t.textSecondary },
   });
