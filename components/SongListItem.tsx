@@ -311,6 +311,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
 
     // Indicador sutil de multimedia (▶ vídeo / 🎧 audio / 🔗 enlaces) en la fila.
     const kinds = useMemo(() => mediaKinds(extractSongMedia(song)), [song]);
+    const hasMedia = kinds.video || kinds.audio || kinds.links;
     // El mismo rol que la leyenda «vídeo · audio» de la cabecera de la lista:
     // antes era un gris a mano que en claro se quedaba en 2:1 sobre blanco.
     const mediaIconColor = themeColors(isDark).textMuted;
@@ -407,6 +408,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                   {cleanTitle}
                 </Text>
                 {(!!song.author ||
+                  hasMedia ||
                   !!badge ||
                   (featuredTags && featuredTags.length > 0)) && (
                   <View style={styles.metaLine}>
@@ -418,6 +420,34 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                       >
                         {song.author}
                       </Text>
+                    )}
+                    {/* Vídeo, audio y enlaces van con el autor (lo
+                        secundario, junto): a la derecha le quitaban sitio al
+                        título, que se partía en «70 Veces / 7». */}
+                    {hasMedia && (
+                      <View style={styles.mediaIndicators}>
+                        {kinds.video && (
+                          <MaterialIcons
+                            name="play-arrow"
+                            size={13}
+                            color={mediaIconColor}
+                          />
+                        )}
+                        {kinds.audio && (
+                          <MaterialIcons
+                            name="headphones"
+                            size={12}
+                            color={mediaIconColor}
+                          />
+                        )}
+                        {kinds.links && (
+                          <MaterialIcons
+                            name="link"
+                            size={12}
+                            color={mediaIconColor}
+                          />
+                        )}
+                      </View>
                     )}
                     {!!badge && (
                       <View style={styles.tagPill} accessibilityLabel={badge}>
@@ -462,31 +492,6 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
               </View>
             </View>
             <View style={styles.rightSection}>
-              {(kinds.video || kinds.audio || kinds.links) && (
-                <View style={styles.mediaIndicators}>
-                  {kinds.video && (
-                    <MaterialIcons
-                      name="play-arrow"
-                      size={13}
-                      color={mediaIconColor}
-                    />
-                  )}
-                  {kinds.audio && (
-                    <MaterialIcons
-                      name="headphones"
-                      size={12}
-                      color={mediaIconColor}
-                    />
-                  )}
-                  {kinds.links && (
-                    <MaterialIcons
-                      name="link"
-                      size={12}
-                      color={mediaIconColor}
-                    />
-                  )}
-                </View>
-              )}
               {song.capo && song.capo > 0 ? (
                 <View style={styles.capoPill}>
                   <Text style={styles.capoText}>{`C${song.capo}`}</Text>
@@ -658,7 +663,7 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 3,
-      marginRight: 2,
+      flexShrink: 0,
     },
     capoPill: {
       paddingHorizontal: 6,
