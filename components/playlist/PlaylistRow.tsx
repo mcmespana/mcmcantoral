@@ -38,7 +38,6 @@ import { useContextMenu } from '@/hooks/useContextMenu';
 import { keyLabel, transposeLabel } from '@/utils/transposeKey';
 import brand, {
   HighlightColors,
-  KeyPillColors,
   StateColors,
   SwipeColors,
 } from '@/constants/colors';
@@ -433,7 +432,7 @@ const createStyles = (isDark: boolean) => {
       borderRadius: radii.xs,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     capoText: {
       ...typography.micro,
@@ -447,7 +446,7 @@ const createStyles = (isDark: boolean) => {
       borderRadius: radii.xs,
       borderWidth: 1,
       borderColor: 'transparent',
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     keyText: {
       ...typography.caption,

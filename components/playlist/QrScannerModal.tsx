@@ -43,7 +43,7 @@ import {
 } from '@/utils/qrScan';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
-import { styles } from './qrScannerStyles';
+import { CHECK_INK, styles } from './qrScannerStyles';
 
 /** Milisegundos que dejamos ver la animación de éxito antes de resolver. */
 const CELEBRATION_MS = 850;
@@ -285,7 +285,7 @@ const QrScannerModal: React.FC<Props> = ({
                       style={styles.check}
                       entering={ZoomIn.springify().damping(11)}
                     >
-                      <MaterialIcons name="check" size={44} color="#fff" />
+                      <MaterialIcons name="check" size={44} color={CHECK_INK} />
                     </Animated.View>
                   </>
                 ) : null}
