@@ -24,5 +24,5 @@ leyendo el código.
 - [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (revisado, sin cambios)
 - [x] 9. Afinador — `TunerScreen`, `components/tuner/`
 - [ ] 10. Editor — `SongEditorScreen`, `components/song-editor/`
-- [ ] 11. Área técnica — `Tecnica`, `Montaje*`, `Evento`, `EquipoBase`, `Lugares`, `Pruebas`, `Inventario`, `Ficha`, `Alta`, `Revisar`
+- [x] 11. Área técnica — `Tecnica`, `Montaje*`, `Evento`, `EquipoBase`, `Lugares`, `Pruebas`, `Inventario`, `Ficha`, `Alta`, `Revisar` (8dea27e 750b615 3818722 0517ffa; Alta y Revisar, solo por encima)
 - [ ] 12. Resto — `PublicLyricsScreen`, `AjustesSheet`, pantallas de sistema, `CommandPalette`, apuntes, medios, etiquetas
