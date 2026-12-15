@@ -11,7 +11,7 @@
  *     directo»; y, discreto, «Dirigir» con el código del evento.
  *  4. **Repertorios de hoy**: los de la edición de ahora del evento (NUNCA
  *     los de otros años: `services/repertorios/eventos.ts`) en un carrusel,
- *     con su hora y el que está «EN CURSO» (`utils/eventBlocks.ts`), y «Ver
+ *     con su hora y el que está «En curso» (`utils/eventBlocks.ts`), y «Ver
  *     evento» (sus años anteriores, archivados).
  *  5. **Tus playlists**: «+ Nueva» y la que recibe el «+» primero; «Ver
  *     todas». Las copias de trabajo de los repertorios no salen.
@@ -516,7 +516,7 @@ const BLOCK_CARD_W = 168;
 
 /**
  * «Repertorios de hoy»: un carrusel con la hora de cada uno, el que está
- * «EN CURSO» marcado y los que ya han pasado apagados. Se abre por el que
+ * «En curso» marcado y los que ya han pasado apagados. Se abre por el que
  * toca (`blockFocusIndex`). Solo los de la edición de ahora; si aún no hay
  * ninguno, lo dice, y «Ver evento» lleva a los de años anteriores.
  */
@@ -853,8 +853,10 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       gap: spacing.xs,
       justifyContent: 'flex-start',
     },
+    // En frase, no en mayúsculas: es dato («En curso · 11:00»), no rótulo.
     blockKicker: {
-      ...typography.overline,
+      ...typography.caption,
+      fontWeight: '600',
       color: t.textSecondary,
       fontVariant: ['tabular-nums'],
     },

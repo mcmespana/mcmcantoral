@@ -1,7 +1,7 @@
 /**
  * «Bloques de hoy» (Inicio en modo Navidad, `08-pendiente-vs-maqueta.md` §2):
  * de cada bloque del evento, si está **en curso**, ya ha pasado o está por
- * venir, y qué se pinta encima de su título («EN CURSO · 10:00», «11:00»,
+ * venir, y qué se pinta encima de su título («En curso · 10:00», «11:00»,
  * «BLOQUE 3»).
  *
  * Lo que se sabe y nada más:
@@ -22,7 +22,7 @@ export type BlockStatus = 'now' | 'done' | 'later';
 export interface BlockSlot {
   id: string;
   status: BlockStatus;
-  /** Lo de encima del título: «EN CURSO · 10:00», «11:00», «BLOQUE 3». */
+  /** Lo de encima del título: «En curso · 10:00», «11:00», «BLOQUE 3». */
   label: string;
   /** Para el lector de pantalla: «en curso», «ya ha pasado», «a las 11:00». */
   a11y: string;
@@ -82,8 +82,8 @@ export function blockSchedule(
     const time = start === null ? null : (b.start ?? null);
     const label =
       status === 'now'
-        ? `EN CURSO${time ? ` · ${time}` : ''}`
-        : (time ?? `REPERTORIO ${i + 1}`);
+        ? `En curso${time ? ` · ${time}` : ''}`
+        : (time ?? `Repertorio ${i + 1}`);
     const a11y =
       status === 'now'
         ? 'en curso'

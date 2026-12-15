@@ -18,7 +18,6 @@ import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { useTheme } from '@/hooks/useTheme';
 import { useListVocab } from '@/hooks/useListVocab';
 import { welcomeGreeting } from '@/utils/cantoralOnboarding';
-import { extractTrailingEmoji } from '@/utils/songUtils';
 import { durations, motionEasings } from '@/constants/animations';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -52,11 +51,7 @@ export default function WelcomeStep({
   const t = useTheme();
   const v = useListVocab();
   // El saludo se fija al montar: no cambia de «tardes» a «noches» delante.
-  const hello = useMemo(
-    () =>
-      extractTrailingEmoji(welcomeGreeting(new Date(), mode).hello).cleanText,
-    [mode],
-  );
+  const hello = useMemo(() => welcomeGreeting(new Date(), mode).hello, [mode]);
   const lines: { icon: keyof typeof MaterialIcons.glyphMap; text: string }[] = [
     { icon: 'library-music', text: 'Letra y acordes, también sin red' },
     { icon: 'queue-music', text: `${v.Many} que se comparten con un QR` },
