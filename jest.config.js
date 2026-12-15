@@ -58,9 +58,11 @@ const native = {
     '/node_modules/',
     '\\.dom\\.test\\.',
     '/store-assets/',
+    '<rootDir>/.claude/',
   ],
-  // El editor de capturas de las tiendas es otro proyecto (Next.js).
-  modulePathIgnorePatterns: ['<rootDir>/store-assets/'],
+  // El editor de capturas de las tiendas es otro proyecto (Next.js); en
+  // `.claude/` viven las copias de trabajo de los agentes.
+  modulePathIgnorePatterns: ['<rootDir>/store-assets/', '<rootDir>/.claude/'],
 };
 
 /**
@@ -73,8 +75,12 @@ const dom = {
   displayName: 'dom',
   testEnvironment: 'jsdom',
   testMatch: ['**/__tests__/**/*.dom.test.(ts|tsx)'],
-  testPathIgnorePatterns: ['/node_modules/', '/store-assets/'],
-  modulePathIgnorePatterns: ['<rootDir>/store-assets/'],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/store-assets/',
+    '<rootDir>/.claude/',
+  ],
+  modulePathIgnorePatterns: ['<rootDir>/store-assets/', '<rootDir>/.claude/'],
   transformIgnorePatterns: ['node_modules/(?!chordsheetjs)'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',

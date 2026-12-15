@@ -142,7 +142,9 @@ export default function SetlistPanel({
               ? 'Fuera de la lista'
               : rows.length > 0 && currentIndex >= 0
                 ? `${currentIndex + 1} de ${rows.length}`
-                : `${rows.length} canciones`}
+                : rows.length === 1
+                  ? '1 canción'
+                  : `${rows.length} canciones`}
             {kickerExtra ? ` · ${kickerExtra}` : ''}
           </Text>
           <Text style={styles.title} numberOfLines={1}>
@@ -195,7 +197,12 @@ export default function SetlistPanel({
           style={[styles.row, styles.rowNow, styles.loose]}
           accessibilityLabel={`Ahora, fuera de la lista: ${looseTitle}`}
         >
-          <MaterialIcons name="music-note" size={18} color={t.onAccent} />
+          <MaterialIcons
+            name="music-note"
+            size={18}
+            color={t.onAccent}
+            style={styles.lead}
+          />
           <View style={styles.flex}>
             <Text
               style={[styles.rowTitle, styles.rowTitleStrong, styles.onAccent]}
@@ -203,9 +210,7 @@ export default function SetlistPanel({
             >
               {looseTitle}
             </Text>
-            <Text style={[styles.rowSub, styles.onAccentSoft]}>
-              ahora · suelta
-            </Text>
+            <Text style={[styles.rowSub, styles.onAccentSoft]}>ahora</Text>
           </View>
         </View>
       ) : null}
@@ -475,7 +480,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       paddingHorizontal: spacing.xs,
       paddingBottom: spacing.sm,
     },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    // «3 de 24»: cambia en cada canción, con cifras del mismo ancho.
+    kicker: {
+      ...typography.sectionLabel,
+      color: t.accentText,
+      fontVariant: ['tabular-nums'],
+    },
     title: { ...typography.h3, color: t.text },
     caption: { ...typography.caption, color: t.textSecondary },
     close: {
@@ -486,10 +496,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       overflow: 'hidden',
     },
+    // Sin `gap`: en web el resaltado de la pulsación cuenta como un hijo más
+    // y la fila de ahora (que no lo lleva) salía 8 pt más a la izquierda que
+    // las demás. El hueco lo pone el número (`lead`).
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
       height: ROW_H,
       marginBottom: 2,
       paddingHorizontal: spacing.sm,
@@ -502,8 +514,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       fontWeight: '700',
       color: t.textMuted,
       minWidth: 22,
+      marginRight: spacing.sm,
       fontVariant: ['tabular-nums'],
     },
+    lead: { marginRight: spacing.sm },
     numNext: { color: t.accentText },
     rowTitle: { ...typography.body, color: t.text },
     rowTitleStrong: { fontWeight: '700' },
@@ -514,7 +528,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     rowEdit: { gap: spacing.xs, paddingRight: 0, paddingLeft: spacing.xs },
     editOn: { backgroundColor: t.accent },
     editButton: {
-      width: TouchTarget.min - spacing.xs,
+      width: TouchTarget.min,
       height: ROW_H,
       alignItems: 'center',
       justifyContent: 'center',

@@ -108,14 +108,10 @@ export default function TeamsView({
               size={24}
               color={t.textSecondary}
             />
-            <Text style={styles.cardTitle} numberOfLines={1}>
+            <Text style={styles.cardTitle} numberOfLines={2}>
               {team.name}
             </Text>
-            {isMine ? (
-              <View style={styles.mineBadge}>
-                <Text style={styles.mineBadgeText}>Tú</Text>
-              </View>
-            ) : null}
+            {isMine ? <Text style={styles.mineTag}>Tú</Text> : null}
             {st.total ? (
               <Text style={styles.cardCount}>
                 {st.done}/{st.total}
@@ -246,7 +242,6 @@ export default function TeamsView({
         ]}
         value={phase}
         onChange={onPhase}
-        accentColor={t.accent}
         accessibilityLabel="Fase del montaje (para todo el equipo)"
         style={styles.phase}
       />
@@ -264,7 +259,7 @@ export default function TeamsView({
             : 'Dime quién eres para ver tu equipo primero'
         }
       >
-        <View style={[styles.avatar, !myName?.trim() && styles.avatarEmpty]}>
+        <View style={styles.avatar}>
           {myName?.trim() ? (
             <Text style={styles.avatarText}>{initials(myName)}</Text>
           ) : (
@@ -292,10 +287,9 @@ export default function TeamsView({
         <EmptyState
           icon="groups"
           title="Aún no hay equipos"
-          subtitle="Un equipo es un grupo de personas con una función: Escenario, FOH, Luces… Cada uno con sus tareas de montaje y desmontaje."
+          subtitle="Escenario, FOH, Luces…: cada uno con sus personas y sus tareas de montaje y desmontaje."
           actionLabel="Crear el primero"
           onAction={() => onEditTeam(null)}
-          accentColor={t.accentText}
         />
       ) : (
         <>
@@ -355,24 +349,17 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderRadius: radii.pillFull,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.accent,
+      backgroundColor: t.cardRaised,
     },
-    avatarEmpty: { backgroundColor: t.cardRaised },
-    avatarText: { ...typography.button, color: t.onAccent, fontWeight: '700' },
+    avatarText: { ...typography.button, color: t.text, fontWeight: '700' },
     whoBody: { flex: 1, gap: 2 },
     whoTitle: { ...typography.h3, color: t.text },
     whoSub: { ...typography.caption, color: t.textSecondary },
     whoAction: { ...typography.button, color: t.accentText },
     cardMine: { backgroundColor: t.accentSoft },
-    mineBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.accent,
-    },
-    mineBadgeText: {
+    mineTag: {
       ...typography.caption,
-      color: t.onAccent,
+      color: t.accentText,
       fontWeight: '700',
     },
     person: {
@@ -381,9 +368,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderRadius: radii.pillFull,
       backgroundColor: t.cardRaised,
     },
-    personMe: { backgroundColor: t.accent },
+    personMe: { backgroundColor: t.cardSelected },
     personText: { ...typography.caption, color: t.text, fontWeight: '600' },
-    personTextMe: { color: t.onAccent, fontWeight: '700' },
+    personTextMe: { fontWeight: '700' },
     peopleEmpty: {
       ...typography.caption,
       color: t.textMuted,
@@ -446,10 +433,11 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     taskBody: { flex: 1, gap: 2 },
     taskText: { ...typography.title, color: t.text },
     taskDone: { color: t.textMuted, fontWeight: '500' },
+    // Sin `flexWrap`: con una nota larga, el icono de «con Luces» se quedaba
+    // solo en una línea y el texto bajaba a la siguiente.
     subRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      flexWrap: 'wrap',
       gap: 6,
     },
     sub: { ...typography.caption, color: t.textSecondary, flexShrink: 1 },

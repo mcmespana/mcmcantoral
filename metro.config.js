@@ -1,6 +1,15 @@
 // metro.config.js
 const { getDefaultConfig } = require('expo/metro-config');
 const { withUniwindConfig } = require('uniwind/metro');
+const path = require('path');
+
+/** Bloquea una carpeta de ESTE proyecto (no la de una copia de dentro). */
+const ownDirOnly = (dir) =>
+  new RegExp(
+    '^' +
+      path.resolve(__dirname, dir).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') +
+      '[\\\\/]',
+  );
 
 // metro.config.js
 module.exports = (() => {
@@ -14,6 +23,9 @@ module.exports = (() => {
   config.resolver.blockList = [
     ...[].concat(config.resolver.blockList ?? []),
     /[\\/]store-assets[\\/].*/,
+    // Las copias de trabajo de los agentes (`.claude/worktrees/…`, fuera de
+    // git): son otras copias del repo y Metro no tiene que vigilarlas.
+    ownDirOnly('.claude'),
   ];
 
   // Interceptar jspdf y html2canvas para que resuelvan a nuestro mock y no rompan Expo

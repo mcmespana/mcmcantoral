@@ -1,11 +1,13 @@
 /**
  * Bienvenida del cantoral: lo primero que se ve al abrir la app por primera
- * vez. Saluda, cuenta en tres líneas qué hay aquí y da dos caminos:
- * personalizar (las preguntas del onboarding, con la canción de muestra) o
- * quedarse con lo de serie y empezar ya.
+ * vez. «El atril de noche»: un saludo grande, una frase, tres líneas de lo
+ * que hay aquí y, abajo, a mano del pulgar, la única pregunta que importa
+ * (¿cantas o tocas?) o empezar ya.
  *
- * El saludo (hora del día, Navidad) es puro: `welcomeGreeting` en
- * `utils/cantoralOnboarding.ts`.
+ * Sin tarjetas ni iconos en cuadraditos: una lista con filetes finos, como
+ * las de iOS. Alineado a la izquierda (se lee como un texto, no como un
+ * cartel). El saludo (hora del día) sale de `welcomeGreeting`
+ * (`utils/cantoralOnboarding.ts`), sin su emoji.
  */
 import React, { useMemo } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,8 +16,9 @@ import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { welcomeGreeting } from '@/utils/cantoralOnboarding';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -25,33 +28,13 @@ import { h } from '@/utils/haptics';
 const ICON = require('@/assets/images/icon.png');
 
 /** Tamaño del icono de la app en la bienvenida. */
-const ICON_SIZE = 80;
-/** Cada línea entra un poco después de la anterior. */
-const STAGGER_MS = 70;
-
-interface Feature {
-  icon: keyof typeof MaterialIcons.glyphMap;
-  title: string;
-  desc: string;
-}
-
-const FEATURES: Feature[] = [
-  {
-    icon: 'library-music',
-    title: 'Todo el cantoral, sin red',
-    desc: 'Letra y acordes, transporte y cejilla. Funciona en modo avión.',
-  },
-  {
-    icon: 'queue-music',
-    title: 'Tus playlists',
-    desc: 'Prepara la misa o el ensayo y compártela con un enlace o un QR.',
-  },
-  {
-    icon: 'sensors',
-    title: 'En directo con tu coro',
-    desc: 'Quien dirige pasa las canciones y a ti te llegan solas.',
-  },
-];
+const ICON_SIZE = 64;
+/** Tres bloques (saludo, lista, acciones), uno detrás de otro. */
+const STAGGER_MS = 60;
+/** Lo que suben al entrar: poco, es un texto que aparece, no una caída. */
+const RISE = 12;
+/** Ancho de lectura de la columna en el iPad. */
+const MAX_WIDTH = 480;
 
 export default function WelcomeStep({
   mode,
@@ -66,10 +49,19 @@ export default function WelcomeStep({
   onSkip: () => void;
 }) {
   const t = useTheme();
+  const v = useListVocab();
   // El saludo se fija al montar: no cambia de «tardes» a «noches» delante.
-  const greeting = useMemo(() => welcomeGreeting(new Date(), mode), [mode]);
+  const hello = useMemo(() => welcomeGreeting(new Date(), mode).hello, [mode]);
+  const lines: { icon: keyof typeof MaterialIcons.glyphMap; text: string }[] = [
+    { icon: 'library-music', text: 'Letra y acordes, también sin red' },
+    { icon: 'queue-music', text: `${v.Many} que se comparten con un QR` },
+    { icon: 'sensors', text: 'En directo, las canciones te llegan solas' },
+  ];
   const enter = (i: number) =>
-    FadeInDown.duration(durations.slow).delay(i * STAGGER_MS);
+    FadeInDown.duration(durations.slow)
+      .easing(motionEasings.out)
+      .withInitialValues({ opacity: 0, transform: [{ translateY: RISE }] })
+      .delay(i * STAGGER_MS);
 
   return (
     <View style={styles.root}>
@@ -77,99 +69,73 @@ export default function WelcomeStep({
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.content}>
-          <Animated.View entering={enter(0)} style={styles.iconWrap}>
-            <View style={[styles.glow, { backgroundColor: t.accentSoft }]} />
-            <Image
-              source={ICON}
-              style={styles.icon}
-              accessibilityIgnoresInvertColors
-              accessible={false}
-            />
-          </Animated.View>
-
-          <Animated.Text
-            entering={enter(1)}
-            style={[styles.hello, { color: t.accentText }]}
-          >
-            {greeting.hello}
-          </Animated.Text>
-          <Animated.Text
-            entering={enter(2)}
+        <Animated.View entering={enter(0)} style={styles.column}>
+          <Image
+            source={ICON}
+            style={[styles.icon, { borderColor: t.separator }]}
+            accessibilityIgnoresInvertColors
+            accessible={false}
+          />
+          <Text
             style={[styles.title, { color: t.text }]}
             accessibilityRole="header"
           >
-            {greeting.title}
-          </Animated.Text>
-          <Animated.Text
-            entering={enter(3)}
-            style={[styles.subtitle, { color: t.textSecondary }]}
-          >
-            {greeting.subtitle}
-          </Animated.Text>
+            {hello}
+          </Text>
+          <Text style={[styles.lead, { color: t.textSecondary }]}>
+            {mode === 'navidad'
+              ? 'El cantoral de MCM, listo para los Villancicos Solidarios.'
+              : 'El cantoral de MCM, para estudiar, preparar la misa y cantar en directo.'}
+          </Text>
+        </Animated.View>
 
-          <View style={styles.features}>
-            {FEATURES.map((f, i) => (
-              <Animated.View
-                key={f.title}
-                entering={enter(4 + i)}
-                style={[styles.feature, { backgroundColor: t.card }]}
-              >
-                <View
-                  style={[
-                    styles.featureIcon,
-                    { backgroundColor: t.accentSoft },
-                  ]}
-                >
-                  <MaterialIcons name={f.icon} size={22} color={t.accentText} />
-                </View>
-                <View style={styles.featureText}>
-                  <Text style={[styles.featureTitle, { color: t.text }]}>
-                    {f.title}
-                  </Text>
-                  <Text
-                    style={[styles.featureDesc, { color: t.textSecondary }]}
-                  >
-                    {f.desc}
-                  </Text>
-                </View>
-              </Animated.View>
-            ))}
-          </View>
-        </View>
+        <Animated.View
+          entering={enter(1)}
+          style={[styles.column, styles.list, { borderColor: t.separator }]}
+        >
+          {lines.map((l, i) => (
+            <View
+              key={l.icon}
+              style={[
+                styles.line,
+                i > 0 && styles.lineDivider,
+                { borderColor: t.separator },
+              ]}
+            >
+              <MaterialIcons name={l.icon} size={20} color={t.icon} />
+              <Text style={[styles.lineText, { color: t.text }]}>{l.text}</Text>
+            </View>
+          ))}
+        </Animated.View>
       </ScrollView>
 
-      <Animated.View entering={enter(8)} style={styles.actions}>
-        <Text style={[styles.question, { color: t.text }]}>
-          ¿Cantas o tocas?
-        </Text>
-        <AppPrimaryButton
-          label="Decir qué toco"
-          icon="music-note"
-          iconPosition="left"
-          color={t.accent}
-          textColor={t.onAccent}
-          onPress={onCustomize}
-          accessibilityLabel={`Decir qué toco o si canto: una pregunta (hasta ${questions} si quieres más ajustes)`}
-        />
-        <Text style={[styles.hint, { color: t.textMuted }]}>
-          Una pregunta y listo: con la voz, solo la letra; con un instrumento,
-          sus acordes y su cejilla.
-        </Text>
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            onSkip();
-          }}
-          style={styles.skip}
-          accessibilityRole="button"
-          accessibilityLabel="Quedarme como viene y empezar"
-        >
-          <PressableFeedback.Highlight />
-          <Text style={[styles.skipText, { color: t.accentText }]}>
-            Así me vale, ¡vamos allá!
+      <Animated.View entering={enter(2)} style={styles.actionsWrap}>
+        <View style={[styles.column, styles.actions]}>
+          <AppPrimaryButton
+            label="Elegir voz o instrumento"
+            icon="music-note"
+            iconPosition="left"
+            color={t.accent}
+            textColor={t.onAccent}
+            onPress={onCustomize}
+            accessibilityLabel={`Decir si cantas o qué tocas: una pregunta (hasta ${questions} si quieres más ajustes)`}
+          />
+          <Text style={[styles.hint, { color: t.textMuted }]}>
+            Con la voz, solo la letra; con un instrumento, sus acordes.
           </Text>
-        </PressableFeedback>
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onSkip();
+            }}
+            style={styles.skip}
+            accessibilityRole="button"
+            accessibilityLabel="Empezar con lo de serie"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={[styles.skipText, { color: t.text }]}>Empezar ya</Text>
+          </PressableFeedback>
+        </View>
       </Animated.View>
     </View>
   );
@@ -177,83 +143,54 @@ export default function WelcomeStep({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center' },
-  content: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
-    alignItems: 'center',
-  },
-  iconWrap: {
-    width: ICON_SIZE * 1.5,
-    height: ICON_SIZE * 1.5,
-    alignItems: 'center',
+  // El contenido se queda en el tercio de arriba-centro; si no cabe (letra
+  // del sistema enorme), se desplaza.
+  scroll: {
+    flexGrow: 1,
     justifyContent: 'center',
-    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
   },
-  glow: {
-    position: 'absolute',
-    width: ICON_SIZE * 1.5,
-    height: ICON_SIZE * 1.5,
-    borderRadius: radii.pillFull,
+  column: {
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    alignSelf: 'center',
   },
   icon: {
     width: ICON_SIZE,
     height: ICON_SIZE,
-    borderRadius: radii.xl,
+    borderRadius: radii.lg,
+    // Un filete fino: el icono es oscuro y sobre la tinta del fondo no se
+    // veía dónde acababa.
+    borderWidth: StyleSheet.hairlineWidth,
+    marginBottom: spacing.lg,
   },
-  hello: {
-    ...typography.sectionLabel,
-    marginBottom: spacing.sm,
-  },
-  title: {
-    ...typography.h1,
-    textAlign: 'center',
-  },
-  subtitle: {
+  title: { ...typography.h0 },
+  lead: {
     ...typography.body,
-    textAlign: 'center',
+    lineHeight: 22,
     marginTop: spacing.sm,
   },
-  features: {
-    alignSelf: 'stretch',
-    gap: spacing.sm,
-    marginTop: spacing.md,
+  list: {
+    marginTop: spacing.xl,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  feature: {
+  line: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.lg,
+    minHeight: TouchTarget.min + spacing.xs,
+    paddingVertical: spacing.sm,
   },
-  featureIcon: {
-    width: TouchTarget.min,
-    height: TouchTarget.min,
-    borderRadius: radii.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureText: { flex: 1 },
-  featureTitle: { ...typography.title },
-  featureDesc: { ...typography.subhead, marginTop: 2 },
+  lineDivider: { borderTopWidth: StyleSheet.hairlineWidth },
+  lineText: { ...typography.body, flex: 1 },
+  // Las acciones, en la misma columna que el texto (también en el iPad).
+  actionsWrap: { paddingHorizontal: spacing.lg },
   actions: {
-    width: '100%',
-    maxWidth: 520,
-    alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
     gap: spacing.sm,
-  },
-  question: {
-    ...typography.h3,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
   },
   hint: {
     ...typography.footnote,
@@ -264,6 +201,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.pillFull,
+    overflow: 'hidden',
   },
   skipText: { ...typography.button },
 });

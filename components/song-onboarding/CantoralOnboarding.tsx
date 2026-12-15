@@ -33,6 +33,7 @@ import ChoirStep from '@/components/song-onboarding/ChoirStep';
 import WelcomeStep from '@/components/song-onboarding/WelcomeStep';
 import TagChip from '@/components/song-tags/TagChip';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
+import { useListVocab } from '@/hooks/useListVocab';
 import {
   CapoChoice,
   InstrumentPicker,
@@ -64,7 +65,7 @@ import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface Props {
@@ -94,18 +95,20 @@ const STEP_SCROLL: Record<OnboardingStepId, string | null> = {
   choir: null,
 };
 
-const STEP_TEXT: Record<OnboardingStepId, { title: string; hint: string }> = {
+/**
+ * Título y, si hace falta, una frase de apoyo por paso. Sin la frase cuando
+ * las opciones ya se explican solas (las de «Estribillos que se repiten»
+ * llevan su descripción).
+ */
+const STEP_TEXT: Record<OnboardingStepId, { title: string; hint?: string }> = {
   role: {
     title: '¿Cantas o tocas?',
-    hint: 'Elige y listo: la hoja se pone para ti (con la voz, solo la letra).',
+    hint: 'La hoja se pone a tu medida.',
   },
-  repeats: {
-    title: 'Estribillos que se repiten',
-    hint: 'Completa para seguirla entera; compacta para que quepa más.',
-  },
+  repeats: { title: 'Estribillos que se repiten' },
   chorus: {
     title: '¿Cómo destacamos el estribillo?',
-    hint: 'Para encontrarlo de un vistazo, también desde el atril.',
+    hint: 'Para encontrarlo de un vistazo.',
   },
   text: {
     title: 'Letra',
@@ -113,11 +116,11 @@ const STEP_TEXT: Record<OnboardingStepId, { title: string; hint: string }> = {
   },
   tags: {
     title: 'Tus etiquetas',
-    hint: 'Opcional. Se cambia siempre desde Etiquetas → Editar.',
+    hint: 'Opcional. Se cambian en Etiquetas → Editar.',
   },
   choir: {
     title: '¿Formas parte de un coro?',
-    hint: 'Opcional. Con tu coro, la playlist del domingo se importa con un toque.',
+    hint: 'Opcional. Con tu coro, las canciones del domingo llegan con un toque.',
   },
 };
 
@@ -134,6 +137,7 @@ export default function CantoralOnboarding({
   const t = themeColors(isDark);
   const layout = useResponsiveLayout();
   const { settings } = useSettings();
+  const v = useListVocab();
 
   const steps = useMemo(
     () => onboardingSteps({ hasTags: tags.length > 0 }),
@@ -208,7 +212,7 @@ export default function CantoralOnboarding({
           era un salto seco. */}
       <Animated.View
         key={step}
-        entering={FadeIn.duration(durations.base)}
+        entering={FadeIn.duration(durations.base).easing(motionEasings.out)}
         style={styles.stepContent}
       >
         <Text
@@ -217,19 +221,20 @@ export default function CantoralOnboarding({
         >
           {STEP_TEXT[step].title}
         </Text>
-        <Text style={[styles.hint, { color: t.textSecondary }]}>
-          {STEP_TEXT[step].hint}
-        </Text>
+        {STEP_TEXT[step].hint ? (
+          <Text style={[styles.hint, { color: t.textSecondary }]}>
+            {STEP_TEXT[step].hint}
+          </Text>
+        ) : null}
         <StepBody step={step} palette={p} tags={tags} isDark={isDark} />
         {step === 'choir' ? (
           <Text style={[styles.footnote, { color: t.textMuted }]}>
-            Tu coro se cambia cuando quieras desde tu playlist («Editar»), con
-            el icono del coro.
+            Se cambia en {v.theOne} → «Editar», con el icono del coro.
           </Text>
         ) : index === 0 || isLast ? (
           <Text style={[styles.footnote, { color: t.textMuted }]}>
-            Todo se cambia cuando quieras: en cada canción, en opciones → «Letra
-            y vista», o en el menú del cantoral → «Cómo ver las canciones».
+            Se cambia cuando quieras: en cada canción o en ⋯ → «Cómo ver las
+            canciones».
           </Text>
         ) : null}
       </Animated.View>
@@ -282,22 +287,36 @@ export default function CantoralOnboarding({
                   </Text>
                 </PressableFeedback>
               </View>
+              {/* El progreso cuenta solo los ajustes opcionales («Más
+                  ajustes»): en la primera pregunta, seis rayitas prometían
+                  seis pasos a quien solo tiene que elegir y darle a «Listo».
+                  La fila se queda (vacía) para que nada salte al entrar. */}
               <View
                 style={styles.dots}
-                accessibilityLabel={`Paso ${index + 1} de ${steps.length}`}
+                accessibilityElementsHidden={index === 0}
+                importantForAccessibility={
+                  index === 0 ? 'no-hide-descendants' : 'auto'
+                }
+                accessibilityLabel={
+                  index > 0
+                    ? `Ajuste ${index} de ${steps.length - 1}`
+                    : undefined
+                }
               >
-                {steps.map((s, i) => (
-                  <View
-                    key={s}
-                    style={[
-                      styles.dot,
-                      {
-                        backgroundColor:
-                          i <= index ? UIColors.accentYellow : t.separator,
-                      },
-                    ]}
-                  />
-                ))}
+                {index > 0
+                  ? steps.slice(1).map((s, i) => (
+                      <View
+                        key={s}
+                        style={[
+                          styles.dot,
+                          {
+                            backgroundColor:
+                              i < index ? t.textSecondary : t.separator,
+                          },
+                        ]}
+                      />
+                    ))
+                  : null}
               </View>
             </View>
 
@@ -756,7 +775,7 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   headerTitle: { flex: 1, ...typography.title },
-  dots: { flexDirection: 'row', gap: spacing.xs },
+  dots: { flexDirection: 'row', gap: spacing.xs, minHeight: 4 },
   dot: { flex: 1, maxWidth: 40, height: 4, borderRadius: radii.xs },
   skip: {
     minHeight: TouchTarget.min,
@@ -864,6 +883,8 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
+    // Que el resaltado al pulsar respete las esquinas.
+    overflow: 'hidden',
   },
   nextBtn: { flex: 1 },
 });

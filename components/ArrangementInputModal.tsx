@@ -76,7 +76,7 @@ export default function ArrangementInputModal({
     <BottomSheet
       visible={visible}
       onClose={onCancel}
-      title={editing ? '✍️ Cambiar arreglo' : '✍️ Añadir arreglo'}
+      title={editing ? 'Cambiar arreglo' : 'Añadir arreglo'}
     >
       <View style={styles.container}>
         <Text style={[styles.hint, { color: theme.icon }]}>
@@ -142,7 +142,6 @@ export default function ArrangementInputModal({
           <AppPrimaryButton
             label={saving ? 'Guardando…' : editing ? 'Guardar' : 'Añadir'}
             icon="check"
-            color={Palette.light.accentText}
             onPress={() => onSave(text)}
             disabled={!canSave}
             loading={saving}

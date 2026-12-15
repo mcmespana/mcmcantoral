@@ -158,7 +158,6 @@ export default function TunerScreen() {
           options={MODES}
           value={mode}
           onChange={setMode}
-          accentColor={theme.link}
           accessibilityLabel="Afinador o metrónomo"
         />
       </View>
@@ -453,7 +452,7 @@ function PermissionCard({
       ? isWeb
         ? 'El navegador tiene bloqueado el micrófono para esta web. Actívalo en el candado de la barra de direcciones.'
         : 'El micrófono está desactivado para MCM Cantoral. Actívalo en Ajustes y vuelve.'
-      : 'Para afinar, la app tiene que oír tu guitarra. El sonido se analiza en el móvil y no se guarda ni se envía.';
+      : 'Para afinar, la app tiene que oír tu instrumento. El sonido se analiza en el móvil: no se guarda ni se envía.';
   return (
     <View
       style={[styles.permission, { backgroundColor: theme.backgroundSunken }]}
@@ -472,7 +471,6 @@ function PermissionCard({
             if (denied) void Linking.openSettings();
             else onStart();
           }}
-          color={theme.link}
         />
       )}
     </View>

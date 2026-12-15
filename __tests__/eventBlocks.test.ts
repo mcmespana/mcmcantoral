@@ -22,7 +22,7 @@ describe('blockSchedule', () => {
     expect(s.map((x) => x.status)).toEqual(['done', 'now', 'later']);
     expect(s.map((x) => x.label)).toEqual([
       '10:00',
-      'EN CURSO · 11:00',
+      'En curso · 11:00',
       '17:30',
     ]);
   });
@@ -62,23 +62,23 @@ describe('blockSchedule', () => {
       liveRepId: 'pack:t1',
     });
     expect(s.map((x) => x.status)).toEqual(['done', 'later', 'now']);
-    expect(s[2].label).toBe('EN CURSO · 17:30');
+    expect(s[2].label).toBe('En curso · 17:30');
   });
 
-  it('sin hora no se adivina: «REPERTORIO n» (y en curso solo si es el del directo)', () => {
+  it('sin hora no se adivina: «Repertorio n» (y en curso solo si es el del directo)', () => {
     const plain = [{ id: 'a' }, { id: 'b' }];
     expect(
       blockSchedule(plain, { now: at('11:00'), eventDate: DAY }).map(
         (x) => x.label,
       ),
-    ).toEqual(['REPERTORIO 1', 'REPERTORIO 2']);
+    ).toEqual(['Repertorio 1', 'Repertorio 2']);
     expect(
       blockSchedule(plain, {
         now: at('11:00'),
         eventDate: DAY,
         liveRepId: 'b',
       })[1].label,
-    ).toBe('EN CURSO');
+    ).toBe('En curso');
   });
 
   it('el día de cada bloque manda sobre el del evento', () => {

@@ -119,7 +119,7 @@ function TecnicaBody() {
               n={1}
               done={!sinLugares}
               title="Los lugares y las cajas"
-              text="Iglesia, Salón de actos y sus estancias; luego, Ricky, Hannah, la bolsa de regletas…"
+              text="Iglesia, Salón de actos… y las cajas: Ricky, la bolsa de regletas…"
               onPress={() => openCantoral('Lugares')}
               styles={styles}
             />
@@ -127,7 +127,7 @@ function TecnicaBody() {
               n={2}
               done={!sinMaterial}
               title="Dar de alta en ráfaga"
-              text="Eliges dónde, tocas chips («XLR», «10 m», «×12») y Añadir. Se queda listo para el siguiente."
+              text="Eliges dónde, tocas chips («XLR», «10 m», «×12») y Añadir."
               onPress={() => openCantoral('Alta')}
               styles={styles}
             />
@@ -164,7 +164,7 @@ function TecnicaBody() {
                 accessibilityLabel={`${z.lugar.name}, ${z.n} unidades`}
               >
                 <PressableFeedback.Highlight />
-                <ZoneDot color={z.color} size={14} />
+                <ZoneDot color={z.color} size={14} reserve />
                 <Text style={styles.rowTitle}>{z.lugar.name}</Text>
                 <Text style={styles.rowN}>{z.n}</Text>
                 <MaterialIcons
@@ -321,14 +321,22 @@ function TecnicaBody() {
                 .join(', ')}
             >
               <PressableFeedback.Highlight />
+              {/* La misma tarjeta que en «Montajes»: título y su flecha. */}
+              <View style={styles.cardHead}>
+                <Text style={[styles.cardTitle, styles.flex]} numberOfLines={2}>
+                  {m.title}
+                </Text>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={24}
+                  color={t.textMuted}
+                />
+              </View>
               {m.date || m.place ? (
-                <Text style={styles.kicker} numberOfLines={1}>
+                <Text style={styles.when} numberOfLines={1}>
                   {[dateLabel(m.date), m.place].filter(Boolean).join(' · ')}
                 </Text>
               ) : null}
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {m.title}
-              </Text>
               {m.pct?.mat !== undefined ? (
                 <View style={styles.barLine}>
                   <Text style={styles.meta}>Material</Text>
@@ -337,7 +345,9 @@ function TecnicaBody() {
                     tone={m.pct.mat >= 1 ? 'success' : 'accent'}
                     style={styles.flex}
                   />
-                  <Text style={styles.meta}>{pctLabel(m.pct.mat)}</Text>
+                  <Text style={[styles.meta, styles.pct]}>
+                    {pctLabel(m.pct.mat)}
+                  </Text>
                 </View>
               ) : null}
             </PressableFeedback>
@@ -421,6 +431,7 @@ function Step({
   onPress: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -429,9 +440,11 @@ function Step({
       accessibilityLabel={`Paso ${n}: ${title}${done ? ', hecho' : ''}`}
     >
       <View style={[styles.stepN, done && styles.stepDone]}>
-        <Text style={[styles.stepNText, done && styles.stepNTextDone]}>
-          {done ? '✓' : n}
-        </Text>
+        {done ? (
+          <MaterialIcons name="check" size={20} color={t.success} />
+        ) : (
+          <Text style={styles.stepNText}>{n}</Text>
+        )}
       </View>
       <View style={styles.flex}>
         <Text style={styles.stepTitle}>{title}</Text>
@@ -472,7 +485,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     cardTitle: { ...typography.h3, color: t.text },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    pct: { fontVariant: ['tabular-nums'], minWidth: 44, textAlign: 'right' },
+    when: { ...typography.subhead, color: t.textSecondary },
     meta: { ...typography.caption, color: t.textSecondary },
     totLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
     big: {
@@ -532,7 +547,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
     },
     stepDone: { backgroundColor: t.backgroundSunken },
-    stepNText: { ...typography.button, color: t.accentText },
-    stepNTextDone: { color: t.success },
+    stepNText: {
+      ...typography.button,
+      color: t.accentText,
+      fontVariant: ['tabular-nums'],
+    },
     stepTitle: { ...typography.title, color: t.text },
   });

@@ -79,7 +79,7 @@ export default function SongPickerSheet({
         />
         <Text style={styles.hint}>
           {onAdd
-            ? 'Toca una para tocarla ya, sin meterla en la lista. «Siguiente» o «Al final» la añaden.'
+            ? 'Tócala y suena ya, fuera de la lista. «Siguiente» o «Al final» la meten.'
             : 'Toca una para abrirla. La lista la lleva quien dirige.'}
         </Text>
         <FlatList

@@ -192,7 +192,6 @@ export default function MaterialView({
         }
         value={phase}
         onChange={onPhase}
-        accentColor={t.accent}
         accessibilityLabel={
           fija
             ? 'Fase de la instalación (para todo el equipo)'
@@ -372,7 +371,6 @@ export default function MaterialView({
           subtitle="Impórtalo de un CSV (sitio, categoría, nombre, unidades, nota) o añádelo a mano."
           actionLabel="Importar CSV"
           onAction={onImport}
-          accentColor={t.accentText}
         />
         <AddLine
           label="Añadir a mano"
@@ -524,7 +522,6 @@ export default function MaterialView({
               icon="done-all"
               title={trip === 'ida' ? 'No falta nada' : 'Ha vuelto todo'}
               subtitle="Toca «Todo» para ver la lista entera."
-              accentColor={t.accentText}
             />
           ) : undefined
         }

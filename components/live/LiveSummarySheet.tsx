@@ -122,9 +122,19 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: t.separator,
     },
-    n: { ...typography.caption, color: t.textMuted, width: 24 },
+    n: {
+      ...typography.caption,
+      color: t.textMuted,
+      width: 24,
+      fontVariant: ['tabular-nums'],
+    },
     title: { ...typography.body, color: t.text, flex: 1 },
-    time: { ...typography.subhead, color: t.textSecondary },
+    // Las duraciones se comparan en columna: cifras de ancho fijo.
+    time: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
     primary: {
       flexDirection: 'row',
       alignItems: 'center',

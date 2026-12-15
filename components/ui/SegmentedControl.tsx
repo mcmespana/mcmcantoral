@@ -6,11 +6,11 @@ import { MaterialIcons } from '@/components/ui/icons';
 
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useLargeText from '@/hooks/useLargeText';
-import colors, { themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
 import { onColor } from '@/utils/colorUtils';
 import { h } from '@/utils/haptics';
 import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
+import { radii, shadows } from '@/constants/uiStyles';
 
 /**
  * Conmutador de 2-3 opciones (Fase 2 de PLAN_UI_NATIVA).
@@ -53,7 +53,13 @@ interface SegmentedControlProps<T extends string> {
   options: SegmentedOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Color de relleno del segmento activo. Por defecto el celeste de marca. */
+  /**
+   * Relleno del segmento activo. Por defecto, ninguno de color: una superficie
+   * un escalón más clara (`cardSelected`) con la letra normal, como el
+   * conmutador de iOS. Así el ámbar no compite con la acción principal de la
+   * pantalla (`design.md` §3: un relleno ámbar por pantalla). Pásalo solo si
+   * el conmutador ES lo importante de la pantalla.
+   */
   accentColor?: string;
   /** Háptica al cambiar (por defecto sí). */
   haptic?: boolean;
@@ -68,7 +74,7 @@ export default function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
-  accentColor = colors.info,
+  accentColor,
   haptic = true,
   compact = false,
   style,
@@ -79,8 +85,11 @@ export default function SegmentedControl<T extends string>({
   // (a una línea «Sin leer (3)» perdía el número), con algo de margen lateral.
   const large = useLargeText();
   const roles = themeColors(isDark);
-  // Sobre el relleno del segmento activo manda el contraste, no el modo.
-  const activeInk = onColor(accentColor);
+  const pal = isDark ? Palette.dark : Palette.light;
+  const activeBg = accentColor ?? pal.cardSelected;
+  // Sobre un relleno de color manda el contraste; sobre la superficie
+  // neutra, la letra de siempre.
+  const activeInk = accentColor ? onColor(accentColor) : roles.text;
   const inactiveInk = roles.textSecondary;
 
   return (
@@ -111,7 +120,8 @@ export default function SegmentedControl<T extends string>({
               styles.segment,
               compact && styles.segmentCompact,
               large && styles.segmentLarge,
-              active && { backgroundColor: accentColor },
+              active && { backgroundColor: activeBg },
+              active && !accentColor && !isDark && styles.segmentLift,
             ]}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -168,6 +178,9 @@ const styles = StyleSheet.create({
     minHeight: TouchTarget.min - 4,
     borderRadius: radii.sm,
   },
+  // En claro, el blanco sobre la pista crema necesita un filo para verse
+  // (en oscuro basta el escalón de luz).
+  segmentLift: shadows.card as object,
   segmentCompact: {
     paddingVertical: 4,
     minHeight: 32,

@@ -17,12 +17,12 @@ import { useLive } from '@/contexts/LiveContext';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { retunedItems, repertoriosStore } from '@/services/repertorios';
 import { EditorApiError, saveSongEdition } from '@/services/songEditorService';
-import { convertChord, type Notation } from '@/utils/chordNotation';
+import { type Notation } from '@/utils/chordNotation';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { retuneContent } from '@/utils/songRetune';
-import { transposeKey } from '@/utils/transposeKey';
+import { keyLabel } from '@/utils/transposeKey';
 
 export interface SaveKeySong {
   title?: string;
@@ -62,8 +62,7 @@ export function useSaveKeyToCantoral(
       return;
     }
     // Como lo dice la hoja de Tono («SOL → LA»).
-    const keyAt = (n: number) =>
-      key ? convertChord(transposeKey(key.toUpperCase(), n), notation) : '';
+    const keyAt = (n: number) => keyLabel(key, n, notation);
     const from = keyAt(0);
     const to = keyAt(transpose);
     const ok = await confirmAsync({

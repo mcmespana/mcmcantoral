@@ -131,7 +131,8 @@ const HOLD_INTERVAL_MS = 130; // cadencia de repetición manteniendo pulsado
 const PRESS_IN_MS = 90;
 const PRESS_OUT_MS = 140;
 const PRESS_SCALE = 0.94;
-const POP_SCALE = 1.18;
+// Un pop corto, no un salto: al mantener pulsado se repite cada 130 ms.
+const POP_SCALE = 1.08;
 const NATIVE = Platform.OS !== 'web';
 
 function usePressScale(enabled: boolean) {

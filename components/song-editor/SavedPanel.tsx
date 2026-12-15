@@ -7,11 +7,13 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
-import { SwipeColors, themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
+import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTheme } from '@/hooks/useTheme';
 import {
   flushOutbox,
   getOutbox,
@@ -32,6 +34,7 @@ export default function SavedPanel({
 }) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
+  const roles = useTheme();
   const sent = result.where === 'sent';
 
   const steps: { icon: IconName; text: string }[] = sent
@@ -41,14 +44,14 @@ export default function SavedPanel({
           : [
               {
                 icon: 'smartphone' as const,
-                text: 'En este móvil ya lo ves, en todas las pantallas.',
+                text: 'En este móvil ya lo ves.',
               },
             ]),
         {
           icon: 'cloud-done',
           text: result.pushed
-            ? 'El cantoral lo está publicando. En un par de minutos tu app se pone al día sola, sin cerrarla.'
-            : 'El cantoral lo ha guardado, pero aún no ha podido subirlo. Lo reintenta al próximo cambio.',
+            ? 'El cantoral lo está publicando: en un par de minutos la app se pone al día sola.'
+            : 'El cantoral lo tiene, pero aún no lo ha podido publicar. Lo reintenta con el próximo cambio.',
         },
         {
           icon: 'groups',
@@ -64,7 +67,8 @@ export default function SavedPanel({
         },
         {
           icon: 'cloud-off',
-          text: 'El cantoral no contesta ahora. Se enviará solo en cuanto vuelva; no cierres sesión ni borres la app.',
+          // No hay inicio de sesión que cerrar: lo que se pierde es borrar la app.
+          text: 'El cantoral no contesta. Se enviará solo cuando vuelva; no borres la app mientras tanto.',
         },
       ];
 
@@ -73,7 +77,7 @@ export default function SavedPanel({
       <MaterialIcons
         name={sent ? 'check-circle' : 'schedule-send'}
         size={56}
-        color={sent ? SwipeColors.add : theme.textSecondary}
+        color={sent ? roles.success : theme.textSecondary}
       />
       <Text style={[styles.title, { color: theme.text }]}>
         {sent ? 'Enviado al cantoral' : 'Guardado en este móvil'}
@@ -88,7 +92,7 @@ export default function SavedPanel({
           </View>
         ))}
       </View>
-      <AppPrimaryButton label="Hecho" onPress={onClose} color={theme.link} />
+      <AppPrimaryButton label="Hecho" onPress={onClose} />
     </View>
   );
 }
@@ -139,7 +143,7 @@ export function OutboxNotice({ count }: { count: number }) {
           setBusy(false);
         }}
         isDisabled={busy}
-        hitSlop={8}
+        style={styles.noticeBtn}
         accessibilityRole="button"
         accessibilityLabel="Enviar ahora"
       >
@@ -180,5 +184,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   noticeText: { ...typography.caption, flex: 1 },
+  /** «Enviar ahora» de 44 de alto: un texto de 13 solo no se acierta. */
+  noticeBtn: {
+    minHeight: TouchTarget.min,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
   noticeAction: { ...typography.caption, fontWeight: '700' },
 });

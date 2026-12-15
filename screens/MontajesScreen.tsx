@@ -16,6 +16,7 @@ import { PressableFeedback } from 'heroui-native';
 import TechGate from '@/components/montaje/KeyPrompt';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
 import { ProgressBar } from '@/components/montaje/parts';
+import { SyncLine } from '@/components/inventario/parts';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
 import ContextMenuSheet, {
@@ -117,7 +118,7 @@ function MontajesList() {
   const card = (m: MontajeMeta) => {
     const fija = m.kind === 'fija';
     const donde = fija ? lugarInstalacion(ix, m) : undefined;
-    const kicker = fija
+    const meta = fija
       ? [donde, periodoLabel(m)].filter(Boolean).join(' · ')
       : [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
     // Montada = tiene material fuera en el inventario.
@@ -134,7 +135,7 @@ function MontajesList() {
         accessibilityRole="button"
         accessibilityLabel={[
           m.title,
-          kicker,
+          meta,
           m.pct?.mat !== undefined ? `material ${pctLabel(m.pct.mat)}` : '',
           m.pct?.tasks !== undefined ? `tareas ${pctLabel(m.pct.tasks)}` : '',
         ]
@@ -143,17 +144,17 @@ function MontajesList() {
         accessibilityHint="Mantén pulsado para duplicar, archivar o borrar"
       >
         <PressableFeedback.Highlight />
-        {kicker ? (
-          <Text style={styles.kicker} numberOfLines={1}>
-            {kicker}
-          </Text>
-        ) : null}
         <View style={styles.cardHead}>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {m.title}
           </Text>
           <MaterialIcons name="chevron-right" size={24} color={t.textMuted} />
         </View>
+        {meta ? (
+          <Text style={styles.cardWhen} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
         {fija ? (
           <View style={styles.estadoLine}>
             <MaterialIcons
@@ -190,22 +191,7 @@ function MontajesList() {
           { paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg },
         ]}
       >
-        {!store.online || store.pending ? (
-          <View style={styles.sync} accessibilityLiveRegion="polite">
-            <MaterialIcons
-              name={store.online ? 'cloud-upload' : 'cloud-off'}
-              size={18}
-              color={t.textSecondary}
-            />
-            <Text style={styles.syncText}>
-              {store.online
-                ? `Mandando ${store.pending} cambio${store.pending === 1 ? '' : 's'}…`
-                : store.pending
-                  ? `Sin conexión · ${store.pending} cambio${store.pending === 1 ? '' : 's'} se mandan al volver`
-                  : 'Sin conexión · ves lo último que tenía este móvil'}
-            </Text>
-          </View>
-        ) : null}
+        <SyncLine online={store.online} pending={store.pending} />
 
         {instalaciones.length ? (
           <>
@@ -218,8 +204,7 @@ function MontajesList() {
           <EmptyState
             icon="construction"
             title="Aún no hay montajes"
-            subtitle="Crea el primero con su material, sus equipos y sus tareas. El año que viene se duplica y listo. Lo que se queda montado una temporada (el coro), como instalación."
-            accentColor={t.accentText}
+            subtitle="Cada evento, con su material, sus equipos y sus tareas. El año que viene se duplica."
           />
         ) : eventos.length ? (
           eventos.map(card)
@@ -342,13 +327,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       alignSelf: 'center',
     },
     flex: { flex: 1 },
-    sync: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-    },
-    syncText: { ...typography.caption, color: t.textSecondary, flex: 1 },
     card: {
       backgroundColor: t.card,
       borderRadius: radii.lg,
@@ -357,7 +335,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       minHeight: TouchTarget.live,
       overflow: 'hidden',
     },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    cardWhen: { ...typography.subhead, color: t.textSecondary },
     cardHead: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -42,7 +42,13 @@ import {
 } from '@/services/choirSessionService';
 import { defaultPlaylistName } from '@/utils/playlistCodes';
 import { formatRelativeDate } from '@/utils/playlistSync';
-import { accent, createStyles } from './choirSheetStyles';
+import {
+  accent,
+  createStyles,
+  iconInk,
+  liveInk,
+  onAccent,
+} from './choirSheetStyles';
 import EmptyState from '@/components/ui/EmptyState';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
@@ -283,7 +289,7 @@ const ChoirSheet: React.FC<Props> = ({
         <MaterialIcons
           name={icon}
           size={20}
-          color={opts?.live ? '#28A76A' : accent(isDark)}
+          color={opts?.live ? liveInk(isDark) : accent(isDark)}
         />
       </View>
       <View style={styles.rowTextBlock}>
@@ -292,7 +298,7 @@ const ChoirSheet: React.FC<Props> = ({
           <Text style={styles.rowDescription}>{description}</Text>
         ) : null}
       </View>
-      <MaterialIcons name="chevron-right" size={20} color="#8E8E93" />
+      <MaterialIcons name="chevron-right" size={20} color={iconInk(isDark)} />
     </TouchableOpacity>
   );
 
@@ -392,7 +398,7 @@ const ChoirSheet: React.FC<Props> = ({
           disabled={busy || newChoirName.trim().length < 3}
         >
           {busy ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={onAccent(isDark)} />
           ) : (
             <Text style={styles.btnPrimaryText}>Crear coro</Text>
           )}
@@ -495,7 +501,11 @@ const ChoirSheet: React.FC<Props> = ({
             accessibilityRole="button"
           >
             <View style={styles.heroIcon}>
-              <MaterialIcons name="cloud-upload" size={22} color="#fff" />
+              <MaterialIcons
+                name="cloud-upload"
+                size={22}
+                color={onAccent(isDark)}
+              />
             </View>
             <View style={styles.heroTextBlock}>
               <Text style={styles.heroTitle}>Subir la primera playlist</Text>
@@ -525,7 +535,7 @@ const ChoirSheet: React.FC<Props> = ({
           }}
         >
           <View style={styles.heroIcon}>
-            <MaterialIcons name="bolt" size={22} color="#fff" />
+            <MaterialIcons name="bolt" size={22} color={onAccent(isDark)} />
           </View>
           <View style={styles.heroTextBlock}>
             <Text style={styles.heroTitle}>Importar la última</Text>

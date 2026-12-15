@@ -18,6 +18,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/constants/animations', () => ({
   durations: { quick: 150, base: 250, slow: 300 },
+  motionEasings: { out: 'out' },
 }));
 
 beforeEach(() => {

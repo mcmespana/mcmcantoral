@@ -6,7 +6,7 @@
  * (ámbar), los semitonos con fondo, lo que es solo de tu instrumento en
  * relieve y lo que no cuadra, ⚠.
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/hooks/useTheme';
 import { radii } from '@/constants/uiStyles';
@@ -33,7 +33,8 @@ export default function VoicingLine({
   onAccent?: boolean;
 }) {
   const t = useTheme();
-  const styles = createStyles(t);
+  // Una por fila de la Lista: los estilos, solo cuando cambia el tema.
+  const styles = useMemo(() => createStyles(t), [t]);
   const hasTokens = !!tokens?.length;
   if (!intro && !hasTokens && !sub && !status && !solo) return null;
   const base = [styles.text, onAccent && styles.onAccent];

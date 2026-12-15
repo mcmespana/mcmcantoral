@@ -49,6 +49,8 @@ export function CategoryIcon({ cat, dim }: { cat: CategoryId; dim?: boolean }) {
         { backgroundColor: t.backgroundSunken },
         dim && parts.dim,
       ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
       <MaterialIcons name={CATEGORY_ICON[cat]} size={22} color={hue} />
     </View>
@@ -249,9 +251,9 @@ export function ByBadge({ by }: { by?: string }) {
 }
 
 /**
- * «6 por coger · (1 no encontrado) · 1 no se lleva»: lo que falta en tinta,
- * lo que no aparece en `danger` con su icono (nunca de fondo) y lo que no se
- * lleva, apagado.
+ * «6 por coger · 1 no encontrado · 1 no se lleva»: lo que falta en tinta,
+ * lo que no aparece en `danger` con su icono (sin cápsula ni fondo) y lo que
+ * no se lleva, apagado.
  */
 export function MaterialCounts({
   stats,
@@ -291,7 +293,7 @@ export function MaterialCounts({
         </Text>
       )}
       {stats.lost ? (
-        <View style={[parts.lostPill, { borderColor: t.danger }]}>
+        <View style={parts.lost}>
           <MaterialIcons
             name="search-off"
             size={large ? 18 : 16}
@@ -327,20 +329,18 @@ export const parts = StyleSheet.create({
     columnGap: spacing.md,
     rowGap: spacing.xs,
   },
-  countNum: { fontWeight: '700' },
-  lostPill: {
+  countNum: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  lost: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.pillFull,
-    borderWidth: 1.5,
   },
+  // El mismo cuadrado que `CatIcon` del inventario: una fila de material se
+  // ve igual en el montaje y en el inventario.
   catWrap: {
     width: 40,
     height: 40,
-    borderRadius: radii.pillFull,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

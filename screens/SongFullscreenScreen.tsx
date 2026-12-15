@@ -6,20 +6,27 @@ import React, {
   useMemo,
 } from 'react';
 import { useAbcParts } from '@/components/song-sheet/useAbcParts';
-import { View, Text, StyleSheet, Platform, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Platform,
+  Pressable,
+  BackHandler,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from 'expo-router/react-navigation';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
-import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@/components/ui/icons';
-import * as Haptics from 'expo-haptics';
-import { PressableFeedback } from 'heroui-native';
+import GlassSurface from '@/components/ui/GlassSurface';
+import PressableScale from '@/components/ui/PressableScale';
 import { useRouteSong } from '@/hooks/useRouteSong';
 import { cantoralHref } from '@/utils/cantoralRoutes';
 import {
@@ -44,9 +51,8 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { trackEvent } from '@/utils/analytics';
 import { hasArrangements } from '@/utils/arrangements';
 import { useSongProcessor } from '@/hooks/useSongProcessor';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTheme } from '@/hooks/useTheme';
 import { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
-import { Colors } from '@/constants/colors';
 import { useKeyboardShortcut } from '@/hooks/useKeyboardShortcut';
 import {
   AUTO_SCROLL_SPEEDS,
@@ -54,7 +60,8 @@ import {
   useAutoScroller,
 } from '@/hooks/useAutoScroller';
 import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
+import { radii, shadows } from '@/constants/uiStyles';
+import { durations, motionEasings } from '@/constants/animations';
 import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
 import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
@@ -74,10 +81,22 @@ interface FullscreenParams extends SongNavItem {
   firebaseCategory?: string;
 }
 
-const isIOS = Platform.OS === 'ios';
 const isWeb = Platform.OS === 'web';
-/** Lado de los botones redondos de arriba (cerrar, pantalla completa). */
-const CLOSE_SIZE = 40;
+
+/**
+ * La columna de la derecha, de abajo arriba: play (56), modo atril (44) y,
+ * en la web, pantalla completa del navegador (44). Cada botón tiene SU sitio
+ * fijo: el de atril ya no baja al hueco del play al tocarlo (se escapaba de
+ * debajo del dedo) y el de la web ya no va junto a la ✕, donde la cabecera
+ * de la hoja solo deja sitio para un botón y un título largo se metía debajo.
+ */
+const PLAY_SIZE = TouchTarget.live;
+const SIDE_SIZE = TouchTarget.min;
+/** Círculo de cada velocidad; con su `hitSlop` llega a los 44 pt. */
+const SEGMENT_SLOP = spacing.xs + 2;
+const SEGMENT_SIZE = TouchTarget.min - SEGMENT_SLOP * 2;
+/** Lo que mide «Muy rápido»: así el panel no cambia de ancho al cambiar. */
+const SPEED_LABEL_WIDTH = 72;
 
 // Teclas del modo atril (lo que mandan los pedales Bluetooth): las mismas que
 // entiende la hoja (`songSheetLayout.ts`) cuando el foco está dentro.
@@ -88,20 +107,53 @@ type SheetWindow = Window & {
   __SONG_LAYOUT__?: { page: (dir: number) => boolean };
 };
 
-const triggerHaptic = (style: Haptics.ImpactFeedbackStyle) => {
-  if (Platform.OS === 'web') return;
-  Haptics.impactAsync(style).catch(() => {});
-};
+type Theme = ReturnType<typeof useTheme>;
+type Styles = ReturnType<typeof createStyles>;
 
-// ─── Controles de auto-scroll (segmented + play) ─────────────────────────────
+// ─── Botón redondo de vidrio ─────────────────────────────────────────────────
+
+/**
+ * Los botones que flotan sobre la letra: el mismo vidrio que la píldora de
+ * «Solo la letra» del Atril (`ReaderPill`), con la tinta del tema. Antes eran
+ * círculos negros translúcidos con el icono blanco: en claro, manchas grises.
+ * La sombra va en una capa de fuera: con `overflow: hidden` en la misma, iOS
+ * la recortaba.
+ */
+function GlassButton({
+  size,
+  styles,
+  style,
+  children,
+  ...rest
+}: React.ComponentProps<typeof PressableScale> & {
+  size: number;
+  styles: Styles;
+}) {
+  return (
+    <View style={[styles.glassShadow, { borderRadius: size / 2 }, style]}>
+      <PressableScale
+        {...rest}
+        style={[styles.glassButton, { width: size, height: size }]}
+      >
+        <GlassSurface variant="regular" style={styles.round} />
+        {children}
+      </PressableScale>
+    </View>
+  );
+}
+
+// ─── Controles de auto-scroll (play + velocidades) ───────────────────────────
 
 interface AutoScrollControlsProps {
   isPlaying: boolean;
   speedIndex: number;
   onToggle: () => void;
   onSelectSpeed: (i: number) => void;
-  isDark: boolean;
+  /** Borde derecho y alto del play: la columna de la derecha. */
+  right: number;
   bottom: number;
+  t: Theme;
+  styles: Styles;
 }
 
 function AutoScrollControls({
@@ -109,10 +161,13 @@ function AutoScrollControls({
   speedIndex,
   onToggle,
   onSelectSpeed,
-  isDark,
+  right,
   bottom,
+  t,
+  styles,
 }: AutoScrollControlsProps) {
   const [expanded, setExpanded] = useState(false);
+  const reducedMotion = useReducedMotion();
   const fadeAnim = useSharedValue(0);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -134,20 +189,26 @@ function AutoScrollControls({
   }, [scheduleHide]);
 
   useEffect(() => {
+    // Sale del play (abajo a la derecha) con la curva de salida de la casa;
+    // con «reducir movimiento», solo se funde.
     fadeAnim.set(
       withTiming(expanded ? 1 : 0, {
-        duration: expanded ? 180 : 240,
+        duration: durations.quick,
+        easing: motionEasings.out,
       }),
     );
     if (!expanded) cancelHideTimer();
   }, [expanded, fadeAnim, cancelHideTimer]);
 
-  const panelStyle = useAnimatedStyle(() => ({ opacity: fadeAnim.get() }));
+  const panelStyle = useAnimatedStyle(() => ({
+    opacity: fadeAnim.get(),
+    transform: reducedMotion ? [] : [{ scale: 0.96 + 0.04 * fadeAnim.get() }],
+  }));
 
   useEffect(() => () => cancelHideTimer(), [cancelHideTimer]);
 
   const handlePlay = useCallback(() => {
-    triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+    h.toggle();
     onToggle();
     // Al iniciar reproducción mostramos brevemente el selector como pista visual.
     if (!isPlaying) showPicker();
@@ -155,7 +216,7 @@ function AutoScrollControls({
 
   const handleSelectSpeed = useCallback(
     (i: number) => {
-      if (i !== speedIndex) triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+      if (i !== speedIndex) h.select();
       onSelectSpeed(i);
       showPicker();
     },
@@ -165,14 +226,19 @@ function AutoScrollControls({
   const currentLabel = AUTO_SCROLL_SPEEDS[speedIndex].label;
 
   return (
-    <View style={[styles.controlsCluster, { bottom }]} pointerEvents="box-none">
-      {/* Selector de velocidad — pill horizontal, sólo visible al interactuar */}
+    <>
+      {/* Velocidades: un panel que sale del play y tapa, mientras está,
+          el botón de atril (antes asomaba por encima de la quinta). */}
       <Animated.View
-        style={[styles.speedPanel, panelStyle]}
+        style={[
+          styles.speedPanel,
+          { right, bottom: bottom + PLAY_SIZE + spacing.sm },
+          panelStyle,
+        ]}
         pointerEvents={expanded ? 'auto' : 'none'}
       >
-        <TranslucentBg isDark={isDark} style={styles.speedPanelBg} />
-        {/* Controles flotantes de tamaño fijo (círculos de 26 px, insignia
+        <GlassSurface variant="regular" style={styles.round} />
+        {/* Controles flotantes de tamaño fijo (círculos de 32 px, insignia
             de 16): techo de cromo, o los números se salían. */}
         <Text
           style={styles.speedHeading}
@@ -184,7 +250,7 @@ function AutoScrollControls({
         <View
           style={styles.segmentRow}
           accessibilityRole="adjustable"
-          accessibilityLabel={`Velocidad de auto-scroll: ${currentLabel}`}
+          accessibilityLabel={`Velocidad: ${currentLabel}`}
         >
           {AUTO_SCROLL_SPEEDS.map((s, i) => {
             const selected = i === speedIndex;
@@ -197,7 +263,8 @@ function AutoScrollControls({
                   pressed && styles.segmentPressed,
                 ]}
                 onPress={() => handleSelectSpeed(i)}
-                hitSlop={6}
+                hitSlop={SEGMENT_SLOP}
+                accessibilityRole="button"
                 accessibilityLabel={s.label}
                 accessibilityState={{ selected }}
               >
@@ -216,27 +283,30 @@ function AutoScrollControls({
         </View>
       </Animated.View>
 
-      {/* Play / Pause + acceso al selector con long-press */}
-      <PressableFeedback
-        style={styles.playButton}
+      {/* Play / pausa; manteniendo pulsado, las velocidades. */}
+      <GlassButton
+        size={PLAY_SIZE}
+        styles={styles}
+        style={[styles.absolute, { right, bottom }]}
         onPress={handlePlay}
         onLongPress={() => {
-          triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+          h.menuOpen();
           showPicker();
         }}
         accessibilityLabel={
           isPlaying ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'
         }
+        accessibilityHint="Mantén pulsado para elegir la velocidad"
         accessibilityRole="button"
       >
-        <PressableFeedback.Scale />
-        <TranslucentBg isDark={isDark} style={styles.playButtonBg} />
         <MaterialIcons
           name={isPlaying ? 'pause' : 'play-arrow'}
-          color="#FFFFFF"
+          color={t.text}
           size={28}
+          // El triángulo pesa a la izquierda: centrado óptico.
+          style={isPlaying ? undefined : styles.playNudge}
         />
-        {/* Indicador discreto del nivel actual sobre el botón */}
+        {/* La velocidad de ahora, pequeña, sobre el botón. */}
         <View style={styles.levelBadge} pointerEvents="none">
           <Text
             style={styles.levelBadgeText}
@@ -245,56 +315,8 @@ function AutoScrollControls({
             {speedIndex + 1}
           </Text>
         </View>
-      </PressableFeedback>
-    </View>
-  );
-}
-
-// ─── Fondo translúcido reutilizable ──────────────────────────────────────────
-
-function TranslucentBg({ isDark, style }: { isDark: boolean; style?: object }) {
-  if (isIOS) {
-    return (
-      <>
-        <BlurView
-          tint={isDark ? 'dark' : 'light'}
-          intensity={60}
-          style={[StyleSheet.absoluteFill, style]}
-        />
-        <View
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: isDark
-                ? 'rgba(20,20,22,0.35)'
-                : 'rgba(0,0,0,0.22)',
-            },
-            style,
-          ]}
-        />
-      </>
-    );
-  }
-  return (
-    <View
-      style={[
-        StyleSheet.absoluteFill,
-        isWeb
-          ? ({
-              backgroundColor: isDark
-                ? 'rgba(28,28,30,0.55)'
-                : 'rgba(0,0,0,0.42)',
-              backdropFilter: 'blur(18px)',
-              WebkitBackdropFilter: 'blur(18px)',
-            } as any)
-          : {
-              backgroundColor: isDark
-                ? 'rgba(40,40,42,0.82)'
-                : 'rgba(0,0,0,0.62)',
-            },
-        style,
-      ]}
-    />
+      </GlassButton>
+    </>
   );
 }
 
@@ -310,13 +332,19 @@ export default function SongFullscreenScreen() {
   const params = useLocalSearchParams<SongFullscreenRouteParams>();
   const navigation = useNavigation();
   const { song, list, index, firebaseCategory, loading } = useRouteSong(params);
+  const t = useTheme();
   const missing = !song && !loading;
   useEffect(() => {
     if (!missing) return;
     if (navigation.canGoBack()) navigation.goBack();
     else router.replace(cantoralHref('Categories') as never);
   }, [missing, navigation]);
-  if (!song) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
+  // Mientras se resuelve, el fondo del tema (antes negro siempre: un
+  // fogonazo en claro).
+  if (!song)
+    return (
+      <View style={[baseStyles.container, { backgroundColor: t.background }]} />
+    );
   const capoOverride = Number(params.capoOverride);
   return (
     <SongFullscreenBody
@@ -442,10 +470,23 @@ function SongFullscreenBody({
     }
     navigation.goBack();
   }, [following, song, params, index, list, navigation, remote]);
-  const scheme = useColorScheme();
+  // Android: el botón o gesto de atrás pasa por `close`, como la ✕ y el Esc.
+  // Antes cerraba la pantalla a pelo y el detalle se quedaba en la canción
+  // con la que se entró, no en la que se estaba viendo.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        close();
+        return true;
+      });
+      return () => sub.remove();
+    }, [close]),
+  );
+  const t = useTheme();
+  const { isDark } = t;
+  const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const isDark = scheme === 'dark';
-  const theme = Colors[scheme ?? 'light'];
 
   // Web: Esc sale del modo presentación. F pone o quita la pantalla
   // completa del navegador (en el detalle, F abre esta pantalla); con ella
@@ -656,7 +697,7 @@ function SongFullscreenBody({
     if (paged) pauseAutoScroll();
   }, [paged, pauseAutoScroll]);
   const togglePaged = () => {
-    triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+    h.toggle();
     setSettings({ pagedFullscreen: !pagedFullscreen });
     // El foco vuelve a la hoja: el pedal sigue funcionando tras el botón.
     if (isWeb) iframeRef.current?.contentWindow?.focus();
@@ -711,28 +752,47 @@ function SongFullscreenBody({
     if (isWeb) setSheetCursor(iframeRef.current, hideCursor);
   }, [hideCursor, webDocKey]);
 
-  // Fade-in de entrada
-  const fadeAnim = useSharedValue(0);
+  // Entrada: en iOS y Android ya sube la hoja del sistema (`fullScreenModal`);
+  // fundirla además la dejaba transparente mientras subía (se veía el
+  // detalle a través). En la web, que no anima la pila, un fundido corto con
+  // la curva de salida; con «reducir movimiento», nada.
+  const reducedMotion = useReducedMotion();
+  const fadeAnim = useSharedValue(isWeb && !reducedMotion ? 0 : 1);
   useEffect(() => {
-    fadeAnim.set(withTiming(1, { duration: 400 }));
+    if (fadeAnim.get() < 1)
+      fadeAnim.set(
+        withTiming(1, { duration: durations.base, easing: motionEasings.out }),
+      );
   }, [fadeAnim]);
 
   const screenStyle = useAnimatedStyle(() => ({ opacity: fadeAnim.get() }));
 
-  const closeTop = Math.max(insets.top, 12) + 8;
-  const controlsBottom = Math.max(insets.bottom, 12) + 16;
+  // Esquinas: el área segura cuenta también de lado (el móvil girado, con la
+  // isla a un lado); antes los botones quedaban a 16 del borde de la pantalla.
+  const closeTop = Math.max(insets.top, spacing.sm + spacing.xs) + spacing.sm;
+  const controlsBottom =
+    Math.max(insets.bottom, spacing.sm + spacing.xs) + spacing.md;
+  const rightEdge = Math.max(insets.right, spacing.md);
+  const leftEdge = Math.max(insets.left, spacing.md);
+  const sideRight = rightEdge + (PLAY_SIZE - SIDE_SIZE) / 2;
+  const pagedBottom = controlsBottom + PLAY_SIZE + spacing.sm;
+  const browserFsBottom = pagedBottom + SIDE_SIZE + spacing.sm;
+  // Quien dirige pasa de canción desde aquí: botones de directo (56 pt).
+  const navSize = live.role !== 'off' ? TouchTarget.live : TouchTarget.min;
+  const masterName =
+    live.view.state?.by.name || choir.session?.master?.name || null;
 
   return (
     <Animated.View
       style={[
-        styles.container,
-        { backgroundColor: theme.background },
+        baseStyles.container,
+        { backgroundColor: t.background },
         hideCursor && webHiddenCursor,
         screenStyle,
       ]}
     >
       {/* Contenido de la canción */}
-      <View style={styles.contentWrapper}>
+      <View style={baseStyles.contentWrapper}>
         {isWeb ? (
           <iframe
             ref={iframeRef}
@@ -773,17 +833,23 @@ function SongFullscreenBody({
       {/* Cerrar — esquina superior derecha. Con los controles escondidos
           solo se atenúa: la salida siempre está a la vista. */}
       <Animated.View
-        style={[styles.closeWrap, { top: closeTop }, chrome.dimStyle]}
+        style={[
+          styles.absolute,
+          styles.top,
+          { top: closeTop, right: rightEdge },
+          chrome.dimStyle,
+        ]}
       >
-        <PressableFeedback
-          style={styles.closeButton}
+        <GlassButton
+          size={SIDE_SIZE}
+          styles={styles}
           onPress={close}
+          accessibilityRole="button"
           accessibilityLabel="Cerrar pantalla completa"
+          accessibilityHint={isWeb ? 'Tecla Esc' : undefined}
         >
-          <PressableFeedback.Scale />
-          <TranslucentBg isDark={isDark} style={{ borderRadius: radii.xl }} />
-          <MaterialIcons name="close" color="#FFFFFF" size={22} />
-        </PressableFeedback>
+          <MaterialIcons name="close" color={t.text} size={22} />
+        </GlassButton>
       </Animated.View>
 
       {/* Los controles de abajo se apagan solos mientras se lee. */}
@@ -792,46 +858,37 @@ function SongFullscreenBody({
         pointerEvents={chrome.shown ? 'box-none' : 'none'}
         onTouchStart={poke}
       >
-        {/* Pasar de canción (lista) o aviso de que se sigue al líder del coro. */}
+        {/* Pasar de canción (lista) o aviso de que se sigue a quien dirige. */}
         {canNavigate && (
           <View
-            style={[styles.navCluster, { bottom: controlsBottom }]}
+            style={[
+              styles.navCluster,
+              { left: leftEdge, bottom: controlsBottom },
+            ]}
             accessibilityRole="toolbar"
           >
-            <TranslucentBg isDark={isDark} style={{ borderRadius: radii.xl }} />
-            <PressableFeedback
-              style={styles.navButton}
+            <GlassSurface variant="regular" style={styles.round} />
+            <NavButton
+              dir={-1}
+              size={navSize}
+              disabled={index === 0}
               onPress={() => go(-1)}
-              accessibilityRole="button"
-              isDisabled={index === 0}
-              accessibilityLabel="Canción anterior"
+              t={t}
+            />
+            <Text
+              style={styles.navCount}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+              accessibilityLabel={`Canción ${index! + 1} de ${list!.length}`}
             >
-              <MaterialIcons
-                name="chevron-left"
-                size={28}
-                color={index === 0 ? 'rgba(255,255,255,0.35)' : '#FFFFFF'}
-              />
-            </PressableFeedback>
-            <Text style={styles.navCount}>
               {index! + 1} / {list!.length}
             </Text>
-            <PressableFeedback
-              style={styles.navButton}
+            <NavButton
+              dir={1}
+              size={navSize}
+              disabled={index === list!.length - 1}
               onPress={() => go(1)}
-              accessibilityRole="button"
-              isDisabled={index === list!.length - 1}
-              accessibilityLabel="Canción siguiente"
-            >
-              <MaterialIcons
-                name="chevron-right"
-                size={28}
-                color={
-                  index === list!.length - 1
-                    ? 'rgba(255,255,255,0.35)'
-                    : '#FFFFFF'
-                }
-              />
-            </PressableFeedback>
+              t={t}
+            />
           </View>
         )}
         {following && (
@@ -839,23 +896,31 @@ function SongFullscreenBody({
             style={[
               styles.navCluster,
               styles.followPill,
-              { bottom: controlsBottom },
+              { left: leftEdge, bottom: controlsBottom },
             ]}
-            accessibilityLabel="Siguiendo la canción del coro"
+            accessible
+            accessibilityLabel={`Sigues a ${masterName || 'quien dirige'}: la canción la elige quien dirige`}
           >
-            <TranslucentBg isDark={isDark} style={{ borderRadius: radii.xl }} />
-            <MaterialIcons name="groups" size={18} color="#FFFFFF" />
-            <Text style={styles.navCount}>Siguiendo al coro</Text>
+            <GlassSurface variant="regular" style={styles.round} />
+            <MaterialIcons name="groups" size={18} color={t.textSecondary} />
+            <Text
+              style={styles.followText}
+              numberOfLines={1}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            >
+              Sigues a {masterName || 'quien dirige'}
+            </Text>
           </View>
         )}
 
-        {/* Pantalla completa del navegador (web) — junto a cerrar. */}
+        {/* Pantalla completa del navegador (web), arriba de la columna. */}
         {browserFs.supported && (
-          <PressableFeedback
+          <GlassButton
+            size={SIDE_SIZE}
+            styles={styles}
             style={[
-              styles.closeButton,
-              styles.browserFsButton,
-              { top: closeTop },
+              styles.absolute,
+              { right: sideRight, bottom: browserFsBottom },
             ]}
             onPress={() => {
               browserFs.toggle();
@@ -866,56 +931,88 @@ function SongFullscreenBody({
             accessibilityState={{ checked: browserFs.active }}
             accessibilityLabel="Pantalla completa del navegador (F)"
           >
-            <PressableFeedback.Scale />
-            <TranslucentBg isDark={isDark} style={{ borderRadius: radii.xl }} />
             <MaterialIcons
               name={browserFs.active ? 'fullscreen-exit' : 'fullscreen'}
-              color="#FFFFFF"
+              color={t.text}
               size={22}
             />
-          </PressableFeedback>
+          </GlassButton>
         )}
 
-        {/* Modo atril (páginas) — encima del play. */}
-        <PressableFeedback
-          style={[
-            styles.pagedButton,
-            { bottom: controlsBottom + (paged ? 0 : 56 + 12) },
-          ]}
+        {/* Modo atril (páginas): encima del play, y ahí se queda aunque el
+            play se vaya (en páginas no hay scroll que automatizar). */}
+        <GlassButton
+          size={SIDE_SIZE}
+          styles={styles}
+          style={[styles.absolute, { right: sideRight, bottom: pagedBottom }]}
           onPress={togglePaged}
           accessibilityRole="switch"
           accessibilityState={{ checked: paged }}
-          accessibilityLabel={
-            paged
-              ? 'Volver al scroll'
-              : 'Modo atril: pasar página con un toque o un pedal'
-          }
+          // Un interruptor dice qué es y su estado dice si está puesto
+          // (antes la etiqueta cambiaba con él: «Volver al scroll»).
+          accessibilityLabel="Modo atril"
+          accessibilityHint="Pasar página con un toque o un pedal"
         >
-          <PressableFeedback.Scale />
-          <TranslucentBg isDark={isDark} style={{ borderRadius: radii.xl }} />
           <MaterialIcons
             name={paged ? 'swap-vert' : 'auto-stories'}
-            color="#FFFFFF"
+            color={t.text}
             size={22}
           />
-        </PressableFeedback>
+        </GlassButton>
 
-        {/* Controles de auto-scroll — esquina inferior derecha. En páginas no
-          hay scroll que automatizar. */}
         {!paged && (
           <AutoScrollControls
             isPlaying={autoScroll.isPlaying}
             speedIndex={autoScroll.speedIndex}
             onToggle={autoScroll.toggle}
             onSelectSpeed={autoScroll.setSpeedIndex}
-            isDark={isDark}
+            right={rightEdge}
             bottom={controlsBottom}
+            t={t}
+            styles={styles}
           />
         )}
       </Animated.View>
     </Animated.View>
   );
 }
+
+/** ‹ / › de la lista: apagado en los extremos, con el tope en háptica. */
+function NavButton({
+  dir,
+  size,
+  disabled,
+  onPress,
+  t,
+}: {
+  dir: -1 | 1;
+  size: number;
+  disabled: boolean;
+  onPress: () => void;
+  t: Theme;
+}) {
+  return (
+    <PressableScale
+      style={{ width: size, height: size, ...centered }}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      accessibilityLabel={dir < 0 ? 'Canción anterior' : 'Canción siguiente'}
+    >
+      <MaterialIcons
+        name={dir < 0 ? 'chevron-left' : 'chevron-right'}
+        size={28}
+        color={disabled ? t.textMuted : t.text}
+      />
+    </PressableScale>
+  );
+}
+
+const centered = {
+  justifyContent: 'center',
+  alignItems: 'center',
+} as const;
 
 /** El cursor dentro de la hoja (otro documento: no hereda el de fuera). */
 function setSheetCursor(frame: HTMLIFrameElement | null, hide: boolean) {
@@ -933,200 +1030,135 @@ const webFrameStyle = {
   display: 'block',
 } as React.CSSProperties;
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
   },
   contentWrapper: {
     flex: 1,
   },
-  /* Cerrar — superior derecha */
-  closeWrap: {
-    position: 'absolute',
-    right: 16,
-    zIndex: 4,
-  },
-  closeButton: {
-    width: CLOSE_SIZE,
-    height: CLOSE_SIZE,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    zIndex: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-    ...Platform.select({
-      web: { boxShadow: '0 2px 10px rgba(0,0,0,0.25)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.25,
-        shadowRadius: 6,
-        elevation: 5,
-      },
-    }),
-  },
-  /* Pantalla completa del navegador — a la izquierda de cerrar */
-  browserFsButton: {
-    position: 'absolute',
-    right: spacing.md + CLOSE_SIZE + spacing.sm,
-  },
-  /* Anterior / siguiente — abajo a la izquierda */
-  navCluster: {
-    position: 'absolute',
-    left: 16,
-    height: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-    borderRadius: radii.xl,
-    overflow: 'hidden',
-    zIndex: 3,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-  },
-  followPill: {
-    gap: 8,
-    paddingHorizontal: 14,
-  },
-  navButton: {
-    width: 44,
-    height: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  navCount: {
-    color: '#FFFFFF',
-    ...typography.footnote,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  /* Modo atril — mismo aspecto que el botón de cerrar */
-  pagedButton: {
-    position: 'absolute',
-    right: 24,
-    width: 40,
-    height: 40,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    zIndex: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-  },
-  /* Cluster inferior derecha */
-  controlsCluster: {
-    position: 'absolute',
-    right: 16,
-    flexDirection: 'column',
-    alignItems: 'flex-end',
-    gap: 10,
-    zIndex: 3,
-  },
-  /* Panel horizontal con selector de velocidad */
-  speedPanel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radii.xl,
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-    gap: 10,
-    ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.28,
-        shadowRadius: 10,
-        elevation: 7,
-      },
-    }),
-  },
-  speedPanelBg: {
-    borderRadius: radii.xl,
-  },
-  speedHeading: {
-    color: 'rgba(255,255,255,0.92)',
-    ...typography.micro,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    minWidth: 64,
-    textAlign: 'right',
-  },
-  segmentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  segment: {
-    width: 26,
-    height: 26,
-    borderRadius: radii.pillFull,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.10)',
-  },
-  segmentSelected: {
-    backgroundColor: 'rgba(255,255,255,0.92)',
-  },
-  segmentPressed: {
-    opacity: 0.7,
-  },
-  segmentText: {
-    color: 'rgba(255,255,255,0.78)',
-    ...typography.footnote,
-    fontWeight: '700',
-  },
-  segmentTextSelected: {
-    color: '#1C1C1E',
-  },
-  /* Play / pause */
-  playButton: {
-    width: 56,
-    height: 56,
-    borderRadius: radii.full,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.22)',
-    ...Platform.select({
-      web: { boxShadow: '0 4px 18px rgba(0,0,0,0.28)' } as any,
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.28,
-        shadowRadius: 10,
-        elevation: 7,
-      },
-    }),
-  },
-  playButtonBg: {
-    borderRadius: radii.full,
-  },
-  /* Pequeño badge con el nivel actual sobre el botón de play */
-  levelBadge: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    minWidth: 16,
-    height: 16,
-    borderRadius: radii.sm,
-    paddingHorizontal: 4,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  levelBadgeText: {
-    color: '#1C1C1E',
-    fontSize: 10,
-    fontWeight: '800',
-    lineHeight: 12,
-  },
 });
+
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    absolute: { position: 'absolute', zIndex: 4 },
+    top: { zIndex: 5 },
+    round: { borderRadius: radii.pillFull },
+    /* Botón de vidrio: la sombra fuera, el recorte dentro. */
+    glassShadow: {
+      ...shadows.raised,
+    },
+    glassButton: {
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.separator,
+      ...centered,
+    },
+    /* Anterior / siguiente — abajo a la izquierda */
+    navCluster: {
+      position: 'absolute',
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 2,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+      zIndex: 3,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.separator,
+    },
+    navCount: {
+      ...typography.subhead,
+      color: t.text,
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+      minWidth: spacing.xl + spacing.md,
+      textAlign: 'center',
+    },
+    followPill: {
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+      paddingHorizontal: spacing.md,
+      // El nombre de quien dirige puede ser largo: que no cruce la pantalla
+      // hasta el play.
+      maxWidth: '60%',
+    },
+    followText: {
+      ...typography.subhead,
+      color: t.text,
+      fontWeight: '600',
+      flexShrink: 1,
+    },
+    /* Panel de velocidades, encima del play */
+    speedPanel: {
+      position: 'absolute',
+      zIndex: 6,
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: SIDE_SIZE,
+      paddingLeft: spacing.md,
+      paddingRight: spacing.xs + 2,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: t.separator,
+      gap: spacing.sm,
+      transformOrigin: 'bottom right',
+    },
+    speedHeading: {
+      ...typography.footnote,
+      color: t.textSecondary,
+      fontWeight: '600',
+      minWidth: SPEED_LABEL_WIDTH,
+      textAlign: 'right',
+    },
+    // Separadas lo que sobresale su zona de toque: así no se pisan y un
+    // dedo entre dos no cae en la de al lado.
+    segmentRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SEGMENT_SLOP * 2,
+    },
+    playNudge: { marginLeft: 2 },
+    segment: {
+      width: SEGMENT_SIZE,
+      height: SEGMENT_SIZE,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.cardRaised,
+      ...centered,
+    },
+    segmentSelected: {
+      backgroundColor: t.text,
+    },
+    segmentPressed: {
+      opacity: 0.7,
+    },
+    segmentText: {
+      ...typography.footnote,
+      color: t.textSecondary,
+      fontWeight: '700',
+      fontVariant: ['tabular-nums'],
+    },
+    segmentTextSelected: {
+      color: t.background,
+    },
+    /* La velocidad de ahora, sobre el play */
+    levelBadge: {
+      position: 'absolute',
+      top: spacing.xs,
+      right: spacing.xs,
+      minWidth: spacing.md,
+      height: spacing.md,
+      borderRadius: radii.pillFull,
+      paddingHorizontal: spacing.xs,
+      backgroundColor: t.text,
+      ...centered,
+    },
+    levelBadgeText: {
+      ...typography.overline,
+      color: t.background,
+      fontWeight: '800',
+      lineHeight: 12,
+      fontVariant: ['tabular-nums'],
+    },
+  });

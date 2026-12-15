@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@/components/ui/icons';
 import EmptyState from '@/components/ui/EmptyState';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useEventos } from '@/hooks/useEventos';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -54,6 +55,7 @@ export default function EventoScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const v = useListVocab();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const reps = useRepertorios();
   const { groups, current } = useEventos();
@@ -126,8 +128,8 @@ export default function EventoScreen() {
               </View>
             ) : null}
             <Text style={styles.help}>
-              Los repertorios los prepara el cantoral: se tocan y se dirigen tal
-              cual. Para cambiar canciones, guarda una copia como playlist.
+              Los repertorios los prepara el cantoral y se tocan tal cual. Para
+              cambiar canciones, guarda una copia como {v.aOne}.
             </Text>
           </View>
         }
@@ -149,7 +151,7 @@ export default function EventoScreen() {
               <Text style={styles.sectionLabel} numberOfLines={1}>
                 {editionHeading(s.edition)}
               </Text>
-              {s.current ? <Text style={styles.badge}>AHORA</Text> : null}
+              {s.current ? <Text style={styles.badge}>Ahora</Text> : null}
               {!s.open ? <Text style={styles.count}>{n}</Text> : null}
               <MaterialIcons
                 name={s.open ? 'expand-less' : 'expand-more'}
@@ -246,7 +248,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textSecondary,
       flex: 1,
     },
-    badge: { ...typography.overline, color: t.accentText },
+    badge: { ...typography.caption, fontWeight: '600', color: t.accentText },
     count: {
       ...typography.caption,
       color: t.textMuted,

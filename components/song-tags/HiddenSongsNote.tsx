@@ -1,5 +1,5 @@
 /**
- * «3 escondidas · Ver»: al lado del recuento de una categoría cuando las
+ * «Ver 3 escondidas»: al lado del recuento de una categoría cuando las
  * canciones de las etiquetas ocultas no se muestran (`useSongListTags`).
  */
 import React from 'react';
@@ -25,14 +25,15 @@ export default function HiddenSongsNote({
         h.tap();
         onReveal();
       }}
-      hitSlop={8}
+      // El texto mide ~16 pt: 44 de toque en alto.
+      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
       accessibilityRole="button"
       accessibilityLabel={`Ver ${count} ${
         count === 1 ? 'canción escondida' : 'canciones escondidas'
       } por tus etiquetas`}
     >
       <Text style={[styles.note, { color: themeColors(isDark).link }]}>
-        {count} escondida{count === 1 ? '' : 's'} · Ver
+        Ver {count} escondida{count === 1 ? '' : 's'}
       </Text>
     </PressableFeedback>
   );

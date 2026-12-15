@@ -207,14 +207,14 @@ export function welcomeGreeting(
         : 'Buenas noches';
   if (mode === 'navidad') {
     return {
-      hello: `${hello} ✨`,
+      hello,
       title: 'Te damos la bienvenida al Cantoral',
       subtitle:
         'Los villancicos, los ensayos y el directo de los Villancicos Solidarios, en tu bolsillo. También sin internet.',
     };
   }
   return {
-    hello: `${hello} 👋`,
+    hello,
     title: 'Te damos la bienvenida al Cantoral',
     subtitle:
       'Las canciones de MCM para estudiar, preparar la misa, ensayar y cantar en directo. También sin internet.',

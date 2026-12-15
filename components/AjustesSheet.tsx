@@ -67,7 +67,6 @@ export default function AjustesSheet({
             ]}
             value={settings.theme}
             onChange={(theme) => setSettings({ theme })}
-            accentColor={t.accent}
             accessibilityLabel="Tema de la app"
           />
         </View>

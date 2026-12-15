@@ -241,7 +241,6 @@ export default function LiveStartSheet({
             ]}
             value={choice}
             onChange={setChoice}
-            accentColor={t.accent}
             accessibilityLabel="Por dónde va el directo"
           />
           <Text style={styles.help}>
@@ -270,7 +269,8 @@ export default function LiveStartSheet({
             }}
             editable={!eventKey}
             keyboardType="number-pad"
-            style={styles.input}
+            // La del evento no se cambia: se ve, pero apagada.
+            style={[styles.input, !!eventKey && styles.inputLocked]}
             accessibilityLabel="Clave del directo"
           />
         </View>
@@ -364,7 +364,8 @@ function PrimaryButton({
     <PressableFeedback
       onPress={onPress}
       isDisabled={disabled}
-      style={[styles.primary, disabled && styles.disabled]}
+      // Mientras abre, el botón sigue entero (con su rueda): no parece roto.
+      style={[styles.primary, disabled && !busy && styles.disabled]}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -401,6 +402,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       minHeight: TouchTarget.live,
       letterSpacing: 4,
     },
+    inputLocked: { color: t.textSecondary },
     conflict: { marginTop: spacing.md, gap: spacing.sm },
     primary: {
       flexDirection: 'row',

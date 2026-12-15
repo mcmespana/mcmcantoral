@@ -160,7 +160,6 @@ export default function MontajeFormSheet({
           ]}
           value={fija ? 'fija' : 'evento'}
           onChange={(v) => setFija(v === 'fija')}
-          accentColor={t.accent}
           accessibilityLabel="Evento o instalación"
         />
         {fija ? (

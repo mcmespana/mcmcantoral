@@ -42,12 +42,7 @@ import { useCatalogSongs } from '@/hooks/useCatalog';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import useLargeText, { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
-import colors, {
-  Colors,
-  KeyPillColors,
-  SystemGray,
-  themeColors,
-} from '@/constants/colors';
+import { SystemGray, themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { radii, shadows } from '@/constants/uiStyles';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -86,8 +81,25 @@ const isIOS = Platform.OS === 'ios';
 /** Respiro tras elegir en el menú nativo, antes de abrir una hoja. */
 const NATIVE_MENU_SETTLE_MS = 300;
 
-/** Donde empieza el título de una fila: 14 de margen + 36 del icono + 12. */
-const FEATURED_INSET = 14 + 36 + 12;
+/**
+ * Margen interior de las filas y de las etiquetas de sección: el MISMO que el
+ * de las tarjetas de playlists (`spacing.md`), para que «Tus playlists»,
+ * «Categorías» y el contenido de las tarjetas arranquen en la misma columna.
+ */
+const ROW_INSET = spacing.md;
+/** Donde empieza el título de una fila: margen + 36 del icono + 12. */
+const FEATURED_INSET = ROW_INSET + 36 + 12;
+/** Margen lateral de la lista (móvil / iPad). */
+const GUTTER = spacing.md;
+const GUTTER_WIDE = spacing.lg;
+
+type CategoryItem = {
+  id: string;
+  name: string;
+  songCount: number;
+  /** Hueco invisible para completar la última fila de la rejilla del iPad. */
+  filler?: boolean;
+};
 
 export default function CategoriesScreen() {
   const navigation = useNavigation();
@@ -118,6 +130,9 @@ export default function CategoriesScreen() {
     setRefreshing(false);
   }, [refresh]);
   const config = useCantoralConfig();
+  // La tarjeta del evento lleva su propio botón ámbar (`HomeSections`).
+  const eventJoinShown =
+    config.effectiveMode === 'navidad' && !!config.event?.liveKey;
   const v = useListVocab();
   const { sortedCategories, baseCategoryItems, featuredSubs } = useMemo(() => {
     // Orden: `order` del generador si lo trae, si no la letra del título; en
@@ -323,7 +338,7 @@ export default function CategoriesScreen() {
         ? [
             {
               key: 'choir',
-              label: `Playlists de ${myChoir.name}`,
+              label: `${v.Many} de ${myChoir.name}`,
               icon: 'groups' as const,
               sfSymbol: 'person.3',
               onPress: () => openCantoral('SelectedSongs', { hoja: 'coro' }),
@@ -370,7 +385,7 @@ export default function CategoriesScreen() {
           ]
         : []),
     ],
-    [hasTags, hasSongs, myChoir, openOnboarding, isAdmin],
+    [hasTags, hasSongs, myChoir, openOnboarding, isAdmin, v],
   );
   // iOS: el «⋯» es el menú NATIVO del sistema (UIMenu). Con la hoja propia,
   // cada opción que abre OTRA hoja (etiquetas, sugerir, la ayuda) tenía que
@@ -419,9 +434,7 @@ export default function CategoriesScreen() {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel={
-            myChoir
-              ? `Traer la última playlist de ${myChoir.name}`
-              : 'Elegir tu coro'
+            myChoir ? `Traer ${v.theLast} de ${myChoir.name}` : 'Elegir tu coro'
           }
         >
           <MaterialIcons name="groups" size={24} color={headerIconColor} />
@@ -452,26 +465,40 @@ export default function CategoriesScreen() {
             </View>
           ),
     });
-  }, [navigation, styles, headerIconColor, onChoirPress, myChoir]);
+  }, [navigation, styles, headerIconColor, onChoirPress, myChoir, v]);
 
   // En iPad/web amplio rendiriamos la "Tu selección" en una card destacada
   // de ancho completo arriba, y las categorías reales en un grid de 2-3 cols
   // según ancho (3 cols en iPad landscape / desktop, 2 cols en iPad portrait).
   const isWideLayout = layout.isWide;
   const numColumns = layout.gridColumns;
-  const gridData = displayCategories;
+  // La última fila de la rejilla se completa con huecos invisibles: con
+  // `flex: 1`, dos tarjetas en una fila de tres se estiraban a media pantalla
+  // cada una y no casaban con las de arriba.
+  const gridData = useMemo<CategoryItem[]>(() => {
+    if (!isWideLayout || numColumns < 2) return displayCategories;
+    const missing =
+      (numColumns - (displayCategories.length % numColumns)) % numColumns;
+    return [
+      ...displayCategories,
+      ...Array.from({ length: missing }, (_, i) => ({
+        id: `__filler-${i}`,
+        name: '',
+        songCount: 0,
+        filler: true,
+      })),
+    ];
+  }, [displayCategories, isWideLayout, numColumns]);
 
   const lastIndex = gridData.length - 1;
   const renderItem = useCallback(
-    ({
-      item,
-      index,
-    }: {
-      item: (typeof displayCategories)[0];
-      index: number;
-    }) => {
+    ({ item, index }: { item: CategoryItem; index: number }) => {
+      if (item.filler) return <View style={styles.gridFiller} />;
       const { emoji, cleanText } = extractTrailingEmoji(item.name);
       const displayName = stripCategoryPrefix(cleanText);
+      const songsLabel = `${item.songCount} ${
+        item.songCount === 1 ? 'canción' : 'canciones'
+      }`;
       const onPress = () =>
         openCantoral('SongsList', {
           categoryId: item.id,
@@ -481,7 +508,12 @@ export default function CategoriesScreen() {
       // ── Layout iPad: tarjeta cuadrada tipo dashboard ────────────────
       if (isWideLayout) {
         return (
-          <PressableFeedback onPress={onPress} style={styles.gridCard}>
+          <PressableFeedback
+            onPress={onPress}
+            style={styles.gridCard}
+            accessibilityRole="button"
+            accessibilityLabel={`${displayName}, ${songsLabel}`}
+          >
             <PressableFeedback.Highlight />
             {emoji ? (
               <View style={styles.gridCardEmojiWrap}>
@@ -491,9 +523,7 @@ export default function CategoriesScreen() {
             <Text style={styles.gridCardTitle} numberOfLines={2}>
               {displayName}
             </Text>
-            <Text style={styles.gridCardCount}>
-              {item.songCount} {item.songCount === 1 ? 'canción' : 'canciones'}
-            </Text>
+            <Text style={styles.gridCardCount}>{songsLabel}</Text>
           </PressableFeedback>
         );
       }
@@ -508,14 +538,11 @@ export default function CategoriesScreen() {
           onPress={onPress}
           style={[
             styles.row,
-            styles.groupRow,
             isFirst && styles.groupFirst,
             isLast && !hasChips && styles.groupLast,
           ]}
           accessibilityRole="button"
-          accessibilityLabel={`${displayName}, ${item.songCount} ${
-            item.songCount === 1 ? 'canción' : 'canciones'
-          }`}
+          accessibilityLabel={`${displayName}, ${songsLabel}`}
         >
           <PressableFeedback.Highlight />
           {emoji ? (
@@ -535,7 +562,9 @@ export default function CategoriesScreen() {
               !isLast && !hasChips && styles.rowDivider,
             ]}
           >
-            <Text style={styles.rowTitle} numberOfLines={large ? 3 : 1}>
+            {/* Dos líneas: el nombre identifica la categoría y cortado a
+                una («Canciones de entrada y…») no siempre se distinguía. */}
+            <Text style={styles.rowTitle} numberOfLines={large ? 3 : 2}>
               {displayName}
             </Text>
             <Text style={styles.rowCount}>{item.songCount}</Text>
@@ -616,11 +645,11 @@ export default function CategoriesScreen() {
           </View>
         )}
         <AlphaBadge />
-        <HomeSections />
+        <HomeSections gutter={isWideLayout ? GUTTER_WIDE : GUTTER} />
         {sectionLabel()}
       </View>
     ),
-    [sectionLabel, featuredTags, isDark, openTag, styles],
+    [sectionLabel, featuredTags, isDark, openTag, styles, isWideLayout],
   );
 
   if (loading && sortedCategories.length === 0) {
@@ -718,7 +747,9 @@ export default function CategoriesScreen() {
           {
             key: 'search',
             icon: 'search',
-            label: 'Buscar canción, letra o autor…',
+            // Corto: en el móvil «Buscar canción, letra o autor…» se cortaba
+            // en «aut…». Buscar por autor sigue funcionando igual.
+            label: 'Buscar canción o letra',
             grow: true,
             onPress: () =>
               openCantoral('SongsList', {
@@ -736,7 +767,9 @@ export default function CategoriesScreen() {
             key: 'add',
             icon: 'add',
             label: `${v.newOne}, unirse a un directo o escanear`,
-            primary: true,
+            // En Navidad, con evento en directo, la acción principal es
+            // «Unirme al directo» (su tarjeta): un solo relleno ámbar.
+            primary: !eventJoinShown,
             onPress: () => setShowAdd(true),
           },
         ]}
@@ -806,28 +839,28 @@ const createStyles = (
     centered: {
       justifyContent: 'center',
     },
-    // Botones del header NATIVO (sugerir/buscar). Minimal —solo padding, sin
-    // fondo— para que iOS 26 los envuelva en su cápsula liquid-glass.
     // Atajos a las etiquetas elegidas en el onboarding.
     featuredTags: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
-      paddingHorizontal: isWide ? 0 : spacing.md,
+      paddingHorizontal: isWide ? 0 : ROW_INSET,
       paddingTop: spacing.sm,
       paddingBottom: spacing.md,
     },
     headerActions: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      marginRight: Platform.OS === 'web' ? 8 : 0,
+      gap: spacing.xs,
+      marginRight: Platform.OS === 'web' ? spacing.sm : 0,
     },
+    // Botones del header NATIVO (coro, «⋯»): solo padding, sin fondo, para
+    // que iOS 26 los envuelva en su cápsula liquid-glass.
     headerNativeButton: {
       padding: 6,
     },
     listContent: {
-      paddingHorizontal: isWide ? 24 : 16,
+      paddingHorizontal: isWide ? GUTTER_WIDE : GUTTER,
       ...(isWide
         ? {
             maxWidth: contentMaxWidth,
@@ -841,42 +874,18 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: themeColors(isDark).background,
-      paddingLeft: 14,
+      paddingLeft: ROW_INSET,
     },
-    selectionRow: {
-      marginTop: 12,
-      paddingRight: 12,
-      paddingVertical: 12,
-      borderRadius: radii.lg,
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
-      borderWidth: 1,
-      borderColor: isDark
-        ? KeyPillColors.borderDark
-        : KeyPillColors.borderLight,
-    },
-    selectionIcon: {
-      backgroundColor: isDark ? colors.primary : KeyPillColors.borderLight,
-    },
-    selectionContent: {
-      flex: 1,
-    },
-    selectionTitle: {
-      color: themeColors(isDark).link,
-      flex: 0,
-    },
-    selectionSubtitle: {
-      ...typography.caption,
-      color: themeColors(isDark).textSecondary,
-      marginTop: 1,
-    },
+    // La etiqueta de sección es la de Inicio entera (`typography.sectionLabel`,
+    // la misma que «Tus playlists»), con el mismo margen y el mismo aire: antes
+    // eran dos tamaños y dos márgenes distintos en la misma pantalla.
     groupLabel: {
-      ...typography.overline,
-      color: themeColors(isDark).textMuted,
-      marginTop: 24,
-      marginBottom: 8,
-      paddingLeft: 14,
+      ...typography.sectionLabel,
+      color: themeColors(isDark).textSecondary,
+      marginTop: spacing.lg,
+      marginBottom: spacing.sm,
+      paddingHorizontal: ROW_INSET,
     },
-    groupRow: {},
     // Los chips de la categoría destacada, dentro de su fila: arrancan donde
     // el título (14 + 36 del icono + 12) y el separador va debajo de ellos.
     featuredChipsWrap: {
@@ -886,7 +895,7 @@ const createStyles = (
     featuredChips: {
       gap: spacing.sm,
       paddingLeft: FEATURED_INSET,
-      paddingRight: 14,
+      paddingRight: ROW_INSET,
       paddingBottom: spacing.sm + 2,
     },
     featuredDivider: {
@@ -919,6 +928,7 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       minHeight: 52,
+      paddingVertical: spacing.sm,
       paddingRight: 10,
       gap: 6,
     },
@@ -940,52 +950,13 @@ const createStyles = (
       color: themeColors(isDark).textMuted,
       fontVariant: ['tabular-nums'],
     },
-    // ── iPad: hero + grid ───────────────────────────────────────────────
+    // ── iPad: rejilla ───────────────────────────────────────────────────
     sectionLabel: {
-      ...typography.overline,
-      color: themeColors(isDark).textMuted,
-      marginTop: 22,
-      marginBottom: 12,
-      paddingLeft: 4,
-    },
-    heroCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
-      borderRadius: radii.xl,
-      paddingHorizontal: 22,
-      paddingVertical: 20,
-      marginTop: 18,
-      borderWidth: 1,
-      borderColor: isDark
-        ? KeyPillColors.borderDark
-        : KeyPillColors.borderLight,
-      gap: 18,
-    },
-    heroEmojiWrap: {
-      width: 56,
-      height: 56,
-      borderRadius: radii.lg,
-      backgroundColor: isDark ? colors.primary : KeyPillColors.borderLight,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    heroEmoji: {
-      fontSize: 30,
-    },
-    heroContent: {
-      flex: 1,
-    },
-    heroTitle: {
-      ...typography.h2,
-      letterSpacing: -0.4,
-      color: themeColors(isDark).link,
-      marginBottom: 4,
-    },
-    heroSubtitle: {
-      ...typography.subhead,
+      ...typography.sectionLabel,
       color: themeColors(isDark).textSecondary,
-      lineHeight: 19,
+      marginTop: spacing.lg,
+      marginBottom: spacing.sm,
+      paddingHorizontal: ROW_INSET,
     },
     gridRow: {
       gap: 14,
@@ -995,20 +966,24 @@ const createStyles = (
       flex: 1,
       backgroundColor: themeColors(isDark).background,
       borderRadius: radii.xl,
-      paddingVertical: 22,
-      paddingHorizontal: 18,
+      paddingVertical: spacing.md + spacing.xs,
+      paddingHorizontal: ROW_INSET,
       minHeight: 140,
       justifyContent: 'flex-start',
       // La sombra de card del sistema (≤ 0,1). La propia llegaba a 0,3 en
       // oscuro (0,4 en web) y dejaba un halo sucio alrededor de cada tarjeta.
       ...shadows.card,
     },
+    // El hueco lleva el mismo relleno que la tarjeta: en web el relleno
+    // cuenta para el reparto y, sin él, una fila incompleta salía con las
+    // tarjetas 32 pt más anchas que las de arriba.
+    gridFiller: { flex: 1, paddingHorizontal: ROW_INSET },
     gridCardEmojiWrap: {
       width: 52,
       height: 52,
       borderRadius: radii.lg,
       backgroundColor: isDark
-        ? Colors.dark.card
+        ? themeColors(isDark).card
         : themeColors(isDark).backgroundSunken,
       justifyContent: 'center',
       alignItems: 'center',

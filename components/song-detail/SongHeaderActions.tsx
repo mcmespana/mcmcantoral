@@ -2,6 +2,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { SwipeColors } from '@/constants/colors';
+import spacing from '@/constants/spacing';
 
 // Apple iOS system green — used as a "selected/done" tint inside the
 // add/remove song button. Not part of the MCM brand palette: it's an
@@ -64,6 +65,8 @@ export default function SongHeaderActions({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 28 },
-  btn: { paddingHorizontal: 6, paddingVertical: 4 },
+  // Separados más que lo que suman sus `hitSlop` (2 × 10): las zonas de
+  // toque no se pisan.
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  btn: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
 });

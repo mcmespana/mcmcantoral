@@ -480,7 +480,6 @@ function AltaBody() {
               ]}
               value={indiv ? 'uno' : 'lote'}
               onChange={(v) => setIndividual(v === 'uno')}
-              accentColor={t.text}
               style={styles.flex}
               accessibilityLabel="Cómo se cuentan"
             />

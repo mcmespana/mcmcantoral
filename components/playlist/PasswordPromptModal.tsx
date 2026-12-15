@@ -4,7 +4,6 @@
  * La validación es local: se compara con `expectedPassword` y, si
  * coincide, se llama a `onSuccess`.
  */
-import { radii } from '@/constants/uiStyles';
 import React, { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -12,15 +11,15 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   TouchableWithoutFeedback,
   Platform,
 } from 'react-native';
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
-import colors, { SwipeColors, themeColors } from '@/constants/colors';
-import typography from '@/constants/typography';
+import { createDialogStyles } from '@/components/playlist/dialogStyles';
+import spacing from '@/constants/spacing';
 
 interface Props {
   visible: boolean;
@@ -111,23 +110,31 @@ const PasswordPromptModal: React.FC<Props> = ({
                 <Text style={styles.errorText}>Contraseña incorrecta</Text>
               ) : null}
               <View style={styles.buttons}>
-                <TouchableOpacity
+                <Pressable
                   onPress={onClose}
-                  style={[styles.btn, styles.btnSecondary]}
+                  style={({ pressed }) => [
+                    styles.btn,
+                    styles.btnSecondary,
+                    pressed && styles.btnPressed,
+                  ]}
+                  accessibilityRole="button"
                 >
                   <Text style={styles.btnSecondaryText}>Cancelar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
+                </Pressable>
+                <Pressable
                   onPress={handleConfirm}
                   disabled={!password.trim()}
-                  style={[
+                  style={({ pressed }) => [
                     styles.btn,
                     styles.btnPrimary,
                     !password.trim() && styles.btnDisabled,
+                    pressed && styles.btnPressed,
                   ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !password.trim() }}
                 >
                   <Text style={styles.btnPrimaryText}>{confirmLabel}</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           </TouchableWithoutFeedback>
@@ -137,78 +144,9 @@ const PasswordPromptModal: React.FC<Props> = ({
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 18,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 380,
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-      borderRadius: radii.xl,
-      padding: 20,
-      ...Platform.select({
-        web: { boxShadow: '0 10px 30px rgba(0,0,0,0.2)' },
-        default: {
-          shadowColor: '#000',
-          shadowOpacity: 0.2,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 8,
-        },
-      }),
-    },
-    title: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: themeColors(isDark).text,
-    },
-    description: {
-      fontSize: 13.5,
-      lineHeight: 19,
-      color: isDark ? '#AEAEB2' : '#48484A',
-      marginTop: 6,
-    },
-    input: {
-      marginTop: 14,
-    },
-    errorText: {
-      color: SwipeColors.remove,
-      fontSize: 12.5,
-      marginTop: 6,
-    },
-    buttons: {
-      flexDirection: 'row',
-      gap: 10,
-      marginTop: 16,
-    },
-    btn: {
-      flex: 1,
-      paddingVertical: 12,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnPrimary: { backgroundColor: colors.primary },
-    btnPrimaryText: {
-      color: '#fff',
-      fontSize: 15,
-      fontWeight: '700',
-    },
-    btnSecondary: {
-      backgroundColor: themeColors(isDark).background,
-    },
-    btnSecondaryText: {
-      color: themeColors(isDark).text,
-      ...typography.button,
-      fontWeight: '600',
-    },
-    btnDisabled: { opacity: 0.5 },
-  });
+const createStyles = (isDark: boolean) => ({
+  ...createDialogStyles(isDark),
+  ...StyleSheet.create({ input: { marginTop: spacing.md - 2 } }),
+});
 
 export default PasswordPromptModal;

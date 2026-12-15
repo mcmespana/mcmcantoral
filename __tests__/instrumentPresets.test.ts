@@ -15,6 +15,10 @@ const seen = (id: (typeof MIS_INSTRUMENTOS)[number]) => {
 };
 
 describe('instrumentPresets', () => {
+  it('el bajo no lleva el emoji de la guitarra (design.md §4)', () => {
+    expect(PRESETS.bajo.mark).not.toBe(PRESETS.guitarra.mark);
+  });
+
   it('voz y batería: sin acordes', () => {
     expect(applyPreset('voz').chordsVisible).toBe(false);
     expect(applyPreset('bateria').chordsVisible).toBe(false);

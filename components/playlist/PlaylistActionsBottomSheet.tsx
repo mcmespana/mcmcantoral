@@ -10,7 +10,7 @@ import {
 import { MaterialIcons } from '@/components/ui/icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import BottomSheet from '@/components/BottomSheet';
-import { KeyPillColors, SwipeColors, themeColors } from '@/constants/colors';
+import { Palette, TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
@@ -58,6 +58,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const t = isDark ? Palette.dark : Palette.light;
   const maxListHeight = Dimensions.get('window').height * 0.6;
 
   // Store the action to fire once the sheet is fully dismissed.
@@ -81,7 +82,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
   const hiddenSummary = hidden
     .map((s) => s.title)
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   const handleCloseComplete = useCallback(() => {
     const action = pendingActionRef.current;
@@ -120,21 +121,17 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
                   onClose();
                 }}
                 disabled={a.disabled}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !!a.disabled }}
               >
-                <View
-                  style={[
-                    styles.iconWrap,
-                    a.variant === 'danger' && styles.iconWrapDanger,
-                  ]}
-                >
+                {/* Lo destructivo se distingue por el icono y el texto en
+                    rojo; el círculo es el de las demás (antes, un rosa a
+                    mano). */}
+                <View style={styles.iconWrap}>
                   <MaterialIcons
                     name={a.icon}
                     size={22}
-                    color={
-                      a.variant === 'danger'
-                        ? SwipeColors.remove
-                        : themeColors(isDark).link
-                    }
+                    color={a.variant === 'danger' ? t.danger : t.accentText}
                   />
                 </View>
                 <View style={styles.itemText}>
@@ -168,7 +165,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
                 <MaterialIcons
                   name="more-horiz"
                   size={22}
-                  color={themeColors(isDark).link}
+                  color={t.accentText}
                 />
               </View>
               <View style={styles.itemText}>
@@ -177,11 +174,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
                   <Text style={styles.itemDescription}>{hiddenSummary}</Text>
                 ) : null}
               </View>
-              <MaterialIcons
-                name="expand-more"
-                size={22}
-                color={themeColors(isDark).textMuted}
-              />
+              <MaterialIcons name="expand-more" size={22} color={t.textMuted} />
             </TouchableOpacity>
           </>
         ) : null}
@@ -190,8 +183,9 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
+const createStyles = (isDark: boolean) => {
+  const t = isDark ? Palette.dark : Palette.light;
+  return StyleSheet.create({
     list: {},
     listContent: {
       paddingBottom: 8,
@@ -199,7 +193,8 @@ const createStyles = (isDark: boolean) =>
     item: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: 12,
+      minHeight: TouchTarget.min + 12,
+      paddingVertical: 10,
       paddingHorizontal: 12,
       borderRadius: radii.md,
       gap: 14,
@@ -211,12 +206,9 @@ const createStyles = (isDark: boolean) =>
       width: 38,
       height: 38,
       borderRadius: radii.pillFull,
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    iconWrapDanger: {
-      backgroundColor: isDark ? '#3A1517' : '#FFE5E4',
     },
     itemText: {
       flex: 1,
@@ -224,32 +216,30 @@ const createStyles = (isDark: boolean) =>
     itemLabel: {
       ...typography.button,
       fontWeight: '600',
-      color: themeColors(isDark).text,
+      color: t.text,
     },
     itemLabelDanger: {
-      color: SwipeColors.remove,
+      color: t.danger,
     },
     itemDescription: {
       ...typography.caption,
-      color: themeColors(isDark).textSecondary,
+      color: t.textSecondary,
       marginTop: 2,
     },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+      backgroundColor: t.separator,
       marginVertical: 6,
       marginHorizontal: 20,
     },
     sectionTitle: {
-      ...typography.micro,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
-      color: themeColors(isDark).textSecondary,
+      ...typography.sectionLabel,
+      color: t.textSecondary,
       paddingHorizontal: 12,
       paddingTop: 8,
       paddingBottom: 4,
     },
   });
+};
 
 export default PlaylistActionsBottomSheet;

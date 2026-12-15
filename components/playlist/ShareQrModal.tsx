@@ -17,17 +17,23 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   TouchableWithoutFeedback,
-  Platform,
 } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import * as Clipboard from 'expo-clipboard';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
-import colors, { themeColors } from '@/constants/colors';
+import brand from '@/constants/colors';
 import typography from '@/constants/typography';
+import spacing from '@/constants/spacing';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import { useListVocab } from '@/hooks/useListVocab';
+import {
+  createDialogStyles,
+  dialogRoles,
+} from '@/components/playlist/dialogStyles';
 
 interface Props {
   visible: boolean;
@@ -48,6 +54,11 @@ interface Props {
   onClose: () => void;
 }
 
+const MODE_OPTIONS: { value: 'online' | 'offline'; label: string }[] = [
+  { value: 'online', label: 'Con código' },
+  { value: 'offline', label: 'Sin conexión' },
+];
+
 const ShareQrModal: React.FC<Props> = ({
   visible,
   title,
@@ -61,6 +72,8 @@ const ShareQrModal: React.FC<Props> = ({
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const t = dialogRoles(isDark);
+  const v = useListVocab();
   const [copied, setCopied] = useState<'link' | 'code' | null>(null);
 
   const hasOnline = !!url;
@@ -122,47 +135,21 @@ const ShareQrModal: React.FC<Props> = ({
               <Text style={styles.title}>{title}</Text>
 
               {showTabs ? (
-                <View style={styles.toggle}>
-                  <TouchableOpacity
-                    onPress={() => switchMode('online')}
-                    style={[
-                      styles.toggleBtn,
-                      effectiveMode === 'online' && styles.toggleBtnActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        effectiveMode === 'online' && styles.toggleTextActive,
-                      ]}
-                    >
-                      En la nube
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => switchMode('offline')}
-                    style={[
-                      styles.toggleBtn,
-                      effectiveMode === 'offline' && styles.toggleBtnActive,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.toggleText,
-                        effectiveMode === 'offline' && styles.toggleTextActive,
-                      ]}
-                    >
-                      Sin conexión
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                <SegmentedControl
+                  options={MODE_OPTIONS}
+                  value={effectiveMode}
+                  onChange={switchMode}
+                  haptic={false}
+                  style={styles.toggle}
+                  accessibilityLabel="Cómo compartir"
+                />
               ) : null}
 
               {showUploadPrompt ? null : (
                 <Text style={styles.subtitle}>
                   {effectiveMode === 'offline'
-                    ? 'Escanéalo con la cámara del móvil. Abre la playlist en la app sin internet.'
-                    : 'Se abre en la app o, si no la tienes, en el navegador.'}
+                    ? `Escanéalo con la cámara: ${v.theOne} se abre en la app sin internet.`
+                    : 'Escanéalo con la cámara. Se abre en la app o, si no la tiene, en el navegador.'}
                 </Text>
               )}
 
@@ -171,25 +158,34 @@ const ShareQrModal: React.FC<Props> = ({
                   <MaterialIcons
                     name="cloud-upload"
                     size={48}
-                    color={themeColors(isDark).link}
+                    color={t.accentText}
                   />
                   <Text style={styles.uploadPromptText}>
-                    Esta playlist aún no está en la nube
+                    Para tener código, {v.theOne} tiene que estar en la nube.
                   </Text>
                 </View>
               ) : (
                 <>
-                  {/* Marco blanco siempre: los lectores QR necesitan contraste. */}
                   <View style={styles.qrWrap}>
                     <QRCode
                       value={activeUrl}
                       size={200}
-                      backgroundColor="#FFFFFF"
+                      backgroundColor={brand.white}
                     />
                   </View>
 
                   {effectiveMode === 'online' && code ? (
-                    <Text style={styles.code}>{code}</Text>
+                    <>
+                      <Text style={styles.codeLabel}>
+                        O el código, en «Tengo un código»
+                      </Text>
+                      <Text
+                        style={styles.code}
+                        accessibilityLabel={`Código ${code.split('').join(' ')}`}
+                      >
+                        {code}
+                      </Text>
+                    </>
                   ) : (
                     <View style={styles.codeSpacer} />
                   )}
@@ -198,49 +194,77 @@ const ShareQrModal: React.FC<Props> = ({
 
               <View style={styles.buttons}>
                 {showUploadPrompt ? (
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() => {
                       h.tap();
                       onRequestUpload?.();
                     }}
-                    style={[styles.btn, styles.btnPrimary]}
+                    style={({ pressed }) => [
+                      styles.btn,
+                      styles.btnPrimary,
+                      pressed && styles.btnPressed,
+                    ]}
+                    accessibilityRole="button"
                   >
-                    <MaterialIcons name="cloud-upload" size={18} color="#fff" />
+                    <MaterialIcons
+                      name="cloud-upload"
+                      size={18}
+                      color={t.onAccent}
+                    />
                     <Text style={styles.btnPrimaryText}>
-                      Subir playlist a la nube
+                      Subir y crear código
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ) : (
                   <>
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() => copy('link')}
-                      style={[styles.btn, styles.btnPrimary]}
+                      style={({ pressed }) => [
+                        styles.btn,
+                        styles.btnPrimary,
+                        pressed && styles.btnPressed,
+                      ]}
+                      accessibilityRole="button"
                     >
-                      <MaterialIcons name="link" size={18} color="#fff" />
+                      <MaterialIcons
+                        name={copied === 'link' ? 'check' : 'link'}
+                        size={18}
+                        color={t.onAccent}
+                      />
                       <Text style={styles.btnPrimaryText}>
                         {copied === 'link' ? 'Enlace copiado' : 'Copiar enlace'}
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                     {effectiveMode === 'online' && code ? (
-                      <TouchableOpacity
+                      <Pressable
                         onPress={() => copy('code')}
-                        style={[styles.btn, styles.btnSecondary]}
+                        style={({ pressed }) => [
+                          styles.btn,
+                          styles.btnSecondary,
+                          pressed && styles.btnPressed,
+                        ]}
+                        accessibilityRole="button"
                       >
                         <Text style={styles.btnSecondaryText}>
                           {copied === 'code'
                             ? 'Código copiado'
                             : 'Copiar código'}
                         </Text>
-                      </TouchableOpacity>
+                      </Pressable>
                     ) : null}
                   </>
                 )}
-                <TouchableOpacity
+                <Pressable
                   onPress={onClose}
-                  style={[styles.btn, styles.btnSecondary]}
+                  style={({ pressed }) => [
+                    styles.btn,
+                    styles.btnSecondary,
+                    pressed && styles.btnPressed,
+                  ]}
+                  accessibilityRole="button"
                 >
                   <Text style={styles.btnSecondaryText}>Cerrar</Text>
-                </TouchableOpacity>
+                </Pressable>
               </View>
             </View>
           </TouchableWithoutFeedback>
@@ -250,138 +274,62 @@ const ShareQrModal: React.FC<Props> = ({
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 18,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 360,
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-      borderRadius: radii.xl,
-      padding: 20,
-      alignItems: 'center',
-      ...Platform.select({
-        web: { boxShadow: '0 10px 30px rgba(0,0,0,0.2)' },
-        default: {
-          shadowColor: '#000',
-          shadowOpacity: 0.2,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 8,
-        },
-      }),
-    },
-    title: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: themeColors(isDark).text,
-      textAlign: 'center',
-    },
-    subtitle: {
-      fontSize: 12.5,
-      color: themeColors(isDark).textSecondary,
-      textAlign: 'center',
-      marginTop: 4,
-      marginBottom: 14,
-    },
-    toggle: {
-      flexDirection: 'row',
-      alignSelf: 'stretch',
-      backgroundColor: themeColors(isDark).background,
-      borderRadius: radii.md,
-      padding: 3,
-      marginTop: 12,
-      marginBottom: 2,
-    },
-    toggleBtn: {
-      flex: 1,
-      paddingVertical: 7,
-      borderRadius: radii.sm,
-      alignItems: 'center',
-    },
-    toggleBtnActive: {
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-      ...Platform.select({
-        web: { boxShadow: '0 1px 3px rgba(0,0,0,0.15)' },
-        default: {
-          shadowColor: '#000',
-          shadowOpacity: 0.12,
-          shadowRadius: 3,
-          shadowOffset: { width: 0, height: 1 },
-          elevation: 2,
-        },
-      }),
-    },
-    toggleText: {
-      ...typography.caption,
-      fontWeight: '600',
-      color: themeColors(isDark).textSecondary,
-    },
-    toggleTextActive: {
-      color: themeColors(isDark).link,
-    },
-    qrWrap: {
-      backgroundColor: '#FFFFFF',
-      padding: 14,
-      borderRadius: radii.lg,
-    },
-    uploadPrompt: {
-      height: 228,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 12,
-      paddingHorizontal: 16,
-    },
-    uploadPromptText: {
-      ...typography.subhead,
-      fontWeight: '600',
-      color: isDark ? '#AEAEB2' : '#6B6B70',
-      textAlign: 'center',
-    },
-    codeSpacer: {
-      height: 26,
-    },
-    code: {
-      fontSize: 30,
-      fontWeight: '800',
-      letterSpacing: 8,
-      color: themeColors(isDark).link,
-      marginTop: 12,
-      marginBottom: 14,
-      fontVariant: ['tabular-nums'],
-    },
-    buttons: {
-      alignSelf: 'stretch',
-      gap: 8,
-    },
-    btn: {
-      flexDirection: 'row',
-      gap: 6,
-      paddingVertical: 12,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnPrimary: { backgroundColor: colors.primary },
-    btnPrimaryText: {
-      color: '#fff',
-      fontSize: 15,
-      fontWeight: '700',
-    },
-    btnSecondary: {
-      backgroundColor: themeColors(isDark).background,
-    },
-    btnSecondaryText: {
-      color: themeColors(isDark).text,
-      ...typography.button,
-      fontWeight: '600',
-    },
-  });
+const createStyles = (isDark: boolean) => {
+  const d = createDialogStyles(isDark);
+  const t = dialogRoles(isDark);
+  return {
+    ...d,
+    ...StyleSheet.create({
+      card: { ...d.card, maxWidth: 360, alignItems: 'center' },
+      title: { ...d.title, textAlign: 'center', alignSelf: 'stretch' },
+      subtitle: {
+        ...typography.footnote,
+        lineHeight: 17,
+        color: t.textSecondary,
+        textAlign: 'center',
+        marginTop: spacing.sm,
+        marginBottom: spacing.md - 2,
+      },
+      toggle: { alignSelf: 'stretch', marginTop: spacing.md - 4 },
+      // Marco blanco siempre: los lectores QR necesitan contraste.
+      qrWrap: {
+        backgroundColor: brand.white,
+        padding: spacing.md - 2,
+        borderRadius: radii.lg,
+      },
+      uploadPrompt: {
+        height: 228,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: spacing.md - 4,
+        paddingHorizontal: spacing.md,
+      },
+      uploadPromptText: {
+        ...typography.subhead,
+        fontWeight: '600',
+        color: t.textSecondary,
+        textAlign: 'center',
+      },
+      codeSpacer: { height: spacing.lg },
+      codeLabel: {
+        ...typography.footnote,
+        color: t.textSecondary,
+        marginTop: spacing.md - 4,
+      },
+      code: {
+        ...typography.h1,
+        fontWeight: '800',
+        letterSpacing: 8,
+        // El tracking deja aire a la derecha: se compensa para centrar.
+        marginRight: -8,
+        color: t.accentText,
+        marginBottom: spacing.md - 2,
+        fontVariant: ['tabular-nums'],
+      },
+      buttons: { alignSelf: 'stretch', gap: spacing.sm },
+      btn: { ...d.btn, flex: 0 },
+    }),
+  };
+};
 
 export default ShareQrModal;

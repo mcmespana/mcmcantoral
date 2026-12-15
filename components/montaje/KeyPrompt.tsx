@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
-import { MaterialIcons } from '@/components/ui/icons';
+import KeyboardScroll from '@/components/ui/KeyboardScroll';
 import { useTheme } from '@/hooks/useTheme';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
 import type { AccessScope } from '@/utils/accessKeys';
@@ -30,7 +30,7 @@ export function KeyPrompt({
   title: string;
   body: string;
   onOpen?: () => void;
-  /** Dentro de una hoja: sin el icono grande. */
+  /** Dentro de una hoja: sin tarjeta ni foco automático. */
   compact?: boolean;
 }) {
   const t = useTheme();
@@ -52,11 +52,6 @@ export function KeyPrompt({
 
   return (
     <View style={[styles.card, compact && styles.cardCompact]}>
-      {compact ? null : (
-        <View style={styles.icon}>
-          <MaterialIcons name="lock" size={28} color={t.accentText} />
-        </View>
-      )}
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
@@ -68,6 +63,8 @@ export function KeyPrompt({
           setWrong(false);
         }}
         onSubmitEditing={submit}
+        // En la puerta no hay nada más que hacer que escribirla.
+        autoFocus={!compact}
         placeholder="Contraseña"
         placeholderTextColor={t.textMuted}
         secureTextEntry
@@ -102,20 +99,26 @@ export default function TechGate({ children }: { children: React.ReactNode }) {
     return <View style={{ flex: 1, backgroundColor: t.background }} />;
   }
   if (keys.tecnico) return <>{children}</>;
+  // En un `KeyboardScroll`: centrada en una pantalla de 844 pt, el teclado
+  // tapaba el botón «Entrar» (y en Android, también el campo).
   return (
-    <View style={[gateStyles.screen, { backgroundColor: t.background }]}>
+    <KeyboardScroll
+      style={{ backgroundColor: t.background }}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={gateStyles.content}
+    >
       <KeyPrompt
         scope="tecnico"
         title="Equipo técnico"
-        body="El material, los equipos y las tareas de cada montaje. Es solo para el equipo: pon su contraseña."
+        body="El inventario y los montajes del equipo de sonido. Pon la contraseña del equipo."
       />
-    </View>
+    </KeyboardScroll>
   );
 }
 
 const gateStyles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  content: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: spacing.lg,
   },
@@ -136,15 +139,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       backgroundColor: 'transparent',
       padding: 0,
       maxWidth: undefined,
-    },
-    icon: {
-      width: TouchTarget.live,
-      height: TouchTarget.live,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.accentSoft,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.xs,
     },
     title: { ...typography.h2, color: t.text },
     body: { ...typography.subhead, color: t.textSecondary },

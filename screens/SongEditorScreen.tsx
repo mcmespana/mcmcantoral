@@ -8,7 +8,9 @@
  *    arrastran, se cambian (`components/song-editor/ChordGrid.tsx`).
  *  - **Texto**: el ChordPro tal cual, para lo que no sea mover un acorde.
  *  - **Datos**: título, autor, tono, cejilla y lo multimedia.
- *  - **Vista**: como se verá en el cantoral.
+ *  - **Vista**: como se verá en el cantoral. Con ancho de sobra (iPad en
+ *    horizontal, ≥ `DOCK_MIN_WIDTH`) no es pestaña: va siempre al lado y se
+ *    pone al día sola mientras escribes.
  *
  * Canción nueva (`?nueva=1`): de una foto (la lee la IA del cantoral), de un
  * texto pegado o en blanco; después es el mismo editor.
@@ -30,31 +32,36 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type ScrollViewInstance,
 } from 'react-native';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
 import SongDisplay from '@/components/SongDisplay';
-import ChordGrid, { type ChordRef } from '@/components/song-editor/ChordGrid';
+import ChordGrid, {
+  chordIndexAfterEdit,
+  replaceBodyLine,
+  type ChordRef,
+} from '@/components/song-editor/ChordGrid';
 import ChordProTextEditor, {
   ChordProHelpers,
 } from '@/components/song-editor/ChordProTextEditor';
 import ChordPickerSheet from '@/components/song-editor/ChordPickerSheet';
 import AbcComposerSheet from '@/components/song-editor/AbcComposerSheet';
 import { placeAbcBlock } from '@/utils/abcCompose';
-import LinksField from '@/components/song-editor/LinksField';
 import NewSongStart from '@/components/song-editor/NewSongStart';
+import SongDataForm from '@/components/song-editor/SongDataForm';
 import SavedPanel, {
   OutboxNotice,
   useOutboxCount,
 } from '@/components/song-editor/SavedPanel';
-import AppTextField from '@/components/ui/AppTextField';
 import EmptyState from '@/components/ui/EmptyState';
 import SegmentedControl from '@/components/ui/SegmentedControl';
 import { MaterialIcons } from '@/components/ui/icons';
-import { KeyPillColors, SwipeColors, themeColors } from '@/constants/colors';
+import { KeyPillColors, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -65,6 +72,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { useRepeatPress } from '@/hooks/useRepeatPress';
 import { useSongProcessor } from '@/hooks/useSongProcessor';
+import { useTheme } from '@/hooks/useTheme';
 import {
   EditorApiError,
   createSong,
@@ -97,7 +105,8 @@ import {
 } from '@/utils/songEditor';
 import { lintChordPro } from '@/utils/chordProLint';
 import { bodyLineOf } from '@/utils/songEditorFocus';
-import { cleanSongTitle, stripSongNumber } from '@/utils/songUtils';
+import { DOCK_MIN_WIDTH } from '@/utils/songWorkspace';
+import { stripSongNumber } from '@/utils/songUtils';
 import { toYouTubeEmbedUrl } from '@/utils/youtube';
 
 type Tab = 'chords' | 'text' | 'data' | 'preview';
@@ -107,6 +116,24 @@ const TABS = [
   { value: 'data' as const, label: 'Datos' },
   { value: 'preview' as const, label: 'Vista' },
 ];
+
+/** Lo que tarda la vista de al lado en ponerse al día tras dejar de escribir. */
+const PREVIEW_DEBOUNCE_MS = 350;
+
+/** Cambia una línea de letra con `fn`; si no es letra, la deja como está. */
+function editLineIn(
+  body: string,
+  lineIndex: number,
+  fn: (line: LyricsLine) => LyricsLine,
+): string {
+  const parsed = parseEditorLine(body.split('\n')[lineIndex] ?? '');
+  if (parsed.kind !== 'lyrics') return body;
+  return replaceBodyLine(body, lineIndex, serializeEditorLine(fn(parsed)));
+}
+type LyricsLine = Extract<
+  ReturnType<typeof parseEditorLine>,
+  { kind: 'lyrics' }
+>;
 
 const EMPTY: SongSnapshot = {
   title: '',
@@ -169,13 +196,17 @@ export default function SongEditorScreen() {
   const navigation = useNavigation();
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
+  const roles = useTheme();
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  // iPad en horizontal: la vista previa al lado, siempre a la vista.
+  const wide = useWindowDimensions().width >= DOCK_MIN_WIDTH;
   const { toast } = useToast();
   const { settings } = useSettings();
   const notation = settings.notation;
   const admin = useAdminStatus();
 
-  const { data } = useCatalogSongs({ raw: true });
+  const { data, loading: catalogLoading } = useCatalogSongs({ raw: true });
   const original = useMemo<SongSnapshot | null>(() => {
     if (isNew) return EMPTY;
     const cat = params.firebaseCategory
@@ -184,6 +215,9 @@ export default function SongEditorScreen() {
     const song = cat?.songs?.find((s) => s?.filename === params.filename);
     return song ? snapshotOf(song) : null;
   }, [data, params.firebaseCategory, params.filename, isNew]);
+  // El catálogo ya está y la canción no: un enlace viejo o una canción que
+  // han movido. Sin esto, la rueda de carga no se iba nunca.
+  const notFound = !isNew && !catalogLoading && !original;
 
   // El borrador nace de la canción la primera vez que llega y ya no se pisa
   // (si otro la cambia mientras tanto, manda lo que hay en pantalla).
@@ -219,7 +253,11 @@ export default function SongEditorScreen() {
     | { mode: 'rename'; ref: ChordRef }
     | null
   >(null);
-  const [status, setStatus] = useState<EditorStatus | null>(null);
+  /** `undefined` mientras se pregunta; `null` si el cantoral no contesta. */
+  const [status, setStatus] = useState<EditorStatus | null | undefined>();
+  const [triedSave, setTriedSave] = useState(false);
+  // Dónde está el cursor en Texto: los atajos insertan ahí.
+  const caret = useRef<{ start: number; end: number } | null>(null);
   const [category, setCategory] = useState<string | null>(null);
   const [tagsText, setTagsText] = useState<string | null>(null);
   const [done, setDone] = useState<SaveResult | null>(null);
@@ -269,6 +307,7 @@ export default function SongEditorScreen() {
   const save = async () => {
     if (!current || saving) return;
     if (!current.title) {
+      setTriedSave(true);
       setTab('data');
       toast.show({ variant: 'danger', label: 'Falta el título' });
       return;
@@ -329,6 +368,11 @@ export default function SongEditorScreen() {
     router.back();
   };
 
+  // «Guardar» solo cuando hay algo que guardar y quien puede: ni al elegir de
+  // dónde sale una canción nueva, ni sin cuenta de administrador.
+  const canSave =
+    admin.isAdmin && !!draft && !notFound && (!isNew || started) && !done;
+
   useLayoutEffect(() => {
     const tint = cantoralHeaderTint(isDark);
     navigation.setOptions({
@@ -345,7 +389,7 @@ export default function SongEditorScreen() {
         </PressableFeedback>
       ),
       headerRight: () =>
-        done ? null : saving ? (
+        !canSave ? null : saving ? (
           <ActivityIndicator color={tint} />
         ) : (
           <PressableFeedback
@@ -371,7 +415,7 @@ export default function SongEditorScreen() {
     current,
     edition,
     category,
-    done,
+    canSave,
   ]);
 
   // ── Acorde seleccionado ──
@@ -382,17 +426,23 @@ export default function SongEditorScreen() {
       ? selLine.chords[selected.index]
       : undefined;
 
-  const editLine = (
+  /**
+   * Cambia la línea del acorde y deja elegido ESE acorde: al pasar por encima
+   * de otro, el `.cho` los reordena y la selección ya no saltaba al vecino.
+   */
+  const editChord = (
     lineIndex: number,
-    fn: (
-      line: Extract<ReturnType<typeof parseEditorLine>, { kind: 'lyrics' }>,
-    ) => ReturnType<typeof parseEditorLine>,
+    fn: (line: LyricsLine) => { line: LyricsLine; order: number },
   ) => {
     const parsed = parseEditorLine(lines[lineIndex] ?? '');
     if (parsed.kind !== 'lyrics') return;
-    const out = lines.slice();
-    out[lineIndex] = serializeEditorLine(fn(parsed));
-    setBody(out.join('\n'));
+    const out = fn(parsed);
+    const raw = serializeEditorLine(out.line);
+    setBody((b) => replaceBodyLine(b, lineIndex, raw));
+    setSelected({
+      line: lineIndex,
+      index: chordIndexAfterEdit(out.line, out.order),
+    });
   };
 
   const nudge = (delta: number) => () => {
@@ -403,15 +453,73 @@ export default function SongEditorScreen() {
       return false;
     }
     h.select();
-    editLine(selected.line, (l) => moveChord(l, selected.index, next));
+    editChord(selected.line, (l) => ({
+      line: moveChord(l, selected.index, next),
+      order: selected.index,
+    }));
     return true;
+  };
+
+  /** Quitar es un toque: se puede deshacer desde el aviso. */
+  const removeSelected = () => {
+    if (!selected || !selChord) return;
+    const { line } = selected;
+    const chord = selChord;
+    h.remove();
+    setBody((b) => editLineIn(b, line, (l) => removeChord(l, selected.index)));
+    setSelected(null);
+    toast.show({
+      label: `Acorde ${convertChord(chord.name, notation)} quitado`,
+      actionLabel: 'Deshacer',
+      onActionPress: ({ hide }) => {
+        h.add();
+        setBody((b) =>
+          editLineIn(b, line, (l) => addChord(l, chord.pos, chord.name)),
+        );
+        hide();
+      },
+    });
+  };
+
+  /** Atajo de Texto: donde está el cursor (al final de su línea) o al final. */
+  const insertSnippet = (snippet: string) => {
+    const at = caret.current?.end;
+    setBody((b) => {
+      if (at === undefined || at > b.length) {
+        return `${b.trimEnd()}${snippet}`;
+      }
+      const lineEnd = b.indexOf('\n', at);
+      const end = lineEnd === -1 ? b.length : lineEnd;
+      const piece = snippet.replace(/\n+$/, '');
+      caret.current = { start: end + piece.length, end: end + piece.length };
+      return b.slice(0, end) + piece + b.slice(end);
+    });
   };
   const left = useRepeatPress(nudge(-1), { intervalMs: 70 });
   const right = useRepeatPress(nudge(1), { intervalMs: 70 });
 
   // ── Vista previa ──
+  // En el iPad va al lado y se pone al día al dejar de teclear, no en cada
+  // letra (repintar la hoja entera a cada pulsación se notaría).
+  const activeTab: Tab = wide && tab === 'preview' ? 'chords' : tab;
+  const liveContent = wide ? (current?.content ?? null) : null;
+  const [sideContent, setSideContent] = useState<string | null>(null);
+  useEffect(() => {
+    if (liveContent === null) return;
+    const id = setTimeout(
+      () => setSideContent(liveContent),
+      sideContent === null ? 0 : PREVIEW_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(id);
+    // `sideContent` solo decide si la primera vez espera.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveContent]);
   const preview = useSongProcessor({
-    originalChordPro: tab === 'preview' && current ? current.content : null,
+    originalChordPro: wide
+      ? sideContent
+      : tab === 'preview' && current
+        ? current.content
+        : null,
     currentTranspose: 0,
     chordsVisible: true,
     currentFontSizeEm: settings.fontSize,
@@ -435,6 +543,18 @@ export default function SongEditorScreen() {
   if (done) {
     return (
       <SavedPanel result={done} isNew={isNew} onClose={() => router.back()} />
+    );
+  }
+  if (notFound) {
+    return (
+      <EmptyState
+        icon="search-off"
+        title="No encuentro esta canción"
+        subtitle="Puede que la hayan movido o quitado del cantoral."
+        actionLabel="Volver"
+        onAction={() => router.back()}
+        accentColor={theme.link}
+      />
     );
   }
   if (!draft) {
@@ -488,45 +608,52 @@ export default function SongEditorScreen() {
   const set = <K extends keyof SongSnapshot>(k: K, v: SongSnapshot[K]) =>
     setDraft((d) => (d ? { ...d, [k]: v } : d));
 
-  return (
-    <KeyboardAvoidingView
-      style={[styles.flex, { backgroundColor: theme.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+  const tabs = (wide ? TABS.filter((t) => t.value !== 'preview') : TABS).map(
+    (t) =>
+      // Con avisos, «Texto» lleva el icono; cuántos son, se ve dentro. Sin
+      // cifra en la pestaña: cambiaba a cada tecla.
+      t.value === 'text' && lintCount > 0
+        ? { ...t, icon: 'error-outline' as const }
+        : t,
+  );
+
+  const sheet = (
+    <SongDisplay
+      songHtml={preview.songHtml}
+      isLoading={preview.isLoadingSong}
+      styleState={preview.styleState}
+      docKey="editor-preview"
+      fullBleed
+      topInset={0}
+    />
+  );
+
+  const editor = (
+    <>
       <View style={styles.tabs}>
         <SegmentedControl
-          options={TABS.map((t) =>
-            t.value === 'text' && lintCount > 0
-              ? {
-                  ...t,
-                  label: `Texto · ${lintCount}`,
-                  icon: 'error-outline' as const,
-                }
-              : t,
-          )}
-          value={tab}
+          options={tabs}
+          value={activeTab}
           onChange={(t) => {
             setSelected(null);
             setTab(t);
           }}
-          accentColor={theme.link}
-          accessibilityLabel="Qué editar"
+          accessibilityLabel={
+            lintCount > 0
+              ? `Qué editar. Texto tiene ${lintCount === 1 ? 'un aviso' : `${lintCount} avisos`}`
+              : 'Qué editar'
+          }
         />
       </View>
 
       <OutboxNotice count={pending} />
 
-      {tab === 'preview' ? (
-        <SongDisplay
-          songHtml={preview.songHtml}
-          isLoading={preview.isLoadingSong}
-          styleState={preview.styleState}
-          docKey="editor-preview"
-          fullBleed
-          topInset={0}
-        />
+      {activeTab === 'preview' ? (
+        sheet
       ) : (
         <ScrollView
+          // Cada pestaña empieza arriba (Datos ya no abre a media ficha).
+          key={activeTab}
           ref={scrollRef}
           style={styles.flex}
           contentContainerStyle={[
@@ -534,15 +661,18 @@ export default function SongEditorScreen() {
             { paddingBottom: insets.bottom + spacing.xl * 3 },
           ]}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          // Los atajos de Texto se quedan arriba mientras bajas por la letra.
+          stickyHeaderIndices={activeTab === 'text' ? [0] : undefined}
         >
-          {tab === 'chords' &&
+          {activeTab === 'chords' &&
             (body.trim() ? (
               <>
                 <Text style={[styles.hint, { color: theme.textSecondary }]}>
                   {focusLine !== null
                     ? 'La línea que tocaste va marcada. '
                     : ''}
-                  Toca la letra para poner un acorde. Arrastra un acorde para
+                  Toca una sílaba para poner un acorde; arrastra uno para
                   moverlo.
                 </Text>
                 <View
@@ -575,212 +705,47 @@ export default function SongEditorScreen() {
               />
             ))}
 
-          {tab === 'text' && (
-            <>
-              <ChordProHelpers
-                onInsert={(snippet) =>
-                  setBody((b) => `${b.trimEnd()}${snippet}`)
-                }
-                onScore={() => setComposer(true)}
-              />
-              <ChordProTextEditor value={body} onChange={setBody} />
-            </>
-          )}
+          {activeTab === 'text'
+            ? [
+                <View
+                  key="helpers"
+                  style={[styles.sticky, { backgroundColor: theme.background }]}
+                >
+                  <ChordProHelpers
+                    onInsert={insertSnippet}
+                    onScore={() => setComposer(true)}
+                  />
+                </View>,
+                <ChordProTextEditor
+                  key="editor"
+                  value={body}
+                  onChange={setBody}
+                  onSelectionChange={(sel) => {
+                    caret.current = sel;
+                  }}
+                />,
+              ]
+            : null}
 
-          {tab === 'data' && (
-            <View style={styles.form}>
-              <Field label="Título">
-                <AppTextField
-                  value={draft.title}
-                  onChangeText={(v) => set('title', v)}
-                  accentColor={theme.link}
-                  error={!draft.title.trim()}
-                />
-              </Field>
-              <Field label="Autor">
-                <AppTextField
-                  value={draft.author}
-                  onChangeText={(v) => set('author', v)}
-                  accentColor={theme.link}
-                />
-              </Field>
-              <View style={styles.pair}>
-                <Field label="Tono" style={styles.flex}>
-                  <AppTextField
-                    value={draft.key}
-                    onChangeText={(v) => set('key', v)}
-                    placeholder="C, Am, F#m…"
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    accentColor={theme.link}
-                  />
-                </Field>
-                <Field label="Cejilla">
-                  <View style={styles.stepper}>
-                    <StepBtn
-                      icon="remove"
-                      label="Menos cejilla"
-                      onPress={() => set('capo', Math.max(0, draft.capo - 1))}
-                    />
-                    <Text style={[styles.capo, { color: theme.text }]}>
-                      {draft.capo || '—'}
-                    </Text>
-                    <StepBtn
-                      icon="add"
-                      label="Más cejilla"
-                      onPress={() => set('capo', Math.min(11, draft.capo + 1))}
-                    />
-                  </View>
-                </Field>
-              </View>
-              {isNew && (
-                <Field label="Categoría">
-                  {status?.categories.length ? (
-                    <View style={styles.cats}>
-                      {status.categories.map((c) => {
-                        const on = c.key === category;
-                        return (
-                          <PressableFeedback
-                            key={c.key}
-                            onPress={() => {
-                              h.select();
-                              setCategory(c.key);
-                            }}
-                            style={[
-                              styles.cat,
-                              {
-                                backgroundColor: on
-                                  ? theme.link
-                                  : theme.backgroundSunken,
-                              },
-                            ]}
-                            accessibilityRole="radio"
-                            accessibilityState={{ selected: on }}
-                          >
-                            <Text
-                              style={[
-                                styles.catText,
-                                { color: on ? theme.background : theme.text },
-                              ]}
-                            >
-                              {cleanSongTitle(c.title)}
-                            </Text>
-                          </PressableFeedback>
-                        );
-                      })}
-                    </View>
-                  ) : (
-                    <Text style={[styles.hint, { color: theme.textSecondary }]}>
-                      El cantoral no contesta: no se puede crear ahora.
-                    </Text>
-                  )}
-                </Field>
-              )}
-              <Field label="Nota de la canción">
-                <AppTextField
-                  value={draft.info}
-                  onChangeText={(v) => set('info', v)}
-                  multiline
-                  accentColor={theme.link}
-                />
-              </Field>
-
-              {!isNew && (
-                <>
-                  <Text
-                    style={[styles.section, { color: theme.textSecondary }]}
-                  >
-                    Ficha y multimedia
-                  </Text>
-                  <Field label="Álbum">
-                    <AppTextField
-                      value={draft.album}
-                      onChangeText={(v) => set('album', v)}
-                      accentColor={theme.link}
-                    />
-                  </Field>
-                  <View style={styles.pair}>
-                    <Field label="Ritmo" style={styles.flex}>
-                      <AppTextField
-                        value={draft.rhythm}
-                        onChangeText={(v) => set('rhythm', v)}
-                        placeholder="4x4"
-                        accentColor={theme.link}
-                      />
-                    </Field>
-                    <Field label="Tiempo litúrgico" style={styles.flex}>
-                      <AppTextField
-                        value={draft.liturgicalTime}
-                        onChangeText={(v) => set('liturgicalTime', v)}
-                        accentColor={theme.link}
-                      />
-                    </Field>
-                  </View>
-                  <Field label="Fuente">
-                    <AppTextField
-                      value={draft.source}
-                      onChangeText={(v) => set('source', v)}
-                      autoCapitalize="none"
-                      accentColor={theme.link}
-                    />
-                  </Field>
-                  <Field label="Vídeo principal (YouTube)">
-                    <AppTextField
-                      value={draft.videoEmbed}
-                      onChangeText={(v) => set('videoEmbed', v)}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      keyboardType="url"
-                      accentColor={theme.link}
-                    />
-                  </Field>
-                  <LinksField
-                    title="Más vídeos"
-                    links={draft.youtubeLinks}
-                    onChange={(v) => set('youtubeLinks', v)}
-                  />
-                  <LinksField
-                    title="Audios"
-                    links={draft.audioLinks}
-                    onChange={(v) => set('audioLinks', v)}
-                  />
-                  <LinksField
-                    title="Spotify"
-                    links={draft.spotifyLinks}
-                    onChange={(v) => set('spotifyLinks', v)}
-                  />
-                  <LinksField
-                    title="Partituras y documentos (Drive)"
-                    links={draft.driveLinks}
-                    onChange={(v) => set('driveLinks', v)}
-                  />
-                  <LinksField
-                    title="Otros enlaces"
-                    links={draft.otherLinks}
-                    onChange={(v) => set('otherLinks', v)}
-                  />
-                  <Field label="Etiquetas (separadas por comas)">
-                    <AppTextField
-                      value={tagsText ?? draft.tags.join(', ')}
-                      onChangeText={(v) => {
-                        setTagsText(v);
-                        set('tags', normalizeTags(v));
-                      }}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      placeholder="adviento, misa-joven"
-                      accentColor={theme.link}
-                    />
-                  </Field>
-                </>
-              )}
-            </View>
+          {activeTab === 'data' && (
+            <SongDataForm
+              draft={draft}
+              set={set}
+              isNew={isNew}
+              status={status}
+              category={category}
+              onCategory={setCategory}
+              showTitleError={triedSave}
+              tagsText={tagsText}
+              onTagsText={setTagsText}
+            />
           )}
         </ScrollView>
       )}
 
-      {/* Barra del acorde seleccionado. */}
-      {tab === 'chords' && selected && selChord && (
+      {/* Barra del acorde elegido: cambiarlo (tocándolo), moverlo letra a
+          letra o quitarlo. */}
+      {activeTab === 'chords' && selected && selChord && (
         <View
           style={[
             styles.bar,
@@ -791,7 +756,8 @@ export default function SongEditorScreen() {
             },
           ]}
         >
-          <View
+          <PressableFeedback
+            onPress={() => setPicker({ mode: 'rename', ref: selected })}
             style={[
               styles.barChord,
               {
@@ -800,11 +766,17 @@ export default function SongEditorScreen() {
                   : KeyPillColors.bgLight,
               },
             ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Cambiar el acorde ${convertChord(selChord.name, notation)}`}
           >
-            <Text style={[styles.barChordText, { color: theme.link }]}>
+            <Text
+              style={[styles.barChordText, { color: theme.link }]}
+              numberOfLines={1}
+            >
               {convertChord(selChord.name, notation)}
             </Text>
-          </View>
+            <MaterialIcons name="unfold-more" size={18} color={theme.link} />
+          </PressableFeedback>
           <PressableFeedback
             {...left}
             style={styles.barBtn}
@@ -823,19 +795,7 @@ export default function SongEditorScreen() {
           </PressableFeedback>
           <View style={styles.flex} />
           <PressableFeedback
-            onPress={() => setPicker({ mode: 'rename', ref: selected })}
-            style={styles.barBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Cambiar el acorde"
-          >
-            <MaterialIcons name="edit" size={22} color={theme.link} />
-          </PressableFeedback>
-          <PressableFeedback
-            onPress={() => {
-              h.remove();
-              editLine(selected.line, (l) => removeChord(l, selected.index));
-              setSelected(null);
-            }}
+            onPress={removeSelected}
             style={styles.barBtn}
             accessibilityRole="button"
             accessibilityLabel="Quitar el acorde"
@@ -843,10 +803,34 @@ export default function SongEditorScreen() {
             <MaterialIcons
               name="delete-outline"
               size={24}
-              color={SwipeColors.remove}
+              color={roles.danger}
             />
           </PressableFeedback>
         </View>
+      )}
+    </>
+  );
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.flex, { backgroundColor: theme.background }]}
+      // La pantalla empieza bajo la cabecera: sin restarla, el teclado tapaba
+      // lo último (el cursor de la línea que escribes).
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      keyboardVerticalOffset={headerHeight}
+    >
+      {wide ? (
+        <View style={styles.split}>
+          <View style={styles.flex}>{editor}</View>
+          <View
+            style={[styles.side, { borderLeftColor: theme.separator }]}
+            accessibilityLabel="Vista previa"
+          >
+            {sheet}
+          </View>
+        </View>
+      ) : (
+        editor
       )}
 
       <AbcComposerSheet
@@ -870,11 +854,18 @@ export default function SongEditorScreen() {
           if (!picker || !chord) return;
           if (picker.mode === 'add') {
             const p = picker;
-            editLine(p.line, (l) => addChord(l, p.pos, chord));
+            // El nuevo queda elegido: la barra sale para afinarlo.
+            editChord(p.line, (l) => {
+              const next = addChord(l, p.pos, chord);
+              return { line: next, order: next.chords.length - 1 };
+            });
             h.add();
           } else {
             const r = picker.ref;
-            editLine(r.line, (l) => renameChord(l, r.index, chord));
+            editChord(r.line, (l) => ({
+              line: renameChord(l, r.index, chord),
+              order: r.index,
+            }));
           }
           setPicker(null);
         }}
@@ -883,53 +874,12 @@ export default function SongEditorScreen() {
   );
 }
 
-function Field({
-  label,
-  children,
-  style,
-}: {
-  label: string;
-  children: React.ReactNode;
-  style?: object;
-}) {
-  const theme = themeColors(useColorScheme() === 'dark');
-  return (
-    <View style={[styles.field, style]}>
-      <Text style={[styles.label, { color: theme.textSecondary }]}>
-        {label}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
-function StepBtn({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: 'add' | 'remove';
-  label: string;
-  onPress: () => void;
-}) {
-  const theme = themeColors(useColorScheme() === 'dark');
-  return (
-    <PressableFeedback
-      onPress={() => {
-        h.select();
-        onPress();
-      }}
-      style={[styles.stepBtn, { backgroundColor: theme.backgroundSunken }]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <MaterialIcons name={icon} size={20} color={theme.text} />
-    </PressableFeedback>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  split: { flex: 1, flexDirection: 'row' },
+  side: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
+  /** Los atajos de Texto, fijos arriba: tapan la letra que pasa por debajo. */
+  sticky: { marginHorizontal: -spacing.md, paddingBottom: spacing.xs },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -945,33 +895,6 @@ const styles = StyleSheet.create({
   },
   content: { padding: spacing.md, gap: spacing.md },
   hint: { ...typography.caption },
-  form: { gap: spacing.md },
-  field: { gap: spacing.xs },
-  label: { ...typography.caption, fontWeight: '600' },
-  pair: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  stepBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pillFull,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  capo: {
-    ...typography.h3,
-    minWidth: 28,
-    textAlign: 'center',
-    fontVariant: ['tabular-nums'],
-  },
-  cats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  cat: {
-    minHeight: 36,
-    paddingHorizontal: spacing.md - spacing.xs,
-    borderRadius: radii.xl,
-    justifyContent: 'center',
-  },
-  catText: { ...typography.caption, fontWeight: '600' },
-  section: { ...typography.sectionLabel, marginTop: spacing.md },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -982,14 +905,17 @@ const styles = StyleSheet.create({
   },
   barChord: {
     minWidth: 56,
+    maxWidth: 160,
     height: 44,
     paddingHorizontal: spacing.md - spacing.xs,
     borderRadius: radii.md,
+    flexDirection: 'row',
+    gap: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.sm,
   },
-  barChordText: { ...typography.title, fontWeight: '700' },
+  barChordText: { ...typography.title, fontWeight: '700', flexShrink: 1 },
   barBtn: {
     width: 44,
     height: 44,

@@ -347,6 +347,8 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.subhead,
+    // «Tono +2» no cambia de ancho al subir o bajar.
+    fontVariant: ['tabular-nums'],
   },
   labelStrong: {
     fontWeight: '700',

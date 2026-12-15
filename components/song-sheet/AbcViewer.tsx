@@ -95,7 +95,7 @@ export default function AbcViewer({
             <MaterialIcons name="close" size={24} color={t.text} />
           </PressableFeedback>
           <Text style={styles.title} numberOfLines={1}>
-            🎼 {source.label || 'Partitura'}
+            {source.label || 'Partitura'}
           </Text>
           <PressableFeedback
             onPress={() => step(-1)}
@@ -109,7 +109,11 @@ export default function AbcViewer({
           <Text
             style={styles.semis}
             accessibilityLabel={
-              extra ? `Transportada ${extra} semitonos` : 'En su tono'
+              extra
+                ? `Transportada ${extra} ${
+                    Math.abs(extra) === 1 ? 'semitono' : 'semitonos'
+                  }`
+                : 'En su tono'
             }
           >
             {semisLabel(extra) || '±0'}

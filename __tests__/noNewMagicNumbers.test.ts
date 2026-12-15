@@ -90,9 +90,13 @@ const BUDGET = {
   // color de su pestaña, grises de la hoja de medios a roles.
   // Y a 5 / 138 el 2026-11-21: la poda de MCM Cantoral (fuera todo lo que
   // no es el cantoral, `01-arranque-y-poda.md` §2.7).
+  // Y a 60 el 2026-12-15 (DSB-REPASO, playlists): los diálogos, la hoja del
+  // coro, las filas y el estado vacío de la playlist pasan a roles de
+  // `Palette` (se fueron 57 hex, entre ellos el azul de MCM App). Y a 56 con
+  // la hoja de acciones y el escáner de QR.
   app: 5,
   screens: 5,
-  components: 138,
+  components: 56,
 };
 
 describe('no se añaden colores a mano', () => {
@@ -138,9 +142,12 @@ describe('no se añaden colores a mano', () => {
  */
 const FONT_SIZE_BUDGET = {
   // 5 / 38 el 2026-11-21, con la poda de MCM Cantoral.
+  // Y a 12 el 2026-12-15 (DSB-REPASO, playlists): diálogos, hoja del coro y
+  // escáner de QR con `typography.*`. Y a 10 el mismo día (editor de
+  // canciones: leyenda del ChordPro y campo de pegar).
   app: 5,
   screens: 5,
-  components: 38,
+  components: 10,
 };
 
 const INLINE_FONT_SIZE = /fontSize: \d+/g;

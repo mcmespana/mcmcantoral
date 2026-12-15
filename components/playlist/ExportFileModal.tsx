@@ -1,21 +1,25 @@
 /**
  * Modal de exportar a archivo: el nombre del `.mcm`. Sacado de
- * `SelectedSongsScreen` (los estilos siguen siendo los de la pantalla).
+ * `SelectedSongsScreen`; la forma es la de los diálogos de la playlist
+ * (`dialogStyles.ts`).
  */
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Modal,
+  Pressable,
+  StyleSheet,
   Text,
-  TouchableOpacity,
   TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import AppTextField from '@/components/ui/AppTextField';
-import type { SelectedSongsStyles } from '@/components/playlist/selectedSongsStyles';
+import { useColorScheme } from '@/hooks/useColorScheme';
+import { useListVocab } from '@/hooks/useListVocab';
+import { createDialogStyles } from '@/components/playlist/dialogStyles';
+import spacing from '@/constants/spacing';
 
 export interface ExportFileModalProps {
   visible: boolean;
-  styles: SelectedSongsStyles;
   fileName: string;
   onChangeFileName: (name: string) => void;
   onClose: () => void;
@@ -24,12 +28,15 @@ export interface ExportFileModalProps {
 
 export default function ExportFileModal({
   visible,
-  styles,
   fileName,
   onChangeFileName,
   onClose,
   onConfirm,
 }: ExportFileModalProps) {
+  const isDark = useColorScheme() === 'dark';
+  const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const v = useListVocab();
+  const empty = !fileName.trim();
   return (
     <Modal
       visible={visible}
@@ -38,46 +45,52 @@ export default function ExportFileModal({
       onRequestClose={onClose}
     >
       <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.modalBackdrop}>
+        <View style={styles.backdrop}>
           <TouchableWithoutFeedback>
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Exportar playlist</Text>
-              <Text style={styles.modalDescription}>
-                Elige un nombre para tu archivo
+            <View style={styles.card}>
+              <Text style={styles.title}>Guardar en un archivo</Text>
+              <Text style={styles.description}>
+                Un archivo .mcm con {v.theOne}, para mandarlo o guardarlo.
               </Text>
               <AppTextField
                 value={fileName}
                 onChangeText={onChangeFileName}
-                placeholder="Playlist 7-ago"
+                placeholder="Nombre del archivo"
                 autoFocus
                 selectTextOnFocus
-                style={styles.modalInput}
+                style={styles.input}
                 onSubmitEditing={() => {
-                  if (fileName.trim()) onConfirm();
+                  if (!empty) onConfirm();
                 }}
                 returnKeyType="done"
+                accessibilityLabel="Nombre del archivo"
               />
-              <Text style={styles.modalNote}>
-                Se exportará como archivo .mcm para compartirlo
-              </Text>
-              <View style={styles.modalButtons}>
-                <TouchableOpacity
+              <View style={styles.buttons}>
+                <Pressable
                   onPress={onClose}
-                  style={[styles.modalBtn, styles.modalBtnSecondary]}
-                >
-                  <Text style={styles.modalBtnSecondaryText}>Cancelar</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={onConfirm}
-                  disabled={!fileName.trim()}
-                  style={[
-                    styles.modalBtn,
-                    styles.modalBtnPrimary,
-                    !fileName.trim() && styles.modalBtnDisabled,
+                  style={({ pressed }) => [
+                    styles.btn,
+                    styles.btnSecondary,
+                    pressed && styles.btnPressed,
                   ]}
+                  accessibilityRole="button"
                 >
-                  <Text style={styles.modalBtnPrimaryText}>Exportar</Text>
-                </TouchableOpacity>
+                  <Text style={styles.btnSecondaryText}>Cancelar</Text>
+                </Pressable>
+                <Pressable
+                  onPress={onConfirm}
+                  disabled={empty}
+                  style={({ pressed }) => [
+                    styles.btn,
+                    styles.btnPrimary,
+                    empty && styles.btnDisabled,
+                    pressed && styles.btnPressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: empty }}
+                >
+                  <Text style={styles.btnPrimaryText}>Exportar</Text>
+                </Pressable>
               </View>
             </View>
           </TouchableWithoutFeedback>
@@ -86,3 +99,10 @@ export default function ExportFileModal({
     </Modal>
   );
 }
+
+const createStyles = (isDark: boolean) => ({
+  ...createDialogStyles(isDark),
+  ...StyleSheet.create({
+    input: { marginTop: spacing.md - 2 },
+  }),
+});

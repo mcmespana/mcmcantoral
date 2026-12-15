@@ -4,9 +4,9 @@
  */
 import { WEB_BASE_URL } from '@/constants/appLinks';
 import type { ViewMode } from '@/components/playlist/PlaylistHeaderBar';
-import { convertChord } from '@/utils/chordNotation';
+import type { Notation } from '@/utils/chordNotation';
 import { defaultPlaylistName } from '@/utils/playlistCodes';
-import { transposeKey, transposeLabel } from '@/utils/transposeKey';
+import { keyLabel, transposeLabel } from '@/utils/transposeKey';
 import type {
   CategorizedSongs,
   EnrichedSong,
@@ -15,21 +15,18 @@ import type {
 
 const MUSICAL_EMOJIS = ['🎹', '🎸', '🎤', '🎶', '🎵', '🎼', '🎷', '🎺', '🎻'];
 
-type Notation = Parameters<typeof convertChord>[1];
-
 /** Tono (y cejilla) de una canción tal como va en el mensaje. */
 function toneOf(song: EnrichedSong, notation: Notation): string {
   if (!song.key) return '';
   let toneStr: string;
-  const original = song.key.toUpperCase();
+  // `keyLabel`: mayúscula solo la nota («Do#m», no «DO#M»).
+  const original = keyLabel(song.key, 0, notation);
   if (song.transpose === 0) {
-    toneStr = `\`${convertChord(original, notation)}\``;
+    toneStr = `\`${original}\``;
   } else {
-    const target = transposeKey(original, song.transpose);
+    const target = keyLabel(song.key, song.transpose, notation);
     const lbl = transposeLabel(song.transpose);
-    toneStr =
-      `\`${convertChord(original, notation)}→` +
-      `${convertChord(target, notation)}\` *(${lbl} st)*`;
+    toneStr = `\`${original}→${target}\` *(${lbl} st)*`;
   }
   const hasOverride =
     song.capoOverride !== null && song.capoOverride !== undefined;

@@ -5,7 +5,7 @@
  * compartir el directo y dejar de dirigir. Y siempre a mano la clave, el QR
  * y el «código para dirigir», para dárselo a quien vaya a co-dirigir (`09` §2).
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Platform,
   Share,
@@ -40,6 +40,8 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import { isChoirId } from '@/utils/choirIds';
+import { confirmAsync } from '@/utils/confirmDialog';
+import { leaveLiveCopy } from '@/hooks/useLeaveLive';
 import { sectionsForCue } from '@/utils/liveSections';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
@@ -55,6 +57,8 @@ export const SECTION_CUES = [
 ];
 
 const COUNTDOWNS_MIN = [1, 2, 5];
+/** Cuánto se queda el ✓ en el aviso que se acaba de mandar. */
+const SENT_MS = 1_500;
 /** Lado del QR para seguir (se escanea desde otro móvil a un brazo). */
 const QR_SIZE = 200;
 
@@ -82,10 +86,33 @@ export default function LiveAvisosSheet({
   const [cdLabel, setCdLabel] = useState('Cambio de bloque');
   const [showQr, setShowQr] = useState(false);
   const [showPublicQr, setShowPublicQr] = useState(false);
+  const [sentId, setSentId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sentId) return;
+    const id = setTimeout(() => setSentId(null), SENT_MS);
+    return () => clearTimeout(id);
+  }, [sentId]);
 
   const state = live.view.state;
   const code = choir.code ?? live.localSession?.key ?? '';
   const sent = live.view.avisos.slice(-5).reverse();
+  // Terminar se pregunta, como en la banda y en la consola (`useLeaveLive`):
+  // antes, desde aquí, se acababa para todos de un toque.
+  const leaveCopy = leaveLiveCopy(true, choir.isOwner);
+  const leave = async () => {
+    h.tap();
+    if (leaveCopy.title) {
+      const ok = await confirmAsync({
+        title: leaveCopy.title,
+        message: leaveCopy.message ?? '',
+        confirmLabel: leaveCopy.confirm ?? leaveCopy.label,
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    onClose();
+    void live.end();
+  };
   // Las secciones de la canción que suena (si no, las de siempre, sin
   // resaltar: solo la cinta).
   const content = state?.song?.content;
@@ -156,13 +183,19 @@ export default function LiveAvisosSheet({
           {config.livePresets.map((p) => (
             <PressableFeedback
               key={p.id}
-              onPress={() => send({ kind: p.kind, text: p.text, preset: p.id })}
+              onPress={() => {
+                send({ kind: p.kind, text: p.text, preset: p.id });
+                setSentId(p.id);
+              }}
               style={styles.tile}
               accessibilityRole="button"
               accessibilityLabel={`Mandar: ${p.text}`}
+              accessibilityHint={sentId === p.id ? 'Mandado' : undefined}
             >
               <PressableFeedback.Highlight />
-              {p.kind === 'destello' ? (
+              {sentId === p.id ? (
+                <MaterialIcons name="check" size={18} color={t.success} />
+              ) : p.kind === 'destello' ? (
                 <MaterialIcons name="flash-on" size={18} color={t.accentText} />
               ) : null}
               <Text style={styles.tileText} numberOfLines={2}>
@@ -180,7 +213,6 @@ export default function LiveAvisosSheet({
           ]}
           value={kind === 'cuenta' ? 'cinta' : kind}
           onChange={setKind}
-          accentColor={t.accent}
           accessibilityLabel="Cómo se ve el aviso"
         />
         <View style={styles.inputRow}>
@@ -232,7 +264,7 @@ export default function LiveAvisosSheet({
               styles={styles}
             />
           ))}
-          {state?.section != null && state.section >= 0 ? (
+          {state?.section != null ? (
             <Chip
               label="Quitar"
               onPress={() => live.cueSection(null)}
@@ -278,7 +310,6 @@ export default function LiveAvisosSheet({
           ]}
           value={state?.reactionsOff ? 'off' : 'on'}
           onChange={(v) => live.setReactionsOff(v === 'off')}
-          accentColor={t.accent}
           accessibilityLabel="Reacciones del directo"
         />
 
@@ -287,7 +318,7 @@ export default function LiveAvisosSheet({
             <Text style={styles.label}>Mandados</Text>
             {sent.map((a) => (
               <Text key={a.id} style={styles.sent} numberOfLines={1}>
-                {hhmm(a.at)}
+                <Text style={styles.tabular}>{hhmm(a.at)}</Text>
                 {'  '}
                 {a.to && a.to !== 'todos'
                   ? `${INSTRUMENTO_LABEL[a.to] ?? a.to}: `
@@ -308,12 +339,16 @@ export default function LiveAvisosSheet({
                   {code}
                 </Text>
               </View>
-              <View style={styles.keyBox}>
-                <Text style={styles.keyLabel}>Código para dirigir</Text>
-                <Text style={styles.keyValue} selectable>
-                  {live.masterPin ?? '—'}
-                </Text>
-              </View>
+              {/* Sin el código (lo tiene quien abrió): lo dice la ayuda,
+                  sin una caja con «—». */}
+              {live.masterPin ? (
+                <View style={styles.keyBox}>
+                  <Text style={styles.keyLabel}>Código para dirigir</Text>
+                  <Text style={styles.keyValue} selectable>
+                    {live.masterPin}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <Text style={styles.help}>
               {live.masterPin
@@ -409,11 +444,8 @@ export default function LiveAvisosSheet({
           ) : null}
           <Action
             icon="logout"
-            label={choir.isOwner ? 'Cerrar el directo' : 'Dejar de dirigir'}
-            onPress={() => {
-              onClose();
-              void live.end();
-            }}
+            label={leaveCopy.label}
+            onPress={() => void leave()}
             styles={styles}
             color={t.danger}
           />
@@ -547,6 +579,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     disabled: { opacity: 0.4 },
     mt: { marginTop: spacing.sm },
+    tabular: { fontVariant: ['tabular-nums'] },
     sent: {
       ...typography.subhead,
       color: t.textSecondary,

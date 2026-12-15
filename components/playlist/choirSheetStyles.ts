@@ -3,16 +3,29 @@
  * lógica de flujos (la convención del proyecto: nada de componentes de 400+
  * líneas con la hoja de estilos dentro).
  */
-import { Palette } from '@/constants/theme';
+import { Palette, TouchTarget } from '@/constants/theme';
 import { StyleSheet } from 'react-native';
 import { radii } from '@/constants/uiStyles';
-import { KeyPillColors, SwipeColors, themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
 
-export const accent = (isDark: boolean) => themeColors(isDark).link;
+/** Roles del modo activo. */
+const roles = (isDark: boolean) => (isDark ? Palette.dark : Palette.light);
 
-export const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
+/** Ámbar como texto o icono (sobre la hoja). */
+export const accent = (isDark: boolean) => roles(isDark).accentText;
+
+/** Lo del coro en vivo (dirigir, seguir): el rojo del directo. */
+export const liveInk = (isDark: boolean) => roles(isDark).live;
+
+/** Tinta sobre el relleno ámbar de la acción destacada. */
+export const onAccent = (isDark: boolean) => roles(isDark).onAccent;
+
+/** Iconos neutros (el chevron de las filas). */
+export const iconInk = (isDark: boolean) => roles(isDark).textMuted;
+
+export const createStyles = (isDark: boolean) => {
+  const t = roles(isDark);
+  return StyleSheet.create({
     container: {
       paddingBottom: 24,
       gap: 12,
@@ -25,7 +38,7 @@ export const createStyles = (isDark: boolean) =>
       paddingVertical: 10,
       paddingHorizontal: 12,
       borderRadius: radii.md,
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     choirIcon: {
       width: 34,
@@ -33,24 +46,23 @@ export const createStyles = (isDark: boolean) =>
       borderRadius: radii.pillFull,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: isDark ? '#2B3E68' : '#DCE7FF',
+      backgroundColor: t.accentSoft,
     },
     choirTextBlock: { flex: 1 },
     choirLabel: {
-      ...typography.micro,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
-      color: themeColors(isDark).textSecondary,
+      ...typography.footnote,
+      color: t.textSecondary,
     },
     choirName: {
       ...typography.body,
       fontWeight: '700',
-      color: themeColors(isDark).text,
+      color: t.text,
     },
     linkBtn: {
-      paddingVertical: 6,
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
       paddingHorizontal: 10,
+      marginVertical: -6,
       borderRadius: radii.sm,
     },
     linkBtnText: {
@@ -67,7 +79,7 @@ export const createStyles = (isDark: boolean) =>
       paddingVertical: 14,
       paddingHorizontal: 14,
       borderRadius: radii.lg,
-      backgroundColor: accent(isDark),
+      backgroundColor: t.accent,
     },
     heroIcon: {
       width: 40,
@@ -75,17 +87,17 @@ export const createStyles = (isDark: boolean) =>
       borderRadius: radii.xl,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'rgba(255,255,255,0.2)',
     },
     heroTextBlock: { flex: 1 },
     heroTitle: {
       ...typography.body,
       fontWeight: '800',
-      color: '#fff',
+      color: t.onAccent,
     },
     heroSubtitle: {
       ...typography.caption,
-      color: 'rgba(255,255,255,0.85)',
+      color: t.onAccent,
+      opacity: 0.8,
       marginTop: 2,
     },
     heroDisabled: { opacity: 0.5 },
@@ -95,7 +107,8 @@ export const createStyles = (isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
-      paddingVertical: 12,
+      minHeight: TouchTarget.min + 12,
+      paddingVertical: 10,
       paddingHorizontal: 12,
       borderRadius: radii.md,
     },
@@ -105,20 +118,20 @@ export const createStyles = (isDark: boolean) =>
       borderRadius: radii.xl,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     rowIconLive: {
-      backgroundColor: isDark ? '#123A2A' : '#DFF5E9',
+      backgroundColor: t.liveSoft,
     },
     rowTextBlock: { flex: 1 },
     rowLabel: {
       ...typography.button,
       fontWeight: '600',
-      color: themeColors(isDark).text,
+      color: t.text,
     },
     rowDescription: {
       ...typography.caption,
-      color: '#8E8E93',
+      color: t.textSecondary,
       marginTop: 2,
     },
     rowDisabled: { opacity: 0.4 },
@@ -134,51 +147,48 @@ export const createStyles = (isDark: boolean) =>
       gap: 12,
     },
     listItemActive: {
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     listTitle: {
       ...typography.button,
       fontWeight: '600',
-      color: themeColors(isDark).text,
+      color: t.text,
     },
     listMeta: {
       ...typography.footnote,
-      color: '#8E8E93',
+      color: t.textSecondary,
       marginTop: 2,
     },
     /* El código pasa a ser un detalle pequeñito, no el protagonista. */
     codeChip: {
       ...typography.micro,
       fontWeight: '700',
-      color: isDark ? '#8E8E93' : '#8A8A8E',
+      color: t.textMuted,
       fontVariant: ['tabular-nums'],
     },
 
     /* --- Varios --- */
     sectionTitle: {
-      ...typography.micro,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
-      color: themeColors(isDark).textSecondary,
+      ...typography.sectionLabel,
+      color: t.textSecondary,
       paddingHorizontal: 12,
       paddingTop: 6,
     },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)',
+      backgroundColor: t.separator,
       marginVertical: 2,
       marginHorizontal: 12,
     },
     description: {
       ...typography.subhead,
       lineHeight: 20,
-      color: themeColors(isDark).textSecondary,
+      color: t.textSecondary,
       paddingHorizontal: 12,
     },
     error: {
       ...typography.caption,
-      color: SwipeColors.remove,
+      color: t.danger,
       paddingHorizontal: 12,
       fontWeight: '600',
     },
@@ -190,11 +200,9 @@ export const createStyles = (isDark: boolean) =>
       gap: 6,
     },
     fieldLabel: {
-      ...typography.caption,
+      ...typography.footnote,
       fontWeight: '600',
-      color: themeColors(isDark).textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
+      color: t.textSecondary,
     },
     buttons: {
       flexDirection: 'row',
@@ -204,30 +212,35 @@ export const createStyles = (isDark: boolean) =>
     },
     btn: {
       flex: 1,
-      paddingVertical: 13,
+      minHeight: TouchTarget.min,
       borderRadius: radii.md,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    btnPrimary: { backgroundColor: accent(isDark) },
+    btnPrimary: { backgroundColor: t.accent },
     btnSecondary: {
       backgroundColor: isDark
         ? Palette.dark.cardRaised
         : Palette.light.backgroundSunken,
     },
     btnDisabled: { opacity: 0.45 },
-    btnPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+    btnPrimaryText: {
+      ...typography.button,
+      fontWeight: '700',
+      color: t.onAccent,
+    },
     btnSecondaryText: {
-      color: themeColors(isDark).text,
+      color: t.text,
       ...typography.button,
       fontWeight: '600',
     },
     backRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      alignSelf: 'flex-start',
       gap: 6,
+      minHeight: TouchTarget.min,
       paddingHorizontal: 12,
-      paddingBottom: 2,
     },
     backText: {
       ...typography.subhead,
@@ -235,5 +248,6 @@ export const createStyles = (isDark: boolean) =>
       color: accent(isDark),
     },
   });
+};
 
 export type ChoirSheetStyles = ReturnType<typeof createStyles>;

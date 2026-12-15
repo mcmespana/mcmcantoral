@@ -11,7 +11,7 @@
  *     directo»; y, discreto, «Dirigir» con el código del evento.
  *  4. **Repertorios de hoy**: los de la edición de ahora del evento (NUNCA
  *     los de otros años: `services/repertorios/eventos.ts`) en un carrusel,
- *     con su hora y el que está «EN CURSO» (`utils/eventBlocks.ts`), y «Ver
+ *     con su hora y el que está «En curso» (`utils/eventBlocks.ts`), y «Ver
  *     evento» (sus años anteriores, archivados).
  *  5. **Tus playlists**: «+ Nueva» y la que recibe el «+» primero; «Ver
  *     todas». Las copias de trabajo de los repertorios no salen.
@@ -77,6 +77,9 @@ import { h } from '@/utils/haptics';
 
 export { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 
+/** «Ver todas» mide ~18 pt de alto: se toca como 44 (`TouchTarget.min`). */
+const SEE_ALL_SLOP = { top: 13, bottom: 13, left: 12, right: 12 };
+
 /**
  * Los repertorios de la edición de ahora del evento, en el orden del día:
  * los que nombre la config o, si no, los de su evento y su año. Antes, sin
@@ -93,9 +96,17 @@ export function useEventBlocks(event: CantoralEvent | undefined): {
   }, [event, current]);
 }
 
-export default function HomeSections() {
+export default function HomeSections({
+  gutter = spacing.md,
+}: {
+  /**
+   * Margen lateral de la lista que nos contiene: los carruseles salen hasta
+   * el borde (sin cortarse a 16 pt de él) y arrancan alineados con el resto.
+   */
+  gutter?: number;
+} = {}) {
   const t = useTheme();
-  const styles = useMemo(() => createStyles(t), [t]);
+  const styles = useMemo(() => createStyles(t, gutter), [t, gutter]);
   const config = useCantoralConfig();
   const v = useListVocab();
   const choir = useChoirSession();
@@ -183,7 +194,7 @@ export default function HomeSections() {
               <PressableFeedback.Highlight />
               <LiveDot />
               <View style={styles.flex}>
-                <Text style={styles.kicker}>EN DIRECTO</Text>
+                <Text style={styles.context}>En directo</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {liveText.title}
                 </Text>
@@ -205,12 +216,14 @@ export default function HomeSections() {
             <View key="choir" style={[styles.card, styles.liveCard]}>
               <LiveDot />
               <View style={styles.flex}>
-                <Text style={styles.kicker}>TU CORO ESTÁ EN DIRECTO</Text>
+                <Text style={styles.context}>Tu coro está en directo</Text>
                 <Text style={styles.cardTitle} numberOfLines={1}>
                   {c.title}
                 </Text>
                 {c.by?.name ? (
-                  <Text style={styles.cardMeta}>dirige {c.by.name}</Text>
+                  <Text style={styles.cardMeta} numberOfLines={1}>
+                    dirige {c.by.name}
+                  </Text>
                 ) : null}
               </View>
               {live.role !== 'master' ? (
@@ -280,9 +293,9 @@ export default function HomeSections() {
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Repertorios')}
-          hitSlop={10}
+          hitSlop={SEE_ALL_SLOP}
           accessibilityRole="button"
-          accessibilityLabel="Ver todas tus playlists y los eventos"
+          accessibilityLabel={`${v.seeAll}: ${v.yours.toLowerCase()} y los eventos`}
         >
           <Text style={styles.seeAll}>{v.seeAll}</Text>
         </PressableFeedback>
@@ -290,40 +303,73 @@ export default function HomeSections() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.stripScroll}
         contentContainerStyle={styles.strip}
       >
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            setCreating(true);
-          }}
-          style={[styles.repCard, styles.newCard]}
-          accessibilityRole="button"
-          accessibilityLabel="Nueva playlist"
-        >
-          <PressableFeedback.Highlight />
-          <MaterialIcons name="add" size={26} color={t.accentText} />
-          <Text style={styles.newCardText}>Nueva playlist</Text>
-        </PressableFeedback>
+        {/* Invitación solo mientras no hay más que la de serie: luego crear
+            vive en el «+» de la barra y en «Ver todas», y la tarjeta solo
+            empujaba las playlists de verdad fuera de la pantalla. */}
+        {ordered.length < 2 ? (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              setCreating(true);
+            }}
+            style={[styles.repCard, styles.newCard]}
+            accessibilityRole="button"
+            accessibilityLabel={v.newOne}
+          >
+            <PressableFeedback.Highlight />
+            {/* Neutra: el ámbar de Inicio es el «+» de la barra (la acción
+                principal). */}
+            <MaterialIcons name="add" size={24} color={t.textSecondary} />
+            <Text style={styles.newCardText} numberOfLines={2}>
+              {v.newOne}
+            </Text>
+          </PressableFeedback>
+        ) : null}
         {ordered.map((rep) => {
           const d = reps.durationOf(rep);
-          const active = rep.id === reps.playlistId;
+          // Con una sola no hay nada que distinguir.
+          const active = rep.id === reps.playlistId && ordered.length > 1;
           return (
             <PressableFeedback
               key={rep.id}
               onPress={() => openCantoral('Repertorio', { id: rep.id })}
-              style={[styles.repCard, active && styles.repCardActive]}
+              style={styles.repCard}
               accessibilityRole="button"
-              accessibilityLabel={`${displayListName(rep.name, v)}${active ? ', la que estás usando: lo que añades va aquí' : ''}`}
+              accessibilityLabel={`${displayListName(rep.name, v)}${rep.id === reps.playlistId ? `, ${v.theOne} donde se añaden las canciones` : ''}`}
             >
               <PressableFeedback.Highlight />
-              <Text style={styles.repName} numberOfLines={2}>
-                {displayListName(rep.name, v)}
-              </Text>
-              <Text style={styles.cardMeta} numberOfLines={1}>
-                {rep.date ? `${shortDate(rep.date)} · ` : ''}
-                {repertorioMeta(rep, d.seconds, d.unknownSongs)}
-              </Text>
+              <View>
+                <Text style={styles.repName} numberOfLines={2}>
+                  {displayListName(rep.name, v)}
+                </Text>
+                {/* La fecha, en su línea: con ella delante, la de abajo
+                    juntaba tres datos con dos puntitos. */}
+                {rep.date ? (
+                  <Text style={styles.cardMeta} numberOfLines={1}>
+                    {shortDate(rep.date)}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={styles.repMetaRow}>
+                {/* La que recibe el «+» de las canciones: un icono discreto,
+                    no un borde ámbar (el ámbar es de la acción principal). */}
+                {active ? (
+                  <MaterialIcons
+                    name="playlist-add-check"
+                    size={16}
+                    color={t.textSecondary}
+                  />
+                ) : null}
+                <Text
+                  style={[styles.cardMeta, styles.repMeta]}
+                  numberOfLines={1}
+                >
+                  {repertorioMeta(rep, d.seconds, d.unknownSongs)}
+                </Text>
+              </View>
             </PressableFeedback>
           );
         })}
@@ -397,11 +443,8 @@ function EventCard({
   const showAction = mine || !!event.liveKey;
   return (
     <View style={[styles.card, styles.eventCard]}>
-      <Text style={styles.kicker}>
-        {[shortDate(event.date), event.place]
-          .filter(Boolean)
-          .join(' · ')
-          .toUpperCase()}
+      <Text style={styles.context} numberOfLines={1}>
+        {[shortDate(event.date), event.place].filter(Boolean).join(' · ')}
       </Text>
       <Text style={styles.eventTitle} accessibilityRole="header">
         {event.title}
@@ -477,7 +520,7 @@ const BLOCK_CARD_W = 168;
 
 /**
  * «Repertorios de hoy»: un carrusel con la hora de cada uno, el que está
- * «EN CURSO» marcado y los que ya han pasado apagados. Se abre por el que
+ * «En curso» marcado y los que ya han pasado apagados. Se abre por el que
  * toca (`blockFocusIndex`). Solo los de la edición de ahora; si aún no hay
  * ninguno, lo dice, y «Ver evento» lleva a los de años anteriores.
  */
@@ -524,7 +567,7 @@ function EventBlocks({
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Evento', { id: eventId })}
-          hitSlop={10}
+          hitSlop={SEE_ALL_SLOP}
           accessibilityRole="button"
           accessibilityLabel="Ver el evento: todos sus repertorios y años anteriores"
         >
@@ -549,6 +592,7 @@ function EventBlocks({
         ref={scroller}
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={styles.stripScroll}
         contentContainerStyle={styles.strip}
         onContentSizeChange={() => {
           // Una vez: abrir por el bloque que toca, sin animar.
@@ -572,7 +616,7 @@ function EventBlocks({
               style={[
                 styles.repCard,
                 styles.blockCard,
-                isNow && styles.repCardActive,
+                isNow && styles.blockNow,
               ]}
               accessibilityRole="button"
               accessibilityLabel={`Repertorio ${pack.name}, ${slot.a11y}, ${repertorioMeta(pack, d.seconds, d.unknownSongs)}`}
@@ -612,7 +656,7 @@ export function repertorioDurationLabel(seconds: number): string {
     : `${Math.round(seconds / 60)} min`;
 }
 
-const createStyles = (t: ReturnType<typeof useTheme>) =>
+const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
   StyleSheet.create({
     flex: { flex: 1 },
     card: {
@@ -628,9 +672,13 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.md,
       minHeight: TouchTarget.live,
     },
-    kicker: {
-      ...typography.overline,
-      color: t.accentText,
+    // El contexto encima del título («En directo», «sáb 19 dic · Auditorio»):
+    // en minúsculas y en gris. Antes, mayúsculas con tracking en ámbar
+    // (kicker): el ámbar ya lo lleva la acción y el rojo, el punto.
+    context: {
+      ...typography.caption,
+      fontWeight: '600',
+      color: t.textSecondary,
     },
     cardTitle: {
       ...typography.title,
@@ -739,7 +787,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'space-between',
       marginTop: spacing.lg,
       marginBottom: spacing.sm,
-      paddingHorizontal: spacing.xs,
+      // La columna de las etiquetas es la del contenido de las tarjetas
+      // (`spacing.md` dentro de su borde), igual que «Categorías».
+      paddingHorizontal: spacing.md,
     },
     sectionLabel: {
       ...typography.sectionLabel,
@@ -750,9 +800,14 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.accentText,
       fontWeight: '600',
     },
+    // El carrusel sale del margen de la lista hasta el borde de la pantalla
+    // (antes se cortaba a 16 pt del borde, con un canto duro).
+    stripScroll: {
+      marginHorizontal: -gutter,
+    },
     strip: {
       gap: spacing.sm,
-      paddingRight: spacing.md,
+      paddingHorizontal: gutter,
     },
     repCard: {
       width: 168,
@@ -765,7 +820,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderColor: 'transparent',
       overflow: 'hidden',
     },
-    repCardActive: {
+    // El repertorio EN CURSO del evento: lo que está vivo va en ámbar.
+    blockNow: {
       borderColor: t.accent,
     },
     newCard: {
@@ -773,13 +829,24 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing.xs,
-      backgroundColor: t.accentSoft,
+      backgroundColor: 'transparent',
+      borderColor: t.separator,
     },
     newCardText: {
       ...typography.subhead,
       fontWeight: '600',
-      color: t.accentText,
+      color: t.textSecondary,
       textAlign: 'center',
+    },
+    repMetaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginTop: 2,
+    },
+    repMeta: {
+      flexShrink: 1,
+      marginTop: 0,
     },
     repName: {
       ...typography.title,
@@ -790,8 +857,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.xs,
       justifyContent: 'flex-start',
     },
+    // En frase, no en mayúsculas: es dato («En curso · 11:00»), no rótulo.
     blockKicker: {
-      ...typography.overline,
+      ...typography.caption,
+      fontWeight: '600',
       color: t.textSecondary,
       fontVariant: ['tabular-nums'],
     },

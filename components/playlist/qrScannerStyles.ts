@@ -9,8 +9,14 @@
 import { StyleSheet } from 'react-native';
 import { radii } from '@/constants/uiStyles';
 import { FRAME_SIZE } from './QrScanFrame';
-import colors from '@/constants/colors';
+import { Palette, TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
+
+/** Siempre oscuro (ver arriba): los roles del modo oscuro. */
+const dark = Palette.dark;
+
+/** Tinta del ✓ sobre el verde de éxito (el blanco no se leía). */
+export const CHECK_INK = dark.background;
 
 /** Penumbra que rodea el hueco de escaneo. */
 const DIM = 'rgba(0,0,0,0.62)';
@@ -58,7 +64,7 @@ export const styles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: radii.pillFull,
-    backgroundColor: colors.green,
+    backgroundColor: dark.success,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -79,12 +85,12 @@ export const styles = StyleSheet.create({
   title: {
     flex: 1,
     color: '#FFFFFF',
-    fontSize: 17,
+    ...typography.title,
     fontWeight: '700',
   },
   closeBtn: {
-    width: 40,
-    height: 40,
+    width: TouchTarget.min,
+    height: TouchTarget.min,
     borderRadius: radii.xl,
     alignItems: 'center',
     justifyContent: 'center',
@@ -102,13 +108,13 @@ export const styles = StyleSheet.create({
   },
   help: {
     color: 'rgba(255,255,255,0.85)',
-    fontSize: 14.5,
+    ...typography.subhead,
     fontWeight: '600',
     textAlign: 'center',
   },
   hintText: {
     color: '#FFD8D6',
-    fontSize: 14.5,
+    ...typography.subhead,
     fontWeight: '700',
     textAlign: 'center',
     backgroundColor: 'rgba(255,69,58,0.35)',
@@ -119,35 +125,37 @@ export const styles = StyleSheet.create({
   },
   foundText: {
     color: '#FFFFFF',
-    fontSize: 20,
+    ...typography.h2,
     fontWeight: '800',
     textAlign: 'center',
   },
 
   // --- Permiso denegado ----------------------------------------------------
   deniedTitle: {
-    color: '#F5F5F7',
+    color: dark.text,
     ...typography.h3,
     fontWeight: '700',
     marginTop: 6,
     textAlign: 'center',
   },
   deniedText: {
-    color: '#AEAEB2',
+    color: dark.textSecondary,
     ...typography.subhead,
     lineHeight: 20,
     textAlign: 'center',
   },
   deniedBtn: {
     marginTop: 10,
-    paddingVertical: 12,
+    minHeight: TouchTarget.min,
+    justifyContent: 'center',
     paddingHorizontal: 22,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    backgroundColor: dark.accent,
   },
+  // Tinta oscura sobre el ámbar (el blanco no se leía).
   deniedBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+    ...typography.button,
     fontWeight: '700',
+    color: dark.onAccent,
   },
 });

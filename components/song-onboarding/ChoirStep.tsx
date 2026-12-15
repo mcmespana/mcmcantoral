@@ -24,6 +24,7 @@ import {
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { useMyChoir } from '@/hooks/useMyChoir';
+import { useListVocab } from '@/hooks/useListVocab';
 import {
   createChoir,
   listChoirs,
@@ -51,6 +52,7 @@ export default function ChoirStep({
   const { choir: myChoir, setChoir } = useMyChoir();
   const { deviceId } = useChoirSession();
   const { settings } = useAppSettings();
+  const v = useListVocab();
 
   const [choirs, setChoirs] = useState<Choir[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -138,7 +140,7 @@ export default function ChoirStep({
               palette={p}
               icon="groups"
               title={c.name}
-              desc={`${n} ${n === 1 ? 'playlist' : 'playlists'}`}
+              desc={`${n} ${n === 1 ? v.one : v.many}`}
               active={myChoir?.id === c.id}
               onPress={() => setChoir({ id: c.id, name: c.name })}
             />
@@ -165,8 +167,8 @@ export default function ChoirStep({
             onSubmitEditing={() => void register()}
           />
           <Text style={[styles.formHint, { color: p.textSecondary }]}>
-            Cualquiera podrá elegirlo y subirle playlists, así que ponle el
-            nombre por el que lo conoce la gente.
+            Cualquiera podrá elegirlo y subirle {v.many}: ponle el nombre por el
+            que se le conoce.
           </Text>
           {createError ? (
             <Text
@@ -220,7 +222,7 @@ export default function ChoirStep({
               Registrar mi coro
             </Text>
             <Text style={[styles.addDesc, { color: p.textSecondary }]}>
-              Si el tuyo no está en la lista
+              Si no está en la lista
             </Text>
           </View>
         </PressableFeedback>

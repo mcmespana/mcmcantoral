@@ -216,7 +216,7 @@ it(
     // 3. Pantalla completa (en el ⋯ de la barra de abajo desde el
     //    05/12/2026), con el tono con el que se veía.
     await tocar(await screen.findByLabelText('Más opciones de la canción'));
-    await tocar(await screen.findByLabelText('Pantalla completa (atril)'));
+    await tocar(await screen.findByLabelText('Pantalla completa'));
     await waitFor(() =>
       expect(screen).toHavePathname('/cancionero/pantalla-completa'),
     );
@@ -254,9 +254,7 @@ it('una canción abierta en frío por su ruta se lee del catálogo', async () =>
     } as never,
     { initialUrl: '/cancionero/cancion?filename=vienen.cho' },
   );
-  expect(
-    await screen.findByLabelText('Solo la letra: quitar los menús'),
-  ).toBeTruthy();
+  expect(await screen.findByLabelText(/^Solo la letra/)).toBeTruthy();
   expect(screen.queryByText('No encontramos esta canción')).toBeNull();
   // Debajo, las categorías (`unstable_settings.anchor`): atrás vuelve a ellas.
   await act(async () => router.back());

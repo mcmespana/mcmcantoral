@@ -107,8 +107,18 @@ export function subcategoryLabel(
 /** Alto aproximado de una fila de canción (título + autor), para el esqueleto. */
 export const SONG_ROW_HEIGHT = 64;
 
-/** Margen lateral de la lista en modo etiqueta (tarjetas por categoría). */
+/** Margen lateral de la columna de la lista (tarjetas, buscador, chips). */
 export const TAG_LIST_INSET = spacing.md;
+/** El mismo margen en pantalla ancha (iPad), con la columna centrada. */
+export const LIST_INSET_WIDE = 20;
+
+/** «1 canción», «2 canciones», «1 canción encontrada»… */
+export function songCountLabel(count: number, searching: boolean): string {
+  const one = count === 1;
+  return `${count} ${one ? 'canción' : 'canciones'}${
+    searching ? (one ? ' encontrada' : ' encontradas') : ''
+  }`;
+}
 
 /**
  * Texto sobre el que busca el buscador. Además del título y el autor incluye

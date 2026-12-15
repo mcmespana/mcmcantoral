@@ -4,11 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import AppTextField from '@/components/ui/AppTextField';
 import { MaterialIcons } from '@/components/ui/icons';
-import { SwipeColors, themeColors } from '@/constants/colors';
+import { themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useTheme } from '@/hooks/useTheme';
 import { h } from '@/utils/haptics';
 import type { MediaLink } from '@/utils/songEditor';
 
@@ -22,6 +23,7 @@ export default function LinksField({
   onChange: (links: MediaLink[]) => void;
 }) {
   const theme = themeColors(useColorScheme() === 'dark');
+  const roles = useTheme();
   const edit = (i: number, patch: Partial<MediaLink>) =>
     onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   return (
@@ -57,7 +59,7 @@ export default function LinksField({
             <MaterialIcons
               name="remove-circle-outline"
               size={22}
-              color={SwipeColors.remove}
+              color={roles.danger}
             />
           </PressableFeedback>
         </View>
@@ -67,12 +69,15 @@ export default function LinksField({
           h.tap();
           onChange([...links, { label: '', url: '' }]);
         }}
+        hitSlop={{ top: spacing.xs, bottom: spacing.xs }}
         style={[styles.add, { backgroundColor: theme.backgroundSunken }]}
         accessibilityRole="button"
         accessibilityLabel={`Añadir enlace a ${title}`}
       >
         <MaterialIcons name="add" size={16} color={theme.link} />
-        <Text style={[styles.addText, { color: theme.link }]}>Enlace</Text>
+        <Text style={[styles.addText, { color: theme.link }]}>
+          Añadir enlace
+        </Text>
       </PressableFeedback>
     </View>
   );

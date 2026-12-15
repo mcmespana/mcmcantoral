@@ -104,7 +104,7 @@ function PruebasBody() {
           {lista.length
             ? quedan
               ? `${quedan} por probar. Enchufa, prueba y toca el resultado.`
-              : 'Todo probado. ¡Buen trabajo!'
+              : 'Todo probado.'
             : 'No hay nada por probar ni averiado.'}
         </Text>
 

@@ -8,11 +8,12 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import BottomSheet from './BottomSheet';
-import colors, { Colors, themeColors } from '@/constants/colors';
+import { Colors, themeColors } from '@/constants/colors';
 import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
 import typography from '@/constants/typography';
+import { theme as paletteFor } from '@/constants/theme';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
 /** Respiro entre cerrar esta hoja y abrir lo siguiente (otro Modal). */
@@ -80,7 +81,7 @@ export default function ContextMenuSheet({
           const color = action.disabled
             ? theme.icon
             : action.destructive
-              ? colors.accent
+              ? paletteFor(isDark).danger
               : theme.text;
           return (
             <TouchableOpacity

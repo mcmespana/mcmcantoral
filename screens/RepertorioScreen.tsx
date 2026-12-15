@@ -20,15 +20,7 @@
  *    SIEMPRE un directo tuyo, nunca el del evento.
  */
 import React, { useMemo, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Platform,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -39,6 +31,7 @@ import ContextMenuSheet, {
 } from '@/components/ContextMenuSheet';
 import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
+import { confirmAsync } from '@/utils/confirmDialog';
 import { useTheme } from '@/hooks/useTheme';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
@@ -209,22 +202,23 @@ export default function RepertorioScreen() {
             label: 'Borrar',
             icon: 'delete-outline' as const,
             destructive: true,
-            onPress: () => {
-              const go = () => {
-                reps.remove(rep.id);
-                router.back();
-              };
-              if (Platform.OS === 'web') go();
-              else
-                Alert.alert(`¿Borrar «${rep.name}»?`, undefined, [
-                  { text: 'Cancelar', style: 'cancel' },
-                  { text: 'Borrar', style: 'destructive', onPress: go },
-                ]);
+            onPress: async () => {
+              // En web también se pregunta (antes se borraba sin aviso).
+              const ok = await confirmAsync({
+                title: `¿Borrar «${displayListName(rep.name, v)}»?`,
+                message: 'No se puede deshacer.',
+                confirmLabel: 'Borrar',
+                destructive: true,
+              });
+              if (!ok) return;
+              reps.remove(rep.id);
+              router.back();
             },
           },
         ]),
   ];
 
+  const songCount = rep.items.filter(isSong).length;
   const meta = [
     rep.date ? shortDate(rep.date) : null,
     rep.start ?? null,
@@ -233,7 +227,7 @@ export default function RepertorioScreen() {
         ? editionLabel(edition.group, edition.edition)
         : (rep.event ?? null)
       : (rep.choir?.name ?? rep.event ?? null),
-    `${rep.items.filter(isSong).length} canciones`,
+    songCount === 1 ? '1 canción' : `${songCount} canciones`,
     duration && duration.seconds > 0
       ? `${duration.unknownSongs ? '~' : ''}${repertorioDurationLabel(duration.seconds)}`
       : null,
@@ -263,7 +257,9 @@ export default function RepertorioScreen() {
                 value={renaming}
                 onChangeText={setRenaming}
                 onSubmitEditing={() => {
-                  reps.rename(rep.id, renaming);
+                  // Un nombre vacío no borra el que había.
+                  const name = renaming.trim();
+                  if (name) reps.rename(rep.id, name);
                   setRenaming(null);
                 }}
                 onBlur={() => setRenaming(null)}
@@ -426,6 +422,9 @@ export default function RepertorioScreen() {
             key: 'more',
             icon: 'more-horiz',
             label: 'Más opciones',
+            // Fijo al final: con cuatro botones en un móvil estrecho la tira
+            // se desplaza y el «⋯» se quedaba fuera de la pantalla.
+            pin: true,
             onPress: () => setMenu(true),
           },
         ]}
@@ -526,6 +525,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.accentText,
       minWidth: 22,
       textAlign: 'right',
+      fontVariant: ['tabular-nums'],
     },
     songTitle: { ...typography.body, fontWeight: '600', color: t.text },
     missing: { color: t.textMuted },

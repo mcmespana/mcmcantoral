@@ -53,7 +53,13 @@ export default function SectionHeader({
         {label}
       </Text>
       {actionLabel && onAction ? (
-        <TouchableOpacity activeOpacity={0.7} onPress={onAction}>
+        <TouchableOpacity
+          activeOpacity={0.7}
+          onPress={onAction}
+          accessibilityRole="button"
+          // La etiqueta mide ~16 pt de alto: se toca como 44.
+          hitSlop={{ top: 14, bottom: 14, left: 12, right: 12 }}
+        >
           <Text style={[styles.action, { color: labelColor }]}>
             {actionLabel}
           </Text>
@@ -72,5 +78,5 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 12,
   },
-  action: { fontSize: 12, fontWeight: '700' },
+  action: { ...typography.footnote, fontWeight: '700' },
 });

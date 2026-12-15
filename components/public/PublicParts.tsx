@@ -7,7 +7,7 @@
  *
  * Colores y tamaños: `constants/publicScreen.ts` (siempre en oscuro).
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -307,6 +307,31 @@ const STATUS_COPY: Record<
   },
 };
 
+/**
+ * Tras este rato «conectando», se dice que algo va lento (la wifi del
+ * concierto, sin datos): sin esto, el público ve «un segundo» para siempre.
+ */
+export const SLOW_CONNECT_MS = 12_000;
+
+const SLOW_COPY = {
+  title: 'Seguimos buscando…',
+  body: 'Revisa que tienes internet. En cuanto empiece el directo, la letra sale sola.',
+};
+
+/** ¿Lleva «conectando» más de `SLOW_CONNECT_MS`? */
+function useSlowConnect(connecting: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!connecting) return;
+    const t = setTimeout(() => setSlow(true), SLOW_CONNECT_MS);
+    return () => {
+      clearTimeout(t);
+      setSlow(false);
+    };
+  }, [connecting]);
+  return connecting && slow;
+}
+
 export function PublicEmpty({
   T,
   status,
@@ -317,7 +342,10 @@ export function PublicEmpty({
   /** La primera del repertorio, si se sabe («Empezamos con…»). */
   firstTitle?: string | null;
 }) {
-  const copy = STATUS_COPY[status];
+  const slow = useSlowConnect(status === 'connecting');
+  const copy = slow
+    ? { ...STATUS_COPY.connecting, ...SLOW_COPY }
+    : STATUS_COPY[status];
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>

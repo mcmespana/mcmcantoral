@@ -102,7 +102,7 @@ const createStyles = (isDark: boolean, edgeInset: number) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingHorizontal: edgeInset + spacing.xs,
+      paddingHorizontal: edgeInset,
     },
     label: {
       ...typography.caption,
