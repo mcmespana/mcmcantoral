@@ -15,9 +15,9 @@ leyendo el código.
 ## Checklist
 
 - [x] 1. Base compartida — `components/ui/*`, `BottomSheet`, `ContextMenuSheet`
-- [ ] 2. Inicio — `CategoriesScreen`, `components/home/`, onboarding
-- [ ] 3. Lista de canciones — `SongListScreen`, `SongListItem`, `screens/song-list/`
-- [ ] 4. Atril — `SongDetailScreen`, `components/song-detail/`, `SongDisplay`, `SongControls`, hojas de tono y letra
+- [x] 2. Inicio — `CategoriesScreen`, `components/home/`, onboarding (acdd877 c65dccf e71cd8e 94797d3)
+- [x] 3. Lista de canciones — `SongListScreen`, `SongListItem`, `screens/song-list/` (aadfd3d de4f0e9 aa60e22 a7ece40 9fb98f8 2bf0db4)
+- [x] 4. Atril — `SongDetailScreen`, `components/song-detail/`, `SongDisplay`, `SongControls`, hojas de tono y letra (ce27ed8 f8bd368 1829225 531c1a6)
 - [ ] 5. Pantalla completa — `SongFullscreenScreen`
 - [ ] 6. Directo — `components/live/`
 - [ ] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen`
