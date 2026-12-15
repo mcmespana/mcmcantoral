@@ -360,13 +360,22 @@ export function LiveConsoleBody({
         <View
           style={styles.stat}
           accessible
-          accessibilityLabel={`Conectados: ${presence.total}${via ? `. ${via}` : ''}`}
+          accessibilityLabel={`Conectados: ${presence.total}${via ? `. ${via}` : ''}${
+            code ? `. Para seguir, la clave ${code}` : ''
+          }`}
         >
           <Text style={styles.statLabel}>Conectados</Text>
           <Text style={[styles.statValue, styles.tabular]}>
             {presence.total}
           </Text>
           {via ? <Text style={styles.statMeta}>{via}</Text> : null}
+          {/* La clave, a la vista para dictarla (antes, dentro del botón
+              «Aviso libre, compartir (1234)…»). */}
+          {code ? (
+            <Text style={[styles.statMeta, styles.tabular]}>
+              Para seguir, la clave {code}
+            </Text>
+          ) : null}
         </View>
 
         <View
@@ -426,7 +435,7 @@ export function LiveConsoleBody({
           <PressableFeedback.Highlight />
           <MaterialIcons name="campaign" size={22} color={t.text} />
           <Text style={styles.moreText} numberOfLines={1}>
-            Aviso libre, compartir{code ? ` (${code})` : ''}…
+            Aviso libre, QR y compartir
           </Text>
         </PressableFeedback>
 

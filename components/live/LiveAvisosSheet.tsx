@@ -339,12 +339,16 @@ export default function LiveAvisosSheet({
                   {code}
                 </Text>
               </View>
-              <View style={styles.keyBox}>
-                <Text style={styles.keyLabel}>Código para dirigir</Text>
-                <Text style={styles.keyValue} selectable>
-                  {live.masterPin ?? '—'}
-                </Text>
-              </View>
+              {/* Sin el código (lo tiene quien abrió): lo dice la ayuda,
+                  sin una caja con «—». */}
+              {live.masterPin ? (
+                <View style={styles.keyBox}>
+                  <Text style={styles.keyLabel}>Código para dirigir</Text>
+                  <Text style={styles.keyValue} selectable>
+                    {live.masterPin}
+                  </Text>
+                </View>
+              ) : null}
             </View>
             <Text style={styles.help}>
               {live.masterPin

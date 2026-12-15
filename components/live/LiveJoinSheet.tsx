@@ -399,9 +399,11 @@ export default function LiveJoinSheet({
                     <Text style={styles.rowTitle} numberOfLines={1}>
                       {f.title}
                     </Text>
-                    <Text style={styles.help}>
-                      Clave {keyOfSessionId(f.sessionId) ?? '—'}
-                    </Text>
+                    {keyOfSessionId(f.sessionId) ? (
+                      <Text style={styles.help}>
+                        Clave {keyOfSessionId(f.sessionId)}
+                      </Text>
+                    ) : null}
                   </View>
                   <MaterialIcons
                     name="chevron-right"

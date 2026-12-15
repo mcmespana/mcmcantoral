@@ -453,7 +453,7 @@ export default function LiveLayer({
                 <PressableFeedback.Highlight />
                 <MaterialIcons name="sync" size={20} color={t.accentText} />
                 <Text style={styles.catalogText}>
-                  Quien dirige tiene un cantoral más nuevo · Actualizar
+                  Actualizar el cantoral: quien dirige tiene uno más nuevo
                 </Text>
               </PressableFeedback>
             ) : null}
