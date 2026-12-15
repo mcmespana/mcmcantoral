@@ -18,6 +18,7 @@ import { PressableFeedback } from 'heroui-native';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { themeColors } from '@/constants/colors';
+import { TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -83,7 +84,8 @@ export default function NewSongStart({
   status,
   onReady,
 }: {
-  status: EditorStatus | null;
+  /** `undefined` mientras se pregunta; `null` si el cantoral no contesta. */
+  status: EditorStatus | null | undefined;
   onReady: (title: string, cho: string, category?: string) => void;
 }) {
   const isDark = useColorScheme() === 'dark';
@@ -198,7 +200,7 @@ export default function NewSongStart({
           keyboardType={pasting === 'url' ? 'url' : 'default'}
           placeholderTextColor={theme.textMuted}
           style={[
-            styles.textArea,
+            pasting === 'url' ? styles.urlField : styles.textArea,
             { color: theme.text, backgroundColor: theme.backgroundSunken },
           ]}
         />
@@ -209,17 +211,31 @@ export default function NewSongStart({
           onPress={() => void fromText()}
           disabled={!text.trim()}
         />
+        {/* Sin esto, la única salida era la ✕, que cierra el editor entero. */}
+        <PressableFeedback
+          onPress={() => setPasting(false)}
+          style={styles.back}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.backText, { color: theme.link }]}>
+            Elegir otra forma
+          </Text>
+        </PressableFeedback>
       </ScrollView>
     );
   }
 
-  // Las fotos salen siempre: si no se pueden usar ahora, dice por qué.
+  // Las fotos salen siempre: si no se pueden usar ahora, dice por qué. Mientras
+  // se pregunta al cantoral no se da por perdido (antes salía «Sin conexión»
+  // nada más abrir, hasta que contestaba).
   const photoBlock =
-    status === null
-      ? 'Sin conexión con el cantoral'
-      : !status.ai
-        ? 'El cantoral no tiene la IA activada'
-        : null;
+    status === undefined
+      ? 'Conectando con el cantoral…'
+      : status === null
+        ? 'Sin conexión'
+        : !status.ai
+          ? 'El cantoral no tiene la IA activada'
+          : null;
   const options = [
     ...(Platform.OS !== 'web'
       ? [
@@ -265,8 +281,8 @@ export default function NewSongStart({
     >
       {status === null && (
         <Text style={[styles.hint, { color: theme.textSecondary }]}>
-          Sin conexión con el cantoral: no se pueden leer fotos ni crear
-          canciones ahora mismo.
+          Sin conexión con el cantoral: puedes preparar la letra, pero ni leer
+          fotos ni crear la canción hasta que vuelva.
         </Text>
       )}
       <View style={[styles.group, { backgroundColor: theme.backgroundSunken }]}>
@@ -290,7 +306,7 @@ export default function NewSongStart({
             accessibilityState={{ disabled: 'disabled' in o && !!o.disabled }}
           >
             <MaterialIcons name={o.icon} size={24} color={theme.link} />
-            <View style={styles.flex}>
+            <View style={styles.text}>
               <Text style={[styles.optionTitle, { color: theme.text }]}>
                 {o.title}
               </Text>
@@ -315,7 +331,7 @@ export default function NewSongStart({
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  text: { flex: 1, minWidth: 0 },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -326,13 +342,26 @@ const styles = StyleSheet.create({
   hint: { ...typography.caption },
   textArea: {
     fontFamily: MONO,
-    fontSize: 15,
+    fontSize: typography.button.fontSize,
     lineHeight: 24,
     minHeight: 320,
     padding: spacing.md,
     borderRadius: radii.md,
     textAlignVertical: 'top',
   },
+  /** Un enlace es una línea: un campo de 320 de alto no decía «pega aquí». */
+  urlField: {
+    ...typography.body,
+    minHeight: TouchTarget.min + spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.md,
+  },
+  back: {
+    minHeight: TouchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backText: { ...typography.button },
   group: { borderRadius: radii.lg, overflow: 'hidden' },
   option: {
     flexDirection: 'row',

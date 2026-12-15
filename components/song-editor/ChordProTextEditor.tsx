@@ -11,7 +11,15 @@
  *   tamaño, interlineado y márgenes. Solo cambia el color, nunca la medida.
  */
 import React, { useMemo } from 'react';
-import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputSelectionChangeEvent,
+} from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { ChordProColors, themeColors } from '@/constants/colors';
@@ -39,9 +47,15 @@ const isWeb = Platform.OS === 'web';
 interface Props {
   value: string;
   onChange: (text: string) => void;
+  /** Dónde está el cursor: los atajos insertan ahí, no al final. */
+  onSelectionChange?: (sel: { start: number; end: number }) => void;
 }
 
-export default function ChordProTextEditor({ value, onChange }: Props) {
+export default function ChordProTextEditor({
+  value,
+  onChange,
+  onSelectionChange,
+}: Props) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
   const palette = isDark ? ChordProColors.dark : ChordProColors.light;
@@ -77,6 +91,10 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
   ));
 
   const box = [styles.box, { backgroundColor: theme.backgroundSunken }];
+  const onSelection = onSelectionChange
+    ? (e: TextInputSelectionChangeEvent) =>
+        onSelectionChange(e.nativeEvent.selection)
+    : undefined;
   const placeholder = '[Do]Letra con los a[Sol]cordes entre corchetes';
 
   return (
@@ -97,6 +115,7 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
           <TextInput
             value={value}
             onChangeText={onChange}
+            onSelectionChange={onSelection}
             multiline
             autoCapitalize="sentences"
             autoCorrect={false}
@@ -118,6 +137,7 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
       ) : (
         <TextInput
           onChangeText={onChange}
+          onSelectionChange={onSelection}
           multiline
           autoCapitalize="sentences"
           autoCorrect={false}
@@ -161,7 +181,7 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
         </View>
       ) : null}
 
-      <Legend palette={palette} textColor={theme.textSecondary} />
+      <Legend palette={palette} />
     </View>
   );
 }
@@ -169,10 +189,8 @@ export default function ChordProTextEditor({ value, onChange }: Props) {
 /** Qué significa cada color, una vez y pequeño. */
 function Legend({
   palette,
-  textColor,
 }: {
   palette: (typeof ChordProColors)['light' | 'dark'];
-  textColor: string;
 }) {
   const items: [string, string][] = [
     ['[Acorde]', palette.chord],
@@ -189,12 +207,16 @@ function Legend({
           {label}
         </Text>
       ))}
-      <Text style={[styles.legendItem, { color: textColor }]}> </Text>
     </View>
   );
 }
 
-/** Atajos para insertar lo típico al final. */
+/**
+ * Atajos para insertar lo típico donde está el cursor (o al final, si aún no
+ * se ha tocado el texto). En una sola fila que se desliza: el editor los deja
+ * fijos arriba mientras bajas por la letra, y tres filas de botones se comían
+ * media pantalla con el teclado fuera.
+ */
 export function ChordProHelpers({
   onInsert,
   onScore,
@@ -216,7 +238,12 @@ export function ChordProHelpers({
     ['Arreglo', '\n{arr: }\n'],
   ];
   return (
-    <View style={styles.helpers}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="always"
+      contentContainerStyle={styles.helpers}
+    >
       {items.map(([label, snippet]) => (
         <PressableFeedback
           key={label}
@@ -224,6 +251,7 @@ export function ChordProHelpers({
             h.tap();
             onInsert(snippet);
           }}
+          hitSlop={HELPER_SLOP}
           style={[styles.helper, { backgroundColor: theme.backgroundSunken }]}
           accessibilityRole="button"
           accessibilityLabel={`Añadir ${label}`}
@@ -240,6 +268,7 @@ export function ChordProHelpers({
             h.tap();
             onScore();
           }}
+          hitSlop={HELPER_SLOP}
           style={[styles.helper, { backgroundColor: theme.backgroundSunken }]}
           accessibilityRole="button"
           accessibilityLabel="Añadir una partitura (teclado o grabar)"
@@ -250,9 +279,12 @@ export function ChordProHelpers({
           </Text>
         </PressableFeedback>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
+
+/** 36 de alto + 4 arriba y abajo: los 44 de toque sin engordar la fila. */
+const HELPER_SLOP = { top: spacing.xs, bottom: spacing.xs };
 
 const styles = StyleSheet.create({
   root: { gap: spacing.sm },
@@ -294,8 +326,15 @@ const styles = StyleSheet.create({
   ok: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   okText: { ...typography.caption },
   legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
-  legendItem: { fontFamily: MONO, fontSize: 12, lineHeight: 18 },
-  helpers: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  legendItem: { ...typography.footnote, fontFamily: MONO, lineHeight: 18 },
+  helpers: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
+    // Van de borde a borde (el editor les quita el margen): que el primero
+    // quede alineado con la letra.
+    paddingHorizontal: spacing.md,
+  },
   helper: {
     flexDirection: 'row',
     alignItems: 'center',

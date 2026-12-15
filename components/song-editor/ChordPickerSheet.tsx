@@ -10,6 +10,7 @@ import BottomSheet from '@/components/BottomSheet';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import AppTextField from '@/components/ui/AppTextField';
 import { KeyPillColors, themeColors } from '@/constants/colors';
+import { theme as roles } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -60,24 +61,26 @@ function Body({ used, notation, current, onPick }: Props) {
                   h.select();
                   onPick(chord);
                 }}
+                // El que ya tiene, marcado sin relleno: el ámbar lleno es
+                // de «Poner», la acción de la hoja.
                 style={[
                   styles.chip,
                   {
                     backgroundColor: on
-                      ? theme.link
+                      ? roles(isDark).accentSoft
                       : isDark
                         ? KeyPillColors.bgDark
                         : KeyPillColors.bgLight,
+                    borderColor: on ? roles(isDark).accent : 'transparent',
                   },
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={`Acorde ${convertChord(chord, notation)}`}
+                accessibilityState={{ selected: on }}
               >
                 <Text
-                  style={[
-                    styles.chipText,
-                    { color: on ? theme.background : theme.link },
-                  ]}
+                  style={[styles.chipText, { color: theme.link }]}
+                  numberOfLines={1}
                 >
                   {convertChord(chord, notation)}
                 </Text>
@@ -119,6 +122,7 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: spacing.md - spacing.xs,
     borderRadius: radii.md,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
