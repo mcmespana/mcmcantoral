@@ -137,8 +137,6 @@ Hoy (código):
       lo ve quien dirige (es quien lo sabe): a los demás no se les inventa.
 - [x] **Chips de subcategoría** bajo la fila de Navidad (5/12): «Clásicos ·
       Actuales · …»; un toque y entras ya filtrado (`SongsList` con `sub`).
-- [ ] Falta: poner `start` en los bloques de 2026 al publicarlos (`packs.py`,
-      repo del cantoral) y verlo en la build.
 - [x] Navidad la primera y la tarjeta del evento existen; **solo se encienden
       con `songs/cantoralConfig`** (§5).
 
@@ -185,8 +183,6 @@ publicar ese nodo, pisaría lo del Panel: **no debe**.
 - **Bloques**: los de 2026 aún no están; **se usan los de 2025 de forma
   temporal** (los que haya en `songs/packs`). Si no se marca ninguno, la app
   enseña todos los de `songs/packs` (`HomeSections.tsx`).
-- [ ] Cuando estén los de 2026: publicarlos con `packs.py publish` y cambiar
-      la selección en el Panel (`07` §4.2).
 - [ ] Editor de `livePresets` (avisos del evento) y `reactions` en el Panel.
 
 ## 6. Más adelante (anotado, sin plan todavía)
