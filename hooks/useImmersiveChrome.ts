@@ -14,7 +14,7 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { durations } from '@/constants/animations';
+import { durations, motionEasings } from '@/constants/animations';
 
 export const IMMERSIVE_HIDE_MS = 3500;
 /** Opacidad de lo que solo se atenúa con los controles escondidos. */
@@ -73,6 +73,9 @@ export function useImmersiveChrome(delay = IMMERSIVE_HIDE_MS) {
     anim.set(
       withTiming(shown ? 1 : 0, {
         duration: shown ? durations.quick : durations.slow,
+        // La curva por defecto arranca lenta: al tocar, los controles
+        // tardaban en asomar.
+        easing: motionEasings.out,
       }),
     );
   }, [shown, anim]);
