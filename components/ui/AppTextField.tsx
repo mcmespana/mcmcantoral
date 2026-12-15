@@ -7,7 +7,8 @@ import {
   Platform,
 } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { Colors, SwipeColors, themeColors } from '@/constants/colors';
+import { Colors, themeColors } from '@/constants/colors';
+import { theme as paletteFor } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import typography from '@/constants/typography';
 
@@ -30,15 +31,12 @@ interface AppTextFieldProps extends TextInputProps {
   error?: boolean;
 }
 
-const ACCENT = SwipeColors.add; // verde "completado" de iOS
-const ERROR = SwipeColors.remove; // rojo de error de iOS
-
 const AppTextField = forwardRef<TextInputInstance, AppTextFieldProps>(
   function AppTextField(
     {
       style,
       accentWhenFilled,
-      accentColor = ACCENT,
+      accentColor,
       error,
       value,
       multiline,
@@ -55,10 +53,13 @@ const AppTextField = forwardRef<TextInputInstance, AppTextFieldProps>(
     const bg = themeColors(isDark).background;
     const neutralBorder = themeColors(isDark).separator;
     const filled = accentWhenFilled && !!(value && String(value).trim());
+    // Por defecto, el ámbar de texto del tema (era el verde de iOS de
+    // SwipeColors) y el rojo `danger` para el error.
+    const pal = paletteFor(isDark);
     const borderColor = error
-      ? ERROR
+      ? pal.danger
       : focused || filled
-        ? accentColor
+        ? (accentColor ?? pal.accentText)
         : neutralBorder;
 
     return (
