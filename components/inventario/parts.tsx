@@ -76,16 +76,24 @@ export function CatIcon({
   );
 }
 
-/** El color de la cinta de una zona: un punto con borde (sirve el blanco). */
+/**
+ * El color de la cinta de una zona: un punto con borde (sirve el blanco).
+ * Con `reserve`, un sitio sin color deja su hueco: así los nombres de una
+ * lista de sitios quedan alineados aunque alguno no lleve cinta.
+ */
 export function ZoneDot({
   color,
   size = 10,
+  reserve,
 }: {
   color?: ZoneColor;
   size?: number;
+  reserve?: boolean;
 }) {
   const t = useTheme();
-  if (!color) return null;
+  if (!color) {
+    return reserve ? <View style={{ width: size, height: size }} /> : null;
+  }
   return (
     <View
       style={{
@@ -287,13 +295,19 @@ export function Choice({
   );
 }
 
-/** «Sin conexión · 3 cambios se mandan al volver». Nada si todo va bien. */
+/**
+ * «Sin conexión · 3 cambios se mandan al volver». Nada si todo va bien. La
+ * usan todas las pantallas del área técnica (inventario y montajes), con
+ * `offline` para decir otra cosa cuando no hay red ni nada pendiente.
+ */
 export function SyncLine({
   online,
   pending,
+  offline = 'Sin conexión · ves lo último que tenía este móvil',
 }: {
   online: boolean;
   pending: number;
+  offline?: string;
 }) {
   const t = useTheme();
   if (online && !pending) return null;
@@ -312,7 +326,7 @@ export function SyncLine({
           ? `Mandando ${n}…`
           : pending
             ? `Sin conexión · ${n} se mandan al volver`
-            : 'Sin conexión · ves lo último que tenía este móvil'}
+            : offline}
       </Text>
     </View>
   );

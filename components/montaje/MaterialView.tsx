@@ -192,7 +192,6 @@ export default function MaterialView({
         }
         value={phase}
         onChange={onPhase}
-        accentColor={t.accent}
         accessibilityLabel={
           fija
             ? 'Fase de la instalación (para todo el equipo)'

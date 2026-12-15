@@ -23,6 +23,7 @@ import {
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
+import { SyncLine } from '@/components/inventario/parts';
 import MaterialView from '@/components/montaje/MaterialView';
 import TeamsView from '@/components/montaje/TeamsView';
 import PanelView from '@/components/montaje/PanelView';
@@ -47,7 +48,6 @@ import EmptyState from '@/components/ui/EmptyState';
 import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
-import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useMontaje, useMontajes } from '@/hooks/useMontajes';
 import {
@@ -153,6 +153,15 @@ function MontajeBody({ id }: { id: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [form, setForm] = useState<'edit' | 'dup' | null>(null);
   const [focusTeam, setFocusTeam] = useState<string | null>(null);
+  // Sin red y sin copia en este móvil, el montaje no puede llegar: tras un
+  // momento se dice, en vez de dejar la rueda girando para siempre.
+  const hasMontaje = !!montaje;
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (hasMontaje) return;
+    const timer = setTimeout(() => setWaited(true), 2500);
+    return () => clearTimeout(timer);
+  }, [hasMontaje]);
 
   // Al llegar los datos: lo tuyo si estás en un equipo; si no, el material.
   // Ajustado en el render (patrón de React), no en un efecto: así no se pinta
@@ -188,6 +197,12 @@ function MontajeBody({ id }: { id: string }) {
             icon="construction"
             title="Este montaje ya no está"
             subtitle="Lo ha borrado alguien del equipo."
+          />
+        ) : waited && ready && !online ? (
+          <EmptyState
+            icon="cloud-off"
+            title="Sin conexión"
+            subtitle="Este montaje aún no está guardado en este móvil. Se abre en cuanto haya conexión."
           />
         ) : (
           <ActivityIndicator color={t.accentText} />
@@ -259,23 +274,13 @@ function MontajeBody({ id }: { id: string }) {
     setSection(s);
   };
 
-  const syncLine =
-    !online || pending ? (
-      <View style={styles.sync} accessibilityLiveRegion="polite">
-        <MaterialIcons
-          name={online ? 'cloud-upload' : 'cloud-off'}
-          size={18}
-          color={t.textSecondary}
-        />
-        <Text style={styles.syncText}>
-          {online
-            ? `Mandando ${pending} cambio${pending === 1 ? '' : 's'}…`
-            : pending
-              ? `Sin conexión · ${pending} cambio${pending === 1 ? '' : 's'} se mandan al volver`
-              : 'Sin conexión · lo que marques se manda al volver'}
-        </Text>
-      </View>
-    ) : null;
+  const syncLine = (
+    <SyncLine
+      online={online}
+      pending={pending}
+      offline="Sin conexión · lo que marques se manda al volver"
+    />
+  );
   const kicker = fija
     ? ['Instalación', meta ? lugarInstalacion(ix, meta) : undefined]
         .filter(Boolean)
@@ -699,11 +704,4 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       fontWeight: '600',
       marginTop: spacing.xs,
     },
-    sync: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.xs,
-    },
-    syncText: { ...typography.caption, color: t.textSecondary, flex: 1 },
   });

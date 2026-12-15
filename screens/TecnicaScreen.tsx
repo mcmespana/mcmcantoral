@@ -164,7 +164,7 @@ function TecnicaBody() {
                 accessibilityLabel={`${z.lugar.name}, ${z.n} unidades`}
               >
                 <PressableFeedback.Highlight />
-                <ZoneDot color={z.color} size={14} />
+                <ZoneDot color={z.color} size={14} reserve />
                 <Text style={styles.rowTitle}>{z.lugar.name}</Text>
                 <Text style={styles.rowN}>{z.n}</Text>
                 <MaterialIcons

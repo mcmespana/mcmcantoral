@@ -78,7 +78,14 @@ export default function EquipoBaseScreen() {
         {state?.repertorio.name ?? 'Directo'}
         {code ? ` · clave ${code}` : ''}
       </Text>
-      <Text style={styles.song} numberOfLines={3}>
+      {/* Se lee a un metro: grande, pero un título largo encoge en vez de
+          cortarse («Somos hijas de la Iglesia» no cabe a 88 pt en un móvil). */}
+      <Text
+        style={styles.song}
+        numberOfLines={3}
+        adjustsFontSizeToFit
+        minimumFontScale={0.4}
+      >
         {state?.song?.title ?? state?.song?.filename ?? 'Sin canción todavía'}
       </Text>
       {state && state.index >= 0 ? (
@@ -167,7 +174,11 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     song: { ...typography.display, color: t.text },
     meta: { ...typography.body, color: t.textSecondary },
     next: { ...typography.h3, color: t.textSecondary },
-    countdown: { ...typography.h1, color: t.accentText },
+    countdown: {
+      ...typography.h1,
+      color: t.accentText,
+      fontVariant: ['tabular-nums'],
+    },
     mt: { marginTop: spacing.sm },
     stats: {
       flexDirection: 'row',
@@ -183,6 +194,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderRadius: radii.lg,
       padding: spacing.md,
     },
-    statValue: { ...typography.h0, color: t.text },
+    statValue: {
+      ...typography.h0,
+      color: t.text,
+      fontVariant: ['tabular-nums'],
+    },
     statLabel: { ...typography.caption, color: t.textSecondary },
   });

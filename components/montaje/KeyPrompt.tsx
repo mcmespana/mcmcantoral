@@ -9,6 +9,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
+import KeyboardScroll from '@/components/ui/KeyboardScroll';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
@@ -68,6 +69,8 @@ export function KeyPrompt({
           setWrong(false);
         }}
         onSubmitEditing={submit}
+        // En la puerta no hay nada más que hacer que escribirla.
+        autoFocus={!compact}
         placeholder="Contraseña"
         placeholderTextColor={t.textMuted}
         secureTextEntry
@@ -102,20 +105,26 @@ export default function TechGate({ children }: { children: React.ReactNode }) {
     return <View style={{ flex: 1, backgroundColor: t.background }} />;
   }
   if (keys.tecnico) return <>{children}</>;
+  // En un `KeyboardScroll`: centrada en una pantalla de 844 pt, el teclado
+  // tapaba el botón «Entrar» (y en Android, también el campo).
   return (
-    <View style={[gateStyles.screen, { backgroundColor: t.background }]}>
+    <KeyboardScroll
+      style={{ backgroundColor: t.background }}
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={gateStyles.content}
+    >
       <KeyPrompt
         scope="tecnico"
         title="Equipo técnico"
         body="El material, los equipos y las tareas de cada montaje. Es solo para el equipo: pon su contraseña."
       />
-    </View>
+    </KeyboardScroll>
   );
 }
 
 const gateStyles = StyleSheet.create({
-  screen: {
-    flex: 1,
+  content: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: spacing.lg,
   },

@@ -158,57 +158,65 @@ export default function PanelView({
                       color: healthColor(hl),
                     };
             return (
-              <Pressable
+              // Cada baldosa en su celda (ancho exacto y medio hueco a cada
+              // lado): con `space-between`, una última fila de dos dejaba un
+              // agujero en el medio.
+              <View
                 key={team.id}
-                onPress={() => onOpenTeam(team.id)}
-                style={({ pressed }) => [
-                  styles.tile,
-                  { width: cols === 1 ? '100%' : `${100 / cols - 2}%` },
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  st.total
-                    ? `${team.name}: ${pctLabel(st.pct)}, ${st.done} de ${st.total}. ${state.label}`
-                    : `${team.name}: sin tareas en esta fase`
-                }
+                style={[styles.cell, { width: `${100 / cols}%` }]}
               >
-                <Text style={styles.tileName} numberOfLines={1}>
-                  {team.name}
-                </Text>
-                {st.total ? (
-                  <>
-                    <View style={styles.tileRow}>
-                      <Text style={styles.tilePct}>{pctLabel(st.pct)}</Text>
-                      <Text style={styles.tileCount}>
-                        {st.done}/{st.total}
-                      </Text>
-                    </View>
-                    <ProgressBar
-                      pct={st.pct}
-                      tone={
-                        st.pct >= 1
-                          ? 'success'
-                          : st.done === 0
-                            ? 'muted'
-                            : HEALTH_TONE[hl]
-                      }
-                    />
-                    <View style={styles.health}>
-                      <MaterialIcons
-                        name={state.icon}
-                        size={18}
-                        color={state.color}
+                <Pressable
+                  onPress={() => onOpenTeam(team.id)}
+                  style={({ pressed }) => [
+                    styles.tile,
+                    pressed && styles.pressed,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    st.total
+                      ? `${team.name}: ${pctLabel(st.pct)}, ${st.done} de ${st.total}. ${state.label}`
+                      : `${team.name}: sin tareas en esta fase`
+                  }
+                >
+                  <Text style={styles.tileName} numberOfLines={2}>
+                    {team.name}
+                  </Text>
+                  {st.total ? (
+                    <>
+                      <View style={styles.tileRow}>
+                        <Text style={styles.tilePct}>{pctLabel(st.pct)}</Text>
+                        <Text style={styles.tileCount}>
+                          {st.done}/{st.total}
+                        </Text>
+                      </View>
+                      <ProgressBar
+                        pct={st.pct}
+                        tone={
+                          st.pct >= 1
+                            ? 'success'
+                            : st.done === 0
+                              ? 'muted'
+                              : HEALTH_TONE[hl]
+                        }
                       />
-                      <Text style={[styles.healthText, { color: state.color }]}>
-                        {state.label}
-                      </Text>
-                    </View>
-                  </>
-                ) : (
-                  <Text style={styles.empty}>Sin tareas en esta fase</Text>
-                )}
-              </Pressable>
+                      <View style={styles.health}>
+                        <MaterialIcons
+                          name={state.icon}
+                          size={18}
+                          color={state.color}
+                        />
+                        <Text
+                          style={[styles.healthText, { color: state.color }]}
+                        >
+                          {state.label}
+                        </Text>
+                      </View>
+                    </>
+                  ) : (
+                    <Text style={styles.empty}>Sin tareas en esta fase</Text>
+                  )}
+                </Pressable>
+              </View>
             );
           })}
         </View>
@@ -264,10 +272,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      rowGap: spacing.md,
+      marginHorizontal: -spacing.sm / 2,
+      rowGap: spacing.sm,
     },
+    cell: { paddingHorizontal: spacing.sm / 2 },
     tile: {
+      flexGrow: 1,
       backgroundColor: t.card,
       borderRadius: radii.lg,
       padding: spacing.md,

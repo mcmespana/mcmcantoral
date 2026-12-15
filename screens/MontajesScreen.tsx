@@ -16,6 +16,7 @@ import { PressableFeedback } from 'heroui-native';
 import TechGate from '@/components/montaje/KeyPrompt';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
 import { ProgressBar } from '@/components/montaje/parts';
+import { SyncLine } from '@/components/inventario/parts';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
 import ContextMenuSheet, {
@@ -190,22 +191,7 @@ function MontajesList() {
           { paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg },
         ]}
       >
-        {!store.online || store.pending ? (
-          <View style={styles.sync} accessibilityLiveRegion="polite">
-            <MaterialIcons
-              name={store.online ? 'cloud-upload' : 'cloud-off'}
-              size={18}
-              color={t.textSecondary}
-            />
-            <Text style={styles.syncText}>
-              {store.online
-                ? `Mandando ${store.pending} cambio${store.pending === 1 ? '' : 's'}…`
-                : store.pending
-                  ? `Sin conexión · ${store.pending} cambio${store.pending === 1 ? '' : 's'} se mandan al volver`
-                  : 'Sin conexión · ves lo último que tenía este móvil'}
-            </Text>
-          </View>
-        ) : null}
+        <SyncLine online={store.online} pending={store.pending} />
 
         {instalaciones.length ? (
           <>
@@ -342,13 +328,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       alignSelf: 'center',
     },
     flex: { flex: 1 },
-    sync: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-    },
-    syncText: { ...typography.caption, color: t.textSecondary, flex: 1 },
     card: {
       backgroundColor: t.card,
       borderRadius: radii.lg,

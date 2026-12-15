@@ -551,7 +551,7 @@ function InventarioBody() {
                 accessibilityState={{ expanded: !isFolded }}
                 accessibilityLabel={`${g.title}, ${g.qty} unidades`}
               >
-                <ZoneDot color={g.color} size={12} />
+                <ZoneDot color={g.color} size={12} reserve={by === 'lugar'} />
                 <Text style={styles.groupTitle} numberOfLines={2}>
                   {g.title}
                 </Text>
@@ -576,7 +576,8 @@ function InventarioBody() {
                   accessibilityRole="button"
                   accessibilityLabel={`Añadir en ${g.title}`}
                 >
-                  <MaterialIcons name="add" size={22} color={t.accentText} />
+                  {/* Gris: un «+» ámbar en cada grupo competía con «Añadir». */}
+                  <MaterialIcons name="add" size={22} color={t.textSecondary} />
                 </Pressable>
               ) : null}
             </View>

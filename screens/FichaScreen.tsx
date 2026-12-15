@@ -18,6 +18,7 @@
  */
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Linking,
   Pressable,
@@ -59,6 +60,7 @@ import typography from '@/constants/typography';
 import {
   colorDe,
   dondeLabel,
+  estadoLabel,
   inventarioStore,
   lugarDe,
   piezaName,
@@ -182,17 +184,20 @@ function FichaBody({
 
   if (!ficha) {
     return (
-      <View style={styles.screen}>
+      <View style={[styles.screen, styles.center]}>
         {screenOptions}
-        <EmptyState
-          icon="inventory-2"
-          title={state.loaded ? 'Este material ya no está' : 'Cargando…'}
-          subtitle={
-            state.loaded
-              ? 'Lo han borrado del inventario (quizá desde otro móvil).'
-              : undefined
-          }
-        />
+        {state.loaded ? (
+          <EmptyState
+            icon="inventory-2"
+            title="Este material ya no está"
+            subtitle="Lo han borrado del inventario (quizá desde otro móvil)."
+          />
+        ) : (
+          <ActivityIndicator
+            color={t.textSecondary}
+            accessibilityLabel="Cargando"
+          />
+        )}
       </View>
     );
   }
@@ -323,7 +328,7 @@ function FichaBody({
           accessibilityLabel={[
             lote ? `Lote de ${p.qty}` : label,
             p.code ? `código ${p.code}` : '',
-            p.st !== 'bien' ? p.st : '',
+            p.st !== 'bien' ? estadoLabel(p.st) : '',
             dueno ? `de ${dueno}` : '',
             fuera ? `${fuera} fuera` : '',
           ]
@@ -524,7 +529,7 @@ function FichaBody({
           sitios.map((s) => (
             <View key={s.label} style={styles.card}>
               <View style={styles.sitioHead}>
-                <ZoneDot color={s.color} />
+                <ZoneDot color={s.color} reserve />
                 <Text style={styles.sitioTitle} numberOfLines={2}>
                   {s.label}
                 </Text>
@@ -750,6 +755,7 @@ function FichaBody({
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: t.background },
+    center: { alignItems: 'center', justifyContent: 'center' },
     content: {
       padding: spacing.md,
       gap: spacing.sm,
