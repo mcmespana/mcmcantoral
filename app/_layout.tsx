@@ -14,6 +14,7 @@ import {
   DarkTheme,
   DefaultTheme,
 } from 'expo-router/react-navigation';
+import { Appearance, Platform } from 'react-native';
 import { usePathname, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -37,6 +38,7 @@ import MaintenanceScreen from '@/components/MaintenanceScreen';
 import UpdateRequiredScreen from '@/components/UpdateRequiredScreen';
 import FirebaseConfigErrorScreen from '@/components/FirebaseConfigErrorScreen';
 import { useToast } from '@/contexts/AppToastContext';
+import { useAppSettings } from '@/contexts/AppSettingsContext';
 import { useVersionGate } from '@/contexts/VersionGateContext';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { isPublicPath } from '@/services/live/publicView';
@@ -142,6 +144,18 @@ function InnerLayout() {
   useIncomingPlaylist(handleIncomingPlaylist);
 
   useStatusBarTheme(pathname);
+  // iOS: que el sistema sepa el tema de la APP, no solo el del móvil. Con la
+  // app en oscuro (lo de serie) y el iPhone en claro, iOS pintaba la barra de
+  // estado (y teclado, alertas y menús nativos) en claro: hora y batería en
+  // negro sobre el fondo negro. En Android cambiar el modo noche puede
+  // recrear la actividad: allí basta con el `StatusBar` de abajo.
+  const { settings: appSettings } = useAppSettings();
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    Appearance.setColorScheme(
+      appSettings.theme === 'system' ? 'unspecified' : appSettings.theme,
+    );
+  }, [appSettings.theme]);
   // Analítica: sin EXPO_PUBLIC_APTABASE_KEY no hace nada (D-15).
   useScreenTracking();
   // Web: título de la pestaña del navegador según la pantalla.
