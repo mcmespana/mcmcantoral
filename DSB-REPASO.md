@@ -23,6 +23,6 @@ leyendo el código.
 - [x] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen` (edd9f74 c2fb4aa db056b6 d3beb8d)
 - [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (revisado, sin cambios)
 - [x] 9. Afinador — `TunerScreen`, `components/tuner/`
-- [ ] 10. Editor — `SongEditorScreen`, `components/song-editor/`
+- [x] 10. Editor — `SongEditorScreen`, `components/song-editor/` (d43bf32 5fd35f7 685993d 6785c3a)
 - [x] 11. Área técnica — `Tecnica`, `Montaje*`, `Evento`, `EquipoBase`, `Lugares`, `Pruebas`, `Inventario`, `Ficha`, `Alta`, `Revisar` (8dea27e 750b615 3818722 0517ffa; Alta y Revisar, solo por encima)
-- [ ] 12. Resto — `PublicLyricsScreen`, `AjustesSheet`, pantallas de sistema, `CommandPalette`, apuntes, medios, etiquetas
+- [x] 12. Resto — `PublicLyricsScreen`, `AjustesSheet`, pantallas de sistema, `CommandPalette`, apuntes, medios, etiquetas (letra pública «Seguimos buscando…», Ajustes, aviso de error; apuntes/medios/etiquetas escaneados sin cambios: el reproductor es oscuro a propósito)

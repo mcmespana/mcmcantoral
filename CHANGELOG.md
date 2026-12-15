@@ -4,6 +4,39 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-15 08:15 — Repaso entero de la interfaz (Emil, antislop, detalles)
+
+Doce secciones, una a una (checklist y commits en `DSB-REPASO.md`). Lo que
+se nota:
+
+- **Fallos arreglados.** «Cerrar el directo» lo terminaba para todos sin
+  preguntar; «Quitar» de «Ahora hacemos» no salía en canciones sin
+  secciones; en la web, borrar un repertorio no pedía confirmación; el «⋯»
+  del repertorio se salía de la pantalla; un montaje sin red ni copia se
+  quedaba cargando para siempre; en Pantalla completa, «atrás» de Android
+  no cerraba bien y el botón de atril tapaba una velocidad; en el editor el
+  teclado tapaba la última línea y tocar media sílaba ponía el acorde en la
+  siguiente.
+- **Un solo ámbar por pantalla.** El segmentado activo es neutro (rol nuevo
+  `cardSelected`), los botones dejan de salir en marrón, la acción
+  destructiva del menú va en rojo, los campos de texto marcan el foco en el
+  ámbar del tema (era el verde de iOS).
+- **Legible con datos reales.** Tonos con mayúsculas solo en la nota
+  (`keyLabel`: «LAadd9», no «LAADD9»), plurales («1 canción»), títulos a dos
+  líneas, vídeo/audio junto al autor para que el título no se parta, rejilla
+  del iPad sin huecos, cifras tabulares, zonas táctiles de 44 (56 en el
+  directo).
+- **Movimiento.** Todo con `motionEasings`/`springs` de la casa, nada de la
+  curva por defecto que arranca lenta, ≤ 300 ms y «reducir movimiento»
+  respetado (menú «⋯», cajones, aviso del directo, controles que se apagan).
+- **iPad.** Barra del Atril con texto; editor con la vista previa al lado.
+- **Textos.** Sin emojis de adorno ni rótulos en mayúsculas, «Avisar de un
+  error», la bienvenida más corta, la letra pública avisa si tarda.
+- **Carga.** El esqueleto de las listas tiene la forma de la lista (en la
+  web era transparente).
+- Desarrollo: Metro y Jest ignoran `.claude/` (copias de trabajo de
+  agentes).
+
 ## 2026-12-14 21:15 — Un estribillo plegado siempre se puede leer en su página
 
 - **En páginas (iPad, escritorio, pantalla completa con el pedal)**, un
