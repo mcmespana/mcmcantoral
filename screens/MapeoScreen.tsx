@@ -26,13 +26,13 @@ import {
   Text,
   TextInput,
   View,
+  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
-import { ProgressBar } from '@/components/montaje/parts';
-import { ChipStrip, SyncLine } from '@/components/inventario/parts';
+import { ChipStrip } from '@/components/inventario/parts';
 import BottomBar, {
   BOTTOM_BAR_SPACE,
   type BottomBarItem,
@@ -46,6 +46,15 @@ import EmptyState from '@/components/ui/EmptyState';
 import FilterChip from '@/components/ui/FilterChip';
 import { MaterialIcons } from '@/components/ui/icons';
 import CanalCard, { type Vista } from '@/components/mapeo/CanalCard';
+import MapeoCabecera from '@/components/mapeo/MapeoCabecera';
+import PonerCampoSheet from '@/components/mapeo/PonerCampoSheet';
+import TablaView from '@/components/mapeo/TablaView';
+import {
+  barraPrueba,
+  barraSeleccion,
+  barraVistas,
+  type VistaMapeo,
+} from '@/components/mapeo/mapeoBarra';
 import CanalDetalle, { MOTIVOS_FALLA } from '@/components/mapeo/CanalDetalle';
 import IaBanner from '@/components/mapeo/IaBanner';
 import RevisionView from '@/components/mapeo/RevisionView';
@@ -55,11 +64,10 @@ import PruebaLinea from '@/components/mapeo/PruebaLinea';
 import ImportarMapeoSheet from '@/components/mapeo/ImportarMapeoSheet';
 import MapeoFormSheet from '@/components/mapeo/MapeoFormSheet';
 import {
-  Pill,
+  FormaToggle,
   VistaEscenario,
   VistaMesa,
 } from '@/components/mapeo/MapeoBloques';
-import { mono } from '@/components/mapeo/parts';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { useMapeo, useMapeos } from '@/hooks/useMapeos';
@@ -73,6 +81,7 @@ import {
   progreso,
   revisar,
   seccionesPorId,
+  seguibles,
   siguiente,
   type Canal,
   type Hallazgo,
@@ -86,7 +95,6 @@ import {
   type DcaInfo,
   type Filtro,
 } from '@/services/mapeo/vistas';
-import { dateLabel } from '@/services/montaje';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -95,14 +103,7 @@ import { confirmAsync } from '@/utils/confirmDialog';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 
-type Seccion_ =
-  | 'todo'
-  | 'mesa'
-  | 'escenario'
-  | 'revisar'
-  | 'material'
-  | 'notas'
-  | 'prueba';
+type Seccion_ = VistaMapeo;
 
 const TITULOS: Partial<Record<Seccion_, string>> = {
   material: 'Material',
@@ -148,6 +149,12 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
   const [form, setForm] = useState<'edit' | 'dup' | null>(null);
   const [saltados, setSaltados] = useState<Set<string>>(new Set());
   const [fallaOpen, setFallaOpen] = useState<string | null>(null);
+  /** El lápiz: todo se ve igual, pero todo se puede cambiar. */
+  const [editando, setEditando] = useState(false);
+  /** Seleccionando varios canales (null: no). */
+  const [selec, setSelec] = useState<Set<string> | null>(null);
+  const [comoTabla, setComoTabla] = useState(false);
+  const [campoOpen, setCampoOpen] = useState(false);
 
   const panel = width >= 1024;
   const contentW = Math.min(panel ? width - PANEL : width, 1400);
@@ -165,9 +172,12 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       const s = mapeo.hz[x.id]?.s;
       return s === 'arreglado' || s === 'ignorado';
     });
+    const ideas = pend.filter((x) => x.nivel === 'mejora').length;
     return {
       sec: seccionesPorId(mapeo),
       pend,
+      ideas,
+      malos: pend.length - ideas,
       resueltos,
       todosHz,
       prog: progreso(mapeo),
@@ -185,7 +195,37 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
 
   const title = meta?.title ?? 'Mapeo';
   const screenOptions = (
-    <Stack.Screen options={{ title: TITULOS[vista] ?? title }} />
+    <Stack.Screen
+      options={{
+        title: selec
+          ? `${selec.size} elegido${selec.size === 1 ? '' : 's'}`
+          : (TITULOS[vista] ?? title),
+        headerRight:
+          mapeo && vista !== 'prueba'
+            ? () => (
+                <Pressable
+                  onPress={() => {
+                    h.toggle();
+                    setEditando((v) => !v);
+                  }}
+                  hitSlop={spacing.sm}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: editando }}
+                  accessibilityLabel={
+                    editando ? 'Terminar de editar' : 'Editar el mapeo'
+                  }
+                  style={[styles.lapiz, editando && styles.lapizOn]}
+                >
+                  <MaterialIcons
+                    name={editando ? 'check' : 'edit'}
+                    size={22}
+                    color={editando ? t.background : t.accentText}
+                  />
+                </Pressable>
+              )
+            : undefined,
+      }}
+    />
   );
 
   if (!mapeo || !calc) {
@@ -224,6 +264,18 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     h.tap();
     setSel(cid);
   };
+  const elegir = (cid: string) =>
+    setSelec((prev) => {
+      const next = new Set(prev ?? []);
+      if (next.has(cid)) next.delete(cid);
+      else next.add(cid);
+      return next;
+    });
+  const empezarSeleccion = (cid?: string) => {
+    h.menuOpen();
+    setSel(null);
+    setSelec(new Set(cid ? [cid] : []));
+  };
   const irACanal = (cid: string) => {
     setQuery('');
     setSel(cid);
@@ -238,6 +290,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
   };
   const go = (v: Seccion_) => {
     h.navigate();
+    if (v !== 'todo' && v !== 'mesa' && v !== 'escenario') setSelec(null);
     setQuery('');
     setVista(v);
   };
@@ -266,9 +319,10 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         dcaCount={dcaDe(c)?.canales.length}
         strip={strip}
         selected={sel === c.id}
-        onPress={() => abrir(c.id)}
-        onEstado={() => avanzar(c)}
-        onOpciones={() => abrir(c.id)}
+        checked={selec ? selec.has(c.id) : undefined}
+        onPress={() => (selec ? elegir(c.id) : abrir(c.id))}
+        onEstado={() => (selec ? elegir(c.id) : avanzar(c))}
+        onOpciones={() => (selec ? elegir(c.id) : empezarSeleccion(c.id))}
       />
     ) : null;
 
@@ -286,79 +340,26 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     );
 
   // ── Cabecera: dónde, cómo va, lo que no cuadra y la IA ────────────────────
-  const when = [dateLabel(meta?.date), meta?.place, meta?.mesa]
-    .filter(Boolean)
-    .join(' · ');
-  const fallan = prog.falla;
   const header = (
-    <View style={styles.header}>
-      {when ? <Text style={styles.when}>{when}</Text> : null}
-      <SyncLine
-        online={online}
-        pending={pending}
-        offline="Sin conexión · lo que marques se manda al volver"
-      />
-      <View style={styles.progressCard} accessibilityLiveRegion="polite">
-        <View style={styles.progressCols}>
-          <View style={styles.progressCol}>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>Conectados</Text>
-              <Text style={styles.progressN}>
-                {prog.con}/{prog.n}
-              </Text>
-            </View>
-            <ProgressBar pct={prog.n ? prog.con / prog.n : 0} tall />
-          </View>
-          <View style={styles.progressCol}>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>Probados</Text>
-              <Text style={styles.progressN}>
-                {prog.ok}/{prog.n}
-              </Text>
-            </View>
-            <ProgressBar
-              pct={prog.n ? prog.ok / prog.n : 0}
-              tone="success"
-              tall
-            />
-          </View>
-        </View>
-        <View style={styles.pills}>
-          {fallan ? (
-            <Pill
-              icon="report-problem"
-              color={t.danger}
-              label={fallan === 1 ? '1 falla' : `${fallan} fallan`}
-              onPress={() => {
-                setVista(
-                  vista === 'mesa' || vista === 'escenario' ? vista : 'todo',
-                );
-                setFiltro('falla');
-              }}
-            />
-          ) : null}
-          {calc.pend.length ? (
-            <Pill
-              icon="fact-check"
-              color={
-                calc.pend.some((x) => x.nivel === 'error')
-                  ? t.danger
-                  : t.accentText
-              }
-              label={`${calc.pend.length} por revisar`}
-              onPress={() => go('revisar')}
-            />
-          ) : null}
-          <IaBanner
-            ia={mapeo.ia}
-            compact
-            disabled={!online}
-            onPedir={pedirIa}
-            onVer={() => go('revisar')}
-          />
-        </View>
-      </View>
-    </View>
+    <MapeoCabecera
+      meta={meta}
+      prog={prog}
+      online={online}
+      pending={pending}
+      malos={calc.malos}
+      ideas={calc.ideas}
+      hayErrores={calc.pend.some((x) => x.nivel === 'error')}
+      ia={mapeo.ia}
+      editando={editando}
+      onFallan={() => {
+        setVista(vista === 'mesa' || vista === 'escenario' ? vista : 'todo');
+        setFiltro('falla');
+      }}
+      onRevisar={() => go('revisar')}
+      onPedirIa={pedirIa}
+      onDatos={() => setForm('edit')}
+      onListo={() => setEditando(false)}
+    />
   );
 
   const filtros = (
@@ -440,6 +441,34 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         ))}
       </View>
     );
+  } else if (vista === 'todo' && comoTabla) {
+    body = (
+      <TablaView
+        mapeo={mapeo}
+        filtro={filtro}
+        editando={editando}
+        sel={sel}
+        selec={selec}
+        onCanal={(cid) => (selec ? elegir(cid) : abrir(cid))}
+        onCambiar={actions.ponerCanalTalCual}
+        onAnadir={(sid) => {
+          actions.anadirFila(sid);
+        }}
+        onQuitar={(c) =>
+          void confirmAsync({
+            title: '¿Quitar esta fila?',
+            message: `«${c.origen || 'Fila libre'}» sale del mapeo para todo el equipo.`,
+            confirmLabel: 'Quitar',
+            destructive: true,
+          }).then((ok) => {
+            if (!ok) return;
+            h.remove();
+            actions.quitarFilas([c.id]);
+          })
+        }
+        onRenombrar={actions.renombrarSeccion}
+      />
+    );
   } else if (vista === 'todo') {
     body = mapeo.secciones
       .filter((s) => s.k !== 'tabla')
@@ -500,6 +529,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         ia={<IaBanner ia={mapeo.ia} onPedir={pedirIa} disabled={!online} />}
         onCanal={irACanal}
         onArreglar={actions.arreglar}
+        onArreglarVarios={actions.arreglarVarios}
         onMarcar={actions.hallazgo}
       />
     );
@@ -532,6 +562,42 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
   }
 
   const menuActions: ContextMenuAction[] = [
+    {
+      key: 'tabla',
+      label: comoTabla
+        ? 'Ver en tarjetas'
+        : 'Ver como tabla (como el documento)',
+      icon: comoTabla ? 'view-agenda' : 'table-chart',
+      onPress: () => {
+        setComoTabla((v) => !v);
+        go('todo');
+      },
+    },
+    {
+      key: 'editar',
+      label: editando ? 'Terminar de editar' : 'Editar el mapeo (lápiz)',
+      icon: 'edit',
+      onPress: () => setEditando((v) => !v),
+    },
+    {
+      key: 'selec',
+      label: 'Elegir varios canales',
+      icon: 'checklist',
+      onPress: () => {
+        if (vista !== 'mesa' && vista !== 'escenario') go('todo');
+        empezarSeleccion();
+      },
+    },
+    ...(meta?.fuente && /^https?:\/\//.test(meta.fuente)
+      ? [
+          {
+            key: 'original',
+            label: 'Abrir el documento original',
+            icon: 'open-in-new' as const,
+            onPress: () => void Linking.openURL(meta.fuente as string),
+          },
+        ]
+      : []),
     {
       key: 'prueba',
       label: 'Prueba de línea (canal a canal)',
@@ -625,140 +691,67 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     },
   ];
 
-  const revisarBadge = calc.pend.length ? String(calc.pend.length) : undefined;
+  const revisarBadge = calc.malos ? String(calc.malos) : undefined;
+  const enLista = vista === 'todo' || vista === 'mesa' || vista === 'escenario';
+  const elegibles = () =>
+    (query.trim() ? buscar(mapeo, query).map((r) => r.c) : seguibles(mapeo))
+      .filter(visible)
+      .map((c) => c.id);
   const barItems: BottomBarItem[] =
-    vista === 'prueba'
-      ? actual
-        ? [
-            {
-              key: 'ok',
-              icon: 'check',
-              label: 'Suena',
-              primary: true,
-              showLabel: true,
-              live: true,
-              grow: true,
-              onPress: () => {
-                h.success();
-                actions.marcar(actual.id, 'ok');
-              },
-            },
-            {
-              key: 'falla',
-              icon: 'report-problem',
-              label: 'No suena',
-              showLabel: true,
-              live: true,
-              onPress: () => {
-                h.menuOpen();
-                setFallaOpen(actual.id);
-              },
-            },
-            {
-              key: 'skip',
-              icon: 'skip-next',
-              label: 'Saltar',
-              showLabel: wide,
-              live: true,
-              onPress: () => {
-                h.tap();
-                setSaltados((s) => new Set(s).add(actual.id));
-              },
-            },
-            {
-              key: 'exit',
-              icon: 'close',
-              label: 'Salir de la prueba',
-              live: true,
-              pin: true,
-              onPress: () => go('todo'),
-            },
-          ]
-        : [
-            ...(saltados.size
-              ? [
-                  {
-                    key: 'again',
-                    icon: 'replay' as const,
-                    label: 'Repetir saltados',
-                    showLabel: true,
-                    live: true,
-                    primary: true,
-                    onPress: () => {
-                      h.tap();
-                      setSaltados(new Set());
-                    },
-                  },
-                ]
-              : []),
-            {
-              key: 'exit',
-              icon: 'close',
-              label: 'Salir de la prueba',
-              showLabel: true,
-              live: true,
-              onPress: () => go('todo'),
-            },
-          ]
-      : [
-          {
-            key: 'todo',
-            icon: 'view-list',
-            label: 'Todo',
-            showLabel: wide && vista === 'todo',
-            live: true,
-            active: vista === 'todo',
-            onPress: () => go('todo'),
+    selec && enLista
+      ? barraSeleccion({
+          n: selec.size,
+          wide,
+          editando,
+          onMarcar: (e) => {
+            actions.marcarVarios([...selec], e);
+            setSelec(null);
           },
-          {
-            key: 'mesa',
-            icon: 'tune',
-            label: 'Mesa',
-            showLabel: wide && vista === 'mesa',
-            live: true,
-            active: vista === 'mesa',
-            onPress: () => go('mesa'),
-          },
-          {
-            key: 'escenario',
-            icon: 'settings-input-component',
-            label: 'Escenario',
-            showLabel: wide && vista === 'escenario',
-            live: true,
-            active: vista === 'escenario',
-            onPress: () => go('escenario'),
-          },
-          {
-            key: 'revisar',
-            icon: 'fact-check',
-            label: 'Revisar',
-            showLabel: wide && vista === 'revisar',
-            live: true,
-            active: vista === 'revisar',
-            badge: revisarBadge,
-            liveDot: iaPidiendo,
-            onPress: () => go('revisar'),
-          },
-          {
-            key: 'more',
-            icon: 'more-horiz',
-            label: 'Más: prueba de línea, material, incidencias…',
-            live: true,
-            pin: true,
-            onPress: () => {
-              h.menuOpen();
-              setMenuOpen(true);
-            },
-          },
-        ];
+          onCambiar: () => setCampoOpen(true),
+          onQuitar: () =>
+            void confirmAsync({
+              title: `¿Quitar ${selec.size} filas?`,
+              message: 'Salen del mapeo para todo el equipo.',
+              confirmLabel: 'Quitar',
+              destructive: true,
+            }).then((ok) => {
+              if (!ok) return;
+              h.remove();
+              actions.quitarFilas([...selec]);
+              setSelec(null);
+            }),
+          onTodos: () => setSelec(new Set(elegibles())),
+          onCerrar: () => setSelec(null),
+        })
+      : vista === 'prueba'
+        ? barraPrueba({
+            hayActual: !!actual,
+            saltados: saltados.size,
+            wide,
+            onSuena: () => actual && actions.marcar(actual.id, 'ok'),
+            onNoSuena: () => actual && setFallaOpen(actual.id),
+            onSaltar: () =>
+              actual && setSaltados((x) => new Set(x).add(actual.id)),
+            onRepetir: () => setSaltados(new Set()),
+            onSalir: () => go('todo'),
+          })
+        : barraVistas({
+            vista,
+            wide,
+            revisarBadge,
+            iaPidiendo,
+            go,
+            onMas: () => setMenuOpen(true),
+          });
 
   const conBuscador =
     vista === 'todo' || vista === 'mesa' || vista === 'escenario';
   const detalle = sel ? (
     <CanalDetalle
-      key={sel}
+      key={`${sel}${editando ? '-e' : ''}`}
       mapeo={mapeo}
       cid={sel}
+      editar={editando}
       hallazgos={calc.todosHz.filter((x) => x.canales.includes(sel))}
       dca={(() => {
         const c = mapeo.canales.find((x) => x.id === sel);
@@ -788,6 +781,15 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         >
           {vista !== 'prueba' ? header : null}
           {conBuscador ? buscador : null}
+          {vista === 'todo' && !query.trim() ? (
+            <FormaToggle
+              tabla={comoTabla}
+              onChange={(v) => {
+                h.select();
+                setComoTabla(v);
+              }}
+            />
+          ) : null}
           {conBuscador && !query.trim() ? filtros : null}
           {body}
         </ScrollView>
@@ -889,6 +891,18 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         }}
       />
 
+      <PonerCampoSheet
+        visible={campoOpen}
+        n={selec?.size ?? 0}
+        onClose={() => setCampoOpen(false)}
+        onPoner={(campo, valor) => {
+          if (selec) actions.ponerEnVarios([...selec], campo, valor);
+          h.success();
+          setCampoOpen(false);
+          setSelec(null);
+        }}
+      />
+
       <MapeoFormSheet
         visible={!!form}
         onClose={() => setForm(null)}
@@ -925,6 +939,14 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     flex: { flex: 1 },
     pressed: { opacity: 0.7 },
     screen: { flex: 1, backgroundColor: t.background },
+    lapiz: {
+      width: TouchTarget.min,
+      height: TouchTarget.min,
+      borderRadius: radii.pillFull,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    lapizOn: { backgroundColor: t.accent },
     center: {
       flex: 1,
       alignItems: 'center',
@@ -938,35 +960,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.md,
       width: '100%',
       alignSelf: 'center',
-    },
-    header: { gap: spacing.sm },
-    when: { ...typography.subhead, color: t.textSecondary },
-    progressCard: {
-      backgroundColor: t.card,
-      borderRadius: radii.lg,
-      padding: spacing.md,
-      gap: spacing.xs,
-    },
-    progressCols: { flexDirection: 'row', gap: spacing.lg },
-    progressCol: { flex: 1, gap: spacing.xs },
-    progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
-    progressLabel: {
-      ...typography.subhead,
-      color: t.textSecondary,
-      fontWeight: '600',
-    },
-    progressN: {
-      ...typography.subhead,
-      color: t.text,
-      fontWeight: '700',
-      fontFamily: mono,
-      fontVariant: ['tabular-nums'],
-    },
-    pills: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-      marginTop: spacing.sm,
     },
     search: {
       flexDirection: 'row',

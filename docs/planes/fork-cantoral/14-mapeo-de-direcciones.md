@@ -23,6 +23,11 @@
   sugerido**, y que **se vea claro si la IA lo está mirando** o si falta que
   conteste.
 - Importar el mapeo del Edificio Hucha en Villancicos Solidarios (19/12).
+- **Segunda tanda (15/12, noche)**: una **vista de tabla** como el documento
+  original (adaptada), un **lápiz** para editarlo todo sin cambiar de
+  pantalla, **acciones en bloque** sobre varios canales, una lista de
+  arreglos para aceptar de golpe («acepto, acepto, acepto») e **ideas de
+  mejora** de la IA aunque no haya errores.
 
 ## 2. Decisiones
 
@@ -81,6 +86,19 @@ Cada hallazgo dice qué pasa, va a sus canales y, si se puede, trae
    escribe `ia = { estado: 'listo', at, items, resumen }`, o `error` con una
    frase que se entienda.
 
+Además de errores, avisos y dudas, la IA puede proponer hasta 8 **ideas**
+(nivel `mejora`: agrupar en un DCA, ordenar faders, nombres más claros, un
+micro que falta, reservar huecos). Salen aparte («Ideas para mejorar el
+mapeo»), no cuentan como «por revisar» y, si son de un solo campo, traen su
+arreglo.
+
+**Aceptar en bloque**: cuando hay 2 o más arreglos aplicables (de la app o
+de la IA), Revisar enseña «N arreglos listos para aplicar»: la lista con
+`campo: actual → nuevo`, todos marcados; se quitan los que no convenzan y
+«Aplicar N arreglos» los escribe de una vez (un cambio por canal, apuntado
+en sus notas). `arreglosAplicables` (`revisar.ts`) descarta los de canales
+que ya no existen, los que no cambian nada y los repetidos.
+
 Límite: 20 revisiones por hora y persona. Pruebas: `revisarMapeoIa.test.ts`.
 
 **El mapeo del Hucha** sale con 17 cosas: IP22 en Chica 2 y en Trompeta; el
@@ -113,6 +131,26 @@ caja, cable, petaca…), sumado por tipo y comparado con el inventario
   abajo en el móvil. Estado, «¿Falla algo?» con motivos, notas, hallazgos y
   edición de campos.
 
+### Tabla, lápiz y selección (15/12, segunda tanda)
+
+- **Tarjetas | Tabla** (arriba de Todo, o en ⋯): la tabla enseña **las
+  columnas del documento original, con su nombre y en su orden**
+  (`services/mapeo/tabla.ts`; el importador guarda la cabecera en `cols`),
+  las nuevas incluidas. Una tabla por sección, con raya entre bloques de 4,
+  estado a la izquierda y deslizable de lado en el móvil.
+- **Lápiz** en la cabecera (o ⋯ «Editar el mapeo»): todo se ve igual, pero
+  cada celda de la tabla, el título de cada sección, la fecha y el lugar, y
+  el detalle del canal (columnas nuevas incluidas) se pueden cambiar. Se
+  guarda al salir de la celda y queda apuntado. Con el lápiz se pueden
+  **añadir y quitar filas**.
+- **Varios canales a la vez**: mantener pulsada una tarjeta (o ⋯ «Elegir
+  varios canales»). La barra de abajo cambia: marcar todos como
+  conectados / probados / por conectar / fallan, **cambiar un dato** en
+  todos (p. ej. el DCA), quitar las filas (con el lápiz), elegir todos los
+  que se ven, y cerrar.
+- **El documento original**: si el mapeo vino de un enlace (Google Docs),
+  ⋯ «Abrir el documento original». El PDF en sí no se guarda (§8).
+
 ## 7. Desplegar (una vez)
 
 - **Reglas**: las de `tecnica/` que pide `13` §9 cubren también
@@ -124,5 +162,7 @@ caja, cable, petaca…), sumado por tipo y comparado con el inventario
 
 - Alta en bloque en el inventario de lo que falta (§5).
 - Exportar el mapeo (PDF para pegar en la mesa).
+- Guardar el archivo original (PDF/DOCX) con el mapeo (Storage) para verlo
+  tal cual; hoy solo se abre el enlace de origen.
 - Historial completo de cambios por canal (hoy: quién marcó el estado y las
   notas).

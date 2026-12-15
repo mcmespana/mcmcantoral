@@ -392,7 +392,7 @@ export function revisar(m: Contenido): Hallazgo[] {
     }
   }
 
-  const orden = { error: 0, aviso: 1, duda: 2 } as const;
+  const orden = { error: 0, aviso: 1, duda: 2, mejora: 3 } as const;
   return out.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
 }
 
@@ -460,4 +460,24 @@ export function paraIa(m: Contenido, ya: Hallazgo[]): string {
     for (const h of ya) lineas.push(`- ${h.txt}`);
   }
   return lineas.join('\n');
+}
+
+/**
+ * Los arreglos que se pueden aplicar ya: el canal existe, el valor cambia y
+ * no hay dos para el mismo campo del mismo canal (gana el primero).
+ */
+export function arreglosAplicables(
+  hs: Hallazgo[],
+  canales: Map<string, Canal>,
+): Hallazgo[] {
+  const vistos = new Set<string>();
+  return hs.filter((x) => {
+    if (!x.fix) return false;
+    const c = canales.get(x.fix.c);
+    if (!c || (c[x.fix.campo] ?? '') === x.fix.valor) return false;
+    const k = `${x.fix.c}|${x.fix.campo}`;
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
 }

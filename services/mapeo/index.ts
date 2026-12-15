@@ -11,6 +11,7 @@ export * from './model';
 export * from './importar';
 export * from './revisar';
 export * from './material';
+export * from './tabla';
 export { MapeoStore } from './store';
 export type { MapeosState, MapeoRemote } from './store';
 

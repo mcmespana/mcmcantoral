@@ -109,7 +109,8 @@ export interface Nota {
   k: NotaK;
 }
 
-export type Nivel = 'error' | 'aviso' | 'duda';
+/** `mejora`: no está mal, pero se puede hacer mejor (la IA lo sugiere). */
+export type Nivel = 'error' | 'aviso' | 'duda' | 'mejora';
 
 /** Algo que no cuadra: lo encuentra la revisión automática o la IA. */
 export interface Hallazgo {
@@ -237,7 +238,7 @@ export interface Mapeo {
 const ESTADO_IDS = new Set(['con', 'ok', 'falla']);
 const SECCION_KS = new Set(['entradas', 'salidas', 'tabla']);
 const NOTA_KS = new Set(['falla', 'cambio', 'nota']);
-const NIVELES = new Set(['error', 'aviso', 'duda']);
+const NIVELES = new Set(['error', 'aviso', 'duda', 'mejora']);
 const HZ_ESTADOS = new Set(['mirando', 'arreglado', 'ignorado']);
 const IA_ESTADOS = new Set(['pidiendo', 'listo', 'error']);
 
@@ -872,6 +873,28 @@ export function marcarVarios(
 
 export function ponerCanal(id: string, c: Canal): Change {
   return datos(id, ['can', c.id], canalValue(c));
+}
+
+export function ponerSeccion(id: string, s: Seccion): Change {
+  return datos(id, ['sec', s.id], seccionValue(s));
+}
+
+/** Una fila nueva al final de una sección (en su último bloque). */
+export function filaNueva(m: Contenido, sid: string, now: number): Canal {
+  const de = m.canales.filter((c) => c.s === sid);
+  const sec = m.secciones.find((s) => s.id === sid);
+  const ultimo = de.reduce<Canal | undefined>(
+    (a, c) => (!a || c.o > a.o ? c : a),
+    undefined,
+  );
+  return {
+    id: `${sid}n${now.toString(36)}`,
+    s: sid,
+    o: (ultimo?.o ?? 0) + 1,
+    b: ultimo?.b ?? 0,
+    origen: '',
+    ...(sec?.k === 'tabla' && { vals: (sec.cols ?? ['']).map(() => '') }),
+  };
 }
 
 export function quitarCanal(id: string, cid: string): Change[] {

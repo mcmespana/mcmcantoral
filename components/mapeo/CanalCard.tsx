@@ -14,6 +14,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
+import { h } from '@/utils/haptics';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
@@ -59,6 +60,8 @@ export interface CanalCardProps {
   dcaCount?: number;
   strip?: boolean;
   selected?: boolean;
+  /** Seleccionando varios: si está elegido (sin él, no se selecciona). */
+  checked?: boolean;
   onPress: () => void;
   onEstado: () => void;
   onOpciones: () => void;
@@ -75,7 +78,9 @@ export default function CanalCard(p: CanalCardProps) {
   const fader = faderLabel(c, sec);
   const punto = puntoDe(c, k);
   const mesa = c.mesa ?? '';
-  const peor = p.hallazgos.find((x) => x.nivel === 'error') ?? p.hallazgos[0];
+  // Las ideas de mejora no marcan el canal: no hay nada mal.
+  const malos = p.hallazgos.filter((x) => x.nivel !== 'mejora');
+  const peor = malos.find((x) => x.nivel === 'error') ?? malos[0];
   const libre = tipo === 'libre';
   const master = dcaMaster(c);
 
@@ -129,13 +134,30 @@ export default function CanalCard(p: CanalCardProps) {
     titulo,
     quien,
     linea,
-    p.hallazgos.length ? `${p.hallazgos.length} cosas por revisar` : '',
+    malos.length ? `${malos.length} cosas por revisar` : '',
   ]
     .filter(Boolean)
     .join(', ');
 
   const boton =
-    virtual || libre ? null : (
+    p.checked !== undefined ? (
+      <Pressable
+        onPress={() => {
+          h.select();
+          p.onPress();
+        }}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: p.checked }}
+        accessibilityLabel={`Elegir ${hero} ${titulo}`}
+        style={styles.check}
+      >
+        <MaterialIcons
+          name={p.checked ? 'check-box' : 'check-box-outline-blank'}
+          size={30}
+          color={p.checked ? t.text : t.textSecondary}
+        />
+      </Pressable>
+    ) : virtual || libre ? null : (
       <EstadoBoton
         estado={estado}
         label={`${hero} ${titulo}`}
@@ -162,7 +184,7 @@ export default function CanalCard(p: CanalCardProps) {
       <View
         style={[
           styles.strip,
-          p.selected && styles.selected,
+          (p.selected || p.checked) && styles.selected,
           libre && styles.libre,
         ]}
       >
@@ -210,7 +232,7 @@ export default function CanalCard(p: CanalCardProps) {
   }
 
   return (
-    <View style={[styles.row, p.selected && styles.selected]}>
+    <View style={[styles.row, (p.selected || p.checked) && styles.selected]}>
       <Pressable
         onPress={p.onPress}
         onLongPress={virtual || libre ? undefined : p.onOpciones}
@@ -334,6 +356,12 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       alignSelf: 'stretch',
     },
     selected: { backgroundColor: t.cardSelected },
+    check: {
+      width: TouchTarget.live,
+      height: TouchTarget.live,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     titleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
     title: { ...typography.title, color: t.text, flexShrink: 1 },
     quien: {

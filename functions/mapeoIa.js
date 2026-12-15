@@ -16,7 +16,9 @@ const MAX_TEXTO = 60_000;
 const MAX_ITEMS = 40;
 const MAX_TXT = 400;
 const MAX_VALOR = 80;
-const NIVELES = ['error', 'aviso', 'duda'];
+const NIVELES = ['error', 'aviso', 'duda', 'mejora'];
+/** Ideas de mejora como mucho (lo importante son los errores). */
+const MAX_MEJORAS = 8;
 const CAMPOS = ['n', 'origen', 'destino', 'manguera', 'mesa', 'medio', 'dca'];
 /** Revisiones por persona y hora (cada una cuesta). */
 const MAX_POR_HORA = 20;
@@ -31,12 +33,14 @@ Busca solo errores e incoherencias reales que harían que algo no suene o suene 
 - salidas que dicen una cosa en el nombre y otra en el destino (p. ej. «MTX 2» que va a MTX1);
 - dudas apuntadas en el propio documento («¿B2?», «??», «revisar»).
 
+Además, aunque no haya nada mal, puedes proponer **ideas para mejorar** el mapeo (nivel «mejora»), si de verdad ayudan el día del evento: agrupar en un DCA lo que va junto, ordenar los faders para que lo parecido quede seguido, nombres más claros o iguales para lo mismo, apuntar el micro que falta, dejar huecos de reserva, cosas así. Como mucho 8, las que más se noten. Si se puede hacer cambiando un único campo de un único canal, ponlo en «fix».
+
 Reglas:
 - No repitas lo que la app ya ha detectado (viene al final, en «Ya detectado por la app»). Si no encuentras nada nuevo, devuelve items vacío: es una respuesta buena.
 - Cada hallazgo, en una frase corta en español de España, de tú, que se entienda en el escenario con prisa: qué pasa y qué harías. Sin introducciones ni relleno.
 - «canales» son los identificadores que aparecen antes de los dos puntos en cada línea (p. ej. «s1c4»). Usa solo identificadores que existan.
 - Propón «fix» solo si estás razonablemente seguro del valor correcto y es un único campo de un único canal; si no, fix = null.
-- nivel: «error» si algo no va a funcionar, «aviso» si probablemente está mal, «duda» si hay que preguntarlo.
+- nivel: «error» si algo no va a funcionar, «aviso» si probablemente está mal, «duda» si hay que preguntarlo, «mejora» si no está mal pero se puede hacer mejor.
 - «resumen»: una frase sobre cómo está el mapeo en general.`;
 
 const SCHEMA = {
@@ -122,12 +126,14 @@ function validar(raw, canales) {
   const existe = new Set(canales);
   const out = [];
   const vistos = new Set();
+  let mejoras = 0;
   const lista = raw && Array.isArray(raw.items) ? raw.items : [];
   for (const x of lista) {
     if (!x || typeof x !== 'object' || typeof x.txt !== 'string') continue;
     const txt = corta(x.txt, MAX_TXT);
     if (!txt) continue;
     const nivel = NIVELES.includes(x.nivel) ? x.nivel : 'aviso';
+    if (nivel === 'mejora' && mejoras >= MAX_MEJORAS) continue;
     const cs = [
       ...new Set(
         (Array.isArray(x.canales) ? x.canales : []).filter((c) =>
@@ -152,6 +158,7 @@ function validar(raw, canales) {
     const id = hid(h);
     if (vistos.has(id)) continue;
     vistos.add(id);
+    if (nivel === 'mejora') mejoras += 1;
     out.push({ id, ...h, ...(fix && { fix }) });
     if (out.length >= MAX_ITEMS) break;
   }
@@ -176,6 +183,7 @@ module.exports = {
   MODEL,
   MAX_TEXTO,
   MAX_ITEMS,
+  MAX_MEJORAS,
   MAX_POR_HORA,
   NIVELES,
   CAMPOS,

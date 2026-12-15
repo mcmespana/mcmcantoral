@@ -301,6 +301,53 @@ export function GrupoHead({
   );
 }
 
+/** Tarjetas o tabla (como el documento), en la vista Todo. */
+export function FormaToggle({
+  tabla,
+  onChange,
+}: {
+  tabla: boolean;
+  onChange: (tabla: boolean) => void;
+}) {
+  const { t, styles } = useStyles();
+  const opcion = (
+    v: boolean,
+    icon: 'view-agenda' | 'table-chart',
+    l: string,
+  ) => (
+    <Pressable
+      onPress={() => onChange(v)}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: tabla === v }}
+      style={({ pressed }) => [
+        styles.seg,
+        tabla === v && { backgroundColor: t.cardRaised },
+        pressed && styles.pressed,
+      ]}
+    >
+      <MaterialIcons
+        name={icon}
+        size={18}
+        color={tabla === v ? t.text : t.textSecondary}
+      />
+      <Text
+        style={[
+          styles.segText,
+          { color: tabla === v ? t.text : t.textSecondary },
+        ]}
+      >
+        {l}
+      </Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.segWrap} accessibilityRole="tablist">
+      {opcion(false, 'view-agenda', 'Tarjetas')}
+      {opcion(true, 'table-chart', 'Tabla')}
+    </View>
+  );
+}
+
 /** Una pastilla de la cabecera («2 fallan», «17 por revisar»). */
 export function Pill({
   icon,
@@ -308,7 +355,7 @@ export function Pill({
   label,
   onPress,
 }: {
-  icon: 'report-problem' | 'fact-check';
+  icon: 'report-problem' | 'fact-check' | 'lightbulb-outline';
   color: string;
   label: string;
   onPress: () => void;
@@ -385,6 +432,23 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     mitad: { width: '49%', flexGrow: 1 },
     stripCell: { flex: 1, minWidth: 0 },
     bloqueSep: { height: spacing.sm },
+    segWrap: {
+      flexDirection: 'row',
+      alignSelf: 'flex-start',
+      backgroundColor: t.card,
+      borderRadius: radii.md,
+      padding: 3,
+      gap: 3,
+    },
+    seg: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      minHeight: TouchTarget.min - 6,
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.sm,
+    },
+    segText: { ...typography.button },
     pill: {
       flexDirection: 'row',
       alignItems: 'center',

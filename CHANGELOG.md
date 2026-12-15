@@ -4,6 +4,20 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-15 23:40 — Mapeo: tabla, lápiz, varios canales y arreglos en bloque
+
+- **Vista de tabla** (Todo → «Tarjetas | Tabla»): como el documento original,
+  con sus columnas, nombres y orden (las nuevas también).
+- **Lápiz** en la cabecera: modo edición sin cambiar de pantalla. Celdas,
+  títulos de sección, fecha y lugar, y el detalle del canal (columnas nuevas
+  incluidas); añadir y quitar filas. Todo queda apuntado.
+- **Varios canales a la vez** (mantener pulsado o ⋯): marcar estado, cambiar
+  un dato en todos y quitar filas.
+- **Revisar**: «N arreglos listos para aplicar», todos marcados para
+  aceptarlos de golpe. La IA da también **ideas de mejora** (máx. 8) aunque
+  no haya errores; no cuentan como «por revisar».
+- ⋯ «Abrir el documento original» si el mapeo vino de un enlace.
+
 ## 2026-12-15 22:25 — Mapeo de direcciones
 
 Nuevo en el área técnica (`docs/planes/fork-cantoral/14-mapeo-de-direcciones.md`):

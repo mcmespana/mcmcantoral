@@ -88,9 +88,12 @@ export default function CanalDetalle({
   dca,
   actions,
   onCanal,
+  editar,
 }: {
   mapeo: Mapeo;
   cid: string;
+  /** Con el lápiz encendido: se abre ya para cambiar, arriba del todo. */
+  editar?: boolean;
   /** Todos los hallazgos (abiertos y cerrados) de este canal. */
   hallazgos: Hallazgo[];
   /** Si es la tira de un DCA: lo que lleva. */
@@ -101,10 +104,21 @@ export default function CanalDetalle({
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const c = mapeo.canales.find((x) => x.id === cid);
-  const [editando, setEditando] = useState(false);
+  const inicial = () =>
+    c
+      ? (Object.fromEntries(CAMPOS.map((f) => [f.id, c[f.id] ?? ''])) as Record<
+          CampoCanal,
+          string
+        >)
+      : {};
+  const [editando, setEditando] = useState(!!editar);
   const [motivo, setMotivo] = useState('');
   const [nota, setNota] = useState('');
-  const [draft, setDraft] = useState<Partial<Record<CampoCanal, string>>>({});
+  const [draft, setDraft] =
+    useState<Partial<Record<CampoCanal, string>>>(inicial);
+  const [draftExtra, setDraftExtra] = useState<Record<string, string>>(() => ({
+    ...(c?.extra ?? {}),
+  }));
   const canales = useMemo(
     () => new Map(mapeo.canales.map((x) => [x.id, x])),
     [mapeo.canales],
@@ -219,12 +233,8 @@ export default function CanalDetalle({
 
   const empezarEdicion = () => {
     h.tap();
-    setDraft(
-      Object.fromEntries(CAMPOS.map((f) => [f.id, c[f.id] ?? ''])) as Record<
-        CampoCanal,
-        string
-      >,
-    );
+    setDraft(inicial());
+    setDraftExtra({ ...(c.extra ?? {}) });
     setEditando(true);
   };
   const guardar = () => {
@@ -234,9 +244,16 @@ export default function CanalDetalle({
       if (f.id === 'origen') next.origen = v;
       else next[f.id] = v || undefined;
     }
+    const extra = Object.fromEntries(
+      Object.entries(draftExtra)
+        .map(([kk, v]) => [kk, v.trim()] as const)
+        .filter(([, v]) => v),
+    );
+    if (Object.keys(extra).length) next.extra = extra;
+    else delete next.extra;
     h.success();
     actions.editarCanal(next);
-    setEditando(false);
+    if (!editar) setEditando(false);
   };
 
   const marcarFalla = (porque?: string) => {
@@ -244,6 +261,82 @@ export default function CanalDetalle({
     actions.falla(c.id, porque);
     setMotivo('');
   };
+
+  const cambiar = (
+    <View style={styles.block}>
+      {editando ? (
+        <>
+          <Text style={styles.blockTitle}>Cambiar este canal</Text>
+          {CAMPOS.map((f) => (
+            <View key={f.id} style={styles.field}>
+              <Text style={styles.fieldLabel}>{f.label}</Text>
+              <TextInput
+                value={draft[f.id] ?? ''}
+                onChangeText={(v) => setDraft((d) => ({ ...d, [f.id]: v }))}
+                style={styles.input}
+                autoCorrect={false}
+                accessibilityLabel={f.label}
+              />
+            </View>
+          ))}
+          {Object.keys(draftExtra).map((kk) => (
+            <View key={kk} style={styles.field}>
+              <Text style={styles.fieldLabel}>{kk}</Text>
+              <TextInput
+                value={draftExtra[kk] ?? ''}
+                onChangeText={(v) => setDraftExtra((d) => ({ ...d, [kk]: v }))}
+                style={styles.input}
+                autoCorrect={false}
+                accessibilityLabel={kk}
+              />
+            </View>
+          ))}
+          <Text style={styles.muted}>
+            Lo que cambies queda apuntado en las notas, con tus iniciales.
+          </Text>
+          <View style={styles.editActions}>
+            <Pressable
+              onPress={() => {
+                setDraft(inicial());
+                setDraftExtra({ ...(c.extra ?? {}) });
+                if (!editar) setEditando(false);
+              }}
+              style={({ pressed }) => [
+                styles.secondary,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.secondaryText}>
+                {editar ? 'Deshacer' : 'Cancelar'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={guardar}
+              style={({ pressed }) => [
+                styles.primary,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.primaryText}>Guardar</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : (
+        <Pressable
+          onPress={empezarEdicion}
+          style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <MaterialIcons name="edit" size={18} color={t.text} />
+          <Text style={styles.secondaryText}>
+            Cambiar datos (micro, canal, DCA…)
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
 
   return (
     <View style={styles.wrap}>
@@ -259,6 +352,8 @@ export default function CanalDetalle({
           </Text>
         </View>
       </View>
+
+      {editar ? cambiar : null}
 
       {/* Recorrido */}
       <View style={styles.chain} accessibilityRole="list">
@@ -537,65 +632,7 @@ export default function CanalDetalle({
         </View>
       ) : null}
 
-      {/* Cambiar */}
-      <View style={styles.block}>
-        {editando ? (
-          <>
-            <Text style={styles.blockTitle}>Cambiar este canal</Text>
-            {CAMPOS.map((f) => (
-              <View key={f.id} style={styles.field}>
-                <Text style={styles.fieldLabel}>{f.label}</Text>
-                <TextInput
-                  value={draft[f.id] ?? ''}
-                  onChangeText={(v) => setDraft((d) => ({ ...d, [f.id]: v }))}
-                  style={styles.input}
-                  autoCorrect={false}
-                  accessibilityLabel={f.label}
-                />
-              </View>
-            ))}
-            <Text style={styles.muted}>
-              Lo que cambies queda apuntado en las notas, con tus iniciales.
-            </Text>
-            <View style={styles.editActions}>
-              <Pressable
-                onPress={() => setEditando(false)}
-                style={({ pressed }) => [
-                  styles.secondary,
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.secondaryText}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                onPress={guardar}
-                style={({ pressed }) => [
-                  styles.primary,
-                  pressed && styles.pressed,
-                ]}
-                accessibilityRole="button"
-              >
-                <Text style={styles.primaryText}>Guardar</Text>
-              </Pressable>
-            </View>
-          </>
-        ) : (
-          <Pressable
-            onPress={empezarEdicion}
-            style={({ pressed }) => [
-              styles.secondary,
-              pressed && styles.pressed,
-            ]}
-            accessibilityRole="button"
-          >
-            <MaterialIcons name="edit" size={18} color={t.text} />
-            <Text style={styles.secondaryText}>
-              Cambiar datos (micro, canal, DCA…)
-            </Text>
-          </Pressable>
-        )}
-      </View>
+      {editar ? null : cambiar}
     </View>
   );
 }

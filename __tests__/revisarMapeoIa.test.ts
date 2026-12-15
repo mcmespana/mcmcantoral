@@ -43,7 +43,7 @@ const canales = ['s1c1', 's1c2', 's1c3'];
 it('los campos que puede arreglar son los que la app edita', () => {
   expect(ia.CAMPOS).toEqual(CAMPOS.map((c) => c.id));
   const it = ia.SCHEMA.properties.items.items.properties;
-  expect(it.nivel.enum).toEqual(['error', 'aviso', 'duda']);
+  expect(it.nivel.enum).toEqual(['error', 'aviso', 'duda', 'mejora']);
   expect(it.fix.anyOf[1].properties?.campo.enum).toEqual(ia.CAMPOS);
 });
 
@@ -108,6 +108,19 @@ it('no deja pasar más de 40', () => {
     fix: null,
   }));
   expect(ia.validar({ items }, canales).items).toHaveLength(40);
+});
+
+it('las ideas de mejora pasan, pero como mucho 8', () => {
+  const items = Array.from({ length: 12 }, (_, i) => ({
+    nivel: 'mejora',
+    txt: `idea ${i}`,
+    canales: ['s1c1'],
+    fix: null,
+  }));
+  items.push({ nivel: 'error', txt: 'grave', canales: [], fix: null });
+  const r = ia.validar({ items }, canales);
+  expect(r.items.filter((x) => x.nivel === 'mejora')).toHaveLength(8);
+  expect(r.items.some((x) => x.nivel === 'error')).toBe(true);
 });
 
 it('comprueba la petición', () => {

@@ -10,6 +10,7 @@ import {
   copiarContenido,
   crearMapeo,
   esLibre,
+  filaNueva,
   marcar,
   marcarHallazgo,
   marcarVarios,
@@ -17,6 +18,8 @@ import {
   newId,
   ponerCanal,
   ponerNota,
+  ponerSeccion,
+  quitarCanal,
   quitarNota,
   reemplazarContenido,
   type Canal,
@@ -181,6 +184,15 @@ export function useMapeo(id: string) {
     )
       .filter((k) => (prev[k] ?? '') !== (next[k] ?? ''))
       .map((k) => `${campoLabel(k)}: ${prev[k] || '—'} → ${next[k] || '—'}`);
+    const claves = new Set([
+      ...Object.keys(prev.extra ?? {}),
+      ...Object.keys(next.extra ?? {}),
+    ]);
+    for (const k of claves) {
+      const a = prev.extra?.[k] ?? '';
+      const b = next.extra?.[k] ?? '';
+      if (a !== b) cambios.push(`${k}: ${a || '—'} → ${b || '—'}`);
+    }
     if (cambios.length) nota(cambios.join(' · '), 'cambio', next.id);
   };
 
@@ -219,6 +231,62 @@ export function useMapeo(id: string) {
         mapeoStore.apply([
           marcarHallazgo(id, h.id, 'arreglado', Date.now(), by),
         ]);
+      },
+      /**
+       * Varios arreglos de golpe: cada canal se cambia una vez con todos sus
+       * arreglos (y una nota con lo cambiado) y los hallazgos quedan
+       * «arreglados».
+       */
+      arreglarVarios(hs: Hallazgo[]) {
+        if (!mapeo) return;
+        const porCanal = new Map<string, Canal>();
+        for (const h of hs) {
+          if (!h.fix) continue;
+          const c =
+            porCanal.get(h.fix.c) ??
+            mapeo.canales.find((x) => x.id === h.fix?.c);
+          if (!c) continue;
+          porCanal.set(c.id, { ...c, [h.fix.campo]: h.fix.valor || undefined });
+        }
+        for (const next of porCanal.values()) editarCanal(next);
+        const at = Date.now();
+        mapeoStore.apply(
+          hs.map((h) => marcarHallazgo(id, h.id, 'arreglado', at, by)),
+        );
+      },
+      /** Cambiar un campo en varios canales («todos al DCA 5»). */
+      ponerEnVarios(cids: string[], campo: CampoCanal, valor: string) {
+        if (!mapeo) return;
+        const v = valor.trim();
+        for (const cid of cids) {
+          const c = mapeo.canales.find((x) => x.id === cid);
+          if (!c) continue;
+          editarCanal(
+            campo === 'origen'
+              ? { ...c, origen: v }
+              : { ...c, [campo]: v || undefined },
+          );
+        }
+      },
+      /** Una fila nueva al final de una sección; devuelve su id. */
+      anadirFila(sid: string): string | null {
+        if (!mapeo) return null;
+        const c = filaNueva(mapeo, sid, Date.now());
+        mapeoStore.apply([ponerCanal(id, c)]);
+        return c.id;
+      },
+      quitarFilas(cids: string[]) {
+        mapeoStore.apply(cids.flatMap((cid) => quitarCanal(id, cid)));
+      },
+      /** Cambiar una celda tal cual (tablas sueltas y columnas nuevas). */
+      ponerCanalTalCual(c: Canal) {
+        editarCanal(c);
+      },
+      renombrarSeccion(sid: string, t: string) {
+        const s = mapeo?.secciones.find((x) => x.id === sid);
+        const v = t.trim();
+        if (!s || !v || v === s.t) return;
+        mapeoStore.apply([ponerSeccion(id, { ...s, t: v })]);
       },
       /** Lee del almacén al momento: vale justo después de reimportar. */
       revisarConIa() {

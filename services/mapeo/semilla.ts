@@ -62,3 +62,17 @@ export function planSemilla(a: {
     doc,
   );
 }
+
+let colsHucha: Map<string, string[]> | null = null;
+
+/**
+ * La cabecera original de cada tabla del Hucha: el mapeo sembrado antes del
+ * 15/12 no la guardaba y la vista de tabla la quiere tal cual.
+ */
+export function colsSemilla(id: string, sid: string): string[] | undefined {
+  if (id !== SEMILLA_ID) return undefined;
+  colsHucha ??= new Map(
+    leerMapeo(HUCHA_2026_MD).secciones.map((s) => [s.id, s.cols ?? []]),
+  );
+  return colsHucha.get(sid);
+}

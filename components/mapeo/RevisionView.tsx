@@ -16,6 +16,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import {
   HZ_LABEL,
+  arreglosAplicables,
   campoLabel,
   faderLabel,
   partes,
@@ -28,11 +29,12 @@ import {
 import { NIVEL_ICON, NIVEL_LABEL, mono, nivelTono } from './parts';
 import { h as haptics } from '@/utils/haptics';
 
-const NIVELES: Nivel[] = ['error', 'aviso', 'duda'];
+const NIVELES: Nivel[] = ['error', 'aviso', 'duda', 'mejora'];
 const TITULO: Record<Nivel, string> = {
   error: 'Errores: así no funciona',
   aviso: 'Revisar: puede que esté mal',
   duda: 'Por confirmar: el documento duda',
+  mejora: 'Ideas para mejorar el mapeo',
 };
 
 export default function RevisionView({
@@ -42,6 +44,7 @@ export default function RevisionView({
   ia,
   onCanal,
   onArreglar,
+  onArreglarVarios,
   onMarcar,
 }: {
   mapeo: Mapeo;
@@ -52,6 +55,8 @@ export default function RevisionView({
   ia: React.ReactNode;
   onCanal: (cid: string) => void;
   onArreglar: (h: Hallazgo) => void;
+  /** Aplicar varios arreglos de golpe («acepto, acepto, acepto»). */
+  onArreglarVarios: (hs: Hallazgo[]) => void;
   onMarcar: (hid: string, s: HzEstado | null) => void;
 }) {
   const t = useTheme();
@@ -61,10 +66,20 @@ export default function RevisionView({
     () => new Map(mapeo.canales.map((c) => [c.id, c])),
     [mapeo.canales],
   );
+  const aplicables = arreglosAplicables(pendientes, canales);
 
   return (
     <View style={styles.wrap}>
       {ia}
+      {aplicables.length > 1 ? (
+        <ArreglosEnBloque
+          key={aplicables.map((x) => x.id).join()}
+          mapeo={mapeo}
+          hs={aplicables}
+          canales={canales}
+          onAplicar={onArreglarVarios}
+        />
+      ) : null}
       {pendientes.length === 0 ? (
         <View style={styles.empty}>
           <MaterialIcons name="verified" size={40} color={t.success} />
@@ -130,6 +145,136 @@ export default function RevisionView({
               ))
             : null}
         </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Todos los arreglos de un toque juntos: se repasan (todos marcados de
+ * entrada), se quita el que no convenza y se aplican de una vez.
+ */
+function ArreglosEnBloque({
+  mapeo,
+  hs,
+  canales,
+  onAplicar,
+}: {
+  mapeo: Mapeo;
+  hs: Hallazgo[];
+  canales: Map<string, Canal>;
+  onAplicar: (hs: Hallazgo[]) => void;
+}) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const [abierto, setAbierto] = useState(false);
+  const [fuera, setFuera] = useState<Set<string>>(() => new Set());
+  const elegidos = hs.filter((x) => !fuera.has(x.id));
+  return (
+    <View style={styles.lote}>
+      <Pressable
+        onPress={() => {
+          haptics.toggle();
+          setAbierto((v) => !v);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+        style={styles.loteHead}
+      >
+        <MaterialIcons name="auto-fix-high" size={22} color={t.accentText} />
+        <View style={styles.flex}>
+          <Text style={styles.loteTitle}>
+            {hs.length} arreglos listos para aplicar
+          </Text>
+          <Text style={styles.loteSub}>
+            {abierto
+              ? 'Quita los que no te convenzan y aplica el resto.'
+              : 'Repásalos y acéptalos de una vez.'}
+          </Text>
+        </View>
+        <MaterialIcons
+          name={abierto ? 'expand-less' : 'expand-more'}
+          size={24}
+          color={t.textSecondary}
+        />
+      </Pressable>
+      {abierto ? (
+        <>
+          {hs.map((x) => {
+            if (!x.fix) return null;
+            const c = canales.get(x.fix.c);
+            if (!c) return null;
+            const s = mapeo.secciones.find((y) => y.id === c.s);
+            const code = faderLabel(c, s) || c.mesa || c.manguera || '';
+            const si = !fuera.has(x.id);
+            return (
+              <Pressable
+                key={x.id}
+                onPress={() => {
+                  haptics.select();
+                  setFuera((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(x.id)) next.delete(x.id);
+                    else next.add(x.id);
+                    return next;
+                  });
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: si }}
+                accessibilityLabel={`${partes(c.origen).nombre || code}: ${campoLabel(x.fix.campo)} ${c[x.fix.campo] || 'vacío'} a ${x.fix.valor || 'vacío'}`}
+                style={({ pressed }) => [
+                  styles.loteRow,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <MaterialIcons
+                  name={si ? 'check-box' : 'check-box-outline-blank'}
+                  size={24}
+                  color={si ? t.text : t.textSecondary}
+                />
+                <View style={styles.flex}>
+                  <Text style={styles.loteRowTitle} numberOfLines={1}>
+                    {code ? `${code} · ` : ''}
+                    {partes(c.origen).nombre || 'Libre'}
+                  </Text>
+                  <Text style={styles.loteRowFix} numberOfLines={2}>
+                    {campoLabel(x.fix.campo)}: {c[x.fix.campo] || '—'} →{' '}
+                    <Text style={styles.loteRowNew}>
+                      {x.fix.valor || '(vacío)'}
+                    </Text>
+                  </Text>
+                </View>
+                {x.src === 'ia' ? (
+                  <MaterialIcons
+                    name="auto-awesome"
+                    size={14}
+                    color={t.accentText}
+                    accessibilityLabel="De la IA"
+                  />
+                ) : null}
+              </Pressable>
+            );
+          })}
+          <Pressable
+            disabled={!elegidos.length}
+            onPress={() => {
+              haptics.success();
+              onAplicar(elegidos);
+            }}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.loteBtn,
+              !elegidos.length && styles.disabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            <MaterialIcons name="done-all" size={20} color={t.background} />
+            <Text style={styles.loteBtnText}>
+              Aplicar {elegidos.length} arreglo
+              {elegidos.length === 1 ? '' : 's'}
+            </Text>
+          </Pressable>
+        </>
       ) : null}
     </View>
   );
@@ -256,7 +401,7 @@ export function HallazgoCard({
           {marca?.s !== 'mirando' && !h.fix ? (
             <Accion
               icon="check"
-              label="Arreglado"
+              label={h.nivel === 'mejora' ? 'Hecho' : 'Arreglado'}
               onPress={() => onMarcar(h.id, 'arreglado')}
             />
           ) : null}
@@ -324,6 +469,48 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     flex: { flex: 1 },
     pressed: { opacity: 0.7 },
     wrap: { gap: spacing.lg },
+    disabled: { opacity: 0.4 },
+    lote: {
+      backgroundColor: t.card,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      gap: spacing.xs,
+    },
+    loteHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+    },
+    loteTitle: { ...typography.title, color: t.text },
+    loteSub: { ...typography.caption, color: t.textSecondary },
+    loteRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+      paddingVertical: spacing.xs,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.separator,
+    },
+    loteRowTitle: { ...typography.subhead, color: t.text, fontWeight: '600' },
+    loteRowFix: {
+      ...typography.caption,
+      color: t.textSecondary,
+      fontFamily: mono,
+    },
+    loteRowNew: { color: t.text, fontWeight: '700' },
+    loteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      minHeight: TouchTarget.min,
+      borderRadius: radii.md,
+      backgroundColor: t.text,
+      marginTop: spacing.xs,
+    },
+    loteBtnText: { ...typography.button, color: t.background },
     empty: {
       alignItems: 'center',
       gap: spacing.xs,

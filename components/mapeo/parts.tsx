@@ -290,11 +290,12 @@ export const NIVEL_ICON: Record<Nivel, Glyph> = {
   error: 'error-outline',
   aviso: 'warning-amber',
   duda: 'help-outline',
+  mejora: 'lightbulb-outline',
 };
 
 export function nivelTono(t: ReturnType<typeof useTheme>, n: Nivel): string {
   if (n === 'error') return t.danger;
-  if (n === 'aviso') return t.accentText;
+  if (n === 'aviso' || n === 'mejora') return t.accentText;
   return t.textSecondary;
 }
 
@@ -302,6 +303,7 @@ export const NIVEL_LABEL: Record<Nivel, string> = {
   error: 'Error',
   aviso: 'Revisar',
   duda: 'Por confirmar',
+  mejora: 'Idea',
 };
 
 export const mono = getNativeFontFamily('monospace');

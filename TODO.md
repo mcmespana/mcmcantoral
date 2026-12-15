@@ -14,6 +14,10 @@
       servidor»; la revisión de la app funciona igual.
 - [ ] Alta en bloque en el inventario de lo que falta (`14` §5).
 - [ ] Exportar el mapeo en PDF para pegarlo en la mesa.
+- [ ] Guardar el archivo original (PDF/DOCX) del mapeo en Storage para
+      verlo tal cual (hoy: «Abrir el documento original» si vino de enlace).
+- [ ] **Usuario**: volver a desplegar `revisarMapeo` para que la IA dé
+      también ideas de mejora.
 
 ## ▶▶▶ Tras el repaso de interfaz (15/12/2026)
 

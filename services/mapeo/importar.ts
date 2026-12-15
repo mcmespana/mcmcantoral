@@ -296,7 +296,8 @@ export function leerMapeo(texto: string): Borrador {
       k,
       o: ti + 1,
       ...(banco && { banco: banco.toUpperCase() }),
-      ...(k === 'tabla' && { cols: cab }),
+      // La cabecera tal cual: la vista de tabla la enseña como el documento.
+      cols: cab,
     };
     secciones.push(sec);
 

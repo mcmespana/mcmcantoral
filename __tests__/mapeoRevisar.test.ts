@@ -5,6 +5,7 @@
 import { leerMapeo } from '@/services/mapeo/importar';
 import { HUCHA_2026_MD } from '@/services/mapeo/hucha2026';
 import {
+  arreglosAplicables,
   entradasMesa,
   pendientes,
   paraIa,
@@ -84,4 +85,27 @@ it('el texto para la IA lleva los ids de los canales y lo ya visto', () => {
     /s1c2: #2; origen=Unidireccional 2 \(Chica 2\); destino=QU-PAC; manguera=D2; mesa=IP22/,
   );
   expect(t).toMatch(/Ya detectado/);
+});
+
+it('arreglos en bloque: solo los que cambian algo, uno por campo', () => {
+  const c = { id: 'a', s: 's1', o: 1, b: 0, origen: 'Bajo', mesa: '#21' };
+  const canales = new Map([[c.id, c]]);
+  const hz = (id: string, valor: string, cid = 'a') => ({
+    id,
+    nivel: 'aviso' as const,
+    txt: id,
+    canales: [cid],
+    fix: { c: cid, campo: 'mesa' as const, valor },
+  });
+  const r = arreglosAplicables(
+    [
+      hz('uno', 'IP21'),
+      hz('dos', 'IP22'),
+      hz('igual', '#21'),
+      hz('otro', 'IP1', 'zz'),
+      { id: 'sin', nivel: 'duda', txt: 'x', canales: [] },
+    ],
+    canales,
+  );
+  expect(r.map((x) => x.id)).toEqual(['uno']);
 });
