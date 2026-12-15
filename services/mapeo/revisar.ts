@@ -1,0 +1,463 @@
+/**
+ * Revisión automática de un mapeo (`14-mapeo-de-direcciones.md` §4): lo
+ * que se puede ver sin IA porque las tablas son casi siempre las mismas.
+ *
+ * - **Error**: dos canales distintos en la misma entrada de la mesa (IP22) o
+ *   en el mismo canal de una caja (QU-PAC · D2); dos salidas al mismo sitio.
+ * - **Aviso**: lo que seguramente está mal: «#21» donde todos dicen «IP21»,
+ *   «IP39-4o» con una letra o, un canal sin micro, «MTX 2» que dice «MTX1»,
+ *   un tom sin DCA cuando el resto de la batería va al 1, un canal de una
+ *   caja con la letra de otra…
+ * - **Duda**: lo que el propio documento deja en duda (`¿B2?`, `??`,
+ *   «Revisar input mesa libre», un «.» de relleno).
+ *
+ * Cada hallazgo lleva sus canales (para ir a ellos) y, si se puede, un
+ * arreglo de un toque. Lógica PURA: `__tests__/mapeoRevisar.test.ts`.
+ */
+import {
+  dcaMaster,
+  dcasDe,
+  enDuda,
+  esLibre,
+  faderLabel,
+  medioDe,
+  fold,
+  partes,
+  puntoDe,
+  seccionesPorId,
+  sinDuda,
+  tipoDe,
+  TIPO_LABEL,
+  campoLabel,
+  type CampoCanal,
+  type Canal,
+  type Hallazgo,
+  type Mapeo,
+  type Seccion,
+  type Tipo,
+} from './model';
+
+type Contenido = Pick<Mapeo, 'secciones' | 'canales'>;
+
+/** Cómo se nombra un canal en un hallazgo: «F2 «Unidireccional 2»». */
+export function nombreCanal(c: Canal, sec?: Seccion): string {
+  const f = faderLabel(c, sec);
+  const name = partes(c.origen).nombre || c.origen || 'sin nombre';
+  const quien = partes(c.origen).quien;
+  const full = quien ? `${name} (${quien})` : name;
+  return f ? `${f} «${full}»` : `«${full}»`;
+}
+
+/**
+ * La entrada de la mesa, en limpio para comparar: «IP 22» → IP22,
+ * «#21» → IP21 (adivinado), «IP39-4o» → IP39 e IP40.
+ */
+export function entradasMesa(raw?: string): { keys: string[]; guess: boolean } {
+  const v = sinDuda(raw).toUpperCase().replace(/\s+/g, '');
+  if (!v || /^DCA/.test(v)) return { keys: [], guess: false };
+  const fixed = v.replace(/(\d)O\b/g, '$10').replace(/(\d)O(\d)/g, '$10$2');
+  const hash = /^#(\d+)$/.exec(fixed);
+  if (hash) return { keys: [`IP${Number(hash[1])}`], guess: true };
+  const rango = /^([A-Z]+)(\d+)-(?:[A-Z]+)?(\d+)$/.exec(fixed);
+  if (rango) {
+    const [, p, a, b] = rango;
+    const lo = Number(a);
+    const hi = Number(b);
+    if (hi > lo && hi - lo < 8) {
+      return {
+        keys: Array.from({ length: hi - lo + 1 }, (_, i) => `${p}${lo + i}`),
+        guess: false,
+      };
+    }
+  }
+  const m = /^([A-Z]+)(\d+)$/.exec(fixed);
+  if (m) return { keys: [`${m[1]}${Number(m[2])}`], guess: false };
+  return { keys: [fixed], guess: false };
+}
+
+const hid = (...xs: string[]) => xs.join(':').replace(/[.#$/[\]\s]/g, '_');
+
+export function revisar(m: Contenido): Hallazgo[] {
+  const out: Hallazgo[] = [];
+  const sec = seccionesPorId(m);
+  const vivos = m.canales.filter((c) => !esLibre(c));
+  const de = (k: Seccion['k']) => vivos.filter((c) => sec.get(c.s)?.k === k);
+  const entradas = de('entradas');
+  const salidas = de('salidas');
+  const name = (c: Canal) => nombreCanal(c, sec.get(c.s));
+  const tipo = (c: Canal): Tipo => tipoDe(c, sec.get(c.s)?.k);
+
+  // ── Entradas de mesa repetidas ────────────────────────────────────────────
+  const porEntrada = new Map<string, { c: Canal; guess: boolean }[]>();
+  for (const c of entradas) {
+    if (tipo(c) === 'dca') continue;
+    const { keys, guess } = entradasMesa(c.mesa);
+    for (const k of keys) {
+      const list = porEntrada.get(k) ?? [];
+      list.push({ c, guess });
+      porEntrada.set(k, list);
+    }
+  }
+  for (const [k, list] of porEntrada) {
+    if (list.length < 2) continue;
+    const distintos = new Set(list.map((x) => fold(x.c.origen)));
+    if (distintos.size < 2) {
+      out.push({
+        id: hid('rep-mesa', k),
+        nivel: 'aviso',
+        txt: `${name(list[0].c)} sale ${list.length} veces en la entrada ${k} de la mesa. Si es a propósito (en dos bancos), perfecto.`,
+        canales: list.map((x) => x.c.id),
+        src: 'app',
+      });
+      continue;
+    }
+    const guess = list.some((x) => x.guess);
+    out.push({
+      id: hid('dup-mesa', k),
+      nivel: guess ? 'aviso' : 'error',
+      txt: `La entrada ${k} de la mesa está en ${list.length} canales: ${list
+        .map((x) => `${name(x.c)} (${x.c.mesa})`)
+        .join(', ')}.${guess ? ' Si «#» quiere decir IP, chocan.' : ''}`,
+      canales: list.map((x) => x.c.id),
+      src: 'app',
+    });
+  }
+
+  // ── Canales de caja repetidos ─────────────────────────────────────────────
+  const porPunto = new Map<string, Canal[]>();
+  for (const c of [...entradas, ...salidas]) {
+    const p = puntoDe(c, sec.get(c.s)?.k);
+    if (!p || p.directo || !p.canal) continue;
+    const k = `${sec.get(c.s)?.k}|${p.key}|${fold(p.canal).replace(/\s+/g, '')}`;
+    porPunto.set(k, [...(porPunto.get(k) ?? []), c]);
+  }
+  for (const [k, list] of porPunto) {
+    if (list.length < 2) continue;
+    const p = puntoDe(list[0], sec.get(list[0].s)?.k);
+    out.push({
+      id: hid('dup-caja', k),
+      nivel: 'error',
+      txt: `${p?.caja} · ${p?.canal} está en ${list.length} canales: ${list
+        .map(name)
+        .join(', ')}.`,
+      canales: list.map((c) => c.id),
+      src: 'app',
+    });
+  }
+
+  // ── Salidas repetidas ─────────────────────────────────────────────────────
+  const porSalida = new Map<string, Canal[]>();
+  for (const c of salidas) {
+    const k = sinDuda(c.mesa).toUpperCase().replace(/\s+/g, '');
+    if (!k) continue;
+    porSalida.set(k, [...(porSalida.get(k) ?? []), c]);
+  }
+  for (const [k, list] of porSalida) {
+    if (list.length < 2) continue;
+    out.push({
+      id: hid('dup-out', k),
+      nivel: 'error',
+      txt: `La salida ${list[0].mesa} de la mesa está en ${list.length} sitios: ${list
+        .map((c) => `«${c.origen}»`)
+        .join(', ')}.`,
+      canales: list.map((c) => c.id),
+      src: 'app',
+    });
+  }
+
+  // ── Dudas del propio documento ────────────────────────────────────────────
+  const CAMPOS_DUDA: CampoCanal[] = [
+    'destino',
+    'manguera',
+    'mesa',
+    'medio',
+    'dca',
+  ];
+  for (const c of vivos) {
+    for (const campo of CAMPOS_DUDA) {
+      const v = c[campo];
+      if (!v) continue;
+      if (enDuda(v)) {
+        out.push({
+          id: hid('duda', c.id, campo),
+          nivel: 'duda',
+          txt: `${name(c)}: ${campoLabel(campo).toLowerCase()} «${v}» está por confirmar.`,
+          canales: [c.id],
+          ...(campo !== 'medio' &&
+            sinDuda(v) &&
+            !/revisar/i.test(v) && {
+              fix: { c: c.id, campo, valor: sinDuda(v) },
+            }),
+          src: 'app',
+        });
+      } else if (/^[.,;_]+$/.test(v)) {
+        out.push({
+          id: hid('relleno', c.id, campo),
+          nivel: 'duda',
+          txt: `${name(c)}: ${campoLabel(campo).toLowerCase()} lleva «${v}», sin rellenar.`,
+          canales: [c.id],
+          fix: { c: c.id, campo, valor: '' },
+          src: 'app',
+        });
+      }
+    }
+  }
+
+  // ── Notación de la entrada de mesa ────────────────────────────────────────
+  const conIp = entradas.filter((c) => /^IP\s*\d/i.test(c.mesa ?? '')).length;
+  for (const c of entradas) {
+    const v = c.mesa ?? '';
+    const hash = /^#\s*(\d+)$/.exec(v);
+    if (hash && conIp > 0) {
+      out.push({
+        id: hid('hash', c.id),
+        nivel: 'aviso',
+        txt: `${name(c)}: canal de mesa «${v}». Los demás van como IP: ¿es IP${hash[1]}?`,
+        canales: [c.id],
+        fix: { c: c.id, campo: 'mesa', valor: `IP${hash[1]}` },
+        src: 'app',
+      });
+    }
+  }
+  for (const c of vivos) {
+    for (const campo of ['mesa', 'manguera'] as const) {
+      const v = c[campo];
+      if (!v || !/\d[oO](\b|\d)/.test(v)) continue;
+      const bueno = v.replace(/(\d)[oO](?=\b|\d)/g, '$10');
+      out.push({
+        id: hid('letra-o', c.id, campo),
+        nivel: 'aviso',
+        txt: `${name(c)}: «${v}» lleva una letra o donde va un cero (${bueno}).`,
+        canales: [c.id],
+        fix: { c: c.id, campo, valor: bueno },
+        src: 'app',
+      });
+    }
+  }
+
+  // ── Canal en uso sin micro ni medio ───────────────────────────────────────
+  for (const c of entradas) {
+    if (tipo(c) === 'dca' || medioDe(m, c).medio) continue;
+    if (!c.mesa && !c.manguera) continue;
+    out.push({
+      id: hid('sin-medio', c.id),
+      nivel: 'aviso',
+      txt: `${name(c)} no dice con qué micro o cable entra.`,
+      canales: [c.id],
+      src: 'app',
+    });
+  }
+
+  // ── Va a la mesa pero lleva canal de manguera ─────────────────────────────
+  for (const c of entradas) {
+    const p = puntoDe(c);
+    if (p?.directo && sinDuda(c.manguera)) {
+      out.push({
+        id: hid('mesa-manguera', c.id),
+        nivel: 'aviso',
+        txt: `${name(c)} va directo a la mesa pero tiene canal de manguera «${c.manguera}»: ¿va por la manguera o a la mesa?`,
+        canales: [c.id],
+        src: 'app',
+      });
+    }
+  }
+
+  // ── La letra de canal de cada caja ────────────────────────────────────────
+  const letras = new Map<string, Map<string, Canal[]>>();
+  for (const c of entradas) {
+    const p = puntoDe(c);
+    if (!p || p.directo || !p.canal) continue;
+    const letra = /^([a-z]+)\d/i.exec(p.canal)?.[1]?.toUpperCase();
+    if (!letra) continue;
+    const m2 = letras.get(p.key) ?? new Map<string, Canal[]>();
+    m2.set(letra, [...(m2.get(letra) ?? []), c]);
+    letras.set(p.key, m2);
+  }
+  for (const m2 of letras.values()) {
+    if (m2.size < 2) continue;
+    const orden = [...m2.entries()].sort((a, b) => b[1].length - a[1].length);
+    const [mayor, ...resto] = orden;
+    if (mayor[1].length < 2) continue;
+    for (const [letra, list] of resto) {
+      const p = puntoDe(list[0]);
+      out.push({
+        id: hid('letra-caja', p?.key ?? '', letra),
+        nivel: 'aviso',
+        txt: `En ${p?.caja} casi todo va por la ${mayor[0]} (${mayor[1]
+          .map((c) => sinDuda(c.manguera))
+          .join(', ')}), pero ${list.map(name).join(', ')} va por la ${letra}.`,
+        canales: list.map((c) => c.id),
+        src: 'app',
+      });
+    }
+  }
+
+  // ── Números que no cuadran dentro de una fila (MTX 2 … MTX1) ──────────────
+  for (const c of vivos) {
+    const campos = [c.origen, c.destino, c.mesa, c.manguera, c.medio];
+    for (const pre of ['MTX', 'MIX', 'AUX', 'DCA', 'MON']) {
+      const re = new RegExp(`\\b${pre}\\s*(\\d+)`, 'gi');
+      const enOrigen = [...(c.origen.matchAll(re) ?? [])].map((x) => x[1]);
+      if (enOrigen.length !== 1) continue;
+      const otros = campos
+        .slice(1)
+        .flatMap((v) => [...(v ?? '').matchAll(re)].map((x) => x[1]));
+      const malos = otros.filter((x) => x !== enOrigen[0]);
+      if (malos.length) {
+        out.push({
+          id: hid('num', c.id, pre),
+          nivel: 'aviso',
+          txt: `«${c.origen}» dice ${pre} ${enOrigen[0]}, pero en la misma fila pone ${pre}${malos[0]}.`,
+          canales: [c.id],
+          src: 'app',
+        });
+      }
+    }
+  }
+
+  // ── Canales de un grupo sin DCA, cuando el resto sí lo lleva ──────────────
+  const porTipo = new Map<Tipo, Canal[]>();
+  for (const c of entradas) {
+    const t = tipo(c);
+    if (t === 'dca' || t === 'otro') continue;
+    porTipo.set(t, [...(porTipo.get(t) ?? []), c]);
+  }
+  for (const [t, list] of porTipo) {
+    const con = list.filter((c) => dcasDe(c).length);
+    const sin = list.filter((c) => !dcasDe(c).length);
+    if (!sin.length || con.length < sin.length || con.length < 2) continue;
+    const cuenta = new Map<number, number>();
+    for (const c of con) {
+      for (const d of dcasDe(c)) cuenta.set(d, (cuenta.get(d) ?? 0) + 1);
+    }
+    const [dca] = [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0];
+    out.push({
+      id: hid('sin-dca', t, ...sin.map((c) => c.id)),
+      nivel: 'aviso',
+      txt: `${sin.map(name).join(', ')} sin DCA; el resto de ${TIPO_LABEL[t].toLowerCase()} va al DCA ${dca}.`,
+      canales: sin.map((c) => c.id),
+      ...(sin.length === 1 && {
+        fix: { c: sin[0].id, campo: 'dca' as const, valor: String(dca) },
+      }),
+      src: 'app',
+    });
+  }
+
+  // ── DCA que no está en la tabla de DCA ────────────────────────────────────
+  const tablaDca = m.secciones.find(
+    (s) => s.k === 'tabla' && /^dca/i.test(s.cols?.[0] ?? s.t),
+  );
+  if (tablaDca) {
+    const colN = (tablaDca.cols ?? []).findIndex((h) =>
+      /^n[ºo°]?\.?$/i.test(h.trim()),
+    );
+    const definidos = new Set<number>();
+    for (const c of m.canales.filter((x) => x.s === tablaDca.id)) {
+      const v = c.vals?.[colN >= 0 ? colN : 1];
+      if (v && /^\d+$/.test(v.trim())) definidos.add(Number(v));
+    }
+    if (definidos.size) {
+      for (const c of entradas) {
+        const malos = dcasDe(c).filter((d) => !definidos.has(d));
+        const master = dcaMaster(c);
+        if (master !== undefined && !definidos.has(master)) malos.push(master);
+        if (!malos.length) continue;
+        out.push({
+          id: hid('dca-nodef', c.id),
+          nivel: 'aviso',
+          txt: `${name(c)} va al DCA ${malos.join(' y ')}, que no está en la tabla de DCA.`,
+          canales: [c.id],
+          src: 'app',
+        });
+      }
+    }
+  }
+
+  // ── Números de fader repetidos o saltados en un banco ─────────────────────
+  for (const s of m.secciones.filter((x) => x.k === 'entradas')) {
+    const filas = m.canales.filter((c) => c.s === s.id && c.n);
+    const vistos = new Map<string, Canal[]>();
+    for (const c of filas) {
+      vistos.set(c.n as string, [...(vistos.get(c.n as string) ?? []), c]);
+    }
+    for (const [n, list] of vistos) {
+      if (list.length < 2) continue;
+      out.push({
+        id: hid('fader-rep', s.id, n),
+        nivel: 'aviso',
+        txt: `En «${s.t}» el fader ${n} sale ${list.length} veces.`,
+        canales: list.map((c) => c.id),
+        src: 'app',
+      });
+    }
+  }
+
+  const orden = { error: 0, aviso: 1, duda: 2 } as const;
+  return out.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
+}
+
+/**
+ * Los hallazgos que siguen a la vista: los de la app y los de la IA, sin los
+ * arreglados ni los que «dan igual». Los que alguien está mirando, sí.
+ */
+export function pendientes(m: Mapeo, todos = revisar(m)): Hallazgo[] {
+  const ia = m.ia?.items ?? [];
+  const hecho = (h: Hallazgo) => {
+    const s = m.hz[h.id]?.s;
+    return s === 'arreglado' || s === 'ignorado';
+  };
+  // Lo que la IA repite de la revisión de la app no sale dos veces.
+  const mismos = (a: Hallazgo, b: Hallazgo) =>
+    a.canales.length > 0 &&
+    a.canales.length === b.canales.length &&
+    a.canales.every((c) => b.canales.includes(c)) &&
+    a.fix?.valor === b.fix?.valor &&
+    a.fix?.campo === b.fix?.campo;
+  const iaNuevos = ia.filter((h) => !todos.some((x) => mismos(h, x)));
+  return [...todos, ...iaNuevos].filter((h) => !hecho(h));
+}
+
+/** Los hallazgos de un canal. */
+export function deCanal(hs: Hallazgo[], cid: string): Hallazgo[] {
+  return hs.filter((h) => h.canales.includes(cid));
+}
+
+/**
+ * El mapeo en texto, compacto, para la IA: una línea por canal con su id
+ * (para que pueda señalarlo) y los hallazgos que ya se saben.
+ */
+export function paraIa(m: Contenido, ya: Hallazgo[]): string {
+  const sec = seccionesPorId(m);
+  const lineas: string[] = [];
+  for (const s of m.secciones) {
+    lineas.push(`## ${s.t} [${s.k}${s.banco ? `, banco ${s.banco}` : ''}]`);
+    if (s.k === 'tabla') lineas.push(`(${(s.cols ?? []).join(' | ')})`);
+    let b = -1;
+    for (const c of m.canales.filter((x) => x.s === s.id)) {
+      if (c.b !== b && b !== -1) lineas.push('—');
+      b = c.b;
+      if (s.k === 'tabla') {
+        lineas.push(`${c.id}: ${(c.vals ?? []).join(' | ')}`);
+        continue;
+      }
+      const campos = [
+        c.n && `#${c.n}`,
+        c.origen && `origen=${c.origen}`,
+        c.destino && `destino=${c.destino}`,
+        c.manguera && `manguera=${c.manguera}`,
+        c.mesa && `mesa=${c.mesa}`,
+        c.medio && `medio=${c.medio}`,
+        c.dca && `dca=${c.dca}`,
+        ...Object.entries(c.extra ?? {}).map(([k, v]) => `${k}=${v}`),
+      ].filter(Boolean);
+      lineas.push(
+        `${c.id}: ${campos.length ? campos.join('; ') : '(libre)'} [${tipoDe(c, sec.get(c.s)?.k)}]`,
+      );
+    }
+  }
+  if (ya.length) {
+    lineas.push('', '## Ya detectado por la app (no lo repitas)');
+    for (const h of ya) lineas.push(`- ${h.txt}`);
+  }
+  return lineas.join('\n');
+}

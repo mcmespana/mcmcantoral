@@ -6,6 +6,15 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+## ▶▶▶ Mapeo de direcciones (15/12/2026, `14`)
+
+- [ ] **Usuario**: guardar la clave de Claude y desplegar `revisarMapeo`
+      (`functions/README.md` «Ponerlo en marcha»). Hasta entonces, «Pedir
+      revisión» dice «La revisión con IA aún no está activada en el
+      servidor»; la revisión de la app funciona igual.
+- [ ] Alta en bloque en el inventario de lo que falta (`14` §5).
+- [ ] Exportar el mapeo en PDF para pegarlo en la mesa.
+
 ## ▶▶▶ Tras el repaso de interfaz (15/12/2026)
 
 > El repaso entero está en `DSB-REPASO.md` y en el CHANGELOG del 15/12.

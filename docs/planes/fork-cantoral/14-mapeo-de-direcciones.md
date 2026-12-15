@@ -1,0 +1,128 @@
+# 14 · Mapeo de direcciones
+
+> **15/12/2026.** El «contrato» entre el escenario y el control de sonido,
+> canal a canal: qué fuente va a qué canal de la caja (manguera / QU-PAC), por
+> qué entrada llega a la mesa, en qué fader y banco, a qué DCA, y adónde salen
+> las mezclas. Vive en el área técnica (`10`, `13`), junto a los montajes.
+
+## 1. Lo que pidió el usuario (15/12)
+
+- **Importar** los mapeos que vengan: suelen tener el mismo formato, pero a
+  veces traen columnas nuevas. Van **de un montaje** (evento) o sueltos.
+- **Que no sea una tabla** (en el móvil queda fatal). Tres vistas: **Todo**,
+  **Mesa** (fader a fader, para montar la escena) y **Escenario** (para quien
+  conecta: «micro cantante 2, SM58, al 4 de la manguera, llega a la 35»).
+- **Estados por canal**: por conectar → conectado → probado, y **falla**,
+  con notas e incidencias. En tiempo real para todos y con quién lo marcó.
+- **iPad** sobre todo, y móvil y escritorio cómodos.
+- Casos: «¿el cable 2 dónde está?», «falla el cable».
+- **Material**: cuántas unidades hacen falta de cada cosa, frente al
+  inventario. Sin escribir en el inventario aún (alta en bloque: después).
+- **IA sin paja**: importar de forma determinista y que luego la IA lo
+  revise todo. Errores e incoherencias **detectados y con arreglo
+  sugerido**, y que **se vea claro si la IA lo está mirando** o si falta que
+  conteste.
+- Importar el mapeo del Edificio Hucha en Villancicos Solidarios (19/12).
+
+## 2. Decisiones
+
+| #    | Decisión                                                                                                                                                                                                                                                              |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M-01 | **Nodo `tecnica/mapeos`** (el mismo `tecnica/` del inventario): `lista/<id>` (índice ligero, con el progreso) y `datos/<id>` (`sec`, `can`, `est`, `notas`, `hz`, `ia`). Mismo almacén sin red que montajes e inventario: copia en disco, cola y escritura en bloque. |
+| M-02 | **El importador no adivina**: lee la tabla tal cual. Las columnas conocidas van a su campo y **las nuevas se guardan y se enseñan igual** (`extra`). Lo raro se avisa, no se arregla a escondidas.                                                                    |
+| M-03 | **Dos revisiones**: la de la app (reglas, sin red, al momento) y la de la IA (Claude, en una función). **La IA solo sugiere**: nada toca el mapeo sin que alguien pulse «Arreglar».                                                                                   |
+| M-04 | **La revisión con IA es de todos**: su estado (`pidiendo`, `listo`, `error`) se guarda en Firebase. Lo ve todo el equipo, con quién la pidió y hace cuánto, y contesta aunque quien la pidió cierre la app. Una petición sin respuesta en 4 min cuenta como fallida.  |
+| M-05 | **Cada hallazgo tiene un id estable** (de su contenido), así lo que dice el equipo («lo miro yo», «arreglado», «da igual») sigue en la siguiente revisión.                                                                                                            |
+| M-06 | **Un toque para marcar**: el botón de estado de cada canal avanza por conectar → conectado → probado (56 pt, como el directo). Falla, con motivo, desde el detalle.                                                                                                   |
+
+## 3. Importar
+
+`services/mapeo/importar.ts` (`leerMapeo`). Formatos:
+
+- **Markdown** (Google Docs → Archivo → Descargar → Markdown): el camino
+  principal. Cada tabla es una sección; el título de encima le da nombre y
+  tipo (entradas, salidas o tabla genérica) y el banco («→ Banco F»).
+- **Enlace de Google Docs** («Traer»): pide la exportación en Markdown. Si
+  el documento no es público, se avisa y se descarga a mano.
+- **Pegar** TSV (de Sheets), CSV o HTML.
+
+Las filas vacías («libre») se conservan: cuentan para el banco y el fader.
+Desde un montaje, el mapeo queda unido a él. Al importar se puede pedir ya
+la revisión con IA.
+
+## 4. Revisión
+
+**La de la app** (`services/mapeo/revisar.ts`), al momento y sin red:
+
+- una entrada de mesa, un canal de caja o una salida usados dos veces;
+- `#21` donde los demás ponen `IP21`; `IP39-4o` (letra o por cero);
+- dudas del documento (`¿B2?`, `B4?`, `??`, «revisar…»), celdas a medias
+  (`.`);
+- un canal sin DCA cuando el resto de su grupo lo lleva (y el DCA que
+  sería);
+- huecos de numeración, nombre y destino que no casan (MTX 2 → MTX1), un
+  canal directo a la mesa con canal de manguera…
+
+Cada hallazgo dice qué pasa, va a sus canales y, si se puede, trae
+**«Arreglar»** con el valor sugerido.
+
+**La de la IA** (`services/mapeo/ia.ts` → función `revisarMapeo`,
+`functions/mapeoIa.js`):
+
+1. La app pone `ia.estado = 'pidiendo'` (se ve en todos los dispositivos con
+   un punto que late: «La IA lo está mirando…», quién y hace cuánto).
+2. Llama a la función con el mapeo en texto y lo que la app ya ha visto (la
+   IA no lo repite).
+3. La función pide a **Claude Opus 5.5** una respuesta con **esquema fijo**
+   (salida estructurada): nivel, frase, canales y un arreglo opcional de un
+   solo campo. Con **respaldo en el servidor** (`fallbacks: "default"`): si
+   el modelo declina, la API sigue con otro dentro de la misma llamada.
+4. Valida (canales que existen, campos editables, sin repetidos, máx. 40) y
+   escribe `ia = { estado: 'listo', at, items, resumen }`, o `error` con una
+   frase que se entienda.
+
+Límite: 20 revisiones por hora y persona. Pruebas: `revisarMapeoIa.test.ts`.
+
+**El mapeo del Hucha** sale con 17 cosas: IP22 en Chica 2 y en Trompeta; el
+Violín «#23» frente a Chica 3 en IP23; `#21`/`#23` como `IP`; `IP39-4o`; la
+Guit Acus #2 directa con `¿B2?`; «MTX 2» que va a MTX1; Presentador, Pianos
+y Toms sin DCA; las dudas `¿B2?`, `B4?`, `B5?`, «??» y «Revisar input mesa
+libre»; y el DCA «.» del Presentador.
+
+## 5. Material
+
+`services/mapeo/material.ts`: de cada canal sale lo que hace falta (micro o
+caja, cable, petaca…), sumado por tipo y comparado con el inventario
+(`13`) por palabras del nombre (`enInventario`). Solo se lee el inventario.
+**Pendiente**: dar de alta en bloque lo que falte.
+
+## 6. Vistas
+
+`screens/MapeoScreen.tsx` y `components/mapeo/`:
+
+- **Todo**: cada canal con su recorrido (caja → entrada → fader) y su
+  estado. Búsqueda por número, fader, entrada, nombre o micro («2», «D2»,
+  «IP22», «SM58»).
+- **Mesa**: tiras de fader por bloques de 4, como en la mesa; DCA con lo que
+  llevan; salidas. En iPad apaisado, dos bloques por fila.
+- **Escenario**: por caja / zona, en el orden de conexión, con «Todo
+  conectado» por grupo.
+- **Revisar**, **Material**, **Incidencias** y **Prueba de línea** (un canal
+  enorme cada vez: Suena / No suena / Saltar).
+- El detalle de un canal: en un panel lateral a partir de 1024 px, en hoja
+  abajo en el móvil. Estado, «¿Falla algo?» con motivos, notas, hallazgos y
+  edición de campos.
+
+## 7. Desplegar (una vez)
+
+- **Reglas**: las de `tecnica/` que pide `13` §9 cubren también
+  `tecnica/mapeos`; nada nuevo.
+- **Función**: en `functions/`, el secreto y el despliegue del codebase
+  `cantoral` (README de `functions/`).
+
+## 8. Pendiente
+
+- Alta en bloque en el inventario de lo que falta (§5).
+- Exportar el mapeo (PDF para pegar en la mesa).
+- Historial completo de cambios por canal (hoy: quién marcó el estado y las
+  notas).

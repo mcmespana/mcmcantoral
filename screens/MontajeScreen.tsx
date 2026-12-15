@@ -31,6 +31,8 @@ import DocsView from '@/components/montaje/DocsView';
 import ItemSheet from '@/components/montaje/ItemSheet';
 import SiteNameSheet from '@/components/montaje/SiteNameSheet';
 import ImportSheet from '@/components/montaje/ImportSheet';
+import ImportarMapeoSheet from '@/components/mapeo/ImportarMapeoSheet';
+import { useMapeos } from '@/hooks/useMapeos';
 import ReportSheet from '@/components/montaje/ReportSheet';
 import MontajeFormSheet from '@/components/montaje/MontajeFormSheet';
 import InventarioPickerSheet from '@/components/montaje/InventarioPickerSheet';
@@ -142,6 +144,8 @@ function MontajeBody({ id }: { id: string }) {
     teamId?: string;
   } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [mapeoOpen, setMapeoOpen] = useState(false);
+  const mapeos = useMapeos();
   // Sitio del material: `new` (crear) o el nombre del que se renombra.
   const [siteSheet, setSiteSheet] = useState<{ renaming?: string } | null>(
     null,
@@ -324,6 +328,12 @@ function MontajeBody({ id }: { id: string }) {
       label: 'Añadir algo a mano (alquilado, prestado…)',
       icon: 'playlist-add',
       onPress: () => setItemSheet({ row: null }),
+    },
+    {
+      key: 'mapeo',
+      label: 'Importar el mapeo de direcciones',
+      icon: 'cable',
+      onPress: () => setMapeoOpen(true),
     },
     {
       key: 'import',
@@ -521,6 +531,7 @@ function MontajeBody({ id }: { id: string }) {
         <DocsView
           montaje={montaje}
           actions={actions}
+          onImportMapeo={() => setMapeoOpen(true)}
           bottomSpace={bottomSpace}
           header={header}
         />
@@ -672,6 +683,28 @@ function MontajeBody({ id }: { id: string }) {
         onAdd={(lineas) => {
           actions.addFromInventario(lineas);
           setSection('material');
+        }}
+      />
+      <ImportarMapeoSheet
+        visible={mapeoOpen}
+        onClose={() => setMapeoOpen(false)}
+        montajes={list.active.filter((m) => m.kind !== 'fija')}
+        montajeInicial={id}
+        onImport={(v) => {
+          const m = list.active.find((x) => x.id === v.montaje);
+          const nuevo = mapeos.create(
+            {
+              title: v.title,
+              date: m?.date,
+              place: m?.place,
+              montaje: v.montaje,
+              fuente: v.fuente,
+            },
+            v.doc,
+          );
+          setMapeoOpen(false);
+          if (v.conIa && mapeos.online) mapeos.revisarConIa(nuevo);
+          openCantoral('Mapeo', { id: nuevo, vista: 'revisar' });
         }}
       />
       <ContextMenuSheet

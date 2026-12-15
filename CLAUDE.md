@@ -77,16 +77,17 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 ## Dónde está cada cosa
 
-| Qué                                   | Dónde                                                                                                                                     |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Rutas (una pila)                      | `app/` — `cancionero/` (categorías → lista → canción → pantalla completa), `cancion.tsx`, `coro.tsx`, `playlist.tsx` (puentes de enlaces) |
-| Pantallas                             | `screens/`                                                                                                                                |
-| Catálogo offline                      | `services/catalog/` + `hooks/useCatalog.ts`                                                                                               |
-| Repertorios y bloques                 | `services/repertorios/`                                                                                                                   |
-| Directo (protocolo, nube, wifi local) | `services/live/`                                                                                                                          |
-| Configuración remota y modo Navidad   | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                        |
-| Hoja de canción (zona espejo)         | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                            |
-| Área técnica (material y montaje)     | `services/montaje/`, `screens/Montaje*.tsx`, `components/montaje/` (`10` §0)                                                              |
-| Tokens de diseño                      | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                   |
-| Funcionalidades heredadas             | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                 |
-| Tareas pendientes                     | `TODO.md`                                                                                                                                 |
+| Qué                                     | Dónde                                                                                                                                     |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Rutas (una pila)                        | `app/` — `cancionero/` (categorías → lista → canción → pantalla completa), `cancion.tsx`, `coro.tsx`, `playlist.tsx` (puentes de enlaces) |
+| Pantallas                               | `screens/`                                                                                                                                |
+| Catálogo offline                        | `services/catalog/` + `hooks/useCatalog.ts`                                                                                               |
+| Repertorios y bloques                   | `services/repertorios/`                                                                                                                   |
+| Directo (protocolo, nube, wifi local)   | `services/live/`                                                                                                                          |
+| Configuración remota y modo Navidad     | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                        |
+| Hoja de canción (zona espejo)           | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                            |
+| Área técnica (material y montaje)       | `services/montaje/`, `screens/Montaje*.tsx`, `components/montaje/` (`10` §0)                                                              |
+| Mapeo de direcciones (escenario ↔ mesa) | `services/mapeo/`, `screens/Mapeo*.tsx`, `components/mapeo/`, IA en `functions/mapeoIa.js` (`14`)                                         |
+| Tokens de diseño                        | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                   |
+| Funcionalidades heredadas               | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                 |
+| Tareas pendientes                       | `TODO.md`                                                                                                                                 |

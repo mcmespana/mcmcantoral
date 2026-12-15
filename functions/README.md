@@ -1,7 +1,8 @@
 # Funciones de MCM Cantoral
 
-Admin por código (`docs/planes/fork-cantoral/06-administracion.md`). Van en su
-propio **codebase `cantoral`**: desplegarlas no toca las de MCM App.
+Admin por código (`docs/planes/fork-cantoral/06-administracion.md`) y la
+revisión con IA del mapeo de direcciones (`14-mapeo-de-direcciones.md` §4).
+Van en su propio **codebase `cantoral`**: desplegarlas no toca las de MCM App.
 
 - **`claimCantoralAdmin({ code })`**: «Soy administrador», la contraseña de
   edición y el código para dirigir el evento. Si coincide, pone
@@ -11,6 +12,12 @@ propio **codebase `cantoral`**: desplegarlas no toca las de MCM App.
 - **`expireCantoralAdmins`** (cada hora): quita la marca a quien entró con un
   código caducado o borrado, o con el del evento pasado el día siguiente al
   evento.
+- **`revisarMapeo({ id, titulo, texto, canales, by })`**: revisa un mapeo con
+  Claude (Opus 5.5, salida con esquema fijo y respaldo en el servidor si el
+  modelo declina) y escribe la respuesta en `tecnica/mapeos/datos/<id>/ia`
+  (`listo` con los hallazgos, o `error`). La app ya ha puesto `pidiendo`.
+  20 revisiones por hora y `uid` (`/_config/cantoral/mapeoIaAttempts/<uid>`).
+  Lógica y validación en `mapeoIa.js` (`__tests__/revisarMapeoIa.test.ts`).
 
 ## Los datos (los escribe MCM Panel)
 
@@ -64,11 +71,14 @@ se gestiona aquí.
 ## Ponerlo en marcha (una vez)
 
 1. Consola de Firebase → Authentication → **activar «Anónimo»**.
-2. Desplegar: `cd functions && npm install && cd .. &&
-npx firebase-tools deploy --only functions:cantoral --project mcmappconsolacion`.
+2. La clave de Claude (solo para `revisarMapeo`):
+   `npx firebase-tools functions:secrets:set ANTHROPIC_API_KEY --project mcmappconsolacion`
+   (pide pegarla; no va en ningún fichero).
+3. Desplegar: `cd functions && npm install && cd .. &&
+   npx firebase-tools deploy --only functions:cantoral --project mcmappconsolacion`.
    `expireCantoralAdmins` necesita Cloud Scheduler (la consola lo propone
    la primera vez).
-3. Desplegar las reglas desde `mcmapp` cuando toque (allí están
+4. Desplegar las reglas desde `mcmapp` cuando toque (allí están
    `adminCodes`, `adminCodeHashes` y `users/$uid/isAdmin`).
 
 ## Quitar a un administrador

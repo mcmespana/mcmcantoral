@@ -11,6 +11,8 @@
  *   de pruebas** (F5).
  * - Los **montajes** que vienen (el resto, en «Montajes») y las
  *   **instalaciones** activas, con dónde están.
+ * - Los **mapeos de direcciones** (`14-mapeo-de-direcciones.md`); al
+ *   entrar, el de Edificio Hucha se crea solo en Villancicos (semilla).
  * - La primera vez, los pasos: lugares → alta en ráfaga.
  * - **Escanear** (barra): un código conocido abre su pieza; uno nuevo se da
  *   de alta o se le pone a algo (`useEscanearAbrir`).
@@ -34,6 +36,8 @@ import { useEscanearAbrir } from '@/components/inventario/useEscanearAbrir';
 import { useTheme } from '@/hooks/useTheme';
 import { useInventarioIndex, useInventarioState } from '@/hooks/useInventario';
 import { useMontajes } from '@/hooks/useMontajes';
+import { useMapeoSemilla, useMapeos } from '@/hooks/useMapeos';
+import MapeoCard from '@/components/mapeo/MapeoCard';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
 import {
   abiertas,
@@ -75,6 +79,9 @@ function TecnicaBody() {
   const state = useInventarioState();
   const ix = useInventarioIndex();
   const montajes = useMontajes();
+  // El mapeo de Edificio Hucha entra solo en Villancicos (semilla).
+  useMapeoSemilla();
+  const mapeos = useMapeos();
   const keys = useAccessKeys();
   const escanear = useEscanearAbrir();
 
@@ -364,6 +371,37 @@ function TecnicaBody() {
               color={t.textSecondary}
             />
             <Text style={styles.rowTitle}>Ningún montaje a la vista</Text>
+            <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
+          </Pressable>
+        )}
+
+        <BlockTitle
+          title="Mapeos de direcciones"
+          action={
+            mapeos.active.length || mapeos.archived.length ? 'Todos' : undefined
+          }
+          onAction={() => openCantoral('Mapeos')}
+        />
+        {mapeos.active.length ? (
+          mapeos.active
+            .slice(0, 3)
+            .map((m) => (
+              <MapeoCard
+                key={m.id}
+                m={m}
+                onPress={() => openCantoral('Mapeo', { id: m.id })}
+              />
+            ))
+        ) : (
+          <Pressable
+            onPress={() => openCantoral('Mapeos')}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <MaterialIcons name="cable" size={22} color={t.textSecondary} />
+            <Text style={styles.rowTitle}>
+              Importar un mapeo de direcciones
+            </Text>
             <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
           </Pressable>
         )}

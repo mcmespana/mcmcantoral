@@ -1,0 +1,87 @@
+/**
+ * La revisión automática (`services/mapeo/revisar.ts`) con el mapeo de
+ * Edificio Hucha 2026: lo que tiene que encontrar sin IA.
+ */
+import { leerMapeo } from '@/services/mapeo/importar';
+import { HUCHA_2026_MD } from '@/services/mapeo/hucha2026';
+import {
+  entradasMesa,
+  pendientes,
+  paraIa,
+  revisar,
+} from '@/services/mapeo/revisar';
+import { parseMapeo } from '@/services/mapeo/model';
+
+const b = leerMapeo(HUCHA_2026_MD);
+const hs = revisar(b);
+const txt = (re: RegExp) => hs.filter((h) => re.test(h.txt));
+
+it('IP22 en dos canales distintos es un error (Chica 2 y Trompeta)', () => {
+  const [h] = txt(/IP22/);
+  expect(h.nivel).toBe('error');
+  expect(h.canales).toEqual(['s1c2', 's1c22']);
+  expect(hs[0].nivel).toBe('error');
+});
+
+it('«#23» del violín choca con IP23 (aviso: es una suposición)', () => {
+  const [h] = txt(/entrada IP23/);
+  expect(h.nivel).toBe('aviso');
+  expect(txt(/«#21».*¿es IP21\?/)[0].fix).toEqual({
+    c: 's1c19',
+    campo: 'mesa',
+    valor: 'IP21',
+  });
+});
+
+it('«IP39-4o»: una letra o donde va un cero, con su arreglo', () => {
+  expect(txt(/IP39-4o/)[0].fix?.valor).toBe('IP39-40');
+  expect(entradasMesa('IP39-4o')).toEqual({
+    keys: ['IP39', 'IP40'],
+    guess: false,
+  });
+});
+
+it('las dudas del propio documento', () => {
+  const dudas = hs.filter((h) => h.nivel === 'duda').map((h) => h.txt);
+  expect(dudas.join('\n')).toMatch(/«¿B2\?»/);
+  expect(dudas.join('\n')).toMatch(/«B4\?»/);
+  expect(dudas.join('\n')).toMatch(/Tom 1.*«\?\?»/);
+  expect(dudas.join('\n')).toMatch(/Presentador.*«\.»/);
+});
+
+it('lo raro de cada fila: MTX 2 que dice MTX1, mesa con manguera, toms sin DCA', () => {
+  expect(txt(/MTX 2.*MTX1/)).toHaveLength(1);
+  expect(
+    txt(/directo a la mesa pero tiene canal de manguera «¿B2\?»/),
+  ).toHaveLength(1);
+  expect(txt(/Tom 1.*Tom 2.*Tom 3.*sin DCA.*DCA 1/)).toHaveLength(1);
+});
+
+it('OH R comparte el «2 x Ambientales Rhode» de OH L: no es un canal sin micro', () => {
+  expect(txt(/OH R/)).toEqual([]);
+});
+
+it('lo que da igual deja de salir; lo que alguien mira, no', () => {
+  const m = parseMapeo('x', {});
+  const all = pendientes(
+    {
+      ...m,
+      ...b,
+      hz: {
+        [hs[0].id]: { s: 'ignorado', at: 1 },
+        [hs[1].id]: { s: 'mirando', at: 1, by: 'DP' },
+      },
+    },
+    hs,
+  );
+  expect(all.find((h) => h.id === hs[0].id)).toBeUndefined();
+  expect(all).toHaveLength(hs.length - 1);
+});
+
+it('el texto para la IA lleva los ids de los canales y lo ya visto', () => {
+  const t = paraIa(b, hs.slice(0, 1));
+  expect(t).toMatch(
+    /s1c2: #2; origen=Unidireccional 2 \(Chica 2\); destino=QU-PAC; manguera=D2; mesa=IP22/,
+  );
+  expect(t).toMatch(/Ya detectado/);
+});

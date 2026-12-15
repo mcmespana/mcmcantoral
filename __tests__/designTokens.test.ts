@@ -19,8 +19,10 @@ import {
   InventoryCategoryHues,
   Palette,
   SheetPalette,
+  SignalHues,
   ZoneTapeColors,
 } from '@/constants/theme';
+import { TIPO_LABEL } from '@/services/mapeo/model';
 import { CATEGORIES as INVENTORY_CATEGORIES } from '@/services/inventario/taxonomy';
 import { ZONE_COLORS } from '@/services/inventario/model';
 import { radii, shadows } from '@/constants/uiStyles';
@@ -167,6 +169,21 @@ describe('iconos de categoría del inventario (≥ 3:1)', () => {
   it('hay un color de cinta por color de zona', () => {
     expect(Object.keys(ZoneTapeColors).sort()).toEqual(
       ZONE_COLORS.map((c) => c.id).sort(),
+    );
+  });
+});
+
+describe('iconos de tipo de señal del mapeo (≥ 3:1)', () => {
+  for (const mode of ['light', 'dark'] as const) {
+    const p = Palette[mode];
+    it.each(Object.entries(SignalHues))(`${mode}: %s`, (_id, hue) => {
+      expect(contrast(hue[mode], p.card)).toBeGreaterThanOrEqual(3);
+      expect(contrast(hue[mode], p.backgroundSunken)).toBeGreaterThanOrEqual(3);
+    });
+  }
+  it('hay un color por tipo de señal', () => {
+    expect(Object.keys(SignalHues).sort()).toEqual(
+      Object.keys(TIPO_LABEL).sort(),
     );
   });
 });

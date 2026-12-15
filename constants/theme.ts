@@ -214,6 +214,25 @@ export const InventoryCategoryHues = {
 } as const;
 
 /**
+ * Tipos de señal del mapeo de direcciones (`14-mapeo-de-direcciones.md`):
+ * voces, batería, instrumentos… Como las categorías, **solo para el icono**
+ * (≥ 3:1 sobre la tarjeta y el fondo hundido; lo vigila `designTokens`).
+ */
+export const SignalHues = {
+  voz: { dark: '#7FD3FF', light: '#0F6A8F' },
+  bateria: { dark: '#FF9A7A', light: '#A3471F' },
+  ambiente: { dark: '#B9C98A', light: '#56661F' },
+  instrumento: { dark: '#72D9B8', light: '#1F7A5E' },
+  playback: { dark: '#F2A0D8', light: '#9C2F7C' },
+  dca: { dark: '#C9A3FF', light: '#6B3FB0' },
+  pa: { dark: '#8DB8FF', light: '#2F5FB3' },
+  monitor: { dark: '#FFB86B', light: '#9A5200' },
+  salida: { dark: '#A9B8C9', light: '#4A5A6B' },
+  libre: { dark: '#958C7C', light: '#6B6354' },
+  otro: { dark: '#B5AC9C', light: '#6B6354' },
+} as const;
+
+/**
  * Los colores de cinta de las zonas (Iglesia, Salón…): son un **dato** (la
  * cinta que lleva el material de verdad), por eso no cambian con el tema.
  * Se pintan como punto pequeño con borde (`border` del tema), nunca de

@@ -166,6 +166,14 @@ export default function CancioneroLayout() {
               options={{ title: 'Montaje' }}
             />
             <Stack.Screen
+              name={CANTORAL_SLUGS.Mapeos}
+              options={{ title: 'Mapeos de direcciones' }}
+            />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.Mapeo}
+              options={{ title: 'Mapeo' }}
+            />
+            <Stack.Screen
               name={CANTORAL_SLUGS.SundaySongs}
               options={{ title: 'Cantos del domingo' }}
             />

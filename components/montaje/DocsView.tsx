@@ -1,6 +1,7 @@
 /**
- * Documentación y notas del montaje (`10` §6): enlaces (rider, mapa de
- * conexiones, carpeta de Drive…; se abren fuera) y notas sueltas («el cuadro
+ * Documentación y notas del montaje (`10` §6): sus **mapeos de direcciones**
+ * (`14`: qué va en cada canal, con quién lo ha conectado y probado), enlaces
+ * (rider, carpeta de Drive…; se abren fuera) y notas sueltas («el cuadro
  * eléctrico está detrás del altar»).
  */
 import React, { useMemo, useState } from 'react';
@@ -14,7 +15,7 @@ import {
 } from 'react-native';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
-import { AddLine, ByBadge } from '@/components/montaje/parts';
+import { AddLine, ByBadge, parts } from '@/components/montaje/parts';
 import { useTheme } from '@/hooks/useTheme';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -30,6 +31,9 @@ import type { useMontaje } from '@/hooks/useMontajes';
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
 import KeyboardScroll from '@/components/ui/KeyboardScroll';
+import MapeoCard from '@/components/mapeo/MapeoCard';
+import { useMapeosDeMontaje } from '@/hooks/useMapeos';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { logger } from '@/utils/logger';
 
 type Actions = ReturnType<typeof useMontaje>['actions'];
@@ -49,11 +53,14 @@ export default function DocsView({
   actions,
   bottomSpace,
   header,
+  onImportMapeo,
 }: {
   montaje: Montaje;
   actions: Actions;
   bottomSpace: number;
   header?: React.ReactNode;
+  /** Importar un mapeo de direcciones para este montaje. */
+  onImportMapeo?: () => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -83,6 +90,7 @@ export default function DocsView({
     });
 
   const notes = [...montaje.notes].sort((a, b) => b.at - a.at);
+  const mapeos = useMapeosDeMontaje(montaje.id).filter((m) => !m.archived);
 
   return (
     <KeyboardScroll
@@ -91,6 +99,28 @@ export default function DocsView({
       contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
     >
       {header}
+      <Text style={styles.section}>Mapeo de direcciones</Text>
+      {mapeos.map((m) => (
+        <MapeoCard
+          key={m.id}
+          m={m}
+          onPress={() => openCantoral('Mapeo', { id: m.id })}
+        />
+      ))}
+      {onImportMapeo ? (
+        <Pressable
+          onPress={onImportMapeo}
+          style={({ pressed }) => [parts.addRow, pressed && parts.pressed]}
+          accessibilityRole="button"
+        >
+          <MaterialIcons name="upload-file" size={22} color={t.accentText} />
+          <Text style={[parts.addText, { color: t.accentText }]}>
+            {mapeos.length
+              ? 'Importar otro mapeo'
+              : 'Importar el mapeo (Google Docs, CSV…)'}
+          </Text>
+        </Pressable>
+      ) : null}
       <Text style={styles.section}>Enlaces</Text>
       <View style={styles.card}>
         {montaje.docs.length === 0 && !adding ? (

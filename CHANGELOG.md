@@ -4,6 +4,33 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-15 22:25 — Mapeo de direcciones
+
+Nuevo en el área técnica (`docs/planes/fork-cantoral/14-mapeo-de-direcciones.md`):
+el mapeo canal a canal entre el escenario y la mesa, sin tablas.
+
+- **Importar** desde Markdown (Google Docs → Descargar), un enlace de Google
+  Docs, o pegando TSV, CSV o HTML. Las columnas nuevas se guardan y se
+  enseñan. Va **de un montaje** (Documentos → «Mapeo de direcciones», o el
+  «⋯» del montaje) o suelto (Técnica → «Mapeos de direcciones»).
+- **Vistas**: Todo (recorrido de cada canal), **Mesa** (tiras de fader por
+  bloques de 4, DCA y salidas) y **Escenario** (por caja, en orden de
+  conexión, con «Todo conectado»). Además Revisar, Material, Incidencias y
+  **Prueba de línea**. Búsqueda por «2», «D2», «IP22», «SM58»…
+- **Estados** por canal en tiempo real para todos, con iniciales: por
+  conectar → conectado → probado (un toque), y falla con motivo y notas.
+- **Revisión**: la app encuentra al momento lo que no cuadra (entradas
+  repetidas, `#21` por `IP21`, dudas, canales sin DCA…) con «Arreglar» de un
+  toque. Y **la IA** (función nueva `revisarMapeo`, Claude Opus 5.5) lo
+  revisa también: todo el equipo ve si lo está mirando, quién lo pidió y qué
+  ha contestado. Solo sugiere; no cambia nada sola.
+- **Material**: lo que hace falta, sumado, frente al inventario (solo lee).
+- **Datos**: `tecnica/mapeos` (sin red, como montajes e inventario).
+  Importado el mapeo del **Edificio Hucha** en Villancicos Solidarios.
+- Dependencia nueva **solo en `functions/`**: `@anthropic-ai/sdk`. Para
+  activar la IA hay que guardar la clave y desplegar la función
+  (`functions/README.md`).
+
 ## 2026-12-15 12:40 — Barra de estado en iOS y barra inferior de Montajes
 
 - **iOS: la barra de estado sigue el tema de la app**, no solo el del

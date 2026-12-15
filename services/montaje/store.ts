@@ -43,6 +43,8 @@ export interface MontajeOp extends Change {
 export interface MontajesState {
   ready: boolean;
   online: boolean;
+  /** El índice ya llegó de Firebase en esta sesión (no solo del disco). */
+  synced: boolean;
   /** Cambios que aún no han llegado a Firebase. */
   pending: number;
   version: number;
@@ -64,6 +66,7 @@ export class MontajeStore {
   private state: MontajesState = {
     ready: false,
     online: false,
+    synced: false,
     pending: 0,
     version: 0,
   };
@@ -127,7 +130,7 @@ export class MontajeStore {
     remote.watchIndex((raw) => {
       this.indexRaw = raw;
       this.save(INDEX, raw);
-      this.bump();
+      this.bump({ synced: true });
     });
     remote.watchConnected((online) => {
       this.bump({ online });
