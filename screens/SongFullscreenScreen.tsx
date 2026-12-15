@@ -303,6 +303,8 @@ function AutoScrollControls({
           name={isPlaying ? 'pause' : 'play-arrow'}
           color={t.text}
           size={28}
+          // El triángulo pesa a la izquierda: centrado óptico.
+          style={isPlaying ? undefined : styles.playNudge}
         />
         {/* La velocidad de ahora, pequeña, sobre el botón. */}
         <View style={styles.levelBadge} pointerEvents="none">
@@ -946,11 +948,10 @@ function SongFullscreenBody({
           onPress={togglePaged}
           accessibilityRole="switch"
           accessibilityState={{ checked: paged }}
-          accessibilityLabel={
-            paged
-              ? 'Volver al scroll'
-              : 'Modo atril: pasar página con un toque o un pedal'
-          }
+          // Un interruptor dice qué es y su estado dice si está puesto
+          // (antes la etiqueta cambiaba con él: «Volver al scroll»).
+          accessibilityLabel="Modo atril"
+          accessibilityHint="Pasar página con un toque o un pedal"
         >
           <MaterialIcons
             name={paged ? 'swap-vert' : 'auto-stories'}
@@ -1111,11 +1112,14 @@ const createStyles = (t: Theme) =>
       minWidth: SPEED_LABEL_WIDTH,
       textAlign: 'right',
     },
+    // Separadas lo que sobresale su zona de toque: así no se pisan y un
+    // dedo entre dos no cae en la de al lado.
     segmentRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.xs,
+      gap: SEGMENT_SLOP * 2,
     },
+    playNudge: { marginLeft: 2 },
     segment: {
       width: SEGMENT_SIZE,
       height: SEGMENT_SIZE,
