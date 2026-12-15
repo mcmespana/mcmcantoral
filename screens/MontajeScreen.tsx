@@ -281,7 +281,7 @@ function MontajeBody({ id }: { id: string }) {
       offline="Sin conexión · lo que marques se manda al volver"
     />
   );
-  const kicker = fija
+  const when = fija
     ? ['Instalación', meta ? lugarInstalacion(ix, meta) : undefined]
         .filter(Boolean)
         .join(' · ')
@@ -292,9 +292,9 @@ function MontajeBody({ id }: { id: string }) {
       : undefined;
   const header = (
     <>
-      {kicker ? (
-        <Text style={styles.kicker} numberOfLines={1}>
-          {kicker}
+      {when ? (
+        <Text style={styles.when} numberOfLines={2}>
+          {when}
         </Text>
       ) : null}
       {estado ? (
@@ -693,9 +693,9 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       backgroundColor: t.background,
     },
-    kicker: {
-      ...typography.sectionLabel,
-      color: t.accentText,
+    when: {
+      ...typography.subhead,
+      color: t.textSecondary,
       marginTop: spacing.sm,
     },
     estado: {

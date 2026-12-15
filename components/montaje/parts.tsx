@@ -249,9 +249,9 @@ export function ByBadge({ by }: { by?: string }) {
 }
 
 /**
- * «6 por coger · (1 no encontrado) · 1 no se lleva»: lo que falta en tinta,
- * lo que no aparece en `danger` con su icono (nunca de fondo) y lo que no se
- * lleva, apagado.
+ * «6 por coger · 1 no encontrado · 1 no se lleva»: lo que falta en tinta,
+ * lo que no aparece en `danger` con su icono (sin cápsula ni fondo) y lo que
+ * no se lleva, apagado.
  */
 export function MaterialCounts({
   stats,
@@ -291,7 +291,7 @@ export function MaterialCounts({
         </Text>
       )}
       {stats.lost ? (
-        <View style={[parts.lostPill, { borderColor: t.danger }]}>
+        <View style={parts.lost}>
           <MaterialIcons
             name="search-off"
             size={large ? 18 : 16}
@@ -328,14 +328,10 @@ export const parts = StyleSheet.create({
     rowGap: spacing.xs,
   },
   countNum: { fontWeight: '700' },
-  lostPill: {
+  lost: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.pillFull,
-    borderWidth: 1.5,
   },
   catWrap: {
     width: 40,

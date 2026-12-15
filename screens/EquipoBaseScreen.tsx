@@ -169,7 +169,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginBottom: spacing.md,
     },
     bannerText: { ...typography.body, color: t.text, fontWeight: '600' },
-    kicker: { ...typography.overline, color: t.accentText },
+    // Se lee a un metro: nada de 10 pt en mayúsculas encima del título.
+    kicker: { ...typography.title, color: t.textSecondary },
     title: { ...typography.h2, color: t.text, textAlign: 'center' },
     song: { ...typography.display, color: t.text },
     meta: { ...typography.body, color: t.textSecondary },

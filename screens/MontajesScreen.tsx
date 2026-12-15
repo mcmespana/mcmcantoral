@@ -118,7 +118,7 @@ function MontajesList() {
   const card = (m: MontajeMeta) => {
     const fija = m.kind === 'fija';
     const donde = fija ? lugarInstalacion(ix, m) : undefined;
-    const kicker = fija
+    const meta = fija
       ? [donde, periodoLabel(m)].filter(Boolean).join(' · ')
       : [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
     // Montada = tiene material fuera en el inventario.
@@ -135,7 +135,7 @@ function MontajesList() {
         accessibilityRole="button"
         accessibilityLabel={[
           m.title,
-          kicker,
+          meta,
           m.pct?.mat !== undefined ? `material ${pctLabel(m.pct.mat)}` : '',
           m.pct?.tasks !== undefined ? `tareas ${pctLabel(m.pct.tasks)}` : '',
         ]
@@ -144,17 +144,17 @@ function MontajesList() {
         accessibilityHint="Mantén pulsado para duplicar, archivar o borrar"
       >
         <PressableFeedback.Highlight />
-        {kicker ? (
-          <Text style={styles.kicker} numberOfLines={1}>
-            {kicker}
-          </Text>
-        ) : null}
         <View style={styles.cardHead}>
           <Text style={styles.cardTitle} numberOfLines={2}>
             {m.title}
           </Text>
           <MaterialIcons name="chevron-right" size={24} color={t.textMuted} />
         </View>
+        {meta ? (
+          <Text style={styles.cardWhen} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
         {fija ? (
           <View style={styles.estadoLine}>
             <MaterialIcons
@@ -204,8 +204,7 @@ function MontajesList() {
           <EmptyState
             icon="construction"
             title="Aún no hay montajes"
-            subtitle="Crea el primero con su material, sus equipos y sus tareas. El año que viene se duplica y listo. Lo que se queda montado una temporada (el coro), como instalación."
-            accentColor={t.accentText}
+            subtitle="Cada evento, con su material, sus equipos y sus tareas. El año que viene se duplica."
           />
         ) : eventos.length ? (
           eventos.map(card)
@@ -336,7 +335,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       minHeight: TouchTarget.live,
       overflow: 'hidden',
     },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    cardWhen: { ...typography.subhead, color: t.textSecondary },
     cardHead: {
       flexDirection: 'row',
       alignItems: 'center',

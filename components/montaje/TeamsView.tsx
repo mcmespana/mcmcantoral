@@ -287,10 +287,9 @@ export default function TeamsView({
         <EmptyState
           icon="groups"
           title="Aún no hay equipos"
-          subtitle="Un equipo es un grupo de personas con una función: Escenario, FOH, Luces… Cada uno con sus tareas de montaje y desmontaje."
+          subtitle="Escenario, FOH, Luces…: cada uno con sus personas y sus tareas de montaje y desmontaje."
           actionLabel="Crear el primero"
           onAction={() => onEditTeam(null)}
-          accentColor={t.accentText}
         />
       ) : (
         <>

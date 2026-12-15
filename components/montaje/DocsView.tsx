@@ -95,8 +95,7 @@ export default function DocsView({
       <View style={styles.card}>
         {montaje.docs.length === 0 && !adding ? (
           <Text style={styles.empty}>
-            El rider, el mapa de conexiones, la carpeta de Drive… Se abren fuera
-            de la app.
+            El rider, el mapa de conexiones, la carpeta de Drive…
           </Text>
         ) : null}
         {montaje.docs.map((d, i) => (
@@ -114,7 +113,7 @@ export default function DocsView({
                 <MaterialIcons
                   name="description"
                   size={22}
-                  color={t.accentText}
+                  color={t.textSecondary}
                 />
               </View>
               <View style={styles.flex}>
@@ -291,7 +290,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       width: 40,
       height: 40,
       borderRadius: radii.md,
-      backgroundColor: t.accentSoft,
+      backgroundColor: t.backgroundSunken,
       alignItems: 'center',
       justifyContent: 'center',
     },

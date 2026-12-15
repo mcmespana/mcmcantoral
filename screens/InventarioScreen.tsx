@@ -517,10 +517,9 @@ function InventarioBody() {
             <EmptyState
               icon="inventory"
               title="Aún no hay material"
-              subtitle="Primero los lugares (Iglesia, Salón…) y sus cajas; luego se da de alta en ráfaga: tocando chips, sin escribir."
+              subtitle="Primero los lugares y sus cajas; luego, el alta en ráfaga, tocando chips."
               actionLabel="Dar de alta"
               onAction={() => openCantoral('Alta')}
-              accentColor={t.accentText}
             />
           ) : (
             <EmptyState
@@ -528,7 +527,6 @@ function InventarioBody() {
               title="Nada con estos filtros"
               actionLabel="Quitar filtros"
               onAction={() => setFiltro(NO_FILTER)}
-              accentColor={t.accentText}
             />
           )
         }

@@ -171,7 +171,6 @@ export default function InventarioPickerSheet({
             icon="inventory-2"
             title="El inventario está vacío"
             subtitle="Da de alta el material en Equipo técnico › Dar de alta."
-            accentColor={t.accentText}
           />
         ) : grupos.length === 0 ? (
           <Text style={styles.none}>Nada con «{q}».</Text>

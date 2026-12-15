@@ -259,8 +259,7 @@ function LugaresBody() {
             <EmptyState
               icon="place"
               title="Aún no hay lugares"
-              subtitle="Las zonas (Iglesia, Salón de actos…) y sus estancias. Se dan de alta una vez y ya está."
-              accentColor={t.accentText}
+              subtitle="Las zonas (Iglesia, Salón de actos…) y sus estancias. Se crean una vez."
             />
             <AppPrimaryButton
               label="Crear una zona"

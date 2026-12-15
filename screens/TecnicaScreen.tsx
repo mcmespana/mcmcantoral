@@ -119,7 +119,7 @@ function TecnicaBody() {
               n={1}
               done={!sinLugares}
               title="Los lugares y las cajas"
-              text="Iglesia, Salón de actos y sus estancias; luego, Ricky, Hannah, la bolsa de regletas…"
+              text="Iglesia, Salón de actos… y las cajas: Ricky, la bolsa de regletas…"
               onPress={() => openCantoral('Lugares')}
               styles={styles}
             />
@@ -127,7 +127,7 @@ function TecnicaBody() {
               n={2}
               done={!sinMaterial}
               title="Dar de alta en ráfaga"
-              text="Eliges dónde, tocas chips («XLR», «10 m», «×12») y Añadir. Se queda listo para el siguiente."
+              text="Eliges dónde, tocas chips («XLR», «10 m», «×12») y Añadir."
               onPress={() => openCantoral('Alta')}
               styles={styles}
             />
@@ -321,14 +321,14 @@ function TecnicaBody() {
                 .join(', ')}
             >
               <PressableFeedback.Highlight />
-              {m.date || m.place ? (
-                <Text style={styles.kicker} numberOfLines={1}>
-                  {[dateLabel(m.date), m.place].filter(Boolean).join(' · ')}
-                </Text>
-              ) : null}
               <Text style={styles.cardTitle} numberOfLines={2}>
                 {m.title}
               </Text>
+              {m.date || m.place ? (
+                <Text style={styles.when} numberOfLines={1}>
+                  {[dateLabel(m.date), m.place].filter(Boolean).join(' · ')}
+                </Text>
+              ) : null}
               {m.pct?.mat !== undefined ? (
                 <View style={styles.barLine}>
                   <Text style={styles.meta}>Material</Text>
@@ -472,7 +472,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     cardTitle: { ...typography.h3, color: t.text },
-    kicker: { ...typography.sectionLabel, color: t.accentText },
+    when: { ...typography.subhead, color: t.textSecondary },
     meta: { ...typography.caption, color: t.textSecondary },
     totLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
     big: {
