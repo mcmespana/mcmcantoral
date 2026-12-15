@@ -18,8 +18,8 @@ leyendo el código.
 - [x] 2. Inicio — `CategoriesScreen`, `components/home/`, onboarding (acdd877 c65dccf e71cd8e 94797d3)
 - [x] 3. Lista de canciones — `SongListScreen`, `SongListItem`, `screens/song-list/` (aadfd3d de4f0e9 aa60e22 a7ece40 9fb98f8 2bf0db4)
 - [x] 4. Atril — `SongDetailScreen`, `components/song-detail/`, `SongDisplay`, `SongControls`, hojas de tono y letra (ce27ed8 f8bd368 1829225 531c1a6)
-- [ ] 5. Pantalla completa — `SongFullscreenScreen`
-- [ ] 6. Directo — `components/live/`
+- [x] 5. Pantalla completa — `SongFullscreenScreen` (50d9c3b fd4d65d 5a0d5c9 e6bde17)
+- [x] 6. Directo — `components/live/` (d5f27b5 3f0a600 183d5c9)
 - [ ] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen`
 - [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (revisado, sin cambios)
 - [x] 9. Afinador — `TunerScreen`, `components/tuner/`
