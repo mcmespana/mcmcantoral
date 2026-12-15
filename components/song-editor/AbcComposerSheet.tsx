@@ -452,11 +452,11 @@ function Body({ songKey, capo = 0, content, line, onDone }: Props) {
           </View>
           <PressableFeedback
             onPress={toggleRec}
+            // Grabando lo dice el punto y el texto; el relleno ámbar lleno es
+            // de «Poner en la canción» (uno por hoja).
             style={[
               styles.recBtn,
-              recording
-                ? { backgroundColor: t.accent, borderColor: t.accent }
-                : { backgroundColor: t.accentSoft, borderColor: t.accent },
+              { backgroundColor: t.accentSoft, borderColor: t.accent },
             ]}
             accessibilityRole="button"
             accessibilityLabel={recording ? 'Parar y escribir' : 'Grabar'}
@@ -466,12 +466,7 @@ function Body({ songKey, capo = 0, content, line, onDone }: Props) {
             ) : (
               <MaterialIcons name="mic" size={24} color={t.accentText} />
             )}
-            <Text
-              style={[
-                styles.recText,
-                { color: recording ? t.onAccent : t.accentText },
-              ]}
-            >
+            <Text style={[styles.recText, { color: t.accentText }]}>
               {recording ? 'Parar y escribir' : 'Grabar'}
             </Text>
           </PressableFeedback>
@@ -659,7 +654,12 @@ const styles = StyleSheet.create({
   },
   toolText: { ...typography.button },
   recBox: { gap: spacing.md, alignItems: 'center' },
-  bpm: { ...typography.title, minWidth: 96, textAlign: 'center' },
+  bpm: {
+    ...typography.title,
+    minWidth: 96,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   recBtn: {
     minHeight: TouchTarget.live,
     paddingHorizontal: spacing.xl,

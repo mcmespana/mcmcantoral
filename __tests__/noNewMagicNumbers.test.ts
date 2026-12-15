@@ -143,10 +143,11 @@ describe('no se añaden colores a mano', () => {
 const FONT_SIZE_BUDGET = {
   // 5 / 38 el 2026-11-21, con la poda de MCM Cantoral.
   // Y a 12 el 2026-12-15 (DSB-REPASO, playlists): diálogos, hoja del coro y
-  // escáner de QR con `typography.*`.
+  // escáner de QR con `typography.*`. Y a 10 el mismo día (editor de
+  // canciones: leyenda del ChordPro y campo de pegar).
   app: 5,
   screens: 5,
-  components: 12,
+  components: 10,
 };
 
 const INLINE_FONT_SIZE = /fontSize: \d+/g;

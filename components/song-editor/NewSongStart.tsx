@@ -305,7 +305,7 @@ export default function NewSongStart({
             accessibilityRole="button"
             accessibilityState={{ disabled: 'disabled' in o && !!o.disabled }}
           >
-            <MaterialIcons name={o.icon} size={24} color={theme.link} />
+            <MaterialIcons name={o.icon} size={24} color={theme.icon} />
             <View style={styles.text}>
               <Text style={[styles.optionTitle, { color: theme.text }]}>
                 {o.title}
