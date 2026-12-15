@@ -49,6 +49,8 @@ export function CategoryIcon({ cat, dim }: { cat: CategoryId; dim?: boolean }) {
         { backgroundColor: t.backgroundSunken },
         dim && parts.dim,
       ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
       <MaterialIcons name={CATEGORY_ICON[cat]} size={22} color={hue} />
     </View>
@@ -327,16 +329,18 @@ export const parts = StyleSheet.create({
     columnGap: spacing.md,
     rowGap: spacing.xs,
   },
-  countNum: { fontWeight: '700' },
+  countNum: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   lost: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
+  // El mismo cuadrado que `CatIcon` del inventario: una fila de material se
+  // ve igual en el montaje y en el inventario.
   catWrap: {
     width: 40,
     height: 40,
-    borderRadius: radii.pillFull,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
   },

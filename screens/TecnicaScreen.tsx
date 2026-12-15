@@ -321,9 +321,17 @@ function TecnicaBody() {
                 .join(', ')}
             >
               <PressableFeedback.Highlight />
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {m.title}
-              </Text>
+              {/* La misma tarjeta que en «Montajes»: título y su flecha. */}
+              <View style={styles.cardHead}>
+                <Text style={[styles.cardTitle, styles.flex]} numberOfLines={2}>
+                  {m.title}
+                </Text>
+                <MaterialIcons
+                  name="chevron-right"
+                  size={24}
+                  color={t.textMuted}
+                />
+              </View>
               {m.date || m.place ? (
                 <Text style={styles.when} numberOfLines={1}>
                   {[dateLabel(m.date), m.place].filter(Boolean).join(' · ')}
@@ -337,7 +345,9 @@ function TecnicaBody() {
                     tone={m.pct.mat >= 1 ? 'success' : 'accent'}
                     style={styles.flex}
                   />
-                  <Text style={styles.meta}>{pctLabel(m.pct.mat)}</Text>
+                  <Text style={[styles.meta, styles.pct]}>
+                    {pctLabel(m.pct.mat)}
+                  </Text>
                 </View>
               ) : null}
             </PressableFeedback>
@@ -421,6 +431,7 @@ function Step({
   onPress: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
+  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -429,9 +440,11 @@ function Step({
       accessibilityLabel={`Paso ${n}: ${title}${done ? ', hecho' : ''}`}
     >
       <View style={[styles.stepN, done && styles.stepDone]}>
-        <Text style={[styles.stepNText, done && styles.stepNTextDone]}>
-          {done ? '✓' : n}
-        </Text>
+        {done ? (
+          <MaterialIcons name="check" size={20} color={t.success} />
+        ) : (
+          <Text style={styles.stepNText}>{n}</Text>
+        )}
       </View>
       <View style={styles.flex}>
         <Text style={styles.stepTitle}>{title}</Text>
@@ -472,6 +485,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     cardTitle: { ...typography.h3, color: t.text },
+    cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+    pct: { fontVariant: ['tabular-nums'], minWidth: 44, textAlign: 'right' },
     when: { ...typography.subhead, color: t.textSecondary },
     meta: { ...typography.caption, color: t.textSecondary },
     totLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
@@ -532,7 +547,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
     },
     stepDone: { backgroundColor: t.backgroundSunken },
-    stepNText: { ...typography.button, color: t.accentText },
-    stepNTextDone: { color: t.success },
+    stepNText: {
+      ...typography.button,
+      color: t.accentText,
+      fontVariant: ['tabular-nums'],
+    },
     stepTitle: { ...typography.title, color: t.text },
   });

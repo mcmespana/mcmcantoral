@@ -268,7 +268,11 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       marginTop: spacing.sm,
     },
     section: { ...typography.h3, color: t.text },
-    sectionMeta: { ...typography.subhead, color: t.textSecondary },
+    sectionMeta: {
+      ...typography.subhead,
+      color: t.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',

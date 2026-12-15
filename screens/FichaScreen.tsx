@@ -411,9 +411,14 @@ function FichaBody({
             <Pressable
               onPress={() => openCantoral('Alta', { dentro: p.id })}
               accessibilityRole="button"
-              style={styles.contentRow}
+              style={({ pressed }) => [
+                styles.contentRow,
+                styles.addRow,
+                pressed && { backgroundColor: t.accentSoft },
+              ]}
             >
-              <Text style={styles.link}>＋ Meter algo aquí</Text>
+              <MaterialIcons name="add" size={20} color={t.accentText} />
+              <Text style={styles.link}>Meter algo aquí</Text>
             </Pressable>
           </View>
         ) : null}
@@ -876,6 +881,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderRadius: radii.sm,
     },
     contentText: { ...typography.subhead, color: t.text, flex: 1 },
+    addRow: { gap: spacing.xs },
     link: { ...typography.button, color: t.accentText },
     banner: {
       flexDirection: 'row',
