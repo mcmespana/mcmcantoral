@@ -125,6 +125,10 @@ export default function BottomBar({
   const scrolls = !items.some((it) => it.grow);
   const flow = scrolls ? items.filter((it) => !it.pin) : items;
   const pinned = scrolls ? items.filter((it) => it.pin) : [];
+  // Una sola acción (con o sin candado al final): se queda con la barra.
+  // Centrada en la tira dejaba un hueco vacío a cada lado («Nuevo montaje»
+  // flotando y el candado solo en la punta).
+  const lone = scrolls && flow.length === 1;
 
   // Lo que mide la tira (para saber si desliza) y por dónde va.
   const [viewportW, setViewportW] = useState(0);
@@ -151,7 +155,7 @@ export default function BottomBar({
       )
     : BASE_GAP;
   const renderItem = (item: BottomBarItem) => (
-    <BarButton key={item.key} item={item} t={t} />
+    <BarButton key={item.key} item={item} t={t} fill={lone && !item.pin} />
   );
 
   return (
@@ -170,7 +174,9 @@ export default function BottomBar({
             pegada abajo, recortada y desde el borde izquierdo (03/12/2026).
             `bottomBar.test` lo vigila. */}
         <GlassSurface variant="regular" style={styles.glass} />
-        {scrolls ? (
+        {lone ? (
+          flow.map(renderItem)
+        ) : scrolls ? (
           <ScrollView
             horizontal
             style={styles.strip}
@@ -214,9 +220,12 @@ export default function BottomBar({
 function BarButton({
   item,
   t,
+  fill,
 }: {
   item: BottomBarItem;
   t: ReturnType<typeof useTheme>;
+  /** La única acción de la barra: ocupa lo que sobra. */
+  fill?: boolean;
 }) {
   const size = item.live ? TouchTarget.live : TouchTarget.min;
   const fg = item.primary
@@ -241,6 +250,7 @@ function BarButton({
         styles.item,
         { minHeight: size, minWidth: size },
         item.grow && styles.grow,
+        fill && styles.fill,
         (item.grow || item.showLabel) && styles.withLabel,
         item.grow && { backgroundColor: t.cardRaised },
         item.active && { backgroundColor: t.accentSoft },
@@ -336,6 +346,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.pillFull,
     overflow: 'hidden',
+  },
+  fill: {
+    flex: 1,
   },
   grow: {
     flex: 1,
