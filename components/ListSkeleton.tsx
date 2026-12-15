@@ -33,9 +33,10 @@ export default function ListSkeleton({
   /** Lo que anuncia el lector de pantalla mientras carga. */
   label?: string;
 }) {
+  const c = themeColors(isDark);
   return (
     <ScrollView
-      style={{ backgroundColor: themeColors(isDark).backgroundSunken }}
+      style={{ backgroundColor: c.backgroundSunken }}
       contentContainerStyle={[
         styles.content,
         maxWidth !== undefined && {
@@ -47,29 +48,72 @@ export default function ListSkeleton({
       contentInsetAdjustmentBehavior="automatic"
       scrollEnabled={false}
     >
+      {/* La forma de la lista de verdad: UNA tarjeta con filas separadas por
+          una línea fina (título y autor). Con barras sueltas, al llegar los
+          datos todo cambiaba de forma de golpe. */}
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={label}
-        style={styles.rows}
+        style={[styles.card, { backgroundColor: c.background }]}
       >
         {Array.from({ length: rows }, (_, i) => (
-          <Skeleton key={i} style={[styles.row, { height: rowHeight }]} />
+          <View
+            key={i}
+            style={[
+              styles.row,
+              { height: rowHeight },
+              i < rows - 1 && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: c.separator,
+              },
+            ]}
+          >
+            {/* Relleno explícito: el de heroui sale de una clase que en la
+                web no llega y la barra se quedaba transparente. Latido suave
+                en vez de barrido: el barrido se salía de la barra en web. */}
+            <Skeleton
+              variant="pulse"
+              style={[
+                styles.title,
+                { width: TITLE_WIDTHS[i % 4], backgroundColor: c.separator },
+              ]}
+            />
+            <Skeleton
+              variant="pulse"
+              style={[styles.subtitle, { backgroundColor: c.separator }]}
+            />
+          </View>
         ))}
       </View>
     </ScrollView>
   );
 }
 
+// Títulos de largo distinto: cuatro iguales parecen una tabla, no canciones.
+const TITLE_WIDTHS = ['62%', '48%', '70%', '54%'] as const;
+
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
   },
-  rows: {
-    gap: spacing.sm,
+  card: {
+    borderRadius: radii.lg,
+    overflow: 'hidden',
   },
   row: {
-    borderRadius: radii.sm,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+  },
+  title: {
+    height: 14,
+    borderRadius: radii.xs,
+  },
+  subtitle: {
+    width: '32%',
+    height: 10,
+    borderRadius: radii.xs,
   },
 });
