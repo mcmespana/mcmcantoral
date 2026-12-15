@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-15 12:40 — Barra de estado en iOS y barra inferior de Montajes
+
+- **iOS: la barra de estado sigue el tema de la app**, no solo el del
+  móvil. Con la app en oscuro (la de serie) y el iPhone/iPad en claro, en
+  los momentos que decide el sistema (hojas, alertas) la hora y la batería
+  salían en negro sobre fondo negro. Ahora `app/_layout.tsx` le dice a iOS
+  el tema elegido (`Appearance.setColorScheme`). El arranque lo decide el
+  Info.plist: va en la próxima build nativa (`TODO.md`).
+- **Barra inferior con una sola acción**: se queda con todo el ancho en vez
+  de flotar en el medio con mucho hueco (Montajes: «Nuevo montaje» y el
+  candado al final). Arreglado en `BottomBar` para cualquier pantalla.
+- Anotado en `TODO.md` lo que quedó tras el repaso: la carga de canciones
+  con IA no funciona, repaso de Alta y Revisar, unir «Solo la letra» con
+  «Pantalla completa» y las mejoras del directo para después de Villancicos.
+
 ## 2026-12-15 08:15 — Repaso entero de la interfaz (Emil, antislop, detalles)
 
 Doce secciones, una a una (checklist y commits en `DSB-REPASO.md`). Lo que
