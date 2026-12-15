@@ -121,7 +121,7 @@ export default function NewSongStart({
         ? await ImagePicker.launchCameraAsync(opts)
         : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled || !res.assets.length) return;
-      setBusy('Leyendo la foto con la IA… (puede tardar un minuto)');
+      setBusy('Leyendo la foto… Puede tardar un minuto.');
       const songs = await readSongPhotos(
         await Promise.all(res.assets.map((a, i) => toUpload(a, i))),
       );
@@ -129,7 +129,7 @@ export default function NewSongStart({
       if (!song?.cho)
         throw new Error('No he encontrado una canción en la foto');
       if (song.doubts?.length) {
-        toast.show({ label: `Revisa: ${song.doubts.slice(0, 2).join(' · ')}` });
+        toast.show({ label: `Revisa: ${song.doubts.slice(0, 2).join('; ')}` });
       }
       onReady(song.title, song.cho, song.category);
     } catch (e) {

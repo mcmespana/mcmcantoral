@@ -478,7 +478,7 @@ function Body({ songKey, capo = 0, content, line, onDone }: Props) {
           <Text style={[styles.help, { color: t.textSecondary }]}>
             {recording
               ? rec.hearing
-                ? '🎵 Te oigo…'
+                ? 'Te oigo…'
                 : 'Tararéalo o tócalo, nota a nota, a este tempo.'
               : rec.status === 'denied'
                 ? 'Sin permiso para el micrófono: actívalo en Ajustes.'

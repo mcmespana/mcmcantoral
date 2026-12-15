@@ -44,14 +44,14 @@ export default function SavedPanel({
           : [
               {
                 icon: 'smartphone' as const,
-                text: 'En este móvil ya lo ves, en todas las pantallas.',
+                text: 'En este móvil ya lo ves.',
               },
             ]),
         {
           icon: 'cloud-done',
           text: result.pushed
-            ? 'El cantoral lo está publicando. En un par de minutos tu app se pone al día sola, sin cerrarla.'
-            : 'El cantoral lo ha guardado, pero aún no ha podido subirlo. Lo reintenta al próximo cambio.',
+            ? 'El cantoral lo está publicando: en un par de minutos la app se pone al día sola.'
+            : 'El cantoral lo tiene, pero aún no lo ha podido publicar. Lo reintenta con el próximo cambio.',
         },
         {
           icon: 'groups',
@@ -67,7 +67,8 @@ export default function SavedPanel({
         },
         {
           icon: 'cloud-off',
-          text: 'El cantoral no contesta ahora. Se enviará solo en cuanto vuelva; no cierres sesión ni borres la app.',
+          // No hay inicio de sesión que cerrar: lo que se pierde es borrar la app.
+          text: 'El cantoral no contesta. Se enviará solo cuando vuelva; no borres la app mientras tanto.',
         },
       ];
 
