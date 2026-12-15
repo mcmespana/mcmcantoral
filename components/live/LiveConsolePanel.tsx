@@ -601,7 +601,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flexGrow: 1,
       minHeight: TouchTarget.live,
       paddingHorizontal: spacing.sm,
-      borderRadius: radii.md,
+      // El mismo aviso que en la hoja «Directo»: el mismo radio.
+      borderRadius: radii.lg,
       backgroundColor: t.cardRaised,
       flexDirection: 'row',
       alignItems: 'center',

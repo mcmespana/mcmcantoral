@@ -166,7 +166,7 @@ export default function LiveLayer({
       pointerEvents="none"
       style={[
         styles.reactions,
-        { bottom: bottomOffset + TouchTarget.live + 24 },
+        { bottom: bottomOffset + TouchTarget.live + spacing.lg },
       ]}
       accessibilityLabel="Reacciones"
     >
