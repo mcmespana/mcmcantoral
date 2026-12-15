@@ -11,6 +11,7 @@ import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import SundaySongsButton from '@/components/playlist/SundaySongsButton';
 import type { SelectedSongsStyles } from '@/components/playlist/selectedSongsStyles';
 import { Palette } from '@/constants/theme';
+import { useListVocab } from '@/hooks/useListVocab';
 
 export interface EmptyPlaylistStateProps {
   styles: SelectedSongsStyles;
@@ -34,6 +35,7 @@ export default function EmptyPlaylistState({
   onImportFile,
 }: EmptyPlaylistStateProps) {
   const t = isDark ? Palette.dark : Palette.light;
+  const v = useListVocab();
   return (
     <ScrollView
       style={styles.emptyScroll}
@@ -49,7 +51,7 @@ export default function EmptyPlaylistState({
         <View style={styles.emptyIconContainer}>
           <MaterialIcons name="queue-music" size={40} color={t.textMuted} />
         </View>
-        <Text style={styles.emptyTitle}>Sin canciones seleccionadas</Text>
+        <Text style={styles.emptyTitle}>{v.empty}</Text>
         <Text style={styles.emptyDescription}>
           {Platform.OS === 'web'
             ? 'Pulsa el + de una canción en el cantoral, o haz clic derecho sobre ella.'

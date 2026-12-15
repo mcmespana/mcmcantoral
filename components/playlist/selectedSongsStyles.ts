@@ -127,15 +127,14 @@ export const createStyles = (
       overflow: 'hidden',
       ...shadows.card,
     },
+    // La etiqueta de sección de la casa (`typography.sectionLabel`), no una
+    // versión propia más grande: una por bloque, como en el resto de la app.
     categoryTitle: {
-      ...typography.subhead,
-      fontWeight: '700',
+      ...typography.sectionLabel,
       paddingHorizontal: 16,
-      paddingVertical: 10,
-      backgroundColor: isDark ? t.cardRaised : t.backgroundSunken,
+      paddingTop: 12,
+      paddingBottom: 6,
       color: t.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
     },
     emptyContainer: {
       flex: 1,

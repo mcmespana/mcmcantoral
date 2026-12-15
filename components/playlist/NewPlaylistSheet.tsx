@@ -9,6 +9,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { useTheme } from '@/hooks/useTheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { repertoriosStore, type Repertorio } from '@/services/repertorios';
 import { isoDateLocal, targetSunday } from '@/utils/liturgicalDay';
 import { shortDate } from '@/utils/repertorioMeta';
@@ -38,6 +39,7 @@ export default function NewPlaylistSheet({
   onCreated?: (rep: Repertorio) => void;
 }) {
   const t = useTheme();
+  const v = useListVocab();
   const styles = useMemo(() => createStyles(t), [t]);
   const [name, setName] = useState('');
   const created = useRef<Repertorio | null>(null);
@@ -66,7 +68,7 @@ export default function NewPlaylistSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Nueva playlist"
+      title={v.newOne}
       // Navegar cuando la hoja ya se ha ido (iOS: un Modal cada vez).
       onCloseComplete={() => {
         const rep = created.current;
@@ -89,13 +91,13 @@ export default function NewPlaylistSheet({
           style={styles.input}
           returnKeyType="done"
           onSubmitEditing={() => create()}
-          accessibilityLabel="Nombre de la playlist"
+          accessibilityLabel={`Nombre ${v.ofTheOne}`}
         />
         <PressableFeedback
           onPress={() => create()}
           style={styles.createButton}
           accessibilityRole="button"
-          accessibilityLabel="Crear la playlist"
+          accessibilityLabel={`Crear ${v.theOne}`}
         >
           <PressableFeedback.Highlight />
           <Text style={styles.createText}>Crear</Text>

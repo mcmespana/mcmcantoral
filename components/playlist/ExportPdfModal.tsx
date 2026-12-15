@@ -32,6 +32,7 @@ import {
 } from 'react-native';
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
+import { useListVocab } from '@/hooks/useListVocab';
 import { h } from '@/utils/haptics';
 import typography from '@/constants/typography';
 import spacing from '@/constants/spacing';
@@ -112,6 +113,7 @@ const ExportPdfModal: React.FC<Props> = ({
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const v = useListVocab();
 
   const [name, setName] = useState(initialName);
   const [printedDate, setPrintedDate] = useState(todayPrintedDate);
@@ -187,7 +189,7 @@ const ExportPdfModal: React.FC<Props> = ({
                 <AppTextField
                   value={name}
                   onChangeText={setName}
-                  placeholder="Mi playlist"
+                  placeholder={v.myDefault}
                   style={styles.input}
                   selectTextOnFocus
                   returnKeyType="done"

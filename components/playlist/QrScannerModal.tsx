@@ -326,7 +326,7 @@ const QrScannerModal: React.FC<Props> = ({
                   entering={ZoomIn.springify()}
                   style={styles.foundText}
                 >
-                  ¡Lo tengo! 🎶
+                  ¡Lo tengo!
                 </Animated.Text>
               ) : hint ? (
                 <Animated.Text

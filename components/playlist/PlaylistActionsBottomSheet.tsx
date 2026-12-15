@@ -81,7 +81,7 @@ const PlaylistActionsBottomSheet: React.FC<Props> = ({
   const hiddenSummary = hidden
     .map((s) => s.title)
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   const handleCloseComplete = useCallback(() => {
     const action = pendingActionRef.current;
@@ -241,10 +241,7 @@ const createStyles = (isDark: boolean) =>
       marginHorizontal: 20,
     },
     sectionTitle: {
-      ...typography.micro,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
+      ...typography.sectionLabel,
       color: themeColors(isDark).textSecondary,
       paddingHorizontal: 12,
       paddingTop: 8,

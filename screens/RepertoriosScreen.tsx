@@ -185,7 +185,7 @@ export default function RepertoriosScreen() {
                     {repertorioMeta(item, d.seconds, d.unknownSongs)}
                   </Text>
                 </View>
-                {active ? <Text style={styles.badge}>EN USO</Text> : null}
+                {active ? <Text style={styles.badge}>En uso</Text> : null}
                 <MaterialIcons
                   name="chevron-right"
                   size={20}
@@ -273,8 +273,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     rowTitle: { ...typography.body, fontWeight: '600', color: t.text },
     rowMeta: { ...typography.caption, color: t.textMuted, marginTop: 2 },
+    // En minúscula y sin cápsula: la fila ya lleva el icono en ámbar.
     badge: {
-      ...typography.overline,
+      ...typography.footnote,
+      fontWeight: '600',
       color: t.accentText,
     },
   });
