@@ -13,11 +13,9 @@
  * página no se parten; si una canción es más larga que A4, el motor de
  * impresión la parte por filas (sin perder cabecera).
  *
- * Los toggles son un componente propio (track+thumb con StyleSheet): el
- * Switch de heroui-native se pintaba invisible dentro de este Modal RN
- * (pista clara sobre tarjeta blanca / estilos Tailwind sin resolver).
+ * Los interruptores son el `Switch` del sistema: el de heroui-native se
+ * pintaba invisible dentro de este Modal RN (estilos Tailwind sin resolver).
  */
-import { radii } from '@/constants/uiStyles';
 import React, { useState, useMemo } from 'react';
 import {
   KeyboardAvoidingView,
@@ -25,7 +23,8 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
+  Switch,
   TouchableWithoutFeedback,
   Platform,
   ActivityIndicator,
@@ -34,8 +33,15 @@ import {
 import AppTextField from '@/components/ui/AppTextField';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { h } from '@/utils/haptics';
-import { KeyPillColors, themeColors } from '@/constants/colors';
 import typography from '@/constants/typography';
+import spacing from '@/constants/spacing';
+import { TouchTarget } from '@/constants/theme';
+import SegmentedControl from '@/components/ui/SegmentedControl';
+import {
+  createDialogStyles,
+  dialogRoles,
+  onAccentInk,
+} from '@/components/playlist/dialogStyles';
 
 export interface PdfExportConfig {
   playlistName: string;
@@ -69,63 +75,31 @@ const todayPrintedDate = () =>
     year: 'numeric',
   });
 
-/**
- * Toggle propio con tamaño y colores explícitos (no depende de Tailwind
- * ni de los colores de tema de heroui-native, que dentro de este Modal
- * dejaban el switch invisible).
- */
+/** Un interruptor del sistema, con el ámbar del tema. */
 const ToggleSwitch: React.FC<{
   value: boolean;
   onToggle: (v: boolean) => void;
   isDark: boolean;
   accessibilityLabel: string;
-}> = ({ value, onToggle, isDark, accessibilityLabel }) => (
-  <TouchableOpacity
-    accessibilityRole="switch"
-    accessibilityState={{ checked: value }}
-    accessibilityLabel={accessibilityLabel}
-    activeOpacity={0.85}
-    onPress={() => {
-      h.toggle();
-      onToggle(!value);
-    }}
-    style={[
-      toggleStyles.track,
-      {
-        backgroundColor: value ? '#0055A4' : isDark ? '#48484A' : '#D1D1D6',
-        alignItems: value ? 'flex-end' : 'flex-start',
-      },
-    ]}
-  >
-    <View style={toggleStyles.thumb} />
-  </TouchableOpacity>
-);
+}> = ({ value, onToggle, isDark, accessibilityLabel }) => {
+  const t = dialogRoles(isDark);
+  return (
+    <Switch
+      value={value}
+      onValueChange={(next) => {
+        h.toggle();
+        onToggle(next);
+      }}
+      trackColor={{ false: t.separator, true: t.accent }}
+      accessibilityLabel={accessibilityLabel}
+    />
+  );
+};
 
-const toggleStyles = StyleSheet.create({
-  track: {
-    width: 48,
-    height: 28,
-    borderRadius: radii.lg,
-    padding: 2,
-    justifyContent: 'center',
-  },
-  thumb: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.md,
-    backgroundColor: '#FFFFFF',
-    ...Platform.select({
-      web: { boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
-      default: {
-        shadowColor: '#000',
-        shadowOpacity: 0.25,
-        shadowRadius: 2,
-        shadowOffset: { width: 0, height: 1 },
-        elevation: 2,
-      },
-    }),
-  },
-});
+const FONT_OPTIONS = FONT_SIZES.map((s) => ({
+  value: String(s),
+  label: String(s),
+}));
 
 const ExportPdfModal: React.FC<Props> = ({
   visible,
@@ -203,11 +177,13 @@ const ExportPdfModal: React.FC<Props> = ({
                 showsVerticalScrollIndicator={false}
               >
                 <Text style={styles.title}>Exportar a PDF</Text>
-                <Text style={styles.subtitle}>
+                <Text style={styles.description}>
                   {songCount} {songCount === 1 ? 'canción' : 'canciones'}
                 </Text>
 
-                <Text style={styles.label}>Título del PDF</Text>
+                <Text style={[styles.label, styles.firstLabel]}>
+                  Título del PDF
+                </Text>
                 <AppTextField
                   value={name}
                   onChangeText={setName}
@@ -215,8 +191,6 @@ const ExportPdfModal: React.FC<Props> = ({
                   style={styles.input}
                   selectTextOnFocus
                   returnKeyType="done"
-                  accentColor={isDark ? '#FF8A80' : '#C62828'}
-                  accentWhenFilled
                 />
 
                 <Text style={styles.label}>Fecha en la portada</Text>
@@ -227,8 +201,6 @@ const ExportPdfModal: React.FC<Props> = ({
                   style={styles.input}
                   selectTextOnFocus
                   returnKeyType="done"
-                  accentColor={isDark ? '#FF8A80' : '#C62828'}
-                  accentWhenFilled
                 />
 
                 <View style={styles.row}>
@@ -292,59 +264,52 @@ const ExportPdfModal: React.FC<Props> = ({
                   />
                 </View>
 
-                <Text style={[styles.label, { marginTop: 6 }]}>
-                  Tamaño de letra
+                <Text style={[styles.label, styles.fontLabel]}>
+                  Tamaño de la letra (puntos)
                 </Text>
-                <View style={styles.fontRow}>
-                  {FONT_SIZES.map((s) => {
-                    const active = s === lyricsFontPt;
-                    return (
-                      <TouchableOpacity
-                        key={s}
-                        onPress={() => setLyricsFontPt(s)}
-                        style={[
-                          styles.fontChip,
-                          active && styles.fontChipActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.fontChipText,
-                            active && styles.fontChipTextActive,
-                          ]}
-                        >
-                          {s}pt
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                <SegmentedControl
+                  options={FONT_OPTIONS}
+                  value={String(lyricsFontPt)}
+                  onChange={(v) => setLyricsFontPt(Number(v))}
+                  accessibilityLabel="Tamaño de la letra en puntos"
+                />
 
                 <View style={styles.buttons}>
-                  <TouchableOpacity
+                  <Pressable
                     onPress={onClose}
                     disabled={submitting}
-                    style={[styles.btn, styles.btnSecondary]}
+                    style={({ pressed }) => [
+                      styles.btn,
+                      styles.btnSecondary,
+                      pressed && styles.btnPressed,
+                    ]}
+                    accessibilityRole="button"
                   >
                     <Text style={styles.btnSecondaryText}>Cancelar</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
+                  </Pressable>
+                  <Pressable
                     onPress={handleSubmit}
                     disabled={!name.trim() || submitting}
-                    style={[
+                    style={({ pressed }) => [
                       styles.btn,
                       styles.btnPrimary,
-                      (!name.trim() || submitting) && styles.btnDisabled,
+                      !name.trim() && styles.btnDisabled,
+                      pressed && styles.btnPressed,
                     ]}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      disabled: !name.trim(),
+                      busy: submitting,
+                    }}
                   >
                     {submitting ? (
-                      <ActivityIndicator color="#fff" />
+                      <ActivityIndicator color={onAccentInk(isDark)} />
                     ) : (
                       <Text style={styles.btnPrimaryText}>
                         {Platform.OS === 'web' ? 'Abrir PDF' : 'Generar PDF'}
                       </Text>
                     )}
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               </ScrollView>
             </View>
@@ -355,127 +320,38 @@ const ExportPdfModal: React.FC<Props> = ({
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      padding: 18,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 440,
-      maxHeight: '92%',
-      backgroundColor: isDark ? '#1C1C1E' : '#FFFFFF',
-      borderRadius: radii.xl,
-      padding: 20,
-      ...Platform.select({
-        web: { boxShadow: '0 10px 30px rgba(0,0,0,0.2)' },
-        default: {
-          shadowColor: '#000',
-          shadowOpacity: 0.2,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 8,
-        },
-      }),
-    },
-    title: {
-      ...typography.h3,
-      fontWeight: '700',
-      color: themeColors(isDark).text,
-    },
-    subtitle: {
-      ...typography.footnote,
-      color: themeColors(isDark).textSecondary,
-      marginTop: 4,
-      marginBottom: 14,
-    },
-    label: {
-      ...typography.micro,
-      fontWeight: '700',
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
-      color: isDark ? '#AEAEB2' : '#6B6B70',
-      marginBottom: 6,
-      marginTop: 4,
-    },
-    input: {
-      marginBottom: 14,
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingVertical: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: themeColors(isDark).separator,
-    },
-    rowText: { flex: 1 },
-    rowTitle: {
-      ...typography.subhead,
-      fontWeight: '600',
-      color: themeColors(isDark).text,
-    },
-    rowDesc: {
-      fontSize: 11.5,
-      color: themeColors(isDark).textSecondary,
-      marginTop: 2,
-    },
-    fontRow: {
-      flexDirection: 'row',
-      gap: 8,
-      marginBottom: 14,
-    },
-    fontChip: {
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: radii.md,
-      backgroundColor: themeColors(isDark).background,
-      borderWidth: 1,
-      borderColor: 'transparent',
-    },
-    fontChipActive: {
-      backgroundColor: isDark ? KeyPillColors.bgDark : '#E8EEFF',
-      borderColor: '#0055A4',
-    },
-    fontChipText: {
-      ...typography.caption,
-      fontWeight: '600',
-      color: themeColors(isDark).textSecondary,
-    },
-    fontChipTextActive: {
-      color: isDark ? '#7AB3FF' : '#0055A4',
-    },
-    buttons: {
-      flexDirection: 'row',
-      gap: 10,
-      marginTop: 8,
-    },
-    btn: {
-      flex: 1,
-      paddingVertical: 12,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnPrimary: { backgroundColor: '#0055A4' },
-    btnPrimaryText: {
-      color: '#fff',
-      fontSize: 15,
-      fontWeight: '700',
-    },
-    btnSecondary: {
-      backgroundColor: themeColors(isDark).background,
-    },
-    btnSecondaryText: {
-      color: themeColors(isDark).text,
-      ...typography.button,
-      fontWeight: '600',
-    },
-    btnDisabled: { opacity: 0.5 },
-  });
+const createStyles = (isDark: boolean) => {
+  const d = createDialogStyles(isDark);
+  const t = dialogRoles(isDark);
+  return {
+    ...d,
+    ...StyleSheet.create({
+      card: { ...d.card, maxWidth: 440, maxHeight: '92%' },
+      firstLabel: { marginTop: spacing.md },
+      fontLabel: { marginTop: spacing.md - 4 },
+      input: { marginBottom: spacing.md - 2 },
+      row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md - 4,
+        minHeight: TouchTarget.min + spacing.sm,
+        paddingVertical: spacing.sm,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: t.separator,
+      },
+      rowText: { flex: 1 },
+      rowTitle: {
+        ...typography.subhead,
+        fontWeight: '600',
+        color: t.text,
+      },
+      rowDesc: {
+        ...typography.footnote,
+        color: t.textSecondary,
+        marginTop: 2,
+      },
+    }),
+  };
+};
 
 export default ExportPdfModal;

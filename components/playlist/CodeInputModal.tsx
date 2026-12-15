@@ -37,7 +37,7 @@ import type { QrTarget } from '@/utils/qrScan';
 import { h } from '@/utils/haptics';
 import BottomSheet from '../BottomSheet';
 import { createStyles } from './codeInputModalStyles';
-import { themeColors } from '@/constants/colors';
+import { Palette } from '@/constants/theme';
 
 export type CodeDialogVariant =
   | 'cloud-upload'
@@ -164,6 +164,7 @@ const CodeInputModal: React.FC<Props> = ({
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const t = isDark ? Palette.dark : Palette.light;
   const copy = COPY[variant];
 
   const [code, setCode] = useState<string>('');
@@ -270,14 +271,17 @@ const CodeInputModal: React.FC<Props> = ({
                 onChangeText={setName}
                 placeholder="Ej. Eucaristía domingo 7 abril 2031"
                 editable={!submitting}
-                accentColor={themeColors(isDark).link}
+                accentColor={t.accentText}
                 accentWhenFilled
               />
             </View>
           )}
 
           <Text
-            style={[styles.inputLabel, copy.askForName && { marginTop: 12 }]}
+            style={[
+              styles.inputLabel,
+              copy.askForName && styles.inputLabelSpaced,
+            ]}
           >
             Código (4 dígitos)
           </Text>
@@ -333,7 +337,7 @@ const CodeInputModal: React.FC<Props> = ({
               accessibilityRole="button"
               accessibilityLabel="Escanear un código QR con la cámara"
             >
-              <MaterialIcons name="qr-code-scanner" size={20} color="#fff" />
+              <MaterialIcons name="qr-code-scanner" size={20} color={t.icon} />
               <Text style={styles.scanBtnText}>Escanear QR</Text>
             </TouchableOpacity>
           )}
@@ -345,11 +349,7 @@ const CodeInputModal: React.FC<Props> = ({
                 onPress={() => setCode(generateRandomCode())}
                 disabled={submitting}
               >
-                <MaterialIcons
-                  name="casino"
-                  size={16}
-                  color={themeColors(isDark).link}
-                />
+                <MaterialIcons name="casino" size={16} color={t.accentText} />
                 <Text style={styles.suggestText}>Aleatorio</Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -357,11 +357,7 @@ const CodeInputModal: React.FC<Props> = ({
                 onPress={() => setCode(todayCode())}
                 disabled={submitting}
               >
-                <MaterialIcons
-                  name="event"
-                  size={16}
-                  color={themeColors(isDark).link}
-                />
+                <MaterialIcons name="event" size={16} color={t.accentText} />
                 <Text style={styles.suggestText}>Hoy (DDMM)</Text>
               </TouchableOpacity>
             </View>
@@ -387,7 +383,7 @@ const CodeInputModal: React.FC<Props> = ({
               disabled={!valid || submitting}
             >
               {submitting ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={t.onAccent} />
               ) : (
                 <Text style={styles.btnPrimaryText}>{copy.primaryLabel}</Text>
               )}

@@ -1,7 +1,7 @@
 /**
  * Cabecera del resumen de la playlist: la banda del directo, cuenta de
  * canciones, **estado de sincronización con el coro** y el conmutador
- * «Por categoría / Orden ajustado».
+ * «En orden / Por categoría».
  *
  * Lo del domingo (lecturas, cantos propuestos) y el historial del coro NO van
  * aquí: se comían una fila entera encima de las canciones y los usa poca
@@ -17,15 +17,26 @@
  * selección y esta cabecera solo depende de sus props.
  */
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
+import SegmentedControl, {
+  type SegmentedOption,
+} from '@/components/ui/SegmentedControl';
+import { useTheme } from '@/hooks/useTheme';
 import LiveBanner from '@/components/live/LiveBanner';
 import { SungLegend } from '@/components/playlist/SungDots';
 import type { SelectedSongsStyles } from '@/components/playlist/selectedSongsStyles';
 import type { PlaylistLink } from '@/hooks/usePlaylistLink';
 import { formatRelativeDate } from '@/utils/playlistSync';
+import { useListVocab } from '@/hooks/useListVocab';
 
 export type ViewMode = 'category' | 'manual';
+
+/** «En orden» primero: es el de serie y donde se reordena. */
+const VIEW_OPTIONS: SegmentedOption<ViewMode>[] = [
+  { value: 'manual', label: 'En orden' },
+  { value: 'category', label: 'Por categoría' },
+];
 
 export interface PlaylistHeaderBarProps {
   visibleCount: number;
@@ -53,9 +64,11 @@ export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
   styles,
   showSungLegend,
 }: PlaylistHeaderBarProps) {
+  const t = useTheme();
+  const v = useListVocab();
   const statusLabel = link
     ? isSynced
-      ? `${link.choirName ? `Guardada en ${link.choirName}` : 'Guardada'}${
+      ? `${link.choirName ? `${v.saved} en ${link.choirName}` : v.saved}${
           link.syncedAt ? ` · ${formatRelativeDate(link.syncedAt)}` : ''
         }`
       : `Cambios sin guardar en «${link.name ?? link.code}»`
@@ -73,22 +86,27 @@ export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
           {visibleCount} {visibleCount === 1 ? 'canción' : 'canciones'}
         </Text>
         {visibleCount > 0 ? (
-          <TouchableOpacity
+          <Pressable
             onPress={onClear}
-            style={styles.clearBtn}
-            hitSlop={6}
-            accessibilityLabel="Vaciar la playlist"
+            style={({ pressed }) => [
+              styles.clearBtn,
+              pressed && styles.clearBtnPressed,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Vaciar ${v.theOne}`}
           >
-            <MaterialIcons name="delete-sweep" size={18} color="#8E8E93" />
+            <MaterialIcons name="delete-sweep" size={18} color={t.icon} />
             <Text style={styles.clearBtnText}>Vaciar</Text>
-          </TouchableOpacity>
+          </Pressable>
         ) : null}
       </View>
       {statusLabel ? (
-        <TouchableOpacity
+        <Pressable
           onPress={onPressStatus}
-          style={styles.statusRow}
-          hitSlop={6}
+          style={({ pressed }) => [
+            styles.statusRow,
+            pressed && styles.statusRowPressed,
+          ]}
           accessibilityRole="button"
           accessibilityHint="Abre las opciones para guardar en el coro"
         >
@@ -110,53 +128,22 @@ export const PlaylistHeaderBar = React.memo(function PlaylistHeaderBar({
           {!isSynced ? (
             <Text style={[styles.subInfo, styles.statusAction]}>Guardar</Text>
           ) : null}
-        </TouchableOpacity>
+        </Pressable>
       ) : null}
       {showSungLegend ? (
-        <View style={styles.statusRow}>
+        <View style={styles.legendRow}>
           <SungLegend />
         </View>
       ) : null}
       {visibleCount > 1 ? (
         <View style={styles.viewToggleRow}>
-          <View style={styles.viewToggle} accessibilityRole="tablist">
-            <TouchableOpacity
-              onPress={() => setViewMode('category')}
-              style={[
-                styles.viewToggleBtn,
-                viewMode === 'category' && styles.viewToggleBtnActive,
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: viewMode === 'category' }}
-            >
-              <Text
-                style={[
-                  styles.viewToggleText,
-                  viewMode === 'category' && styles.viewToggleTextActive,
-                ]}
-              >
-                Por categoría
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => setViewMode('manual')}
-              style={[
-                styles.viewToggleBtn,
-                viewMode === 'manual' && styles.viewToggleBtnActive,
-              ]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: viewMode === 'manual' }}
-            >
-              <Text
-                style={[
-                  styles.viewToggleText,
-                  viewMode === 'manual' && styles.viewToggleTextActive,
-                ]}
-              >
-                Orden ajustado
-              </Text>
-            </TouchableOpacity>
-          </View>
+          <SegmentedControl
+            options={VIEW_OPTIONS}
+            value={viewMode}
+            onChange={setViewMode}
+            style={styles.viewToggleTrack}
+            accessibilityLabel="Cómo ver la lista"
+          />
         </View>
       ) : null}
     </View>

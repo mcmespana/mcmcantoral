@@ -62,6 +62,7 @@ import {
 } from '@/hooks/usePlaylistSharing';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useListVocab } from '@/hooks/useListVocab';
 import { themeColors } from '@/constants/colors';
 import type {
   CategorizedSongs,
@@ -112,6 +113,7 @@ const SelectedSongsScreen: React.FC = () => {
   // curso no cambie (mismo patrón que el `const uid = user?.uid` de TODO.md §2).
   const nowPlayingFilename = choir.session?.current?.filename;
   const { settings } = useSettings();
+  const v = useListVocab();
 
   const navigation = useNavigation();
   const route = useRoute();
@@ -155,7 +157,7 @@ const SelectedSongsScreen: React.FC = () => {
   const sharing = usePlaylistSharing({
     onShowQr: (l) =>
       setQrModal({
-        title: l.name ? `${l.name} · #${l.code}` : `Playlist · #${l.code}`,
+        title: l.name ?? v.One,
         url: `${WEB_BASE_URL}/playlist?p=${l.code}`,
         code: l.code,
       }),
@@ -588,11 +590,11 @@ const SelectedSongsScreen: React.FC = () => {
         sections={sheetSections}
         onClose={() => setShowActions(false)}
         title={
-          choir.mode !== 'off'
-            ? choir.mode === 'master'
-              ? 'Diriges sesión coro'
-              : 'Sigues sesión coro'
-            : 'Acciones'
+          choir.mode === 'master'
+            ? 'Diriges al coro'
+            : choir.mode !== 'off'
+              ? 'Sigues al coro'
+              : v.One
         }
       />
 
@@ -699,8 +701,8 @@ const SelectedSongsScreen: React.FC = () => {
       {pendingOverwrite ? (
         <PasswordPromptModal
           visible
-          title="Sobrescribir playlist"
-          description={`Ya hay una playlist en el código ${pendingOverwrite.code}. Cualquiera puede machacarla con la contraseña del coro.`}
+          title={`¿Sustituir ${v.theOne}?`}
+          description={`El código ${pendingOverwrite.code} ya tiene ${v.aOne}. Para sustituirla hace falta la contraseña del coro.`}
           expectedPassword={SHARED_PASSWORD}
           confirmLabel="Sobrescribir"
           onSuccess={() => void cloud.handleConfirmOverwrite()}
@@ -711,7 +713,6 @@ const SelectedSongsScreen: React.FC = () => {
       {/* Modal de exportar a archivo (nombre del .mcm). */}
       <ExportFileModal
         visible={files.showExportFileModal}
-        styles={styles}
         fileName={files.exportFileName}
         onChangeFileName={files.setExportFileName}
         onClose={() => files.setShowExportFileModal(false)}

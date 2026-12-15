@@ -25,6 +25,7 @@ import { PressableFeedback } from 'heroui-native';
 import EmptyState from '@/components/ui/EmptyState';
 import { MaterialIcons } from '@/components/ui/icons';
 import { themeColors } from '@/constants/colors';
+import { Palette, TouchTarget } from '@/constants/theme';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -52,6 +53,7 @@ export default function SongReorderScreen() {
   const navigation = useNavigation();
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
+  const roles = isDark ? Palette.dark : Palette.light;
   const insets = useSafeAreaInsets();
   const { toast } = useToast();
   const admin = useAdminStatus();
@@ -185,16 +187,17 @@ export default function SongReorderScreen() {
               isDisabled={dirty && !on}
               style={[
                 styles.cat,
-                { backgroundColor: on ? theme.link : theme.backgroundSunken },
+                { backgroundColor: on ? roles.accentSoft : roles.cardRaised },
                 dirty && !on && styles.disabled,
               ]}
               accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ checked: on, disabled: dirty && !on }}
             >
+              <PressableFeedback.Highlight />
               <Text
                 style={[
                   styles.catText,
-                  { color: on ? theme.background : theme.text },
+                  { color: on ? roles.accentText : roles.text },
                 ]}
               >
                 {c.name}
@@ -298,7 +301,7 @@ function ReorderRow({
       <Text style={[styles.number, { color: theme.textSecondary }]}>
         {index + 1}
       </Text>
-      <Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
+      <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
         {row.title}
       </Text>
       <PressableFeedback
@@ -308,7 +311,7 @@ function ReorderRow({
         accessibilityRole="button"
         accessibilityLabel={`Subir ${row.title}`}
       >
-        <MaterialIcons name="keyboard-arrow-up" size={24} color={theme.link} />
+        <MaterialIcons name="keyboard-arrow-up" size={24} color={theme.icon} />
       </PressableFeedback>
       <PressableFeedback
         onPress={() => onMove(index, index + 1)}
@@ -320,7 +323,7 @@ function ReorderRow({
         <MaterialIcons
           name="keyboard-arrow-down"
           size={24}
-          color={theme.link}
+          color={theme.icon}
         />
       </PressableFeedback>
     </PressableFeedback>
@@ -328,18 +331,25 @@ function ReorderRow({
 }
 
 const styles = StyleSheet.create({
-  headerBtn: { padding: spacing.xs },
+  headerBtn: {
+    minWidth: TouchTarget.min,
+    minHeight: TouchTarget.min,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xs,
+  },
   headerSave: { ...typography.title, fontWeight: '700' },
   disabled: { opacity: 0.35 },
   header: { paddingVertical: spacing.md, gap: spacing.sm },
   cats: { paddingHorizontal: spacing.md, gap: spacing.sm },
   cat: {
-    minHeight: 36,
-    paddingHorizontal: spacing.md - spacing.xs,
-    borderRadius: radii.xl,
+    minHeight: TouchTarget.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pillFull,
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  catText: { ...typography.caption, fontWeight: '600' },
+  catText: { ...typography.subhead, fontWeight: '600' },
   hint: { ...typography.caption, paddingHorizontal: spacing.md },
   row: {
     flexDirection: 'row',
@@ -357,7 +367,7 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.body, flex: 1 },
   arrow: {
-    width: 40,
+    width: TouchTarget.min,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',

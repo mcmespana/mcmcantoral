@@ -10,7 +10,7 @@ import { MaterialIcons } from '@/components/ui/icons';
 import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import SundaySongsButton from '@/components/playlist/SundaySongsButton';
 import type { SelectedSongsStyles } from '@/components/playlist/selectedSongsStyles';
-import { themeColors } from '@/constants/colors';
+import { Palette } from '@/constants/theme';
 
 export interface EmptyPlaylistStateProps {
   styles: SelectedSongsStyles;
@@ -33,6 +33,7 @@ export default function EmptyPlaylistState({
   onEnterCode,
   onImportFile,
 }: EmptyPlaylistStateProps) {
+  const t = isDark ? Palette.dark : Palette.light;
   return (
     <ScrollView
       style={styles.emptyScroll}
@@ -46,11 +47,7 @@ export default function EmptyPlaylistState({
     >
       <View style={styles.emptyContent}>
         <View style={styles.emptyIconContainer}>
-          <MaterialIcons
-            name="queue-music"
-            size={40}
-            color={themeColors(isDark).textMuted}
-          />
+          <MaterialIcons name="queue-music" size={40} color={t.textMuted} />
         </View>
         <Text style={styles.emptyTitle}>Sin canciones seleccionadas</Text>
         <Text style={styles.emptyDescription}>
@@ -71,22 +68,22 @@ export default function EmptyPlaylistState({
           }
           onPress={onOpenChoir}
         />
-        <PressableFeedback onPress={onEnterCode} style={styles.importButton}>
+        <PressableFeedback
+          onPress={onEnterCode}
+          style={styles.importButton}
+          accessibilityRole="button"
+        >
           <PressableFeedback.Highlight />
-          <MaterialIcons
-            name="pin"
-            size={20}
-            color={themeColors(isDark).link}
-          />
+          <MaterialIcons name="pin" size={20} color={t.icon} />
           <Text style={styles.importButtonText}>Tengo un código o un QR</Text>
         </PressableFeedback>
-        <PressableFeedback onPress={onImportFile} style={styles.importButton}>
+        <PressableFeedback
+          onPress={onImportFile}
+          style={styles.importButton}
+          accessibilityRole="button"
+        >
           <PressableFeedback.Highlight />
-          <MaterialIcons
-            name="file-download"
-            size={20}
-            color={themeColors(isDark).link}
-          />
+          <MaterialIcons name="file-download" size={20} color={t.icon} />
           <Text style={styles.importButtonText}>Importar desde archivo</Text>
         </PressableFeedback>
         {/* Para quien elige los cantos: discreto y al final. */}

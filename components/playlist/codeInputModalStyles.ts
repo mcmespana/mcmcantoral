@@ -2,45 +2,43 @@
  * Estilos de `CodeInputModal`. Extraídos a su propio módulo al añadir el botón
  * de escanear QR: con ellos dentro, el componente pasaba de las 400 líneas que
  * marca la convención del proyecto.
+ *
+ * Roles del tema (`constants/theme.ts`): antes eran grises de iOS a mano y
+ * DOS rellenos ámbar con letra blanca (escanear y confirmar, 1,6:1). Ahora el
+ * único relleno es el botón de confirmar, con su tinta `onAccent`.
  */
 import { Platform, StyleSheet } from 'react-native';
+import { Palette, TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
-import colors, {
-  KeyPillColors,
-  SwipeColors,
-  themeColors,
-} from '@/constants/colors';
 import typography from '@/constants/typography';
+import spacing from '@/constants/spacing';
+import { createDialogStyles } from '@/components/playlist/dialogStyles';
 
-export const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
+export const createStyles = (isDark: boolean) => {
+  const t = isDark ? Palette.dark : Palette.light;
+  const d = createDialogStyles(isDark);
+  return StyleSheet.create({
     container: {
-      paddingBottom: 24,
+      paddingBottom: spacing.lg,
     },
     description: {
       ...typography.subhead,
-      color: themeColors(isDark).textSecondary,
-      marginBottom: 18,
+      color: t.textSecondary,
+      marginBottom: spacing.md,
       lineHeight: 20,
     },
     codeRow: {
       position: 'relative',
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 14,
-      marginTop: 6,
+      marginBottom: spacing.md - 2,
+      marginTop: spacing.xs + 2,
     },
     nameRow: {
-      marginBottom: 8,
+      marginBottom: spacing.sm,
     },
-    inputLabel: {
-      ...typography.caption,
-      fontWeight: '600',
-      color: themeColors(isDark).textSecondary,
-      marginBottom: 6,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
+    inputLabel: d.label,
+    inputLabelSpaced: { marginTop: spacing.md - 4 },
     hiddenInput: {
       position: 'absolute',
       width: '100%',
@@ -53,103 +51,73 @@ export const createStyles = (isDark: boolean) =>
     },
     cells: {
       flexDirection: 'row',
-      gap: 10,
+      gap: spacing.sm + 2,
     },
     cell: {
       width: 52,
       height: 60,
       borderRadius: radii.md,
       borderWidth: 1.5,
-      borderColor: isDark ? '#48484A' : '#D1D1D6',
-      backgroundColor: isDark ? '#1C1C1E' : '#F8F8FA',
+      borderColor: t.separator,
+      backgroundColor: t.cardRaised,
       alignItems: 'center',
       justifyContent: 'center',
     },
     cellFilled: {
-      borderColor: themeColors(isDark).link,
+      borderColor: t.textMuted,
     },
+    // La celda donde va el siguiente dígito: el ámbar dice «aquí».
     cellActive: {
-      borderColor: themeColors(isDark).link,
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      borderColor: t.accent,
+      backgroundColor: t.accentSoft,
     },
     cellText: {
-      fontSize: 26,
-      fontWeight: '700',
-      color: themeColors(isDark).text,
+      ...typography.h1,
+      color: t.text,
       fontVariant: ['tabular-nums'],
     },
     scanBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      paddingVertical: 12,
-      borderRadius: radii.md,
-      backgroundColor: isDark ? colors.info : colors.primary,
-      marginBottom: 14,
+      ...d.btn,
+      flex: 0,
+      backgroundColor: t.cardRaised,
+      marginBottom: spacing.md - 2,
     },
     scanBtnText: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: '#FFFFFF',
+      ...typography.button,
+      color: t.text,
     },
     suggestRow: {
       flexDirection: 'row',
-      gap: 8,
-      marginBottom: 14,
+      gap: spacing.sm,
+      marginBottom: spacing.md - 2,
       justifyContent: 'center',
     },
     suggestBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
+      gap: spacing.xs + 2,
+      minHeight: TouchTarget.min,
+      paddingHorizontal: spacing.md - 4,
       borderRadius: radii.sm,
-      backgroundColor: isDark ? KeyPillColors.bgDark : KeyPillColors.bgLight,
+      backgroundColor: t.cardRaised,
     },
     suggestText: {
       ...typography.caption,
       fontWeight: '600',
-      color: themeColors(isDark).link,
+      color: t.accentText,
     },
     error: {
-      color: SwipeColors.remove,
       ...typography.caption,
-      marginBottom: 8,
+      color: t.danger,
+      marginBottom: spacing.sm,
       textAlign: 'center',
     },
-    buttons: {
-      flexDirection: 'row',
-      gap: 10,
-      justifyContent: 'flex-end',
-      marginTop: 4,
-    },
-    btn: {
-      paddingVertical: 11,
-      paddingHorizontal: 18,
-      borderRadius: radii.md,
-      minWidth: 110,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnSecondary: {
-      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F2F2F7',
-    },
-    btnSecondaryText: {
-      ...typography.button,
-      fontWeight: '600',
-      color: themeColors(isDark).text,
-    },
-    btnPrimary: {
-      backgroundColor: colors.primary,
-    },
-    btnPrimaryText: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
-    btnDisabled: {
-      opacity: 0.45,
-    },
+    buttons: { ...d.buttons, marginTop: spacing.xs },
+    btn: d.btn,
+    btnSecondary: d.btnSecondary,
+    btnSecondaryText: d.btnSecondaryText,
+    btnPrimary: d.btnPrimary,
+    btnPrimaryText: d.btnPrimaryText,
+    btnDisabled: d.btnDisabled,
   });
+};

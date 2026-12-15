@@ -10,14 +10,12 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   TouchableWithoutFeedback,
-  Platform,
 } from 'react-native';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import colors, { SwipeColors, themeColors } from '@/constants/colors';
-import typography from '@/constants/typography';
-import { radii } from '@/constants/uiStyles';
+import { createDialogStyles } from '@/components/playlist/dialogStyles';
+import spacing from '@/constants/spacing';
 
 export interface ConfirmChoiceAction {
   label: string;
@@ -61,16 +59,19 @@ const ConfirmChoiceModal: React.FC<Props> = ({
               ) : null}
               <View style={styles.actions}>
                 {actions.map((a, i) => (
-                  <TouchableOpacity
+                  <Pressable
                     key={i}
-                    style={[
+                    style={({ pressed }) => [
                       styles.btn,
+                      styles.btnStacked,
                       a.variant === 'primary' && styles.btnPrimary,
                       a.variant === 'danger' && styles.btnDanger,
                       (!a.variant || a.variant === 'secondary') &&
                         styles.btnSecondary,
+                      pressed && styles.btnPressed,
                     ]}
                     onPress={a.onPress}
+                    accessibilityRole="button"
                   >
                     <Text
                       style={[
@@ -83,7 +84,7 @@ const ConfirmChoiceModal: React.FC<Props> = ({
                     >
                       {a.label}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 ))}
               </View>
             </View>
@@ -94,78 +95,17 @@ const ConfirmChoiceModal: React.FC<Props> = ({
   );
 };
 
-const createStyles = (isDark: boolean) =>
-  StyleSheet.create({
-    backdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.45)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    },
-    card: {
-      width: '100%',
-      maxWidth: 420,
-      backgroundColor: themeColors(isDark).background,
-      borderRadius: radii.xl,
-      padding: 22,
-      ...Platform.select({
-        web: { boxShadow: '0 12px 40px rgba(0,0,0,0.25)' },
-        default: {
-          shadowColor: '#000',
-          shadowOpacity: 0.25,
-          shadowRadius: 20,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 12,
-        },
-      }),
-    },
-    title: {
-      ...typography.h3,
-      fontWeight: '700',
-      color: themeColors(isDark).text,
-      marginBottom: 8,
-    },
-    description: {
-      ...typography.subhead,
-      color: themeColors(isDark).textSecondary,
-      lineHeight: 20,
-      marginBottom: 18,
-    },
-    actions: {
-      gap: 8,
-    },
-    btn: {
-      paddingVertical: 13,
-      paddingHorizontal: 18,
-      borderRadius: radii.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnText: {
-      ...typography.button,
-      fontWeight: '600',
-    },
-    btnSecondary: {
-      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#F2F2F7',
-    },
-    btnSecondaryText: {
-      color: themeColors(isDark).text,
-    },
-    btnPrimary: {
-      backgroundColor: colors.primary,
-    },
-    btnPrimaryText: {
-      color: '#fff',
-      fontWeight: '700',
-    },
-    btnDanger: {
-      backgroundColor: isDark ? '#3A1517' : '#FFE5E4',
-    },
-    btnDangerText: {
-      color: SwipeColors.remove,
-      fontWeight: '700',
-    },
-  });
+const createStyles = (isDark: boolean) => {
+  const d = createDialogStyles(isDark);
+  return {
+    ...d,
+    ...StyleSheet.create({
+      // Las opciones van una debajo de otra: son frases, no «Sí / No».
+      actions: { gap: spacing.sm, marginTop: spacing.md + spacing.xs },
+      btnText: {},
+      btnStacked: { flex: 0 },
+    }),
+  };
+};
 
 export default ConfirmChoiceModal;

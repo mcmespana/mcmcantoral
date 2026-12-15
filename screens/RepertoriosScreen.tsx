@@ -131,7 +131,7 @@ export default function RepertoriosScreen() {
                 />
                 <View style={[styles.rowBody, !last && styles.divider]}>
                   <View style={styles.flex}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>
+                    <Text style={styles.rowTitle} numberOfLines={2}>
                       {g.title}
                     </Text>
                     <Text style={styles.rowMeta} numberOfLines={1}>
@@ -177,7 +177,7 @@ export default function RepertoriosScreen() {
               />
               <View style={[styles.rowBody, !last && styles.divider]}>
                 <View style={styles.flex}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
+                  <Text style={styles.rowTitle} numberOfLines={2}>
                     {displayListName(item.name, v)}
                   </Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>
