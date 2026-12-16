@@ -691,6 +691,8 @@ export default function SongEditorScreen() {
                     }
                     focusLine={focusLine}
                     onFocusLayout={(y) => scrollToFocus({ line: y })}
+                    songKey={draft.key}
+                    capo={Number(draft.capo) || 0}
                   />
                 </View>
               </>

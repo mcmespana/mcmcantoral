@@ -30,6 +30,13 @@ import { radii } from '@/constants/uiStyles';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { convertChord, type Notation } from '@/utils/chordNotation';
 import { tokenizeBody } from '@/utils/chordProLint';
+import { abcBlocks } from '@/utils/abcParts';
+import {
+  abcBlockRanges,
+  abcToneCheck,
+  transposeAbcBlock,
+  type ToneCheck,
+} from '@/utils/abcToneCheck';
 import { h } from '@/utils/haptics';
 import {
   moveChord,
@@ -99,6 +106,13 @@ interface Props {
    */
   focusLine?: number | null;
   onFocusLayout?: (y: number) => void;
+  /**
+   * El tono y la cejilla de la canción: con ellos, cada partitura dice si
+   * está en el tono de los acordes (`utils/abcToneCheck.ts`) y lleva
+   * −½ / +½ para moverla (usuario, 16/12/2026).
+   */
+  songKey?: string;
+  capo?: number;
 }
 
 /**
@@ -160,6 +174,8 @@ export default function ChordGrid({
   onAddAt,
   focusLine = null,
   onFocusLayout,
+  songKey,
+  capo,
 }: Props) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
@@ -177,6 +193,13 @@ export default function ChordGrid({
       ),
     [body],
   );
+  // Las partituras: en qué línea empieza cada una y su ABC (para la
+  // revisión de tono y −½ / +½).
+  const scores = useMemo(() => {
+    const at = new Map<number, number>();
+    abcBlockRanges(body).forEach((r, k) => at.set(r.start, k));
+    return { at, blocks: abcBlocks(body) };
+  }, [body]);
   // Una columna de margen: el ancho medido puede quedarse una décima corto y
   // la última letra de una fila llena se recortaría.
   const cols =
@@ -199,6 +222,21 @@ export default function ChordGrid({
     if (line.kind === 'other') {
       const label = otherLabel(line.raw);
       if (label === null) return <View key={i} style={styles.gap} />;
+      const k = scores.at.get(i);
+      if (k !== undefined && scores.blocks[k]) {
+        return (
+          <ScoreRow
+            key={i}
+            label={label.text}
+            check={abcToneCheck(scores.blocks[k].abc, songKey, capo, body)}
+            isDark={isDark}
+            onShift={(n) => {
+              h.select();
+              onChange((b) => transposeAbcBlock(b, k, n));
+            }}
+          />
+        );
+      }
       return (
         <Text
           key={i}
@@ -263,6 +301,77 @@ export default function ChordGrid({
             </View>
           );
         })}
+    </View>
+  );
+}
+
+/**
+ * La fila de una partitura en el editor: su nombre, −½ y +½ (la mueven un
+ * semitono en el texto: se guarda al guardar la canción) y si está en el
+ * tono de los acordes, con «Arreglar» cuando se sabe cuánto moverla.
+ */
+function ScoreRow({
+  label,
+  check,
+  isDark,
+  onShift,
+}: {
+  label: string;
+  check: ToneCheck | null;
+  isDark: boolean;
+  onShift: (n: number) => void;
+}) {
+  const theme = themeColors(isDark);
+  const r = roles(isDark);
+  const btn = (text: string, n: number, a11y: string) => (
+    <Pressable
+      onPress={() => onShift(n)}
+      style={({ pressed }) => [
+        styles.scoreBtn,
+        { backgroundColor: r.cardRaised, opacity: pressed ? 0.6 : 1 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      hitSlop={4}
+    >
+      <Text style={[styles.scoreBtnText, { color: theme.text }]}>{text}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={styles.score}>
+      <View style={styles.scoreHead}>
+        <Text
+          style={[
+            styles.other,
+            styles.scoreLabel,
+            { color: theme.textSecondary },
+          ]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+        {btn('−½', -1, `Bajar un semitono la ${label.toLowerCase()}`)}
+        {btn('+½', 1, `Subir un semitono la ${label.toLowerCase()}`)}
+      </View>
+      {check ? (
+        <View style={styles.scoreTone}>
+          <Text
+            style={[
+              styles.scoreToneText,
+              { color: check.ok ? r.textMuted : r.accentText },
+            ]}
+          >
+            {(check.ok ? '✓ ' : '⚠ ') + check.text}
+          </Text>
+          {check.fix
+            ? btn(
+                `Arreglar: ${check.fix > 0 ? 'subir' : 'bajar'} ${Math.abs(check.fix)}`,
+                check.fix,
+                `Arreglar el tono: ${check.fix > 0 ? 'subir' : 'bajar'} ${Math.abs(check.fix)} semitonos`,
+              )
+            : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -494,6 +603,25 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
+  score: { marginTop: spacing.sm, marginBottom: spacing.xs, gap: spacing.xs },
+  scoreHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  scoreLabel: { flex: 1, marginTop: 0, marginBottom: 0 },
+  scoreBtn: {
+    minWidth: 44,
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scoreBtnText: { ...typography.button },
+  scoreTone: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  scoreToneText: { ...typography.caption, flexShrink: 1 },
   note: {
     ...typography.caption,
     fontStyle: 'italic',

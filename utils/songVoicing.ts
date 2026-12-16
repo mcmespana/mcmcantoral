@@ -9,7 +9,8 @@
  *     en DO): manda esa. Si suena distinto que «todos», un ⚠ de «revisa».
  *  2. Si no usa cejilla (todo lo que no es guitarra, o quien lo elige en
  *     «¿Qué tocas?»): el **tono real**, sin cejilla (SOL C/5 → DO).
- *  3. Si su instrumento **transporta** (trompeta en Si♭: +2), se suma.
+ *  3. Si su instrumento **transporta** (trompeta en Si♭: +2), se suma
+ *     (también encima de su parte: la parte va en lo que suena).
  *
  * Lógica PURA (`__tests__/songVoicing.test.ts`).
  */
@@ -66,19 +67,22 @@ export function resolveVoicing(
 ): ResolvedVoicing {
   const inst = prefs.inst.find((i) => parts?.[i]);
   const part = inst ? parts![inst] : undefined;
+  const shift = prefs.shift ? wrapSemis(prefs.shift) : 0;
   if (part) {
     const sounds = (v: Voicing) => wrapSemis(v.transpose + v.capo);
+    // La parte va en lo que suena (una para todos los vientos): la trompeta
+    // en Si♭ le suma lo suyo, como sin parte (antes leía en DO lo que
+    // sonaba en DO; revisión de tonos, 16/12/2026).
     return {
-      transpose: part.transpose,
+      transpose: shift ? wrapSemis(part.transpose + shift) : part.transpose,
       capo: part.capo,
       source: 'part',
       inst,
-      shift: 0,
+      shift,
       mismatch: sounds(part) !== sounds(base),
     };
   }
   const real = !usesCapo(prefs) && base.capo > 0;
-  const shift = prefs.shift ? wrapSemis(prefs.shift) : 0;
   const transpose = real ? base.transpose + base.capo : base.transpose;
   return {
     transpose: shift || real ? wrapSemis(transpose + shift) : transpose,

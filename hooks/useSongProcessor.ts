@@ -88,6 +88,8 @@ export interface UseSongProcessorParams {
   abcFolded?: readonly number[];
   /** Las tuyas (`abcOwnScores`): plegadas, con los botones grandes. */
   abcOwn?: readonly number[];
+  /** Semitonos de más de cada partitura en este aparato (`useAbcShifts`). */
+  abcShift?: readonly number[];
 }
 
 // El detalle pasa su propio `bottomInset` (la barra inferior de vidrio flota
@@ -174,10 +176,12 @@ export const useSongProcessor = ({
   lineNotes = false,
   abcFolded,
   abcOwn,
+  abcShift,
 }: UseSongProcessorParams) => {
   // `null`: sin botones de partituras (la vista previa, el PDF…).
   const foldKey = abcFolded ? abcFolded.join(',') : null;
   const ownKey = abcOwn ? abcOwn.join(',') : '';
+  const shiftKey = abcShift?.some(Boolean) ? abcShift.join(',') : '';
   const parsed = useMemo<ParsedResult>(() => {
     if (!originalChordPro) return { song: null, error: null };
     return parseChordPro(originalChordPro);
@@ -305,9 +309,10 @@ export const useSongProcessor = ({
               builtHtml,
               foldKey ? foldKey.split(',').map(Number) : [],
               ownKey ? ownKey.split(',').map(Number) : [],
+              shiftKey ? shiftKey.split(',').map(Number) : [],
             )
         : 'Cargando…',
-    [builtHtml, foldKey, ownKey],
+    [builtHtml, foldKey, ownKey, shiftKey],
   );
   const sheetInfo = current?.info ?? NO_SHEET_INFO;
   // Se compone al pintar: nunca hay una hoja «a medio hacer».

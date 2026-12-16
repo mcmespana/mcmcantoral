@@ -16,9 +16,11 @@ export function useSheetExtras(
   },
   /** Las partituras plegadas que van en el HTML (`useAbcFoldedScores`). */
   abcFolded: readonly number[],
+  /** Admin: guardar en el cantoral una partitura transportada en grande. */
+  onSaveScoreShift?: (index: number, shift: number) => void,
 ) {
   const cueTap = useLiveCueTap(filename, content);
-  const abc = useAbcParts(filename, content, abcFolded);
+  const abc = useAbcParts(filename, content, abcFolded, onSaveScoreShift);
   return {
     onMessage: firstHandler(cueTap.onMessage, abc.onMessage, apuntes.onMessage),
     overlayScript: abc.withScript(apuntes.script),

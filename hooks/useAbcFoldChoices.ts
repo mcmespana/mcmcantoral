@@ -17,6 +17,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLive } from '@/contexts/LiveContext';
+import { useAbcShifts } from '@/hooks/useAbcShifts';
 import type { Instrumento } from '@/services/live/protocol';
 import {
   abcBlocks,
@@ -137,18 +138,23 @@ export function useAbcFoldedScores(
 
 /**
  * Lo que la hoja necesita de las partituras de `content` (para
- * `useSongProcessor`): las plegadas (`useAbcFoldedScores`) y las tuyas
- * (`abcOwnScores`: plegadas, con los botones grandes; las demás, discretos).
+ * `useSongProcessor`): las plegadas (`useAbcFoldedScores`), las tuyas
+ * (`abcOwnScores`: plegadas, con los botones grandes; las demás, discretos)
+ * y lo transportado en este aparato (`hooks/useAbcShifts.ts`).
  */
 export function useAbcSheetScores(
   file: string,
   content: string | null | undefined,
-): { abcFolded: number[]; abcOwn: number[] } {
+): { abcFolded: number[]; abcOwn: number[]; abcShift: number[] } {
   const abcFolded = useAbcFoldedScores(file, content);
   const mine = useScoreInstruments();
   const abcOwn = useMemo(
     () => abcOwnScores(abcBlocks(content), mine),
     [content, mine],
   );
-  return useMemo(() => ({ abcFolded, abcOwn }), [abcFolded, abcOwn]);
+  const abcShift = useAbcShifts(file, content);
+  return useMemo(
+    () => ({ abcFolded, abcOwn, abcShift }),
+    [abcFolded, abcOwn, abcShift],
+  );
 }

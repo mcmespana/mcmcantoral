@@ -167,6 +167,8 @@ export const ABC_FOLD_CSS = [
   '.abc.abc-folded:not(.abc-own) .abc-peek{color:var(--sh-chord)}',
   '.abc.abc-folded:not(.abc-own) .abc-peek::after{opacity:.16}',
   '.abc.abc-folded:not(.abc-own) .abc-tg-t{display:none}',
+  // Transportada en este aparato (`data-sh`): lo dice junto a la etiqueta.
+  '.abc .abc-sh{font-size:.9em;font-weight:700;letter-spacing:0;text-transform:none;color:var(--sh-chord)}',
   '.abc .abc-box{cursor:zoom-in}',
   // Plegada, aunque abcjs le ponga estilo en línea a la caja.
   '.abc.abc-folded>.abc-box{display:none!important}',
@@ -178,7 +180,7 @@ export const ABC_FOLD_CSS = [
  * así salen ya en el primer pintado. `__abcAria(el)`: lo que dicen los
  * botones según esté plegada o no.
  */
-export const ABC_DECORATE_JS = `window.__abcAria=window.__abcAria||function(el){var f=el.classList.contains('abc-folded'),n=el.getAttribute('data-label')||'',d=n?' de '+n:'';var tg=el.querySelector('.abc-tg');if(tg){tg.setAttribute('aria-expanded',String(!f));tg.setAttribute('aria-label',(f?'Desplegar':'Plegar')+' la partitura'+d);}var pk=el.querySelector('.abc-peek');if(pk)pk.setAttribute('aria-label','Ver en grande y escuchar la partitura'+d);};window.__abcDecorate=window.__abcDecorate||function(el,lbl){if(!lbl||lbl.querySelector('.abc-tools'))return;var t=document.createElement('span');t.className='abc-tools';t.innerHTML='<button type="button" class="abc-btn abc-tg">${ICON_CHEVRON}<span class="abc-tg-t"></span></button><button type="button" class="abc-btn abc-peek">${ICON_LUPA}</button>';lbl.appendChild(t);window.__abcAria(el);};`;
+export const ABC_DECORATE_JS = `window.__abcAria=window.__abcAria||function(el){var f=el.classList.contains('abc-folded'),n=el.getAttribute('data-label')||'',d=n?' de '+n:'';var tg=el.querySelector('.abc-tg');if(tg){tg.setAttribute('aria-expanded',String(!f));tg.setAttribute('aria-label',(f?'Desplegar':'Plegar')+' la partitura'+d);}var pk=el.querySelector('.abc-peek');if(pk)pk.setAttribute('aria-label','Ver en grande y escuchar la partitura'+d);};window.__abcDecorate=window.__abcDecorate||function(el,lbl){if(!lbl||lbl.querySelector('.abc-tools'))return;var t=document.createElement('span');t.className='abc-tools';t.innerHTML='<button type="button" class="abc-btn abc-tg">${ICON_CHEVRON}<span class="abc-tg-t"></span></button><button type="button" class="abc-btn abc-peek">${ICON_LUPA}</button>';var sh=parseInt(el.getAttribute('data-sh')||'0',10)||0;if(sh){var b=document.createElement('span');b.className='abc-sh';b.textContent='Tono '+(sh>0?'+':'\u2212')+Math.abs(sh);b.setAttribute('aria-label','Transportada '+sh+' en este móvil');lbl.appendChild(b);}lbl.appendChild(t);window.__abcAria(el);};`;
 
 /**
  * La hoja de una canción con partituras, ya como la va a ver esta persona:
@@ -192,24 +194,44 @@ export function prepareAbcHtml(
   folded: readonly number[],
   /** Las tuyas (`abcOwnScores`): plegadas, con los botones grandes. */
   own: readonly number[] = [],
+  /**
+   * Semitonos de más para cada partitura (por posición), cambiados en este
+   * aparato desde la partitura en grande (`hooks/useAbcShifts.ts`): van
+   * sumados en su `data-tr` y la etiqueta lo dice (`data-sh`).
+   */
+  shifts: readonly number[] = [],
 ): string {
   const MARK = '<div class="abc" data-abc=';
   if (!html.includes(MARK)) return html;
   let i = -1;
-  const marked = html.replace(/<div class="abc" data-abc=/g, () => {
-    i++;
-    const cls = [
-      'abc',
-      folded.includes(i) && 'abc-folded',
-      own.includes(i) && 'abc-own',
-    ].filter(Boolean);
-    return `<div class="${cls.join(' ')}" data-abc=`;
-  });
+  const marked = html.replace(
+    ABC_TAG,
+    (_m, abc: string, label: string, tr?: string) => {
+      i++;
+      const cls = [
+        'abc',
+        folded.includes(i) && 'abc-folded',
+        own.includes(i) && 'abc-own',
+      ].filter(Boolean);
+      const sh = wrap12(shifts[i] ?? 0);
+      const total = sh ? wrap12((Number(tr) || 0) + sh) : Number(tr) || 0;
+      const trAttr = total ? ` data-tr="${total}"` : '';
+      const shAttr = sh ? ` data-sh="${sh}"` : '';
+      return `<div class="${cls.join(' ')}" data-abc="${abc}"${label}${trAttr}${shAttr}>`;
+    },
+  );
   const head = `<style id="abc-fold-style">${ABC_FOLD_CSS}</style><script>${ABC_DECORATE_JS}</script>`;
   return marked.includes('</head>')
     ? marked.replace('</head>', `${head}</head>`)
     : head + marked;
 }
+
+/** El marcador de una partitura en la hoja (`renderSheetHtml`, zona espejo). */
+const ABC_TAG =
+  /<div class="abc" data-abc="([^"]*)"((?: data-label="[^"]*")?)(?: data-tr="(-?\d+)")?>/g;
+
+/** Semitonos entre −6 y +5 (como `wrapSemis`). */
+const wrap12 = (n: number) => ((((Math.trunc(n) + 6) % 12) + 12) % 12) - 6;
 
 /**
  * JS para la hoja, encima (`overlayScript`): pliega las partituras `folded`
@@ -283,11 +305,22 @@ export function abcChordsScript(notation: 'EN' | 'ES'): string {
  */
 export const ABC_PLAYBACK_SESSION_JS = `window.__abcPlayback=window.__abcPlayback||(function(){var keep=null;return function(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}try{if(!keep){var n=1600,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=function(o,t){for(var i=0;i<t.length;i++)b[o+i]=t.charCodeAt(i);};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(var i=44;i<b.length;i++)b[i]=128;keep=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));keep.loop=true;keep.setAttribute('playsinline','');keep.setAttribute('x-webkit-airplay','deny');}if(keep.paused){var p=keep.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}};})();`;
 
-export const ABC_PLAY_JS = `(function(){var ctx=null,nodes=[],timer=null,speed=1;var play=document.getElementById('play'),sl=document.getElementById('slow'),spds=[].slice.call(document.querySelectorAll('[data-speed]'));${ABC_PLAYBACK_SESSION_JS}function ac(){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;window.__abcPlayback();ctx=ctx||new AC();if(ctx.resume)ctx.resume();return ctx;}function tone(c,f,on,dur,v){var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,on);g.gain.linearRampToValueAtTime(v,on+0.015);g.gain.setValueAtTime(v,on+dur*0.7);g.gain.linearRampToValueAtTime(0,on+dur);o.connect(g);g.connect(c.destination);o.start(on);o.stop(on+dur+0.02);return o;}window.__abcBeep=function(m){var c=ac();if(!c)return;tone(c,440*Math.pow(2,(m-69)/12),c.currentTime+0.01,0.35,0.3);};function stop(){nodes.forEach(function(n){try{n.stop();}catch(e){}});nodes=[];if(timer){clearTimeout(timer);timer=null;}if(play){play.textContent='\\u25B6 Escuchar';play.setAttribute('aria-pressed','false');}}function start(){var t=window.__abcTune;if(!t||!t.setUpAudio)return;var hasQ=/^Q:/m.test(window.__abcSrc||'');var a=t.setUpAudio(hasQ?{}:{qpm:120});var c=ac();if(!c)return;var whole=240/(a.tempo||120)/speed;var t0=c.currentTime+0.08,end=0;a.tracks.forEach(function(tr){tr.forEach(function(ev){if(ev.cmd!=='note'||ev.pitch==null)return;var f=440*Math.pow(2,(ev.pitch+(window.__abcTr||0)-69)/12);var on=t0+ev.start*whole,dur=Math.max(0.06,ev.duration*whole*0.92);var v=Math.min(1,(ev.volume||80)/127)*0.35;nodes.push(tone(c,f,on,dur,v));end=Math.max(end,on+dur);});});if(play){play.textContent='\\u25A0 Parar';play.setAttribute('aria-pressed','true');}timer=setTimeout(stop,(end-c.currentTime)*1000+150);}if(play)play.addEventListener('click',function(){if(nodes.length)stop();else start();});function setSpeed(v){speed=v;spds.forEach(function(x){var on=parseFloat(x.getAttribute('data-speed'))===v;x.setAttribute('aria-pressed',String(on));x.classList.toggle('on',on);});if(sl){sl.setAttribute('aria-pressed',String(v<1));sl.classList.toggle('on',v<1);}if(nodes.length){stop();start();}}spds.forEach(function(b){b.addEventListener('click',function(){setSpeed(parseFloat(b.getAttribute('data-speed'))||1);});});if(sl)sl.addEventListener('click',function(){setSpeed(speed<1?1:0.625);});})();`;
+export const ABC_PLAY_JS = `(function(){var ctx=null,nodes=[],timer=null,speed=1;var play=document.getElementById('play'),sl=document.getElementById('slow'),spds=[].slice.call(document.querySelectorAll('[data-speed]'));${ABC_PLAYBACK_SESSION_JS}function ac(){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;window.__abcPlayback();ctx=ctx||new AC();if(ctx.resume)ctx.resume();return ctx;}function tone(c,f,on,dur,v){var o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,on);g.gain.linearRampToValueAtTime(v,on+0.015);g.gain.setValueAtTime(v,on+dur*0.7);g.gain.linearRampToValueAtTime(0,on+dur);o.connect(g);g.connect(c.destination);o.start(on);o.stop(on+dur+0.02);return o;}window.__abcBeep=function(m){var c=ac();if(!c)return;tone(c,440*Math.pow(2,(m-69)/12),c.currentTime+0.01,0.35,0.3);};function stop(){nodes.forEach(function(n){try{n.stop();}catch(e){}});nodes=[];if(timer){clearTimeout(timer);timer=null;}if(play){play.textContent='\\u25B6 Escuchar';play.setAttribute('aria-pressed','false');}}function start(){var t=window.__abcTune;if(!t||!t.setUpAudio)return;var hasQ=/^Q:/m.test(window.__abcSrc||'');var a=t.setUpAudio(hasQ?{}:{qpm:120});var c=ac();if(!c)return;var whole=240/(a.tempo||120)/speed;var t0=c.currentTime+0.08,end=0;a.tracks.forEach(function(tr){tr.forEach(function(ev){if(ev.cmd!=='note'||ev.pitch==null)return;var f=440*Math.pow(2,(ev.pitch+(window.__abcTr||0)-69)/12);var on=t0+ev.start*whole,dur=Math.max(0.06,ev.duration*whole*0.92);var v=Math.min(1,(ev.volume||80)/127)*0.35;nodes.push(tone(c,f,on,dur,v));end=Math.max(end,on+dur);});});if(play){play.textContent='\\u25A0 Parar';play.setAttribute('aria-pressed','true');}timer=setTimeout(stop,(end-c.currentTime)*1000+150);}window.__abcRestart=function(){if(nodes.length){stop();start();}};if(play)play.addEventListener('click',function(){if(nodes.length)stop();else start();});function setSpeed(v){speed=v;spds.forEach(function(x){var on=parseFloat(x.getAttribute('data-speed'))===v;x.setAttribute('aria-pressed',String(on));x.classList.toggle('on',on);});if(sl){sl.setAttribute('aria-pressed',String(v<1));sl.classList.toggle('on',v<1);}if(nodes.length){stop();start();}}spds.forEach(function(b){b.addEventListener('click',function(){setSpeed(parseFloat(b.getAttribute('data-speed'))||1);});});if(sl)sl.addEventListener('click',function(){setSpeed(speed<1?1:0.625);});})();`;
+
+/**
+ * Los botones de tono del visor (`abcViewerHtml` con `shift`): −½ y +½
+ * mueven la partitura medio tono (se repinta por dentro, sin recargar, y si
+ * está sonando sigue sonando en el tono nuevo) y el del medio la devuelve a
+ * su tono. Cada cambio sale a la app como `{type:'abc-tr', shift}`.
+ */
+export const ABC_TONE_JS = `(function(){var dn=document.getElementById('tdn'),up=document.getElementById('tup'),tv=document.getElementById('tv');if(!tv)return;function w(n){return((((n+6)%12)+12)%12)-6;}function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}function show(){var s=window.__abcShift||0;tv.textContent=s>0?'+'+s:s<0?'\u2212'+(-s):'\u00B10';tv.classList.toggle('on',s!==0);tv.setAttribute('aria-pressed',String(s!==0));tv.setAttribute('aria-label',s?'Transportada '+s+' semitonos. Toca para volver a su tono':'En su tono');}function set(n){var s=w(n);if(s===(window.__abcShift||0))return;window.__abcShift=s;window.__abcTr=w((window.__abcBase||0)+s);show();if(window.__abcRedraw)window.__abcRedraw();if(window.__abcRestart)window.__abcRestart();post({type:'abc-tr',shift:s});}window.__abcSetShift=set;if(dn)dn.addEventListener('click',function(){set((window.__abcShift||0)-1);});if(up)up.addEventListener('click',function(){set((window.__abcShift||0)+1);});tv.addEventListener('click',function(){set(0);});show();})();`;
 
 /**
  * HTML de la partitura en grande: solo el pentagrama, a todo el ancho, y
  * ▶ Escuchar con sus velocidades (`listen: false`: solo el pentagrama).
+ * Con `shift` (los semitonos de más que ya lleva en este aparato), junto a
+ * ▶ Escuchar van −½, el tono y +½ (`ABC_TONE_JS`): `tr` es entonces el
+ * tono de la hoja SIN ese cambio.
  */
 export function abcViewerHtml(i: {
   abc: string;
@@ -296,11 +329,18 @@ export function abcViewerHtml(i: {
   colors: { bg: string; text: string; chord: string; onChord?: string };
   abcjs: string;
   listen?: boolean;
+  shift?: number;
 }): string {
   const listen = i.listen !== false;
-  const BAR = `<div id="bar"><button id="play" aria-pressed="false">\u25B6 Escuchar</button><span class="spd" role="group" aria-label="Velocidad"><button data-speed="0.75" aria-pressed="false" aria-label="Velocidad 0,75: más lenta">0,75×</button><button data-speed="1" class="on" aria-pressed="true" aria-label="Velocidad normal">1×</button><button data-speed="1.25" aria-pressed="false" aria-label="Velocidad 1,25: más rápida">1,25×</button><button data-speed="1.5" aria-pressed="false" aria-label="Velocidad 1,5: mucho más rápida">1,5×</button></span></div>`;
+  const tone = typeof i.shift === 'number';
+  const TONE = tone
+    ? `<span class="ton" role="group" aria-label="Tono de la partitura"><button id="tdn" aria-label="Bajar medio tono">\u2212\u00BD</button><button id="tv" aria-pressed="false">\u00B10</button><button id="tup" aria-label="Subir medio tono">+\u00BD</button></span>`
+    : '';
+  const BAR = `<div id="bar"><button id="play" aria-pressed="false">\u25B6 Escuchar</button>${TONE}<span class="spd" role="group" aria-label="Velocidad"><button data-speed="0.75" aria-pressed="false" aria-label="Velocidad 0,75: más lenta">0,75×</button><button data-speed="1" class="on" aria-pressed="true" aria-label="Velocidad normal">1×</button><button data-speed="1.25" aria-pressed="false" aria-label="Velocidad 1,25: más rápida">1,25×</button><button data-speed="1.5" aria-pressed="false" aria-label="Velocidad 1,5: mucho más rápida">1,5×</button></span></div>`;
   const src = /^\s*X:/m.test(i.abc) ? i.abc : `X:1\n${i.abc}`;
   const tr = Math.trunc(i.tr);
+  const sh = tone ? wrap12(i.shift ?? 0) : 0;
+  const total = tone ? wrap12(tr + sh) : tr;
   const c = i.colors;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>html,body{margin:0;background:${c.bg};color:${c.text};font-family:-apple-system,system-ui,sans-serif}#a{padding:12px 16px 32px}#a svg{display:block}#a path,#a text{fill:currentColor}#a .abcjs-chord{fill:${c.chord};font-weight:700}pre{white-space:pre-wrap;font:14px monospace;padding:16px}#bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px 0}.spd{display:flex;gap:6px}#bar .spd button{padding:0 12px;min-width:56px}#bar button{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid ${c.chord};background:transparent;color:${c.text};font-size:16px;font-weight:600}#bar #play,#bar .on{background:${c.chord};color:${c.onChord ?? c.bg};border-color:${c.chord}}</style></head><body>${listen ? BAR : ''}<div id="a"><div id="s"></div></div><script>${i.abcjs}</script><script>${ABC_CHORDS_JS}(function(){var src=${JSON.stringify(src)};window.__abcSrc=src;window.__abcTr=${tr};var el=document.getElementById('s'),lastW=0;function draw(){var w=el.clientWidth||window.innerWidth-32;lastW=w;var r=window.ABCJS.renderAbc(el,src,{responsive:'resize',visualTranspose:${tr},add_classes:true,paddingleft:0,paddingright:0,wrap:{minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:w<480?2:w<800?3:4},staffwidth:Math.max(220,Math.round(w/1.5))});window.__abcTune=r&&r[0];if(!el.querySelector('svg'))throw 0;window.__abcChords(el,${JSON.stringify(i.notation ?? 'EN')});}window.__abcSet=function(n){src=/^\\s*X:/m.test(n)?n:'X:1\\n'+n;window.__abcSrc=src;try{draw();}catch(e){}};try{draw();var t=null;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){if(Math.abs((el.clientWidth||0)-lastW)>40){try{draw();}catch(e){}}},200);});}catch(e){el.innerHTML='';var bar=document.getElementById('bar');if(bar)bar.style.display='none';var p=document.createElement('pre');p.textContent=src;el.appendChild(p);}})();</script>${listen ? `<script>${ABC_PLAY_JS}</script>` : ''}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4"><style>html,body{margin:0;background:${c.bg};color:${c.text};font-family:-apple-system,system-ui,sans-serif}#a{padding:12px 16px 32px}#a svg{display:block}#a path,#a text{fill:currentColor}#a .abcjs-chord{fill:${c.chord};font-weight:700}pre{white-space:pre-wrap;font:14px monospace;padding:16px}#bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 16px 0}.spd,.ton{display:flex;gap:6px}#bar .spd button,#bar .ton button{padding:0 12px;min-width:56px}#bar button{min-height:48px;padding:0 18px;border-radius:24px;border:1px solid ${c.chord};background:transparent;color:${c.text};font-size:16px;font-weight:600}#bar #play,#bar .on{background:${c.chord};color:${c.onChord ?? c.bg};border-color:${c.chord}}</style></head><body>${listen ? BAR : ''}<div id="a"><div id="s"></div></div><script>${i.abcjs}</script><script>${ABC_CHORDS_JS}(function(){var src=${JSON.stringify(src)};window.__abcSrc=src;window.__abcBase=${tr};window.__abcShift=${sh};window.__abcTr=${total};var el=document.getElementById('s'),lastW=0;function draw(){var w=el.clientWidth||window.innerWidth-32;lastW=w;var r=window.ABCJS.renderAbc(el,src,{responsive:'resize',visualTranspose:window.__abcTr||0,add_classes:true,paddingleft:0,paddingright:0,wrap:{minSpacing:1.6,maxSpacing:2.6,preferredMeasuresPerLine:w<480?2:w<800?3:4},staffwidth:Math.max(220,Math.round(w/1.5))});window.__abcTune=r&&r[0];if(!el.querySelector('svg'))throw 0;window.__abcChords(el,${JSON.stringify(i.notation ?? 'EN')});}window.__abcRedraw=function(){try{draw();}catch(e){}};window.__abcSet=function(n){src=/^\\s*X:/m.test(n)?n:'X:1\\n'+n;window.__abcSrc=src;try{draw();}catch(e){}};try{draw();var t=null;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){if(Math.abs((el.clientWidth||0)-lastW)>40){try{draw();}catch(e){}}},200);});}catch(e){el.innerHTML='';var bar=document.getElementById('bar');if(bar)bar.style.display='none';var p=document.createElement('pre');p.textContent=src;el.appendChild(p);}})();</script>${listen ? `<script>${ABC_PLAY_JS}</script>` : ''}${listen && tone ? `<script>${ABC_TONE_JS}</script>` : ''}</body></html>`;
 }

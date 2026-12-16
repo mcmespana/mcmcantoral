@@ -4,6 +4,27 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-16 19:15 — Partituras: revisión de tono, −½ / +½ y cejilla por instrumento
+
+- **Revisión de tono** de cada partitura frente al tono de la canción
+  (`utils/abcToneCheck.ts`): en el editor de la canción cada partitura dice
+  «✓ En Do, como la canción» o «⚠ … Arreglar: bajar 3», y reconoce si se
+  escribió sonando con la cejilla, para trompeta en Si♭ o saxo alto, o si
+  solo está mal la armadura. Avisa también si el `{key:}` no cuadra con los
+  acordes.
+- **−½ / +½** por partitura en el editor de la canción (para siempre: armadura,
+  notas y acordes).
+- **Partitura en grande**: −½ / tono / +½ junto a ▶ Escuchar. El cambio se
+  queda en este aparato, por canción y partitura, y la hoja la pinta así
+  («Tono −1» en su etiqueta); el del medio la devuelve a su tono. Quien es
+  admin puede «Guardar» así en el cantoral, para todos (la canción se
+  vuelve a pintar al momento).
+- **Cejilla solo para guitarra, teclado y bajo**: con viento, cuerda, voz o
+  percusión sale tachada en «Transportar», con el porqué (ves el tono real,
+  ya transportado para tu instrumento).
+- Arreglado: una parte asignada a la trompeta (o al clarinete, saxo…) no
+  sumaba el transporte de su instrumento.
+
 ## 2026-12-15 23:40 — Mapeo: tabla, lápiz, varios canales y arreglos en bloque
 
 - **Vista de tabla** (Todo → «Tarjetas | Tabla»): como el documento original,

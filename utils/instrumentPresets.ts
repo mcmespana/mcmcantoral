@@ -166,3 +166,55 @@ export function canChooseCapo(prefs: InstrumentPrefs): boolean {
   const id = currentInstrument(prefs);
   return id ? PRESETS[id].capoChoice : true;
 }
+
+/**
+ * Los instrumentos de directo a los que se les puede poner cejilla (o que
+ * la «leen», como el teclado que toca las posturas de la guitarra): la
+ * guitarra, el teclado y el bajo. Ni el viento, ni la cuerda (violín), ni
+ * la voz, ni la percusión: a esos se les cambia el **tono** (usuario,
+ * 16/12/2026: «la trompeta no puede tener cejillas»).
+ */
+export const CAPO_INSTRUMENTOS: readonly Instrumento[] = [
+  'guitarra',
+  'teclado',
+  'bajo',
+];
+
+const INST_NAME: Record<Instrumento, string> = {
+  voz: 'Las voces',
+  guitarra: 'La guitarra',
+  bajo: 'El bajo',
+  percusion: 'La percusión',
+  teclado: 'El teclado',
+  viento: 'El viento',
+  cuerda: 'La cuerda',
+};
+
+/**
+ * Si la cejilla de la hoja de Tono y cejilla no se puede tocar, por qué (si
+ * se puede, `null`). `who`: a quién se le está cambiando («¿Para quién?»):
+ * `'todos'` es la de las guitarras (siempre se puede); un instrumento, el
+ * suyo; `null` (sin «¿Para quién?»), lo que ves tú: manda tu instrumento.
+ */
+export function capoLock(
+  who: Instrumento | 'todos' | null,
+  prefs: InstrumentPrefs,
+): string | null {
+  if (who === 'todos') return null;
+  if (who) {
+    return CAPO_INSTRUMENTOS.includes(who)
+      ? null
+      : `${INST_NAME[who]} no lleva cejilla: se le cambia el tono.`;
+  }
+  const id = currentInstrument(prefs);
+  if (!id) return null;
+  const pr = PRESETS[id];
+  if (pr.capo || pr.capoChoice || CAPO_INSTRUMENTOS.includes(pr.inst)) {
+    return null;
+  }
+  const shift = prefs.shift ?? pr.shift;
+  const real = shift
+    ? `ves el tono real ya transportado para tu ${pr.label.toLowerCase()} en ${tuningLabel(shift)}`
+    : 'ves el tono real';
+  return `${pr.label}: sin cejilla, ${real}. Si hace falta, cambia el tono.`;
+}

@@ -23,6 +23,8 @@ import VoicingScope, {
   type VoicingScopeProps,
 } from '@/components/song-sheet/VoicingScope';
 import MyVoicingCard from '@/components/song-sheet/MyVoicingCard';
+import { useLive } from '@/contexts/LiveContext';
+import { capoLock } from '@/utils/instrumentPresets';
 
 interface Props {
   visible: boolean;
@@ -82,6 +84,15 @@ export default function TransposeBottomSheet({
   const onSetCapoOverride = own ? own.setCapo : rest.onSetCapoOverride;
   const isDark = useColorScheme() === 'dark';
   const p = sheetPalette(isDark);
+  // Cejilla solo para quien la puede llevar (guitarra, teclado, bajo): a la
+  // trompeta o al violín se les cambia el tono; la tarjeta sale tachada y
+  // dice por qué (usuario, 16/12/2026). La de «Todos» es la de las guitarras.
+  const { prefs } = useLive();
+  const lock = capoLock(scope ? scope.value : null, prefs);
+  const forAllNote =
+    scope?.value === 'todos' && capoLock(null, prefs)
+      ? 'Es la de las guitarras. Tú no la usas: ves el tono real.'
+      : null;
 
   const showCapoSection = onSetCapoOverride !== undefined;
   const isCapoOverridden =
@@ -273,7 +284,7 @@ export default function TransposeBottomSheet({
         {showCapoSection && (
           <SheetCard
             palette={p}
-            label="Cejilla"
+            label={lock ? 'Cejilla · no la lleva' : 'Cejilla'}
             // Como la del tono: el valor va en la caja; aquí, si es el de la
             // canción. Antes decía «Sin cejilla» encima de «Sin cejilla».
             status={
@@ -294,14 +305,14 @@ export default function TransposeBottomSheet({
               <HoldStepButton
                 palette={p}
                 onStep={() => setCapo(effectiveCapo - 1)}
-                onBlocked={capoBlocked}
-                disabled={effectiveCapo <= 0}
+                onBlocked={lock ? () => h.limit() : capoBlocked}
+                disabled={!!lock || effectiveCapo <= 0}
                 accessibilityLabel="Bajar la cejilla un traste"
               >
                 <MaterialIcons
                   name="remove"
                   size={26}
-                  color={effectiveCapo <= 0 ? p.disabled : p.text}
+                  color={lock || effectiveCapo <= 0 ? p.disabled : p.text}
                 />
               </HoldStepButton>
 
@@ -310,14 +321,17 @@ export default function TransposeBottomSheet({
                   styles.valueBox,
                   valueBoxStyle(p, isCapoOverridden),
                   capo.style,
+                  lock ? styles.locked : null,
                 ]}
                 accessibilityLiveRegion="polite"
                 accessibilityLabel={
-                  effectiveCapo === 0
-                    ? 'Sin cejilla'
-                    : `Cejilla en el traste ${effectiveCapo}${
-                        isCapoOverridden ? ', cambiada' : ''
-                      }`
+                  lock
+                    ? `Cejilla no disponible. ${lock}`
+                    : effectiveCapo === 0
+                      ? 'Sin cejilla'
+                      : `Cejilla en el traste ${effectiveCapo}${
+                          isCapoOverridden ? ', cambiada' : ''
+                        }`
                 }
               >
                 <Animated.Text
@@ -325,6 +339,7 @@ export default function TransposeBottomSheet({
                     styles.valueMainSmall,
                     capo.popStyle,
                     { color: isCapoOverridden ? p.active.fg : p.text },
+                    lock ? styles.struck : null,
                   ]}
                 >
                   {effectiveCapo === 0
@@ -341,11 +356,22 @@ export default function TransposeBottomSheet({
               <HoldStepButton
                 palette={p}
                 onStep={() => setCapo(effectiveCapo + 1)}
+                onBlocked={() => h.limit()}
+                disabled={!!lock}
                 accessibilityLabel="Subir la cejilla un traste"
               >
-                <MaterialIcons name="add" size={26} color={p.text} />
+                <MaterialIcons
+                  name="add"
+                  size={26}
+                  color={lock ? p.disabled : p.text}
+                />
               </HoldStepButton>
             </View>
+            {lock || forAllNote ? (
+              <Text style={[styles.hint, styles.capoNote, { color: p.label }]}>
+                {lock ?? forAllNote}
+              </Text>
+            ) : null}
           </SheetCard>
         )}
 
@@ -420,4 +446,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cantoralText: { ...typography.subhead, fontWeight: '600', flexShrink: 1 },
+  /** Cejilla que tu instrumento no lleva: tachada, sin poder tocarla. */
+  locked: { opacity: 0.5 },
+  struck: { textDecorationLine: 'line-through' },
+  capoNote: { marginTop: spacing.xs },
 });

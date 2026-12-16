@@ -77,7 +77,7 @@ import LiveFlash from '@/components/live/LiveFlash';
 import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useSongPedal } from '@/hooks/useSongPedal';
 import { useSongApuntes } from '@/components/apuntes/useSongApuntes';
-import { useScoreEditor } from '@/hooks/useScoreEditor';
+import { useScoreEditor, useScoreShiftSave } from '@/hooks/useScoreEditor';
 import { plainLyrics } from '@/utils/plainLyrics';
 import ArrangementInputModal from '@/components/ArrangementInputModal';
 import * as Clipboard from 'expo-clipboard';
@@ -298,6 +298,14 @@ function SongDetailBody({
     category: firebaseCategory,
     title: _navScreenTitle,
     songKey: key,
+  });
+  // Una partitura transportada en grande, guardada así (solo admin).
+  const saveScoreShift = useScoreShiftSave({
+    chordPro: originalChordPro,
+    setChordPro: setOriginalChordPro,
+    filename,
+    category: firebaseCategory,
+    title: _navScreenTitle,
   });
   // Si la canción está en la selección, su `transpose` vive en el contexto
   // (single source of truth). Si no, usamos este estado local efímero.
@@ -783,6 +791,7 @@ function SongDetailBody({
     originalChordPro ?? content,
     apuntes,
     abcScores.abcFolded,
+    isAdmin ? saveScoreShift : undefined,
   );
 
   const animateAndSet = (

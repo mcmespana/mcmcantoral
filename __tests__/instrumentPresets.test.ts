@@ -2,7 +2,9 @@ import {
   MIS_INSTRUMENTOS,
   PRESETS,
   applyPreset,
+  CAPO_INSTRUMENTOS,
   canChooseCapo,
+  capoLock,
   currentInstrument,
 } from '@/utils/instrumentPresets';
 import { resolveVoicing } from '@/utils/songVoicing';
@@ -60,5 +62,43 @@ describe('instrumentPresets', () => {
     expect(choosers).toEqual(['guitarra', 'teclado', 'bajo']);
     expect(canChooseCapo({ inst: [] })).toBe(true);
     expect(canChooseCapo(applyPreset('trompeta').prefs)).toBe(false);
+  });
+});
+
+describe('capoLock: a quién no se le puede poner cejilla', () => {
+  const prefs = (instrument: string, shift = 0) =>
+    ({ inst: [], instrument, shift }) as unknown as Parameters<
+      typeof capoLock
+    >[1];
+
+  it('la de «Todos» (las guitarras) siempre se puede cambiar', () => {
+    expect(capoLock('todos', prefs('trompeta', 2))).toBeNull();
+  });
+
+  it('guitarra, teclado y bajo sí; viento, cuerda, voz y percusión no', () => {
+    expect(CAPO_INSTRUMENTOS).toEqual(['guitarra', 'teclado', 'bajo']);
+    expect(capoLock('guitarra', prefs('voz'))).toBeNull();
+    expect(capoLock('bajo', prefs('voz'))).toBeNull();
+    expect(capoLock('viento', prefs('guitarra'))).toBe(
+      'El viento no lleva cejilla: se le cambia el tono.',
+    );
+    expect(capoLock('cuerda', prefs('guitarra'))).toMatch(
+      /^La cuerda no lleva/,
+    );
+    expect(capoLock('voz', prefs('guitarra'))).not.toBeNull();
+    expect(capoLock('percusion', prefs('guitarra'))).not.toBeNull();
+  });
+
+  it('sin «¿Para quién?», manda tu instrumento', () => {
+    expect(capoLock(null, prefs('guitarra'))).toBeNull();
+    expect(capoLock(null, prefs('teclado'))).toBeNull();
+    expect(capoLock(null, prefs('bajo'))).toBeNull();
+    expect(capoLock(null, prefs('trompeta', 2))).toBe(
+      'Trompeta: sin cejilla, ves el tono real ya transportado para tu trompeta en Si♭. Si hace falta, cambia el tono.',
+    );
+    expect(capoLock(null, prefs('violin'))).toBe(
+      'Violín: sin cejilla, ves el tono real. Si hace falta, cambia el tono.',
+    );
+    expect(capoLock(null, { inst: [] })).toBeNull();
   });
 });

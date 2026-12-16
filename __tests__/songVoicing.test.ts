@@ -43,9 +43,21 @@ describe('resolveVoicing', () => {
     const v = resolveVoicing(
       base,
       { teclado: { transpose: 5, capo: 0 } },
-      { inst: ['teclado'], shift: 2 },
+      { inst: ['teclado'] },
     );
     expect(v).toMatchObject({ source: 'part', inst: 'teclado', shift: 0 });
+    expect(v.mismatch).toBe(false);
+  });
+
+  it('la trompeta en Si♭ suma lo suyo también encima de la parte de viento', () => {
+    // La parte va en lo que suena (DO): la trompeta lee RE.
+    const v = resolveVoicing(
+      base,
+      { viento: { transpose: 5, capo: 0 } },
+      { inst: ['viento'], shift: 2 },
+    );
+    expect(v).toMatchObject({ source: 'part', transpose: -5, shift: 2 });
+    expect(keyName('G', v.transpose)).toBe('RE');
     expect(v.mismatch).toBe(false);
   });
 

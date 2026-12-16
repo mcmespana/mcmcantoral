@@ -70,7 +70,26 @@ describe('abcParts', () => {
       abcjs: '/*abcjs*/',
     });
     expect(html).toContain(JSON.stringify('X:1\nK:G\nd|]'));
-    expect(html).toContain('visualTranspose:2');
+    expect(html).toContain('window.__abcTr=2;');
+    expect(html).toContain('visualTranspose:window.__abcTr');
+    // Sin `shift`, sin botones de tono.
+    expect(html).not.toContain('id="tdn"');
+  });
+
+  it('con shift: −½ / tono / +½ junto a ▶ y el tono con el cambio', () => {
+    const html = abcViewerHtml({
+      abc: 'K:G\nd|]',
+      tr: 5,
+      shift: 2,
+      colors: { bg: '#000', text: '#fff', chord: '#fa0' },
+      abcjs: '/*abcjs*/',
+    });
+    expect(html).toContain('id="tdn"');
+    expect(html).toContain('id="tup"');
+    // 5 + 2 = 7 → −5 (entre −6 y +5).
+    expect(html).toContain(
+      'window.__abcBase=5;window.__abcShift=2;window.__abcTr=-5;',
+    );
   });
 });
 
@@ -129,6 +148,26 @@ describe('partituras a tu gusto (10/12/2026)', () => {
     // Sin partituras, tal cual.
     const plain = '<html><head></head><body>Hola</body></html>';
     expect(prepareAbcHtml(plain, [])).toBe(plain);
+  });
+
+  it('lo transportado en este aparato va sumado en su data-tr', () => {
+    const html =
+      '<div class="abc" data-abc="a" data-label="Trompeta" data-tr="3"></div>' +
+      '<div class="abc" data-abc="b"></div>' +
+      '<div class="abc" data-abc="c" data-tr="-2"></div>';
+    const out = prepareAbcHtml(html, [], [], [-3, 2, 2]);
+    // 3 − 3 = 0: sin data-tr, y la etiqueta dice el cambio (`data-sh`).
+    expect(out).toContain(
+      '<div class="abc" data-abc="a" data-label="Trompeta" data-sh="-3"></div>',
+    );
+    expect(out).toContain(
+      '<div class="abc" data-abc="b" data-tr="2" data-sh="2">',
+    );
+    expect(out).toContain('<div class="abc" data-abc="c" data-sh="2">');
+    // Sin cambios, el data-tr de la hoja tal cual.
+    expect(prepareAbcHtml(html, [])).toContain(
+      '<div class="abc" data-abc="a" data-label="Trompeta" data-tr="3">',
+    );
   });
 
   it('el vistazo de la lupa: solo el pentagrama, sin «Escuchar»', () => {

@@ -3,8 +3,10 @@
  * script que pliega las que no son de tus instrumentos (`folded`, de
  * `useAbcFoldedScores`, el mismo que va en el HTML) y pone sus acordes en tu
  * notación; lo que despliegas o pliegas a mano, guardado
- * (`hooks/useAbcFoldChoices.ts`); y el visor en grande (con ▶ Escuchar),
- * que abren igual la lupa y tocar el pentagrama.
+ * (`hooks/useAbcFoldChoices.ts`); y el visor en grande (con ▶ Escuchar y
+ * −½ / +½), que abren igual la lupa y tocar el pentagrama. Lo transportado
+ * en el visor se queda en este aparato al cerrarlo (`hooks/useAbcShifts.ts`)
+ * y, si hay `onSave` (admin), se puede guardar en el cantoral.
  */
 import React, { useMemo, useState } from 'react';
 import AbcViewer, {
@@ -16,6 +18,7 @@ import {
   useAbcFoldedScores,
   useScoreInstruments,
 } from '@/hooks/useAbcFoldChoices';
+import { rememberAbcShift, useAbcShifts } from '@/hooks/useAbcShifts';
 import {
   abcBlocks,
   abcChordsScript,
@@ -23,12 +26,18 @@ import {
   abcOwnScores,
 } from '@/utils/abcParts';
 import { h } from '@/utils/haptics';
+import { wrapSemis } from '@/utils/songVoicing';
 
 export function useAbcParts(
   file: string,
   content: string | null | undefined,
   /** Las plegadas que van en el HTML; sin darlas, las calcula aquí. */
   given?: readonly number[],
+  /**
+   * Admin: guardar en el cantoral la partitura `index` transportada `shift`
+   * semitonos (`transposeAbcBlock`). Sin esto, el visor no ofrece guardar.
+   */
+  onSave?: (index: number, shift: number) => void,
 ) {
   const computed = useAbcFoldedScores(file, content);
   const folded = given ?? computed;
@@ -36,6 +45,7 @@ export function useAbcParts(
   const { notation } = useSettings().settings;
   const blocks = useMemo(() => abcBlocks(content), [content]);
   const own = useMemo(() => abcOwnScores(blocks, mine), [blocks, mine]);
+  const shifts = useAbcShifts(file, content);
   const script = useMemo(
     () =>
       blocks.length
@@ -74,7 +84,18 @@ export function useAbcParts(
       case 'abc-peek':
         if (b) {
           h.tap();
-          setOpen({ label: b.label, abc: b.abc, tr: d.tr ?? 0, notation });
+          // La hoja la pinta con lo transportado aquí (`data-tr`); el visor
+          // lo quiere aparte, para −½ / +½.
+          const index = d.index as number;
+          const shift = shifts[index] ?? 0;
+          setOpen({
+            label: b.label,
+            abc: b.abc,
+            index,
+            tr: wrapSemis((d.tr ?? 0) - shift),
+            shift,
+            notation,
+          });
         }
         return true;
       default:
@@ -82,14 +103,29 @@ export function useAbcParts(
     }
   };
 
-  const viewer = <AbcViewer source={open} onClose={() => setOpen(null)} />;
+  const close = (shift: number) => {
+    if (open?.index !== undefined)
+      rememberAbcShift(file, blocks, open.index, shift);
+    setOpen(null);
+  };
+  const save =
+    onSave && open?.index !== undefined
+      ? (shift: number) => {
+          const index = open.index as number;
+          setOpen(null);
+          // Ya va en la música: en el aparato, a su tono.
+          rememberAbcShift(file, blocks, index, 0);
+          onSave(index, shift);
+        }
+      : undefined;
+  const viewer = <AbcViewer source={open} onClose={close} onSave={save} />;
   /** Su script detrás de otro (los apuntes) para `overlayScript`. */
   const withScript = (other: string | null | undefined) =>
     [other, script].filter(Boolean).join('\n') || null;
-  /** Para `useSongProcessor`: plegadas y tuyas, ya en el HTML. */
+  /** Para `useSongProcessor`: plegadas, tuyas y transportadas, en el HTML. */
   const sheet = useMemo(
-    () => ({ abcFolded: folded, abcOwn: own }),
-    [folded, own],
+    () => ({ abcFolded: folded, abcOwn: own, abcShift: shifts }),
+    [folded, own, shifts],
   );
   return { script, withScript, onMessage, viewer, folded, own, sheet };
 }

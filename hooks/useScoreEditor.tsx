@@ -12,6 +12,7 @@ import { Alert } from 'react-native';
 import AbcComposerSheet from '@/components/song-editor/AbcComposerSheet';
 import { saveSongContent } from '@/services/songEditorService';
 import { placeAbcBlock } from '@/utils/abcCompose';
+import { transposeAbcBlock } from '@/utils/abcToneCheck';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 
@@ -70,4 +71,46 @@ export function useScoreEditor({
   ) : null;
 
   return { open, sheet };
+}
+
+/**
+ * Admin: una partitura transportada en grande (−½ / +½ del visor), **guardada
+ * así en el cantoral** (usuario, 16/12/2026): se reescriben su armadura, sus
+ * notas y sus acordes (`transposeAbcBlock`), la canción se vuelve a pintar
+ * al momento y se guarda como el editor (`saveSongContent`).
+ */
+export function useScoreShiftSave({
+  chordPro,
+  setChordPro,
+  filename,
+  category,
+  title,
+}: {
+  chordPro: string | null;
+  setChordPro: (text: string) => void;
+  filename?: string;
+  category?: string;
+  title?: string;
+}) {
+  return (index: number, shift: number) => {
+    const before = chordPro;
+    if (!before) return;
+    const after = transposeAbcBlock(before, index, shift);
+    if (after === before) return;
+    setChordPro(after);
+    if (!filename || !category) return;
+    saveSongContent({
+      filename,
+      category,
+      title: title || filename,
+      before,
+      after,
+    }).catch((err) => {
+      logger.error('Error guardando el tono de la partitura:', err);
+      Alert.alert(
+        'Partitura sin guardar en el cantoral',
+        'Se ve en esta pantalla, pero el cantoral no la ha aceptado. Cámbiala desde el editor de la canción (−½ / +½).',
+      );
+    });
+  };
 }

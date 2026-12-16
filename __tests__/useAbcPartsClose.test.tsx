@@ -68,3 +68,49 @@ it('la lupa (también la de antes, `abc-peek`) abre el visor entero y desplegar 
   expect(mine).toBe(true);
   expect(abcFoldChoicesFor('y.cho')).toEqual({ 'trompeta · intro': true });
 });
+
+type ViewerProps = {
+  source: { tr: number; shift?: number; index?: number } | null;
+  onClose: (shift: number) => void;
+  onSave?: (shift: number) => void;
+};
+
+it('lo transportado en grande se queda en el aparato y el admin lo guarda', async () => {
+  const onSave = jest.fn();
+  const hook = await renderHook(() =>
+    useAbcParts('z.cho', song('G2 A2'), undefined, onSave),
+  );
+  const props = () =>
+    (hook.result.current.viewer as React.ReactElement<ViewerProps>).props;
+  await act(async () => {
+    hook.result.current.onMessage({ type: 'abc-open', index: 0, tr: 2 });
+  });
+  expect(props().source).toEqual(
+    expect.objectContaining({ index: 0, tr: 2, shift: 0 }),
+  );
+  // Baja 3 y cierra: la hoja la pinta así (`abcShift`).
+  await act(async () => props().onClose(-3));
+  expect(props().source).toBeNull();
+  expect(hook.result.current.sheet.abcShift).toEqual([-3]);
+  // Al volver a abrirla (la hoja manda 2 − 3 = −1), el visor sabe las dos cosas.
+  await act(async () => {
+    hook.result.current.onMessage({ type: 'abc-open', index: 0, tr: -1 });
+  });
+  expect(props().source).toEqual(expect.objectContaining({ tr: 2, shift: -3 }));
+  // El admin la guarda en el cantoral: en el aparato vuelve a su tono.
+  await act(async () => props().onSave!(-3));
+  expect(onSave).toHaveBeenCalledWith(0, -3);
+  expect(props().source).toBeNull();
+  expect(hook.result.current.sheet.abcShift).toEqual([0]);
+});
+
+it('sin onSave (quien no es admin), el visor no ofrece guardar', async () => {
+  const hook = await renderHook(() => useAbcParts('w.cho', song('G2 A2')));
+  await act(async () => {
+    hook.result.current.onMessage({ type: 'abc-open', index: 0, tr: 0 });
+  });
+  expect(
+    (hook.result.current.viewer as React.ReactElement<ViewerProps>).props
+      .onSave,
+  ).toBeUndefined();
+});

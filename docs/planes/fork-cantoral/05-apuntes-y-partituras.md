@@ -108,6 +108,31 @@ d2 dB c2 cA | B4 G4 |]
   (`hooks/useAbcFoldChoices.ts`) y la hoja ya sale así. Abrir o plegar no
   maqueta la hoja entera: `reflow` (misma letra y mismas columnas, la recién
   abierta a la vista).
+- **Tono de cada partitura** (16/12/2026). Se escribe **en el tono de los
+  acordes** (`{key:}`, las formas de la guitarra sin cejilla) y en **sonido
+  real**; la app le suma el transporte, la cejilla (si la sigue) y el
+  instrumento (trompeta y clarinete en Si♭ +2, saxo alto −3). Para
+  corregirla:
+  - **Para todos y para siempre**: −½ / +½ en el editor de la canción (cada
+    partitura, con su revisión de tono: «✓ En Do, como la canción» o
+    «⚠ … Arreglar: bajar 3») y en el admin del cantoral (pestaña 🎼, con el
+    informe de las que están mal en el inicio). El admin también desde la
+    partitura en grande: «Guardar».
+  - **En este aparato** (un ensayo): −½ / tono / +½ junto a ▶ Escuchar en
+    la partitura en grande. Se queda por canción y partitura
+    (`hooks/useAbcShifts.ts`), la hoja la pinta así y su etiqueta dice
+    «Tono −1»; el del medio la devuelve a su tono.
+  - La revisión (`utils/abcToneCheck.ts`, la misma en el admin en JS y en
+    Python) compara la armadura `K:` con el tono de la canción (o con el de
+    los acordes, si el `{key:}` no cuadra) y reconoce los errores típicos:
+    escrita sonando con la cejilla, escrita para trompeta en Si♭ o saxo alto,
+    o solo la armadura mal (las notas sí están en el tono).
+- **Cejilla por instrumento** (16/12/2026): solo guitarra, teclado y bajo
+  (`CAPO_INSTRUMENTOS`). Quien toca viento, cuerda, voz o percusión la ve
+  tachada en la hoja de transportar, con el porqué (`capoLock`): ve el tono
+  real (ya transportado para su instrumento) y, si hace falta, cambia el
+  tono. Una partitura de un instrumento con transporte (trompeta) suma ese
+  transporte también encima de una parte (`resolveVoicing`).
 - **Dónde se escribe primero** (decisión D-16: «más importante que la IA
   es poderlo escribir en la web del admin del cantoral de forma sencilla»):
   **en el admin del cantoral** (`mcmapp-cantoral/scripts/admin`). Un bloque
