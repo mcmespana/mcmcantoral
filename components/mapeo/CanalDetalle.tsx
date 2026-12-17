@@ -78,7 +78,7 @@ export interface CanalActions {
   nota: (txt: string, k: Nota['k'], c?: string) => void;
   quitarNota: (nid: string) => void;
   arreglar: (x: Hallazgo) => void;
-  hallazgo: (hid: string, s: HzEstado | null) => void;
+  hallazgo: (h: Hallazgo, s: HzEstado | null) => void;
 }
 
 export default function CanalDetalle({

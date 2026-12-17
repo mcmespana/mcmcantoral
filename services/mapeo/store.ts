@@ -17,6 +17,7 @@
 import { logger } from '@/utils/logger';
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
 import {
+  clavesFirebase,
   getIn,
   parseIndex,
   parseMapeo,
@@ -289,7 +290,10 @@ export class MapeoStore {
     for (const id of touched) {
       if (deleted.has(id)) continue;
       const covered = updates[`lista/${id}`];
-      const m = this.mapeo(id);
+      // El progreso, solo con el mapeo abierto y llegado de Firebase: con la
+      // cola sola (tras reiniciar) o una copia vieja, pisaría el bueno.
+      const m =
+        this.watchers.has(id) && this.docs.has(id) ? this.mapeo(id) : null;
       const pct = m ? progreso(m) : undefined;
       if (covered && typeof covered === 'object') {
         Object.assign(covered as Record<string, unknown>, {
@@ -302,7 +306,14 @@ export class MapeoStore {
       if (pct) updates[`lista/${id}/pct`] = pct;
     }
     try {
-      if (Object.keys(updates).length) await this.deps.remote.write(updates);
+      // Las claves, limpias: una columna «Obs.» importada antes del arreglo
+      // atascaría la cola para siempre (Firebase rechaza la escritura).
+      if (Object.keys(updates).length)
+        await this.deps.remote.write(
+          Object.fromEntries(
+            Object.entries(updates).map(([k, v]) => [k, clavesFirebase(v)]),
+          ),
+        );
       const sent = new Set(batch.map((o) => o.op));
       this.queue = this.queue.filter((o) => !sent.has(o.op));
       this.save(QUEUE, this.queue);

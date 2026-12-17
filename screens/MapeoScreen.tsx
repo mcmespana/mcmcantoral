@@ -76,6 +76,7 @@ import {
   deCanal,
   estadoDe,
   iaEstado,
+  marcaDe,
   medioDe,
   pendientes,
   progreso,
@@ -169,7 +170,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     const todosHz: Hallazgo[] = [...app, ...(mapeo.ia?.items ?? [])];
     const pend = pendientes(mapeo, app);
     const resueltos = todosHz.filter((x) => {
-      const s = mapeo.hz[x.id]?.s;
+      const s = marcaDe(mapeo, x)?.s;
       return s === 'arreglado' || s === 'ignorado';
     });
     const ideas = pend.filter((x) => x.nivel === 'mejora').length;

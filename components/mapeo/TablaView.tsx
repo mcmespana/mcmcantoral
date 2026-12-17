@@ -7,7 +7,7 @@
  * guarda al salir de ella), se renombran las tablas y se añaden o quitan
  * filas. En el móvil se desliza de lado.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -352,6 +352,19 @@ function CeldaInput({
       onCommit(v);
     }
   };
+  // Al cerrar el lápiz (o «Añadir fila») la celda se desmonta sin perder el
+  // foco y `onBlur` no llega: lo escrito se guarda igual.
+  const last = useRef({ v, valor, onCommit });
+  useEffect(() => {
+    last.current = { v, valor, onCommit };
+  });
+  useEffect(
+    () => () => {
+      const l = last.current;
+      if (l.v.trim() !== l.valor.trim()) l.onCommit(l.v);
+    },
+    [],
+  );
   return (
     <TextInput
       value={v}

@@ -19,6 +19,7 @@ import {
   arreglosAplicables,
   campoLabel,
   faderLabel,
+  marcaDe,
   partes,
   type Canal,
   type Hallazgo,
@@ -57,7 +58,7 @@ export default function RevisionView({
   onArreglar: (h: Hallazgo) => void;
   /** Aplicar varios arreglos de golpe («acepto, acepto, acepto»). */
   onArreglarVarios: (hs: Hallazgo[]) => void;
-  onMarcar: (hid: string, s: HzEstado | null) => void;
+  onMarcar: (h: Hallazgo, s: HzEstado | null) => void;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
@@ -295,13 +296,13 @@ export function HallazgoCard({
   canales: Map<string, Canal>;
   onCanal?: (cid: string) => void;
   onArreglar: (h: Hallazgo) => void;
-  onMarcar: (hid: string, s: HzEstado | null) => void;
+  onMarcar: (h: Hallazgo, s: HzEstado | null) => void;
   /** Dentro del detalle de un canal, sin los chips de canal. */
   sinCanales?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
-  const marca = mapeo.hz[h.id];
+  const marca = marcaDe(mapeo, h);
   const cerrado = marca?.s === 'arreglado' || marca?.s === 'ignorado';
   const fixCanal = h.fix ? canales.get(h.fix.c) : undefined;
   const actual = fixCanal && h.fix ? (fixCanal[h.fix.campo] ?? '') : '';
@@ -368,7 +369,7 @@ export function HallazgoCard({
           <Accion
             icon="undo"
             label="Volver a abrir"
-            onPress={() => onMarcar(h.id, null)}
+            onPress={() => onMarcar(h, null)}
           />
         </View>
       ) : (
@@ -389,26 +390,26 @@ export function HallazgoCard({
             <Accion
               icon="check"
               label="Arreglado"
-              onPress={() => onMarcar(h.id, 'arreglado')}
+              onPress={() => onMarcar(h, 'arreglado')}
             />
           ) : (
             <Accion
               icon="visibility"
               label="Lo miro yo"
-              onPress={() => onMarcar(h.id, 'mirando')}
+              onPress={() => onMarcar(h, 'mirando')}
             />
           )}
           {marca?.s !== 'mirando' && !h.fix ? (
             <Accion
               icon="check"
               label={h.nivel === 'mejora' ? 'Hecho' : 'Arreglado'}
-              onPress={() => onMarcar(h.id, 'arreglado')}
+              onPress={() => onMarcar(h, 'arreglado')}
             />
           ) : null}
           <Accion
             icon="do-not-disturb-on"
             label="Da igual"
-            onPress={() => onMarcar(h.id, 'ignorado')}
+            onPress={() => onMarcar(h, 'ignorado')}
           />
         </View>
       )}

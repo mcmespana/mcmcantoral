@@ -100,6 +100,9 @@ function leerPeticion(data) {
     texto: d.texto,
     canales,
     by: typeof d.by === 'string' ? d.by.slice(0, 8) : undefined,
+    // Cuándo se pidió (`ia/pedido`): si alguien ha pedido otra revisión
+    // después, esta respuesta ya no se escribe encima.
+    pedido: Number.isFinite(d.pedido) ? d.pedido : undefined,
   };
 }
 

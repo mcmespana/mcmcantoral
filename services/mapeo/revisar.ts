@@ -22,6 +22,7 @@ import {
   faderLabel,
   medioDe,
   fold,
+  marcaDe,
   partes,
   puntoDe,
   seccionesPorId,
@@ -401,20 +402,26 @@ export function revisar(m: Contenido): Hallazgo[] {
  * arreglados ni los que «dan igual». Los que alguien está mirando, sí.
  */
 export function pendientes(m: Mapeo, todos = revisar(m)): Hallazgo[] {
-  const ia = m.ia?.items ?? [];
   const hecho = (h: Hallazgo) => {
-    const s = m.hz[h.id]?.s;
+    const s = marcaDe(m, h)?.s;
     return s === 'arreglado' || s === 'ignorado';
   };
-  // Lo que la IA repite de la revisión de la app no sale dos veces.
-  const mismos = (a: Hallazgo, b: Hallazgo) =>
-    a.canales.length > 0 &&
-    a.canales.length === b.canales.length &&
-    a.canales.every((c) => b.canales.includes(c)) &&
-    a.fix?.valor === b.fix?.valor &&
-    a.fix?.campo === b.fix?.campo;
-  const iaNuevos = ia.filter((h) => !todos.some((x) => mismos(h, x)));
-  return [...todos, ...iaNuevos].filter((h) => !hecho(h));
+  return [...todos, ...iaNuevos(m, todos)].filter((h) => !hecho(h));
+}
+
+/**
+ * Lo de la IA que no repite la revisión de la app: solo se quita lo que
+ * trae **el mismo arreglo** (mismo canal, campo y valor). Dos avisos del
+ * mismo canal sin arreglo pueden ser cosas distintas: salen los dos.
+ */
+export function iaNuevos(m: Mapeo, todos = revisar(m)): Hallazgo[] {
+  const mismoFix = (a: Hallazgo, b: Hallazgo) =>
+    !!a.fix &&
+    !!b.fix &&
+    a.fix.c === b.fix.c &&
+    a.fix.campo === b.fix.campo &&
+    a.fix.valor === b.fix.valor;
+  return (m.ia?.items ?? []).filter((h) => !todos.some((x) => mismoFix(h, x)));
 }
 
 /** Los hallazgos de un canal. */
