@@ -166,13 +166,21 @@ exports.revisarMapeo = onCall(
       );
     }
     const existe = await db.ref(`tecnica/mapeos/lista/${p.id}`).get();
-    if (!existe.exists()) {
+    // Borrar deja la marca `borrado` en el índice: también cuenta como «no está».
+    if (!existe.exists() || (existe.val() && existe.val().borrado)) {
       throw new HttpsError('failed-precondition', 'Ese mapeo no existe.');
     }
 
     const iaRef = db.ref(`tecnica/mapeos/datos/${p.id}/ia`);
+    /** ¿Sigue siendo la petición de ahora? (otra más nueva gana). */
+    const vigente = async () => {
+      if (p.pedido === undefined) return true;
+      const cur = (await iaRef.child('pedido').get()).val();
+      return typeof cur !== 'number' || cur <= p.pedido;
+    };
     const fallo = async (error) => {
-      await iaRef.update({ estado: 'error', error, at: Date.now() });
+      if (await vigente())
+        await iaRef.update({ estado: 'error', error, at: Date.now() });
       return { ok: false, error };
     };
 
@@ -220,6 +228,7 @@ exports.revisarMapeo = onCall(
       return fallo('La IA ha contestado algo que no se entiende.');
     }
     const { items, resumen } = mapeoIa.validar(raw, p.canales);
+    if (!(await vigente())) return { ok: true, n: items.length };
     await iaRef.update({
       estado: 'listo',
       at: Date.now(),

@@ -47,7 +47,8 @@ import {
   type Nota,
 } from '@/services/mapeo';
 import type { DcaInfo } from '@/services/mapeo/vistas';
-import { ESTADO_ICON, SignalIcon, estadoTono, mono, type Glyph } from './parts';
+import { ESTADO_ICON, estadoTono, mono, type Glyph } from './parts';
+import { nombresCanal } from '@/services/mapeo/vistas';
 import { HallazgoCard } from './RevisionView';
 import { h } from '@/utils/haptics';
 import { confirmAsync } from '@/utils/confirmDialog';
@@ -78,7 +79,7 @@ export interface CanalActions {
   nota: (txt: string, k: Nota['k'], c?: string) => void;
   quitarNota: (nid: string) => void;
   arreglar: (x: Hallazgo) => void;
-  hallazgo: (hid: string, s: HzEstado | null) => void;
+  hallazgo: (h: Hallazgo, s: HzEstado | null) => void;
 }
 
 export default function CanalDetalle({
@@ -133,7 +134,7 @@ export default function CanalDetalle({
   const virtual = esVirtual(c, k);
   const estado = estadoDe(mapeo, c.id);
   const marca = mapeo.estado[c.id];
-  const { nombre, quien } = partes(c.origen);
+  const nombres = nombresCanal(c.origen);
   const md = medioDe(mapeo, c);
   const medio = md.medio;
   const punto = puntoDe(c, k);
@@ -342,88 +343,21 @@ export default function CanalDetalle({
     <View style={styles.wrap}>
       {/* Cabecera */}
       <View style={styles.head}>
-        <SignalIcon tipo={tipo} size={56} wireless={inalambrico(c)} />
-        <View style={styles.flex}>
-          <Text style={styles.title} accessibilityRole="header">
-            {nombre || c.origen || 'Libre'}
-          </Text>
-          <Text style={styles.sub} numberOfLines={2}>
-            {[quien, TIPO_LABEL[tipo], sec?.t].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
+        <Text style={styles.title} accessibilityRole="header">
+          {nombres.titulo || 'Libre'}
+        </Text>
+        <Text style={styles.sub} numberOfLines={2}>
+          {[
+            nombres.sub,
+            TIPO_LABEL[tipo],
+            sec?.banco ? `banco ${sec.banco}` : sec?.t,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       </View>
 
       {editar ? cambiar : null}
-
-      {/* Recorrido */}
-      <View style={styles.chain} accessibilityRole="list">
-        {pasos.map((p, i) => (
-          <View key={i} style={styles.paso}>
-            <View style={styles.pasoRail}>
-              <View style={styles.pasoIcon}>
-                <MaterialIcons
-                  name={p.icon}
-                  size={20}
-                  color={t.textSecondary}
-                />
-              </View>
-              {i < pasos.length - 1 ? <View style={styles.railLine} /> : null}
-            </View>
-            <View style={[styles.flex, styles.pasoBody]}>
-              <Text style={styles.pasoLabel}>{p.label}</Text>
-              <Text
-                style={[styles.pasoValue, p.duda && { color: t.accentText }]}
-              >
-                {p.value}
-              </Text>
-              {p.sub ? <Text style={styles.pasoSub}>{p.sub}</Text> : null}
-            </View>
-          </View>
-        ))}
-        {dcasDe(c).length ? (
-          <Text style={styles.dcaLine}>
-            Va a{' '}
-            {dcasDe(c)
-              .map((d) => `DCA ${d}`)
-              .join(' y ')}
-          </Text>
-        ) : null}
-      </View>
-
-      {/* Un DCA: lo que lleva */}
-      {master !== undefined && dca ? (
-        <View style={styles.block}>
-          <Text style={styles.blockTitle}>
-            DCA {master}
-            {dca.nombre ? ` · ${dca.nombre}` : ''} lleva {dca.canales.length}{' '}
-            canales
-          </Text>
-          <View style={styles.dcaList}>
-            {dca.canales.map((x) => {
-              const s = mapeo.secciones.find((y) => y.id === x.s);
-              return (
-                <Pressable
-                  key={x.id}
-                  onPress={() => {
-                    h.navigate();
-                    onCanal?.(x.id);
-                  }}
-                  style={({ pressed }) => [
-                    styles.dcaItem,
-                    pressed && styles.pressed,
-                  ]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.mono}>{faderLabel(x, s) || x.mesa}</Text>
-                  <Text style={styles.dcaName} numberOfLines={1}>
-                    {partes(x.origen).nombre}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
 
       {/* Estado */}
       {!virtual ? (
@@ -494,41 +428,115 @@ export default function CanalDetalle({
             </Text>
           ) : null}
 
-          {/* Falla: por qué */}
-          <Text style={styles.blockTitle}>¿Falla algo?</Text>
-          <View style={styles.motivos}>
-            {MOTIVOS_FALLA.map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => marcarFalla(`Falla: ${m.toLowerCase()}`)}
-                accessibilityRole="button"
-                accessibilityLabel={`Marcar falla: ${m}`}
-                style={({ pressed }) => [
-                  styles.motivo,
-                  pressed && styles.pressed,
-                ]}
+          {/* Falla: por qué (solo si falla; se apunta en sus notas) */}
+          {estado === 'falla' ? (
+            <>
+              <Text style={styles.blockTitle}>¿Qué falla?</Text>
+              <View style={styles.motivos}>
+                {MOTIVOS_FALLA.map((m) => (
+                  <Pressable
+                    key={m}
+                    onPress={() => marcarFalla(`Falla: ${m.toLowerCase()}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Apuntar que falla: ${m}`}
+                    style={({ pressed }) => [
+                      styles.motivo,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.motivoText}>{m}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={styles.inputRow}>
+                <TextInput
+                  value={motivo}
+                  onChangeText={setMotivo}
+                  placeholder="O cuéntalo («cambiado a un SM58»…)"
+                  placeholderTextColor={t.textMuted}
+                  style={[styles.input, styles.flex]}
+                  onSubmitEditing={() => motivo.trim() && marcarFalla(motivo)}
+                  returnKeyType="send"
+                  accessibilityLabel="Qué ha fallado"
+                />
+                <SendBtn
+                  disabled={!motivo.trim()}
+                  label="Apuntar lo que falla"
+                  onPress={() => marcarFalla(motivo)}
+                  danger
+                />
+              </View>
+            </>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Recorrido */}
+      <View style={styles.chain} accessibilityRole="list">
+        {pasos.map((p, i) => (
+          <View key={i} style={styles.paso}>
+            <View style={styles.pasoRail}>
+              <View style={styles.pasoIcon}>
+                <MaterialIcons
+                  name={p.icon}
+                  size={20}
+                  color={t.textSecondary}
+                />
+              </View>
+              {i < pasos.length - 1 ? <View style={styles.railLine} /> : null}
+            </View>
+            <View style={[styles.flex, styles.pasoBody]}>
+              <Text style={styles.pasoLabel}>{p.label}</Text>
+              <Text
+                style={[styles.pasoValue, p.duda && { color: t.accentText }]}
               >
-                <Text style={styles.motivoText}>{m}</Text>
-              </Pressable>
-            ))}
+                {p.value}
+              </Text>
+              {p.sub ? <Text style={styles.pasoSub}>{p.sub}</Text> : null}
+            </View>
           </View>
-          <View style={styles.inputRow}>
-            <TextInput
-              value={motivo}
-              onChangeText={setMotivo}
-              placeholder="Qué ha pasado («cambiado a un SM58»…)"
-              placeholderTextColor={t.textMuted}
-              style={[styles.input, styles.flex]}
-              onSubmitEditing={() => motivo.trim() && marcarFalla(motivo)}
-              returnKeyType="send"
-              accessibilityLabel="Qué ha fallado"
-            />
-            <SendBtn
-              disabled={!motivo.trim()}
-              label="Marcar falla con esta nota"
-              onPress={() => marcarFalla(motivo)}
-              danger
-            />
+        ))}
+        {dcasDe(c).length ? (
+          <Text style={styles.dcaLine}>
+            Va a{' '}
+            {dcasDe(c)
+              .map((d) => `DCA ${d}`)
+              .join(' y ')}
+          </Text>
+        ) : null}
+      </View>
+
+      {/* Un DCA: lo que lleva */}
+      {master !== undefined && dca ? (
+        <View style={styles.block}>
+          <Text style={styles.blockTitle}>
+            DCA {master}
+            {dca.nombre ? ` · ${dca.nombre}` : ''} lleva {dca.canales.length}{' '}
+            canales
+          </Text>
+          <View style={styles.dcaList}>
+            {dca.canales.map((x) => {
+              const s = mapeo.secciones.find((y) => y.id === x.s);
+              return (
+                <Pressable
+                  key={x.id}
+                  onPress={() => {
+                    h.navigate();
+                    onCanal?.(x.id);
+                  }}
+                  style={({ pressed }) => [
+                    styles.dcaItem,
+                    pressed && styles.pressed,
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.mono}>{faderLabel(x, s) || x.mesa}</Text>
+                  <Text style={styles.dcaName} numberOfLines={1}>
+                    {partes(x.origen).nombre}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       ) : null}
@@ -695,7 +703,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       fontWeight: '700',
       color: t.text,
     },
-    head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    head: { gap: 2 },
     title: { ...typography.h2, color: t.text },
     sub: { ...typography.subhead, color: t.textSecondary },
     chain: {

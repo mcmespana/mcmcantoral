@@ -15,6 +15,8 @@
 import {
   dcaMaster,
   dcasDe,
+  enDuda,
+  esLibre,
   esVirtual,
   estadoDe,
   faderLabel,
@@ -241,4 +243,138 @@ export function colaPrueba(
     }
   }
   return out;
+}
+
+// ─── Lo que dice una tarjeta ─────────────────────────────────────────────────
+
+/** Nombres que solo dicen el tipo de micro: lo que importa es de quién es. */
+const GENERICO =
+  /^(unidireccional|omni(direccional)?|ambiental|micro(fono)?|mic|canal|inal(ambrico)?|voz|vox|diadema|petaca)\b[\s#nº.]*\d*$/;
+
+/**
+ * El título y el subtítulo de un canal: «Unidireccional 2 (Chica 2)» se lee
+ * **Chica 2**, con «Unidireccional 2» debajo (es lo que se busca con la
+ * vista); «Guitarra Acus #1 (Jesús)» se queda como está, con «Jesús» debajo.
+ */
+export function nombresCanal(origen: string): {
+  titulo: string;
+  sub?: string;
+} {
+  const { nombre, quien } = partes(origen);
+  if (quien && GENERICO.test(fold(nombre)))
+    return { titulo: quien, sub: nombre };
+  return { titulo: nombre || origen, sub: quien };
+}
+
+/** Un trozo de la línea del recorrido; `duda`: el documento no lo asegura. */
+export interface Tramo {
+  t: string;
+  duda?: boolean;
+}
+
+/**
+ * Lo que dice la tarjeta de un canal, en texto y sin cajitas:
+ *
+ * - `hero`: lo grande de la izquierda (el fader en Todo y Mesa, el canal de
+ *   la caja en Escenario, la salida de la mesa en las salidas).
+ * - `ruta`: el recorrido en una línea, «QU-PAC D2 → IP22», con lo dudoso
+ *   marcado; `dca`: «DCA 5 y 6».
+ */
+export function tarjetaCanal(
+  c: Canal,
+  sec: Seccion | undefined,
+  vista: 'todo' | 'mesa' | 'escenario',
+  medio?: string,
+  dcaCount?: number,
+): {
+  hero: string;
+  heroDuda: boolean;
+  titulo: string;
+  sub: string;
+  ruta: Tramo[];
+  dca: string;
+  libre: boolean;
+  virtual: boolean;
+} {
+  const k = sec?.k === 'salidas' ? 'salidas' : 'entradas';
+  const libre = esLibre(c);
+  const virtual = esVirtual(c, k);
+  const punto = puntoDe(c, k);
+  const fader = faderLabel(c, sec);
+  const mesa = c.mesa ?? '';
+  const { titulo, sub } = nombresCanal(c.origen);
+  const dcas = dcasDe(c);
+  const dca = virtual ? '' : dcas.length ? `DCA ${dcas.join(' y ')}` : '';
+  const caja = punto
+    ? punto.directo
+      ? punto.canal
+        ? `Mesa #${punto.canal}`
+        : 'Directo a la mesa'
+      : `${punto.caja} ${sinDuda(punto.canal) || '—'}`
+    : '';
+  const flecha = (xs: (Tramo | false | '' | undefined)[]): Tramo[] => {
+    const out: Tramo[] = [];
+    for (const x of xs) {
+      if (!x || !x.t) continue;
+      if (out.length) out.push({ t: ' → ' });
+      out.push(x);
+    }
+    return out;
+  };
+
+  let hero: string;
+  let heroDuda = false;
+  let ruta: Tramo[];
+  if (libre) {
+    hero = fader || c.n || '—';
+    ruta = [];
+  } else if (k === 'salidas') {
+    hero = mesa || '—';
+    ruta = flecha([
+      punto && !punto.directo
+        ? { t: `${punto.caja} ${punto.canal ?? ''}`.trim() }
+        : c.manguera
+          ? { t: c.manguera }
+          : undefined,
+      c.destino ? { t: c.destino } : undefined,
+    ]);
+  } else if (virtual) {
+    hero = fader || c.n || '—';
+    const master = dcaMaster(c);
+    ruta =
+      master !== undefined
+        ? [
+            {
+              t: `DCA ${master}${dcaCount ? ` · lleva ${dcaCount} canal${dcaCount === 1 ? '' : 'es'}` : ''}`,
+            },
+          ]
+        : [{ t: c.medio || 'Sin cable' }];
+  } else if (vista === 'escenario') {
+    hero = punto?.directo
+      ? punto.canal
+        ? `#${punto.canal}`
+        : 'Mesa'
+      : sinDuda(punto?.canal) || '—';
+    heroDuda = enDuda(c.manguera);
+    ruta = flecha([
+      mesa ? { t: mesa, duda: enDuda(mesa) } : undefined,
+      fader ? { t: `fader ${fader}` } : undefined,
+    ]);
+  } else {
+    hero = fader || c.n || '—';
+    ruta = flecha([
+      caja ? { t: caja, duda: enDuda(c.manguera) } : undefined,
+      mesa ? { t: mesa, duda: enDuda(mesa) } : undefined,
+    ]);
+  }
+  return {
+    hero,
+    heroDuda,
+    titulo: libre ? 'Libre' : titulo || 'Sin nombre',
+    sub: libre ? '' : [sub, medio].filter(Boolean).join(' · '),
+    ruta,
+    dca,
+    libre,
+    virtual,
+  };
 }

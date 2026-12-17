@@ -1,38 +1,45 @@
 /**
  * La cabecera del mapeo (`14-mapeo-de-direcciones.md` §6): cuándo y dónde,
- * si está al día, cuántos conectados y probados, lo que falla, lo que no
- * cuadra, las ideas y la IA. Con el lápiz encendido, el aviso de edición.
+ * si está al día y **cómo va**, en una sola tarjeta:
+ *
+ * - Una barra: lo probado (verde) y lo conectado (ámbar) sobre el total.
+ * - Cuatro números que **son el filtro**: tocar «3 Fallan» enseña solo esos;
+ *   tocarlo otra vez, todos. Llevan el icono del botón de estado, así que
+ *   además explican qué significa cada aro.
+ *
+ * Lo que no cuadra y la IA van en Revisar (con su número en la barra de
+ * abajo): aquí no se repite. Con el lápiz encendido, el aviso de edición.
  */
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ProgressBar } from '@/components/montaje/parts';
 import { SyncLine } from '@/components/inventario/parts';
 import { MaterialIcons } from '@/components/ui/icons';
-import IaBanner from '@/components/mapeo/IaBanner';
-import { Pill } from '@/components/mapeo/MapeoBloques';
-import { mono } from '@/components/mapeo/parts';
+import { ESTADO_ICON, estadoTono, mono } from '@/components/mapeo/parts';
 import { useTheme } from '@/hooks/useTheme';
 import { dateLabel } from '@/services/montaje';
-import type { MapeoMeta, Progreso, RevisionIa } from '@/services/mapeo';
+import type { Estado, MapeoMeta, Progreso } from '@/services/mapeo';
+import type { Filtro } from '@/services/mapeo/vistas';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
+const CIFRAS: { e: Estado; uno: string; varios: string }[] = [
+  { e: 'pend', uno: 'Por conectar', varios: 'Por conectar' },
+  { e: 'con', uno: 'Conectado', varios: 'Conectados' },
+  { e: 'ok', uno: 'Probado', varios: 'Probados' },
+  { e: 'falla', uno: 'Falla', varios: 'Fallan' },
+];
+
 export default function MapeoCabecera({
   meta,
   prog,
   online,
   pending,
-  malos,
-  ideas,
-  hayErrores,
-  ia,
   editando,
-  onFallan,
-  onRevisar,
-  onPedirIa,
+  filtro,
+  onFiltro,
   onDatos,
   onListo,
 }: {
@@ -40,15 +47,9 @@ export default function MapeoCabecera({
   prog: Progreso;
   online: boolean;
   pending: number;
-  /** Lo que no cuadra (sin las ideas). */
-  malos: number;
-  ideas: number;
-  hayErrores: boolean;
-  ia?: RevisionIa;
   editando: boolean;
-  onFallan: () => void;
-  onRevisar: () => void;
-  onPedirIa: () => void;
+  filtro: Filtro;
+  onFiltro: (f: Filtro) => void;
   /** Editar nombre, fecha, sitio, mesa y montaje. */
   onDatos: () => void;
   onListo: () => void;
@@ -58,15 +59,28 @@ export default function MapeoCabecera({
   const when = [dateLabel(meta?.date), meta?.place, meta?.mesa]
     .filter(Boolean)
     .join(' · ');
-  const fallan = prog.falla;
+  const n = prog.n || 1;
+  // «Conectados» del progreso incluye los probados; la barra los separa.
+  const cuenta: Record<Estado, number> = {
+    pend: prog.n - prog.con - prog.falla,
+    con: prog.con - prog.ok,
+    ok: prog.ok,
+    falla: prog.falla,
+  };
+  const resumen =
+    prog.n === 0
+      ? 'Nada que conectar'
+      : prog.ok === prog.n
+        ? 'Todo probado'
+        : `${prog.con} de ${prog.n} conectados`;
+
   return (
     <View style={styles.header}>
       {editando ? (
         <View style={styles.edit} accessibilityLiveRegion="polite">
           <MaterialIcons name="edit" size={20} color={t.accentText} />
           <Text style={styles.editText}>
-            Editando: toca cualquier dato para cambiarlo. Se guarda solo y queda
-            apuntado.
+            Editando: toca un dato para cambiarlo. Se guarda solo.
           </Text>
           <Pressable
             onPress={() => {
@@ -98,63 +112,81 @@ export default function MapeoCabecera({
         pending={pending}
         offline="Sin conexión · lo que marques se manda al volver"
       />
-      <View style={styles.progressCard} accessibilityLiveRegion="polite">
-        <View style={styles.progressCols}>
-          <View style={styles.progressCol}>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>Conectados</Text>
-              <Text style={styles.progressN}>
-                {prog.con}/{prog.n}
-              </Text>
-            </View>
-            <ProgressBar pct={prog.n ? prog.con / prog.n : 0} tall />
-          </View>
-          <View style={styles.progressCol}>
-            <View style={styles.progressRow}>
-              <Text style={styles.progressLabel}>Probados</Text>
-              <Text style={styles.progressN}>
-                {prog.ok}/{prog.n}
-              </Text>
-            </View>
-            <ProgressBar
-              pct={prog.n ? prog.ok / prog.n : 0}
-              tone="success"
-              tall
+      <View style={styles.card}>
+        <View
+          style={styles.barLine}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={`${resumen}, ${prog.ok} probados`}
+          accessibilityValue={{ min: 0, max: prog.n, now: prog.con }}
+        >
+          <Text style={styles.resumen}>{resumen}</Text>
+          <View style={styles.bar}>
+            <View
+              style={[
+                styles.seg,
+                { flex: cuenta.ok / n, backgroundColor: t.success },
+              ]}
             />
+            <View
+              style={[
+                styles.seg,
+                { flex: cuenta.con / n, backgroundColor: t.accent },
+              ]}
+            />
+            <View
+              style={[
+                styles.seg,
+                { flex: cuenta.falla / n, backgroundColor: t.danger },
+              ]}
+            />
+            <View style={{ flex: Math.max(0, cuenta.pend) / n }} />
           </View>
         </View>
-        <View style={styles.pills}>
-          {fallan ? (
-            <Pill
-              icon="report-problem"
-              color={t.danger}
-              label={fallan === 1 ? '1 falla' : `${fallan} fallan`}
-              onPress={onFallan}
-            />
-          ) : null}
-          {malos ? (
-            <Pill
-              icon="fact-check"
-              color={hayErrores ? t.danger : t.accentText}
-              label={`${malos} por revisar`}
-              onPress={onRevisar}
-            />
-          ) : null}
-          {ideas ? (
-            <Pill
-              icon="lightbulb-outline"
-              color={t.accentText}
-              label={`${ideas} idea${ideas === 1 ? '' : 's'} de la IA`}
-              onPress={onRevisar}
-            />
-          ) : null}
-          <IaBanner
-            ia={ia}
-            compact
-            disabled={!online}
-            onPedir={onPedirIa}
-            onVer={onRevisar}
-          />
+        <View style={styles.cifras} accessibilityRole="tablist">
+          {CIFRAS.map(({ e, uno, varios }) => {
+            const v = Math.max(0, cuenta[e]);
+            const on = filtro === e;
+            const apagado = !v && !on;
+            return (
+              <Pressable
+                key={e}
+                onPress={() => {
+                  h.select();
+                  onFiltro(on ? 'todo' : e);
+                }}
+                disabled={apagado}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on, disabled: apagado }}
+                accessibilityLabel={`${v} ${v === 1 ? uno : varios}`}
+                accessibilityHint={
+                  on ? 'Toca para ver todos' : 'Toca para ver solo estos'
+                }
+                style={({ pressed }) => [
+                  styles.cifra,
+                  on && styles.cifraOn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.cifraTop}>
+                  <MaterialIcons
+                    name={ESTADO_ICON[e]}
+                    size={16}
+                    color={apagado ? t.textMuted : estadoTono(t, e)}
+                  />
+                  <Text style={[styles.cifraN, apagado && styles.muted]}>
+                    {v}
+                  </Text>
+                </View>
+                <Text
+                  style={[styles.cifraLabel, on && styles.cifraLabelOn]}
+                  numberOfLines={2}
+                >
+                  {v === 1 ? uno : varios}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </View>
@@ -164,35 +196,54 @@ export default function MapeoCabecera({
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     pressed: { opacity: 0.7 },
+    muted: { color: t.textMuted },
     header: { gap: spacing.sm },
     when: { ...typography.subhead, color: t.textSecondary },
-    progressCard: {
+    card: {
       backgroundColor: t.card,
       borderRadius: radii.lg,
-      padding: spacing.md,
+      padding: spacing.xs,
       gap: spacing.xs,
     },
-    progressCols: { flexDirection: 'row', gap: spacing.lg },
-    progressCol: { flex: 1, gap: spacing.xs },
-    progressRow: { flexDirection: 'row', justifyContent: 'space-between' },
-    progressLabel: {
-      ...typography.subhead,
-      color: t.textSecondary,
-      fontWeight: '600',
+    barLine: {
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingTop: spacing.sm,
     },
-    progressN: {
-      ...typography.subhead,
+    resumen: { ...typography.subhead, color: t.text, fontWeight: '600' },
+    bar: {
+      flexDirection: 'row',
+      height: 8,
+      borderRadius: radii.pillFull,
+      backgroundColor: t.backgroundSunken,
+      overflow: 'hidden',
+    },
+    seg: { height: '100%' },
+    cifras: { flexDirection: 'row', gap: spacing.xs },
+    cifra: {
+      flex: 1,
+      minHeight: TouchTarget.live,
+      borderRadius: radii.md,
+      paddingHorizontal: spacing.xs,
+      paddingVertical: spacing.xs,
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      gap: 2,
+    },
+    cifraOn: { backgroundColor: t.cardSelected },
+    cifraTop: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    cifraN: {
+      ...typography.title,
       color: t.text,
-      fontWeight: '700',
       fontFamily: mono,
       fontVariant: ['tabular-nums'],
     },
-    pills: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.xs,
-      marginTop: spacing.sm,
+    cifraLabel: {
+      ...typography.caption,
+      color: t.textSecondary,
+      textAlign: 'center',
     },
+    cifraLabelOn: { color: t.text, fontWeight: '700' },
     edit: {
       flexDirection: 'row',
       alignItems: 'center',

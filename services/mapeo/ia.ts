@@ -22,7 +22,9 @@ const REGION = 'europe-west1';
 /** Lo que se le cuenta a la persona cuando falla. */
 export function iaErrorTexto(e: unknown): string {
   const msg = String((e as { code?: string })?.code ?? e);
-  if (/unavailable|network|deadline/.test(msg))
+  if (/failed-precondition/.test(msg))
+    return 'Este mapeo ya no está en el servidor.';
+  if (/unavailable|network/.test(msg))
     return 'Sin conexión con la IA. Prueba otra vez cuando haya red.';
   if (/not-found|internal|unimplemented/.test(msg))
     return 'La revisión con IA aún no está activada en el servidor.';
@@ -40,7 +42,8 @@ export async function revisarConIa(
   by?: string,
 ): Promise<void> {
   const id = meta.id;
-  store.apply(pedirIa(id, Date.now(), by));
+  const pedido = Date.now();
+  store.apply(pedirIa(id, pedido, by));
   try {
     const auth = getFirebaseAuth();
     if (!auth.currentUser) await signInAnonymously(auth);
@@ -51,10 +54,13 @@ export async function revisarConIa(
         texto: string;
         canales: string[];
         by?: string;
+        pedido: number;
       },
       { ok: boolean; n?: number; error?: string }
     >(getFunctions(getFirebaseApp(), REGION), 'revisarMapeo', {
-      timeout: 180_000,
+      // Más que la función (300 s): si la app se cansa antes, la IA aún
+      // puede contestar; el «pidiendo» caduca solo (`IA_CADUCA_MS`).
+      timeout: 320_000,
     });
     const res = await call({
       id,
@@ -62,6 +68,7 @@ export async function revisarConIa(
       texto: paraIa(m, revisar(m)),
       canales: m.canales.map((c) => c.id),
       ...(by && { by }),
+      pedido,
     });
     // La función ya ha escrito su respuesta; si fue un fallo, se pone
     // también aquí por si la copia local aún no se ha enterado.
@@ -71,6 +78,9 @@ export async function revisarConIa(
       );
   } catch (e) {
     logger.warn('[mapeos] revisar con IA', e);
+    // Si es la app la que se ha cansado de esperar, la función puede seguir
+    // y escribir su respuesta: no se pisa con un error.
+    if (/deadline/.test(String((e as { code?: string })?.code ?? e))) return;
     store.apply(iaFallo(id, iaErrorTexto(e)));
   }
 }

@@ -115,7 +115,8 @@ export default function ImportarMapeoSheet({
   );
   const vivos = borrador?.canales.filter((c) => !esLibre(c)).length ?? 0;
   const sugerido =
-    borrador?.titulo ?? (fuente ? tituloDeFichero(fuente) : undefined);
+    borrador?.titulo ??
+    (fuente && !/^https?:/.test(fuente) ? tituloDeFichero(fuente) : undefined);
   const titulo = titleTouched ? title : (sugerido ?? title);
 
   const elegir = async () => {
@@ -149,7 +150,8 @@ export default function ImportarMapeoSheet({
       if (!res.ok || /^\s*<!doctype html/i.test(body))
         throw new Error(`HTTP ${res.status}`);
       setText(body);
-      setFuente('Google Docs');
+      // El enlace: así ⋯ «Abrir el documento original» lleva a él.
+      setFuente(`https://docs.google.com/document/d/${id}/edit`);
       h.success();
     } catch (e) {
       logger.warn('[mapeos] no se pudo traer el documento', e);
@@ -221,7 +223,11 @@ export default function ImportarMapeoSheet({
           <MaterialIcons name="upload-file" size={26} color={t.accentText} />
           <View style={styles.flex}>
             <Text style={styles.pickTitle}>
-              {fuente ?? 'Elegir un fichero'}
+              {fuente
+                ? /^https?:/.test(fuente)
+                  ? 'Google Docs'
+                  : fuente
+                : 'Elegir un fichero'}
             </Text>
             <Text style={styles.pickSub}>
               {fuente

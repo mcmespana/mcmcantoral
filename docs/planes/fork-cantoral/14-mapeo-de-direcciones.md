@@ -151,12 +151,39 @@ caja, cable, petaca…), sumado por tipo y comparado con el inventario
 - **El documento original**: si el mapeo vino de un enlace (Google Docs),
   ⋯ «Abrir el documento original». El PDF en sí no se guarda (§8).
 
+### Más sencillo (17/12)
+
+El usuario: «ahora agobia un poco». Menos cosas a la vez y cada una con
+un solo sitio:
+
+- **Cabecera**: una tarjeta con «6 de 42 conectados», la barra y cuatro
+  cifras (Por conectar / Conectados / Probados / Fallan). **Las cifras son
+  el filtro**: tocar una enseña solo esos; otra vez, todos. Fuera la fila de
+  chips de filtro y las píldoras de revisión / ideas / IA (eso vive en
+  Revisar, con su globo en la barra).
+- **Tarjeta de canal**: solo texto, sin cajas dentro de la caja. Fader
+  grande a la izquierda, **quién o qué** de título (si el nombre es genérico
+  —«Unidireccional 2»— y lleva persona entre paréntesis, la persona: «Chica
+  2»), debajo el nombre y el micro, y una línea con el recorrido
+  («QU-PAC D2 → IP22», lo dudoso en ámbar) y el DCA. A la derecha, el botón
+  de estado (56 pt). `services/mapeo/vistas.ts` (`tarjetaCanal`,
+  `nombresCanal`) decide qué va en cada sitio según la vista.
+- **Tarjetas | Tabla**: un botón dentro del buscador, no otra fila.
+- **Detalle**: primero el estado (cuatro botones grandes); los motivos de
+  fallo solo si falla; luego recorrido, DCA, lo que no cuadra y notas.
+- **Revisar**: el único botón lleno es el del arreglo; «Lo miro yo», «Da
+  igual» y compañía son texto.
+- El ⋯ se queda en lo que no se usa a diario (nombre, fecha y sitio;
+  importar; el documento original…).
+
 ## 7. Desplegar (una vez)
 
 - **Reglas**: las de `tecnica/` que pide `13` §9 cubren también
   `tecnica/mapeos`; nada nuevo.
 - **Función**: en `functions/`, el secreto y el despliegue del codebase
-  `cantoral` (README de `functions/`).
+  `cantoral` (README de `functions/`). **Volver a desplegarla tras el
+  17/12** (§9: no escribe en un mapeo borrado ni pisa una petición más
+  nueva). Sin desplegar sigue funcionando como antes.
 
 ## 8. Pendiente
 
@@ -166,3 +193,33 @@ caja, cable, petaca…), sumado por tipo y comparado con el inventario
   tal cual; hoy solo se abre el enlace de origen.
 - Historial completo de cambios por canal (hoy: quién marcó el estado y las
   notas).
+
+## 9. Arreglos (17/12)
+
+Repaso independiente. Cada uno con su test en
+`__tests__/mapeoArreglos.test.ts`:
+
+1. **Cola atascada**: una columna del documento con `/`, `.`, `#`, `$`, `[`
+   o `]` en el nombre hacía que Firebase rechazara el envío entero y no se
+   mandaba nada más. Ahora se limpian las claves al importar y al enviar
+   (también lo que ya estaba en la cola).
+2. **Reimportar** movía las notas, las marcas de revisión y la IA a otro
+   canal: ahora se rehacen por canal y la IA vieja se borra.
+3. **Marcas que tapaban problemas nuevos**: «Da igual» en un aviso ocultaba
+   otro distinto con el mismo id. La marca guarda la huella del texto.
+4. **Prueba de línea**: «No suena» se quedaba en el mismo canal.
+5. **% de avance** pisado al abrir: solo se escribe con el mapeo bajado.
+6. **Duplicar** desde la lista no hacía nada si el mapeo no se había
+   abierto; ahora lo baja mientras se rellena el nombre y, si no puede,
+   lo dice.
+7. **IA**: los avisos suyos que coinciden con uno de la app se ocultaban
+   aunque propusieran otra cosa; tiempo de espera más largo; una revisión
+   vieja ya no pisa a la nueva (función, §7).
+8. **Importar de HTML**: celdas combinadas (`rowspan`) y párrafos dentro de
+   una celda.
+9. **Tipo de canal**: «Piano» con un SM58 salía como voz; se mira primero
+   el nombre.
+10. **Tabla**: lo escrito en una celda se perdía al cambiar de vista sin
+    salir de ella.
+11. **Editar un canal** reescribía el canal entero (y pisaba lo que otro
+    cambiaba a la vez); ahora solo los campos que cambian.

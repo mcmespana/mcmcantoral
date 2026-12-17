@@ -5,6 +5,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react';
 import {
+  cambiarCanal,
   cambiarMeta,
   borrarMapeo,
   copiarContenido,
@@ -130,6 +131,12 @@ export function useMapeos() {
   };
 }
 
+/** Mantiene bajado el contenido de un mapeo mientras haga falta (p. ej.,
+ *  para duplicarlo desde la lista sin haberlo abierto). */
+export function useMapeoPreload(id: string | undefined) {
+  useEffect(() => (id ? mapeoStore.open(id) : undefined), [id]);
+}
+
 /** Los mapeos de un montaje (para su pestaña de documentación). */
 export function useMapeosDeMontaje(montajeId: string): MapeoMeta[] {
   useStoreState();
@@ -177,7 +184,9 @@ export function useMapeo(id: string) {
   /** Cambiar un canal; lo cambiado queda apuntado («Medio: Beta → SM58»). */
   const editarCanal = (next: Canal) => {
     const prev = mapeo?.canales.find((c) => c.id === next.id);
-    mapeoStore.apply([ponerCanal(id, next)]);
+    mapeoStore.apply(
+      prev ? cambiarCanal(id, prev, next) : [ponerCanal(id, next)],
+    );
     if (!prev || esLibre(prev)) return;
     const cambios = (
       ['origen', 'destino', 'manguera', 'mesa', 'medio', 'dca', 'n'] as const
@@ -218,8 +227,8 @@ export function useMapeo(id: string) {
       quitarNota(nid: string) {
         mapeoStore.apply([quitarNota(id, nid)]);
       },
-      hallazgo(hid: string, s: HzEstado | null) {
-        mapeoStore.apply([marcarHallazgo(id, hid, s, Date.now(), by)]);
+      hallazgo(h: Hallazgo, s: HzEstado | null) {
+        mapeoStore.apply([marcarHallazgo(id, h.id, s, Date.now(), by, h.txt)]);
       },
       /** El arreglo de un toque de un hallazgo; queda «arreglado». */
       arreglar(h: Hallazgo) {
@@ -229,7 +238,7 @@ export function useMapeo(id: string) {
         const campo: CampoCanal = h.fix.campo;
         editarCanal({ ...c, [campo]: h.fix.valor || undefined });
         mapeoStore.apply([
-          marcarHallazgo(id, h.id, 'arreglado', Date.now(), by),
+          marcarHallazgo(id, h.id, 'arreglado', Date.now(), by, h.txt),
         ]);
       },
       /**
@@ -251,7 +260,7 @@ export function useMapeo(id: string) {
         for (const next of porCanal.values()) editarCanal(next);
         const at = Date.now();
         mapeoStore.apply(
-          hs.map((h) => marcarHallazgo(id, h.id, 'arreglado', at, by)),
+          hs.map((h) => marcarHallazgo(id, h.id, 'arreglado', at, by, h.txt)),
         );
       },
       /** Cambiar un campo en varios canales («todos al DCA 5»). */

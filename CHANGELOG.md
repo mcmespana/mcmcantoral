@@ -4,6 +4,25 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-17 01:20 — Mapeo: más sencillo y 11 fallos arreglados
+
+- **Más sencillo**: la cabecera es una tarjeta con «X de N conectados», la
+  barra y cuatro cifras que hacen de filtro (fuera la fila de chips y las
+  píldoras). Las tarjetas de canal son solo texto: fader, quién (la persona
+  si el nombre es genérico), nombre y micro, y una línea con el recorrido y
+  el DCA. «Tarjetas | Tabla» va dentro del buscador. El detalle empieza por
+  el estado y los motivos de fallo solo salen si falla. En Revisar, solo el
+  botón del arreglo va lleno.
+- **Arreglado**: la cola de cambios se atascaba con columnas con `/` o `.`
+  en el nombre; reimportar movía notas, marcas e IA a otro canal; «Da
+  igual» tapaba avisos nuevos; la prueba de línea no avanzaba tras «No
+  suena»; el % de avance se pisaba; «Duplicar» no hacía nada sin haberlo
+  abierto; la IA ocultaba avisos suyos y una revisión vieja pisaba a la
+  nueva; celdas combinadas del HTML; «Piano» salía como voz; lo escrito en
+  una celda se perdía; editar un canal lo reescribía entero
+  (`14-mapeo-de-direcciones.md` §9, `__tests__/mapeoArreglos.test.ts`).
+- La función `revisarMapeo` cambia: hay que volver a desplegarla (§7).
+
 ## 2026-12-16 19:15 — Partituras: revisión de tono, −½ / +½ y cejilla por instrumento
 
 - **Revisión de tono** de cada partitura frente al tono de la canción

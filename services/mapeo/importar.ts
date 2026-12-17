@@ -16,7 +16,13 @@
  *
  * Lógica PURA: `__tests__/mapeoImportar.test.ts`.
  */
-import { fold, type Canal, type CampoCanal, type Seccion } from './model';
+import {
+  claveFirebase,
+  fold,
+  type Canal,
+  type CampoCanal,
+  type Seccion,
+} from './model';
 
 export interface Borrador {
   secciones: Seccion[];
@@ -38,6 +44,8 @@ interface Tabla {
 export function limpiarCelda(raw: string): string {
   let s = raw
     .replace(/<br\s*\/?>/gi, ' ')
+    // Dos párrafos en una celda («<p>a</p><p>b</p>») no se pegan.
+    .replace(/<\/(p|div|li)>/gi, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
@@ -196,13 +204,30 @@ function tablasHtml(html: string): { tablas: Tabla[]; titulo?: string } {
       if (h1) titulo = limpiarTitulo(h1[1]) || undefined;
     }
     const filas: string[][] = [];
+    // Celdas combinadas hacia abajo (`rowspan`): en las filas de debajo no
+    // vienen y todo se correría a la izquierda. Se deja su hueco vacío (como
+    // en Markdown: el medio compartido lo entiende `medioDe`).
+    const abajo = new Map<number, number>();
     for (const tr of m[0].matchAll(/<tr[\s\S]*?<\/tr>/gi)) {
       const celdas: string[] = [];
+      const hueco = () => {
+        for (;;) {
+          const n = abajo.get(celdas.length) ?? 0;
+          if (n <= 0) return;
+          abajo.set(celdas.length, n - 1);
+          celdas.push('');
+        }
+      };
       for (const td of tr[0].matchAll(/<t([dh])([^>]*)>([\s\S]*?)<\/t\1>/gi)) {
-        const span = /colspan="?(\d+)/i.exec(td[2]);
-        celdas.push(limpiarCelda(td[3]));
-        for (let i = 1; i < Number(span?.[1] ?? 1); i += 1) celdas.push('');
+        hueco();
+        const span = Number(/colspan="?(\d+)/i.exec(td[2])?.[1] ?? 1);
+        const rows = Number(/rowspan="?(\d+)/i.exec(td[2])?.[1] ?? 1);
+        for (let i = 0; i < span; i += 1) {
+          if (rows > 1) abajo.set(celdas.length, rows - 1);
+          celdas.push(i === 0 ? limpiarCelda(td[3]) : '');
+        }
       }
+      hueco();
       filas.push(celdas);
     }
     tablas.push({ titulo: textos[textos.length - 1], filas });
@@ -326,7 +351,7 @@ export function leerMapeo(texto: string): Borrador {
           if (!v) return;
           if (campo && !c[campo]) c[campo] = v;
           else if (campo) c[campo] = `${c[campo]} · ${v}`;
-          else extra[h || `Columna ${i + 1}`] = v;
+          else extra[claveFirebase(h || `Columna ${i + 1}`)] = v;
         });
         if (fila.length > cab.length) {
           fila.slice(cab.length).forEach((v, i) => {

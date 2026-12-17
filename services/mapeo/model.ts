@@ -171,7 +171,7 @@ export interface RevisionIa {
 }
 
 /** Tras esto sin respuesta, «pidiendo» se da por cortado y se puede repetir. */
-export const IA_CADUCA_MS = 4 * 60_000;
+export const IA_CADUCA_MS = 6 * 60_000;
 
 /** El estado que se ve: una petición que se quedó colgada cuenta como error. */
 export function iaEstado(
@@ -201,6 +201,32 @@ export interface HzMarca {
   s: HzEstado;
   at: number;
   by?: string;
+  /**
+   * La huella del texto del hallazgo cuando se marcó (`huella`). Si el
+   * mismo sitio vuelve a fallar con otra cosa («¿B2?» → «B3?»), el texto
+   * cambia y la marca ya no vale: sale otra vez. Sin ella (marcas de antes),
+   * vale siempre.
+   */
+  f?: string;
+}
+
+/** Huella corta de un texto (djb2, base 36). */
+export function huella(txt: string): string {
+  let h = 5381;
+  for (let i = 0; i < txt.length; i += 1) {
+    h = ((h << 5) + h + txt.charCodeAt(i)) | 0;
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** La marca del equipo sobre un hallazgo, si sigue valiendo para él. */
+export function marcaDe(
+  m: Pick<Mapeo, 'hz'>,
+  h: Pick<Hallazgo, 'id' | 'txt'>,
+): HzMarca | undefined {
+  const mk = m.hz[h.id];
+  if (!mk) return undefined;
+  return !mk.f || mk.f === huella(h.txt) ? mk : undefined;
 }
 
 export interface MapeoMeta {
@@ -369,6 +395,7 @@ export function parseMapeo(id: string, raw: unknown): Mapeo {
       s: v.s as HzEstado,
       at: num(v.at) ?? 0,
       ...(str(v.by) && { by: str(v.by) }),
+      ...(str(v.f) && { f: str(v.f) }),
     };
   }
 
@@ -511,34 +538,39 @@ export function tipoDe(c: Canal, k: SeccionK = 'entradas'): Tipo {
   }
   if (has(/^dca\b/, c.origen, c.mesa) || fold(c.medio ?? '') === 'dca')
     return 'dca';
+  // Primero lo de fuera del paréntesis: «Unidireccional 10 (Piano)» es la
+  // voz de quien toca el piano, no el piano.
+  const { nombre } = partes(c.origen);
+  const t = tipoTexto(nombre);
+  return t === 'otro' && nombre !== c.origen ? tipoTexto(c.origen) : t;
+}
+
+function tipoTexto(origen: string): Tipo {
   // Una tira de máster en un banco («MTX 1 – Altavoces MAIN»).
-  if (has(/^(mtx|matrix|main|master|mix)\b/, c.origen)) return 'pa';
+  if (has(/^(mtx|matrix|main|master|mix)\b/, origen)) return 'pa';
   if (
     has(
       /bombo|\bcaja\b(?! (de )?inyec)|charles|hi.?hat|\btom\b|^oh\b|overhead|bateria|kick|snare/,
-      c.origen,
+      origen,
     )
   )
     return 'bateria';
-  if (has(/ambient|\bamb\b|publico|sala/, c.origen)) return 'ambiente';
+  if (has(/ambient|\bamb\b|publico|sala/, origen)) return 'ambiente';
   if (
-    has(
-      /musica|ipad|\bpc\b|\bmac\b|portatil|playback|ordenador|video/,
-      c.origen,
-    )
+    has(/musica|ipad|\bpc\b|\bmac\b|portatil|playback|ordenador|video/, origen)
   )
     return 'playback';
   if (
     has(
       /guit|bajo|piano|teclado|trompeta|violin|viola|cello|saxo|flauta|clarinete|cajon|percu|ukelele|bandurria|acordeon|instrumento/,
-      c.origen,
+      origen,
     )
   )
     return 'instrumento';
   if (
     has(
       /unidirec|voz|vox|cantante|coro|presentador|micro|solista|chic[aox]|lector/,
-      c.origen,
+      origen,
     )
   )
     return 'voz';
@@ -748,6 +780,33 @@ export function seccionValue(s: Seccion): Raw {
   return clean({ t: s.t, k: s.k, o: s.o, banco: s.banco, cols: s.cols });
 }
 
+/**
+ * Una clave que Firebase acepta: sin `.`, `#`, `$`, `[`, `]` ni `/` (una
+ * columna nueva «Obs.» o «Pie/Soporte» del documento). Con una clave así,
+ * `update()` lanza un error y la cola no se mandaría nunca.
+ */
+export function claveFirebase(k: string): string {
+  return (
+    k
+      .replace(/\//g, '-')
+      .replace(/[.#$[\]]/g, '')
+      .trim() || 'Columna'
+  );
+}
+
+/** Lo mismo, en todo un valor (también lo que ya estaba en la cola). */
+export function clavesFirebase(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(clavesFirebase);
+  if (!isObj(v)) return v;
+  const out: Raw = {};
+  for (const [k, x] of Object.entries(v)) {
+    let key = claveFirebase(k);
+    while (key in out) key = `${key}_`;
+    out[key] = clavesFirebase(x);
+  }
+  return out;
+}
+
 export function canalValue(c: Canal): Raw {
   return clean({
     s: c.s,
@@ -761,7 +820,7 @@ export function canalValue(c: Canal): Raw {
     medio: c.medio,
     dca: c.dca,
     vals: c.vals,
-    extra: c.extra,
+    extra: c.extra && (clavesFirebase(c.extra) as Raw),
   });
 }
 
@@ -828,13 +887,37 @@ export function reemplazarContenido(
     old2.set(key2(secT, c), c.id);
   }
   const est: Raw = {};
+  /** Canal viejo → el nuevo que es «el mismo». */
+  const nuevoDe = new Map<string, string>();
   for (const c of doc.canales) {
     if (esLibre(c)) continue;
     const prev =
       (c.origen ? old1.get(key1(newSecT, c)) : undefined) ??
       old2.get(key2(newSecT, c));
+    if (prev && !nuevoDe.has(prev)) nuevoDe.set(prev, c.id);
     const mk = prev ? m.estado[prev] : undefined;
     if (mk) est[c.id] = clean({ s: mk.s, at: mk.at, by: mk.by });
+  }
+  // Los ids son de la posición (`s1c19`): si se mete una fila, el s1c19 de
+  // antes es otro canal. Las notas siguen a su canal (o se quedan sueltas)
+  // y las marcas de lo que no cuadra que hablan de un canal, también.
+  const extra: Change[] = [];
+  for (const n of m.notas) {
+    if (!n.c) continue;
+    const to = nuevoDe.get(n.c) ?? null;
+    if (to !== n.c) extra.push(datos(id, ['notas', n.id, 'c'], to));
+  }
+  const ids = new Set(m.canales.map((c) => c.id));
+  const hz: Raw = {};
+  for (const [hid, mk] of Object.entries(m.hz)) {
+    let ok = true;
+    const nuevo = hid.replace(/[A-Za-z0-9_-]+/g, (tok) => {
+      if (!ids.has(tok)) return tok;
+      const to = nuevoDe.get(tok);
+      if (!to) ok = false;
+      return to ?? tok;
+    });
+    if (ok) hz[nuevo] = clean({ s: mk.s, at: mk.at, by: mk.by, f: mk.f });
   }
   return [
     datos(
@@ -848,6 +931,10 @@ export function reemplazarContenido(
       Object.fromEntries(doc.canales.map((c) => [c.id, canalValue(c)])),
     ),
     datos(id, ['est'], Object.keys(est).length ? est : null),
+    datos(id, ['hz'], Object.keys(hz).length ? hz : null),
+    // Lo de la IA hablaba del contenido de antes: se vuelve a pedir.
+    datos(id, ['ia'], null),
+    ...extra,
   ];
 }
 
@@ -873,6 +960,28 @@ export function marcarVarios(
 
 export function ponerCanal(id: string, c: Canal): Change {
   return datos(id, ['can', c.id], canalValue(c));
+}
+
+/**
+ * Cambiar un canal campo a campo: si dos personas cambian a la vez campos
+ * distintos del mismo canal (una el micro, otra el DCA), no se pisan.
+ */
+export function cambiarCanal(id: string, prev: Canal, next: Canal): Change[] {
+  const a = canalValue(prev);
+  const b = canalValue(next);
+  const out: Change[] = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (k === 'extra') continue;
+    if (JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+      out.push(datos(id, ['can', next.id, k], b[k] ?? null));
+  }
+  const ea = (a.extra ?? {}) as Raw;
+  const eb = (b.extra ?? {}) as Raw;
+  for (const k of new Set([...Object.keys(ea), ...Object.keys(eb)])) {
+    if (ea[k] !== eb[k])
+      out.push(datos(id, ['can', next.id, 'extra', k], eb[k] ?? null));
+  }
+  return out;
 }
 
 export function ponerSeccion(id: string, s: Seccion): Change {
@@ -917,8 +1026,14 @@ export function marcarHallazgo(
   s: HzEstado | null,
   at: number,
   by?: string,
+  /** El texto del hallazgo (para su huella, `HzMarca.f`). */
+  txt?: string,
 ): Change {
-  return datos(id, ['hz', hid], s === null ? null : clean({ s, at, by }));
+  return datos(
+    id,
+    ['hz', hid],
+    s === null ? null : clean({ s, at, by, f: txt ? huella(txt) : undefined }),
+  );
 }
 
 /** Pedir la revisión con IA: todos ven que se está mirando. */
