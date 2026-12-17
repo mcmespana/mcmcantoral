@@ -110,6 +110,20 @@ describe('reanchorNotes', () => {
     expect(r.orphan).toBe(false);
   });
 
+  it('un huérfano sigue huérfano con el MISMO objeto (si no, useApuntes lo guarda sin fin)', () => {
+    const v2 = SONG_V1.replace(
+      '[Am]alabaré a mi [F]Señor',
+      'otra cosa distinta del todo',
+    );
+    const [first] = reanchorNotes([note(2)], v2);
+    expect(first.orphan).toBe(true);
+    const again = reanchorNotes([first], v2);
+    expect(again[0]).toBe(first);
+    // Un apunte sin texto con el que compararse (línea vacía que ya no está): igual.
+    const blank = note(3, SONG_V1, { line: 40, lineHash: 'x', orphan: true });
+    expect(reanchorNotes([blank], SONG_V1)[0]).toBe(blank);
+  });
+
   it('a igual parecido, la línea más cercana a la original', () => {
     const rep = ['[C]Juan vio', 'x', 'y', 'z', '[C]Juan vio'].join('\n');
     const n = note(4, rep, { lineHash: 'otra' });
