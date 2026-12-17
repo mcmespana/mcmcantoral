@@ -49,7 +49,7 @@ export function barraVistas(a: {
     {
       key: 'more',
       icon: 'more-horiz',
-      label: 'Más: tabla, editar, seleccionar, prueba de línea, material…',
+      label: 'Más: elegir varios, prueba de línea, material…',
       live: true,
       pin: true,
       onPress: () => {

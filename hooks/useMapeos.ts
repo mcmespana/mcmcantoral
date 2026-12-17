@@ -131,6 +131,12 @@ export function useMapeos() {
   };
 }
 
+/** Mantiene bajado el contenido de un mapeo mientras haga falta (p. ej.,
+ *  para duplicarlo desde la lista sin haberlo abierto). */
+export function useMapeoPreload(id: string | undefined) {
+  useEffect(() => (id ? mapeoStore.open(id) : undefined), [id]);
+}
+
 /** Los mapeos de un montaje (para su pestaña de documentación). */
 export function useMapeosDeMontaje(montajeId: string): MapeoMeta[] {
   useStoreState();

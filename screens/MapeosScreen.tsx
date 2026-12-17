@@ -20,7 +20,7 @@ import MapeoCard from '@/components/mapeo/MapeoCard';
 import ImportarMapeoSheet from '@/components/mapeo/ImportarMapeoSheet';
 import MapeoFormSheet from '@/components/mapeo/MapeoFormSheet';
 import { useTheme } from '@/hooks/useTheme';
-import { useMapeoSemilla, useMapeos } from '@/hooks/useMapeos';
+import { useMapeoPreload, useMapeoSemilla, useMapeos } from '@/hooks/useMapeos';
 import { useMontajes } from '@/hooks/useMontajes';
 import type { MapeoMeta } from '@/services/mapeo';
 import { confirmAsync } from '@/utils/confirmDialog';
@@ -51,6 +51,9 @@ function MapeosList() {
   const [importOpen, setImportOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<MapeoMeta | null>(null);
   const [dupFrom, setDupFrom] = useState<MapeoMeta | null>(null);
+  // Para copiar hace falta el contenido, no solo la ficha: se baja mientras
+  // se rellena el formulario (si no, «Duplicar» no hacía nada).
+  useMapeoPreload(dupFrom?.id);
   const [showArchived, setShowArchived] = useState(false);
 
   const open = (id: string) => openCantoral('Mapeo', { id });
@@ -233,12 +236,20 @@ function MapeosList() {
         montajes={eventos}
         onSave={(v) => {
           if (!dupFrom) return;
-          const id = store.duplicate(dupFrom.id, v);
+          const from = dupFrom;
+          const id = store.duplicate(from.id, v);
           setDupFrom(null);
           if (id) {
             h.success();
             open(id);
+            return;
           }
+          h.error();
+          void confirmAsync({
+            title: 'Aún no se puede copiar',
+            message: `«${from.title}» no está en este dispositivo. Ábrelo una vez con conexión y vuelve a duplicarlo.`,
+            confirmLabel: 'Abrirlo',
+          }).then((ok) => ok && open(from.id));
         }}
       />
       <ContextMenuSheet

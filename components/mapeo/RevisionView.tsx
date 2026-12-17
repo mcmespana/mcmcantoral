@@ -443,18 +443,22 @@ function Accion({
       accessibilityHint={hint}
       style={({ pressed }) => [
         styles.accion,
-        strong && { backgroundColor: t.text },
+        strong && {
+          backgroundColor: t.text,
+          paddingHorizontal: spacing.md,
+        },
         pressed && styles.pressed,
       ]}
     >
       <MaterialIcons
         name={icon}
         size={18}
-        color={strong ? t.background : t.text}
+        color={strong ? t.background : t.textSecondary}
       />
       <Text
         style={[
           styles.accionText,
+          !strong && { color: t.textSecondary },
           strong && { color: t.background, fontFamily: mono },
         ]}
         numberOfLines={1}
@@ -576,14 +580,15 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     chipText: { ...typography.subhead, color: t.text, flexShrink: 1 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+    // Lo de siempre («Lo miro yo», «Da igual»), en texto: el único botón
+    // lleno es el arreglo.
     accion: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       minHeight: TouchTarget.min,
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.sm,
       borderRadius: radii.md,
-      backgroundColor: t.backgroundSunken,
       maxWidth: '100%',
     },
     accionText: { ...typography.button, color: t.text, flexShrink: 1 },

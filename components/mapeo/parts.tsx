@@ -5,8 +5,9 @@
  *
  * - El color del tipo va **solo en el icono** (`SignalHues`).
  * - El botón de estado mide 56 pt: se usa de pie, con un cable en la mano.
- * - Ámbar = lo que falta (el aro); conectado = medio lleno; probado = verde;
- *   falla = rojo con su icono. Se distingue también sin color (icono).
+ * - Por conectar = aro gris vacío; conectado = ámbar con el cable;
+ *   probado = verde; falla = rojo con su icono. Se distingue también sin
+ *   color (icono).
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -124,8 +125,10 @@ export function EstadoBoton({
   const t = useTheme();
   const size = big ? 64 : TouchTarget.live;
   const ring =
+    // Por conectar, en gris: con 40 canales por hacer, 40 aros ámbar
+    // gritaban. El color queda para lo que ya ha pasado.
     estado === 'pend'
-      ? { borderColor: t.accent, borderWidth: 2.5 }
+      ? { borderColor: t.textMuted, borderWidth: 2 }
       : estado === 'con'
         ? {
             borderColor: t.accent,

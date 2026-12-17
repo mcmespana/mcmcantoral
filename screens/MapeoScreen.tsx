@@ -32,7 +32,6 @@ import {
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TechGate from '@/components/montaje/KeyPrompt';
-import { ChipStrip } from '@/components/inventario/parts';
 import BottomBar, {
   BOTTOM_BAR_SPACE,
   type BottomBarItem,
@@ -43,7 +42,6 @@ import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
 import EmptyState from '@/components/ui/EmptyState';
-import FilterChip from '@/components/ui/FilterChip';
 import { MaterialIcons } from '@/components/ui/icons';
 import CanalCard, { type Vista } from '@/components/mapeo/CanalCard';
 import MapeoCabecera from '@/components/mapeo/MapeoCabecera';
@@ -63,11 +61,7 @@ import NotasView from '@/components/mapeo/NotasView';
 import PruebaLinea from '@/components/mapeo/PruebaLinea';
 import ImportarMapeoSheet from '@/components/mapeo/ImportarMapeoSheet';
 import MapeoFormSheet from '@/components/mapeo/MapeoFormSheet';
-import {
-  FormaToggle,
-  VistaEscenario,
-  VistaMesa,
-} from '@/components/mapeo/MapeoBloques';
+import { VistaEscenario, VistaMesa } from '@/components/mapeo/MapeoBloques';
 import { useNow } from '@/hooks/useNow';
 import { useTheme } from '@/hooks/useTheme';
 import { useMapeo, useMapeos } from '@/hooks/useMapeos';
@@ -76,6 +70,7 @@ import {
   deCanal,
   estadoDe,
   iaEstado,
+  iaNuevos,
   marcaDe,
   medioDe,
   pendientes,
@@ -174,6 +169,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       return s === 'arreglado' || s === 'ignorado';
     });
     const ideas = pend.filter((x) => x.nivel === 'mejora').length;
+    const iaIds = new Set(iaNuevos(mapeo, app).map((x) => x.id));
     return {
       sec: seccionesPorId(mapeo),
       pend,
@@ -183,6 +179,8 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       todosHz,
       prog: progreso(mapeo),
       dcas: dcas(mapeo),
+      /** Lo de la IA que se enseña (lo que repite a la app, no). */
+      iaVistos: iaIds.size,
     };
   }, [mapeo]);
   // Para ver si una petición a la IA se ha quedado colgada.
@@ -284,6 +282,19 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       if (!panel) return;
     }
   };
+  /** El filtro (las cifras de la cabecera); lo elegido que ya no se ve, fuera. */
+  const cambiarFiltro = (f: Filtro) => {
+    setFiltro(f);
+    setSelec((prev) =>
+      prev
+        ? new Set(
+            mapeo.canales
+              .filter((c) => prev.has(c.id) && pasaFiltro(mapeo, c, f))
+              .map((c) => c.id),
+          )
+        : prev,
+    );
+  };
   const avanzar = (c: Canal) => {
     const next = siguiente(estadoDe(mapeo, c.id));
     if (next) actions.marcar(c.id, next);
@@ -294,6 +305,11 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     if (v !== 'todo' && v !== 'mesa' && v !== 'escenario') setSelec(null);
     setQuery('');
     setVista(v);
+  };
+  // En la prueba de línea, lo que falla se aparta (vuelve con «Repetir»):
+  // si no, el mismo canal se quedaría delante para siempre.
+  const pasarDeLargo = (cid: string) => {
+    if (vista === 'prueba') setSaltados((x) => new Set(x).add(cid));
   };
   const pedirIa = () => {
     if (!online) return;
@@ -347,47 +363,12 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       prog={prog}
       online={online}
       pending={pending}
-      malos={calc.malos}
-      ideas={calc.ideas}
-      hayErrores={calc.pend.some((x) => x.nivel === 'error')}
-      ia={mapeo.ia}
       editando={editando}
-      onFallan={() => {
-        setVista(vista === 'mesa' || vista === 'escenario' ? vista : 'todo');
-        setFiltro('falla');
-      }}
-      onRevisar={() => go('revisar')}
-      onPedirIa={pedirIa}
+      filtro={filtro}
+      onFiltro={cambiarFiltro}
       onDatos={() => setForm('edit')}
       onListo={() => setEditando(false)}
     />
-  );
-
-  const filtros = (
-    <ChipStrip>
-      {(
-        [
-          ['todo', 'Todos'],
-          ['pend', 'Por conectar'],
-          ['con', 'Conectados'],
-          ['ok', 'Probados'],
-          ['falla', 'Falla'],
-        ] as [Filtro, string][]
-      ).map(([f, label]) => {
-        const n =
-          f === 'todo'
-            ? undefined
-            : mapeo.canales.filter((c) => pasaFiltro(mapeo, c, f)).length;
-        return (
-          <FilterChip
-            key={f}
-            label={n !== undefined ? `${label} · ${n}` : label}
-            selected={filtro === f}
-            onPress={() => setFiltro(f)}
-          />
-        );
-      })}
-    </ChipStrip>
   );
 
   const buscador = (
@@ -396,7 +377,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Buscar: «2», «D2», «IP22», «Chica 2», «SM58»…"
+        placeholder="Buscar canal, D2, nombre…"
         placeholderTextColor={t.textMuted}
         style={styles.searchInput}
         autoCorrect={false}
@@ -413,6 +394,29 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
           accessibilityLabel="Borrar la búsqueda"
         >
           <MaterialIcons name="close" size={20} color={t.textSecondary} />
+        </Pressable>
+      ) : vista === 'todo' ? (
+        // Tarjetas o tabla (como el documento): un botón, no otra fila.
+        <Pressable
+          onPress={() => {
+            h.select();
+            setComoTabla((v) => !v);
+          }}
+          hitSlop={spacing.xs}
+          accessibilityRole="button"
+          accessibilityLabel={
+            comoTabla ? 'Ver en tarjetas' : 'Ver como tabla, como el documento'
+          }
+          style={({ pressed }) => [styles.forma, pressed && styles.pressed]}
+        >
+          <MaterialIcons
+            name={comoTabla ? 'view-agenda' : 'table-chart'}
+            size={20}
+            color={t.textSecondary}
+          />
+          <Text style={styles.formaText}>
+            {comoTabla ? 'Tarjetas' : 'Tabla'}
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -479,7 +483,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         return (
           <View key={s.id} style={styles.block}>
             <Text style={styles.blockTitle} accessibilityRole="header">
-              {s.t}
+              {s.banco ? `Banco ${s.banco}` : s.t}
             </Text>
             {grid(cs, 'todo')}
           </View>
@@ -527,7 +531,14 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         mapeo={mapeo}
         pendientes={calc.pend}
         resueltos={calc.resueltos}
-        ia={<IaBanner ia={mapeo.ia} onPedir={pedirIa} disabled={!online} />}
+        ia={
+          <IaBanner
+            ia={mapeo.ia}
+            onPedir={pedirIa}
+            disabled={!online}
+            vistos={calc.iaVistos}
+          />
+        }
         onCanal={irACanal}
         onArreglar={actions.arreglar}
         onArreglarVarios={actions.arreglarVarios}
@@ -564,23 +575,6 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
 
   const menuActions: ContextMenuAction[] = [
     {
-      key: 'tabla',
-      label: comoTabla
-        ? 'Ver en tarjetas'
-        : 'Ver como tabla (como el documento)',
-      icon: comoTabla ? 'view-agenda' : 'table-chart',
-      onPress: () => {
-        setComoTabla((v) => !v);
-        go('todo');
-      },
-    },
-    {
-      key: 'editar',
-      label: editando ? 'Terminar de editar' : 'Editar el mapeo (lápiz)',
-      icon: 'edit',
-      onPress: () => setEditando((v) => !v),
-    },
-    {
       key: 'selec',
       label: 'Elegir varios canales',
       icon: 'checklist',
@@ -589,16 +583,6 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         empezarSeleccion();
       },
     },
-    ...(meta?.fuente && /^https?:\/\//.test(meta.fuente)
-      ? [
-          {
-            key: 'original',
-            label: 'Abrir el documento original',
-            icon: 'open-in-new' as const,
-            onPress: () => void Linking.openURL(meta.fuente as string),
-          },
-        ]
-      : []),
     {
       key: 'prueba',
       label: 'Prueba de línea (canal a canal)',
@@ -630,6 +614,16 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         go('revisar');
       },
     },
+    ...(meta?.fuente && /^https?:\/\//.test(meta.fuente)
+      ? [
+          {
+            key: 'original',
+            label: 'Abrir el documento original',
+            icon: 'open-in-new' as const,
+            onPress: () => void Linking.openURL(meta.fuente as string),
+          },
+        ]
+      : []),
     {
       key: 'import',
       label: 'Volver a importar (guarda las marcas)',
@@ -648,7 +642,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       : []),
     {
       key: 'edit',
-      label: 'Nombre, fecha, sitio y montaje',
+      label: 'Nombre, fecha y sitio',
       icon: 'edit',
       onPress: () => setForm('edit'),
     },
@@ -780,18 +774,8 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
             },
           ]}
         >
-          {vista !== 'prueba' ? header : null}
+          {conBuscador ? header : null}
           {conBuscador ? buscador : null}
-          {vista === 'todo' && !query.trim() ? (
-            <FormaToggle
-              tabla={comoTabla}
-              onChange={(v) => {
-                h.select();
-                setComoTabla(v);
-              }}
-            />
-          ) : null}
-          {conBuscador && !query.trim() ? filtros : null}
           {body}
         </ScrollView>
         {panel ? (
@@ -854,8 +838,10 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
             label: m,
             icon: 'report-problem' as const,
             onPress: () => {
-              if (fallaOpen)
+              if (fallaOpen) {
                 actions.falla(fallaOpen, `Falla: ${m.toLowerCase()}`);
+                pasarDeLargo(fallaOpen);
+              }
             },
           })),
           {
@@ -863,7 +849,10 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
             label: 'No sé aún (marcar falla sin más)',
             icon: 'help-outline',
             onPress: () => {
-              if (fallaOpen) actions.falla(fallaOpen);
+              if (fallaOpen) {
+                actions.falla(fallaOpen);
+                pasarDeLargo(fallaOpen);
+              }
             },
           },
         ]}
@@ -962,6 +951,21 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       width: '100%',
       alignSelf: 'center',
     },
+    forma: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: TouchTarget.min - 8,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radii.sm,
+      backgroundColor: t.backgroundSunken,
+      flexShrink: 0,
+    },
+    formaText: {
+      ...typography.caption,
+      color: t.textSecondary,
+      fontWeight: '700',
+    },
     search: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -975,6 +979,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       ...typography.body,
       color: t.text,
       flex: 1,
+      minWidth: 0,
       minHeight: TouchTarget.min,
     },
     block: { gap: spacing.sm },
