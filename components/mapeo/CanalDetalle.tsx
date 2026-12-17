@@ -188,7 +188,7 @@ export default function CanalDetalle({
                   c.destino && `Para ${c.destino}`,
                 ]
                   .filter(Boolean)
-                  .join(' · ') || undefined,
+                  .join(', ') || undefined,
               duda: !medio,
             },
             punto
@@ -353,7 +353,7 @@ export default function CanalDetalle({
             sec?.banco ? `banco ${sec.banco}` : sec?.t,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(', ')}
         </Text>
       </View>
 
@@ -511,7 +511,7 @@ export default function CanalDetalle({
         <View style={styles.block}>
           <Text style={styles.blockTitle}>
             DCA {master}
-            {dca.nombre ? ` · ${dca.nombre}` : ''} lleva {dca.canales.length}{' '}
+            {dca.nombre ? ` (${dca.nombre})` : ''} lleva {dca.canales.length}{' '}
             canales
           </Text>
           <View style={styles.dcaList}>
@@ -596,7 +596,7 @@ export default function CanalDetalle({
             <View style={styles.flex}>
               <Text style={styles.notaTxt}>{n.txt}</Text>
               <Text style={styles.notaMeta}>
-                {[n.by, cuando(n.at)].filter(Boolean).join(' · ')}
+                {[n.by, cuando(n.at)].filter(Boolean).join(', ')}
               </Text>
             </View>
           </Pressable>

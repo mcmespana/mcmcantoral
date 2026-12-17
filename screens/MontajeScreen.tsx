@@ -282,14 +282,14 @@ function MontajeBody({ id }: { id: string }) {
     <SyncLine
       online={online}
       pending={pending}
-      offline="Sin conexión · lo que marques se manda al volver"
+      offline="Sin conexión: lo que marques se manda al volver"
     />
   );
   const when = fija
     ? ['Instalación', meta ? lugarInstalacion(ix, meta) : undefined]
         .filter(Boolean)
-        .join(' · ')
-    : [dateLabel(meta?.date), meta?.place].filter(Boolean).join(' · ');
+        .join(', ')
+    : [dateLabel(meta?.date), meta?.place].filter(Boolean).join(', ');
   const estado =
     fija && meta
       ? lineaInstalacion(estadoInstalacion(montaje), meta, ix)

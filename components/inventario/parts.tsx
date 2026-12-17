@@ -303,7 +303,7 @@ export function Choice({
 export function SyncLine({
   online,
   pending,
-  offline = 'Sin conexión · ves lo último que tenía este móvil',
+  offline = 'Sin conexión: ves lo último que tenía este móvil',
 }: {
   online: boolean;
   pending: number;
@@ -325,7 +325,7 @@ export function SyncLine({
         {online
           ? `Mandando ${n}…`
           : pending
-            ? `Sin conexión · ${n} se mandan al volver`
+            ? `Sin conexión: ${n} se mandan al volver`
             : offline}
       </Text>
     </View>

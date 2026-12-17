@@ -158,7 +158,7 @@ function TecnicaBody() {
               <View style={styles.totLine}>
                 <Text style={styles.big}>{tot.unidades}</Text>
                 <Text style={styles.meta}>
-                  unidades · {tot.fichas} cosas distintas
+                  unidades en {tot.fichas} cosas distintas
                 </Text>
               </View>
             </PressableFeedback>
@@ -293,7 +293,7 @@ function TecnicaBody() {
                         m.hasta ? `hasta el ${dateLabel(m.hasta)}` : '',
                       ]
                         .filter(Boolean)
-                        .join(' · ')}
+                        .join(', ')}
                     </Text>
                   </View>
                   <MaterialIcons
@@ -341,7 +341,7 @@ function TecnicaBody() {
               </View>
               {m.date || m.place ? (
                 <Text style={styles.when} numberOfLines={1}>
-                  {[dateLabel(m.date), m.place].filter(Boolean).join(' · ')}
+                  {[dateLabel(m.date), m.place].filter(Boolean).join(', ')}
                 </Text>
               ) : null}
               {m.pct?.mat !== undefined ? (

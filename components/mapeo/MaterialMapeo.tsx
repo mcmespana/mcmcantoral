@@ -100,7 +100,7 @@ export default function MaterialMapeo({
         <Text style={styles.summaryBig}>{total}</Text>
         <Text style={styles.summaryText}>
           cosas para llevar, sacadas del mapeo
-          {faltan ? ` · en ${faltan} hay menos en el inventario` : ''}.
+          {faltan ? `; en ${faltan} hay menos en el inventario` : ''}.
           Compruébalo: es una cuenta, no una lista de carga.
         </Text>
       </View>
@@ -182,8 +182,8 @@ function Linea({
             ]}
           >
             {invText}
-            {l.deducido ? ' · calculado por la app' : ''}
-            {l.alternativas?.length ? ` · o ${l.alternativas.join(', ')}` : ''}
+            {l.deducido ? ', calculado por la app' : ''}
+            {l.alternativas?.length ? `, o ${l.alternativas.join(', ')}` : ''}
           </Text>
         </View>
         <MaterialIcons

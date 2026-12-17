@@ -89,17 +89,17 @@ export default function NotasView({
           onPress={() => setK('todo')}
         />
         <FilterChip
-          label={`Fallos · ${cuenta('falla')}`}
+          label={`Fallos ${cuenta('falla')}`}
           selected={k === 'falla'}
           onPress={() => setK('falla')}
         />
         <FilterChip
-          label={`Cambios · ${cuenta('cambio')}`}
+          label={`Cambios ${cuenta('cambio')}`}
           selected={k === 'cambio'}
           onPress={() => setK('cambio')}
         />
         <FilterChip
-          label={`Notas · ${cuenta('nota')}`}
+          label={`Notas ${cuenta('nota')}`}
           selected={k === 'nota'}
           onPress={() => setK('nota')}
         />
@@ -143,7 +143,7 @@ export default function NotasView({
               ) : null}
               <Text style={styles.txt}>{n.txt}</Text>
               <Text style={styles.meta}>
-                {[n.by, cuando(n.at)].filter(Boolean).join(' · ')}
+                {[n.by, cuando(n.at)].filter(Boolean).join(', ')}
               </Text>
             </View>
             {c ? (

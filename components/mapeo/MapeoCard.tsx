@@ -31,7 +31,7 @@ export default function MapeoCard({
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const p = m.pct;
-  const when = [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
+  const when = [dateLabel(m.date), m.place].filter(Boolean).join(', ');
   const label = p ? progresoLabel(p) : 'Sin empezar';
   return (
     <PressableFeedback

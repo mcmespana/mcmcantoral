@@ -324,7 +324,7 @@ export function TaskSheet({
             />
             <Text style={styles.doneText}>
               {done
-                ? 'Hecha · toca para dejarla pendiente'
+                ? 'Hecha. Toca para dejarla pendiente'
                 : 'Marcar como hecha'}
             </Text>
           </Pressable>

@@ -119,8 +119,8 @@ function MontajesList() {
     const fija = m.kind === 'fija';
     const donde = fija ? lugarInstalacion(ix, m) : undefined;
     const meta = fija
-      ? [donde, periodoLabel(m)].filter(Boolean).join(' · ')
-      : [dateLabel(m.date), m.place].filter(Boolean).join(' · ');
+      ? [donde, periodoLabel(m)].filter(Boolean).join(', ')
+      : [dateLabel(m.date), m.place].filter(Boolean).join(', ');
     // Montada = tiene material fuera en el inventario.
     const montada = fija && !!ix.inv.salidas[m.id];
     return (

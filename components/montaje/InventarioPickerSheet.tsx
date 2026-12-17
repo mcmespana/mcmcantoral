@@ -129,7 +129,7 @@ export default function InventarioPickerSheet({
                 style={[styles.sub, libres < units && styles.subWarn]}
                 numberOfLines={2}
               >
-                {sub.join(' · ')}
+                {sub.join(', ')}
               </Text>
             ) : null}
           </View>

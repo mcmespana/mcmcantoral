@@ -170,7 +170,7 @@ export default function TeamsView({
                 const withName = teamName(task.with);
                 const sub = [withName ? `con ${withName}` : '', task.note ?? '']
                   .filter(Boolean)
-                  .join(' · ');
+                  .join(', ');
                 return (
                   <Pressable
                     key={task.id}

@@ -186,8 +186,8 @@ export default function MaterialView({
                 { value: 'desmontaje', label: 'Recoger' },
               ]
             : [
-                { value: 'montaje', label: 'Ida · coger' },
-                { value: 'desmontaje', label: 'Vuelta · recoger' },
+                { value: 'montaje', label: 'Ida: coger' },
+                { value: 'desmontaje', label: 'Vuelta: recoger' },
               ]
         }
         value={phase}
@@ -315,7 +315,7 @@ export default function MaterialView({
                   style={[styles.sub, r.state === 'lost' && styles.subLost]}
                   numberOfLines={2}
                 >
-                  {sub.join(' · ')}
+                  {sub.join(', ')}
                 </Text>
               ) : null}
               <ByBadge by={r.mark?.by} />

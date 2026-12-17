@@ -165,8 +165,8 @@ export default function IaBanner({
         <Text style={[styles.meta, { color: t.textMuted }]}>
           {[ia.by && `Pedida por ${ia.by}`, ia.at && haceRato(now - ia.at)]
             .filter(Boolean)
-            .join(' · ')}
-          {n ? ' · Lo suyo lleva «IA»' : ''}
+            .join(', ')}
+          {n ? ', lo suyo lleva «IA»' : ''}
         </Text>
         <Boton
           icon="refresh"

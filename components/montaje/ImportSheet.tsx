@@ -176,7 +176,7 @@ export default function ImportSheet({
                     {r.name}
                   </Text>
                   <Text style={styles.previewSite} numberOfLines={1}>
-                    {[r.site, r.note].filter(Boolean).join(' · ')}
+                    {[r.site, r.note].filter(Boolean).join(', ')}
                   </Text>
                 </View>
                 <Text style={styles.previewUnits}>×{r.units}</Text>

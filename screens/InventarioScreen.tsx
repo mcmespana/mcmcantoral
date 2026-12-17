@@ -237,7 +237,7 @@ function InventarioBody() {
   const chipLabel = (k: FacetKey): string => {
     const ids = filtro[k] as string[];
     if (!ids.length) return FACET_TITLE[k];
-    if (ids.length > 1) return `${FACET_TITLE[k]} · ${ids.length}`;
+    if (ids.length > 1) return `${FACET_TITLE[k]} (${ids.length})`;
     const id = ids[0];
     if (k === 'lugares') return ix.lugar.get(id)?.name ?? FACET_TITLE[k];
     if (k === 'duenos')
@@ -671,7 +671,7 @@ function InventarioBody() {
         title="¿Qué hoja de pegatinas?"
         actions={FORMATOS.map((f) => ({
           key: f.id,
-          label: `${f.label} · ${f.detalle}`,
+          label: `${f.label}: ${f.detalle}`,
           icon: 'qr-code-2',
           onPress: () => void imprimir(f.id),
         }))}

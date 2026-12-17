@@ -250,10 +250,10 @@ export default function ItemSheet({
         {item ? (
           <>
             <Text style={styles.meta}>
-              {expected} {expected === 1 ? 'unidad' : 'unidades'} · {item.site}{' '}
-              · {categoryLabel(item.cat)}
-              {item.note ? ` · ${item.note}` : ''}
-              {item.origen ? ` · ${origenLabel(item.origen)}` : ''}
+              {expected} {expected === 1 ? 'unidad' : 'unidades'} en {item.site}
+              , {categoryLabel(item.cat)}
+              {item.origen ? `, ${origenLabel(item.origen)}` : ''}
+              {item.note ? `. ${item.note}` : ''}
             </Text>
             {ref ? (
               <Pressable
@@ -444,7 +444,7 @@ export default function ItemSheet({
                 />
                 <Text style={styles.help}>
                   {lineas.length
-                    ? `${lineas.length} ${lineas.length === 1 ? 'cosa' : 'cosas'} · ${lineas.reduce((n, l) => n + l.units, 0)} unidades. Un número delante son las unidades («4 atriles»).`
+                    ? `${lineas.length} ${lineas.length === 1 ? 'cosa' : 'cosas'}, ${lineas.reduce((n, l) => n + l.units, 0)} unidades. Un número delante son las unidades («4 atriles»).`
                     : 'Un número delante son las unidades («4 atriles»). Todas llevarán el mismo sitio, categoría y origen.'}
                 </Text>
               </>

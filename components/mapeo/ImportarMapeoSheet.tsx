@@ -356,7 +356,7 @@ export default function ImportarMapeoSheet({
             ) : null}
             {borrador.avisos.length ? (
               <Text style={styles.hzSub}>
-                No se ha entendido: {borrador.avisos.slice(0, 3).join(' · ')}
+                No se ha entendido: {borrador.avisos.slice(0, 3).join(', ')}
               </Text>
             ) : null}
           </View>

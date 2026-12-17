@@ -58,7 +58,7 @@ export default function MapeoCabecera({
   const styles = useMemo(() => createStyles(t), [t]);
   const when = [dateLabel(meta?.date), meta?.place, meta?.mesa]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const n = prog.n || 1;
   // «Conectados» del progreso incluye los probados; la barra los separa.
   const cuenta: Record<Estado, number> = {
@@ -110,7 +110,7 @@ export default function MapeoCabecera({
       <SyncLine
         online={online}
         pending={pending}
-        offline="Sin conexión · lo que marques se manda al volver"
+        offline="Sin conexión: lo que marques se manda al volver"
       />
       <View style={styles.card}>
         <View

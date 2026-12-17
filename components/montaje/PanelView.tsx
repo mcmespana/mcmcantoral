@@ -106,7 +106,7 @@ export default function PanelView({
         <View style={styles.bigHead}>
           <MaterialIcons name="inventory-2" size={24} color={t.textSecondary} />
           <Text style={styles.bigLabel}>
-            {trip === 'ida' ? 'Material · coger' : 'Material · recoger'}
+            {trip === 'ida' ? 'Material: coger' : 'Material: recoger'}
           </Text>
           <MaterialIcons name="chevron-right" size={24} color={t.textMuted} />
         </View>
@@ -129,7 +129,7 @@ export default function PanelView({
         <Text style={styles.section}>Equipos</Text>
         {tasks.total ? (
           <Text style={styles.sectionMeta}>
-            {tasks.done} de {tasks.total} tareas · {pctLabel(tasks.pct)}
+            {tasks.done} de {tasks.total} tareas, {pctLabel(tasks.pct)}
           </Text>
         ) : null}
       </View>

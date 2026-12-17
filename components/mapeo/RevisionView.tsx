@@ -96,7 +96,7 @@ export default function RevisionView({
         return (
           <View key={n} style={styles.group}>
             <Text style={styles.groupTitle} accessibilityRole="header">
-              {TITULO[n]} · {list.length}
+              {TITULO[n]} ({list.length})
             </Text>
             {list.map((x) => (
               <HallazgoCard
@@ -124,7 +124,7 @@ export default function RevisionView({
             style={styles.toggle}
           >
             <Text style={styles.groupTitle}>
-              Resueltos · {resueltos.length}
+              Resueltos ({resueltos.length})
             </Text>
             <MaterialIcons
               name={verResueltos ? 'expand-less' : 'expand-more'}

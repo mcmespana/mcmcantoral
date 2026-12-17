@@ -51,7 +51,7 @@ export default function InvRow({
     single?.code ? single.code : '',
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const spec = specsLine(ficha.cat, ficha.tipo, ficha.specs);
   const where = sitios[0];
 

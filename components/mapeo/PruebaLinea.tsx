@@ -49,7 +49,7 @@ export default function PruebaLinea({
     <View style={styles.progress}>
       <Text style={styles.progressText}>
         {probados} de {total} probados
-        {saltados ? ` · ${saltados} saltados` : ''}
+        {saltados ? `, ${saltados} saltados` : ''}
       </Text>
       <ProgressBar pct={total ? probados / total : 0} tone="success" tall />
     </View>
