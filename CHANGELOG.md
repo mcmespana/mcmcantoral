@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-17 17:45 — Arreglo: el himno (y cualquier canción con un apunte huérfano) ya abre
+
+- **Arreglado**: al abrir una canción con un apunte «huérfano» (su línea
+  cambió o desapareció, como en el himno tras editar el 13/12) salía «Algo ha
+  ido mal · Maximum update depth exceeded». `reanchorNotes` devolvía un
+  apunte nuevo cada vez aunque ya fuera huérfano; `useApuntes` lo tomaba por
+  un cambio, lo guardaba y se volvía a ejecutar, sin fin. Ahora, si nada
+  cambia, devuelve los mismos objetos
+  (`__tests__/useApuntesOrphanLoop.test.tsx`, `__tests__/apuntes.test.ts`).
+
 ## 2026-12-17 01:20 — Mapeo: más sencillo y 11 fallos arreglados
 
 - **Más sencillo**: la cabecera es una tarjeta con «X de N conectados», la

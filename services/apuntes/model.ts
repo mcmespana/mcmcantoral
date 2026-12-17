@@ -192,7 +192,8 @@ export const REANCHOR_MIN = 0.7;
  *  2. si no, la línea más parecida (≥ 70 %; a igualdad, la más cercana) →
  *     se mueve allí;
  *  3. si nada se parece → huérfano.
- * Devuelve apuntes nuevos (no toca los de entrada).
+ * Devuelve apuntes nuevos solo si algo cambia (no toca los de entrada); si
+ * ya están bien colocados (o ya huérfanos), los mismos objetos.
  */
 export function reanchorNotes(notes: Apunte[], content: string): Apunte[] {
   const lines = choLines(content).map(normalizeLine);
@@ -202,7 +203,7 @@ export function reanchorNotes(notes: Apunte[], content: string): Apunte[] {
       return n.orphan ? { ...n, orphan: false } : n;
     }
     // Una línea vacía (o una directiva) no tiene con qué compararse.
-    if (!n.lineText) return { ...n, orphan: true };
+    if (!n.lineText) return n.orphan ? n : { ...n, orphan: true };
     let best = -1;
     let bestScore = 0;
     for (let i = 0; i < lines.length; i++) {
@@ -228,6 +229,9 @@ export function reanchorNotes(notes: Apunte[], content: string): Apunte[] {
         orphan: false,
       };
     }
-    return { ...n, orphan: true };
+    // Ya huérfano: el mismo objeto. Uno nuevo cada vez hacía creer a
+    // `useApuntes` que había cambiado y lo guardaba sin fin («Maximum update
+    // depth exceeded» al abrir el himno, 17/12/2026).
+    return n.orphan ? n : { ...n, orphan: true };
   });
 }
