@@ -32,14 +32,17 @@ const baseSession = (over: Partial<ChoirSession> = {}): ChoirSession =>
   }) as ChoirSession;
 
 describe('isSessionKey', () => {
-  it('acepta códigos de 4 dígitos y ids de coro', () => {
+  it('acepta códigos de 4 dígitos, ids de coro y la clave de un evento', () => {
     expect(isSessionKey('1234')).toBe(true);
     expect(isSessionKey('consolacion-castellon-4f2a')).toBe(true);
+    // La del evento puede no llevar guion (`vs26`): `__tests__/liveKeys.test.ts`.
+    expect(isSessionKey('sinGuion')).toBe(true);
   });
 
   it('rechaza cualquier otra cosa', () => {
     expect(isSessionKey('12')).toBe(false);
-    expect(isSessionKey('sinGuion')).toBe(false);
+    expect(isSessionKey('12345')).toBe(false);
+    expect(isSessionKey('con espacio')).toBe(false);
     expect(isSessionKey('')).toBe(false);
   });
 });

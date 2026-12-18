@@ -46,8 +46,8 @@ import {
 } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
-import { CODE_LENGTH, isValidCode } from '@/utils/playlistCodes';
-import { isChoirId } from '@/utils/choirIds';
+import { CODE_LENGTH } from '@/utils/playlistCodes';
+import { isLiveKey, isNamedLiveKey } from '@/utils/liveKeys';
 import type { Parts } from '@/utils/songVoicing';
 
 const ROOT = 'choirSessions';
@@ -104,14 +104,15 @@ export interface ChoirSession {
   choirName?: string;
 }
 
-/** ¿Es una clave válida de sesión? Un id de coro o un código de 4 dígitos. */
+/** ¿Es una clave válida de sesión? 4 cifras, un id de coro o la de un evento. */
 export function isSessionKey(key: string): boolean {
-  return isValidCode(key) || isChoirId(key);
+  return isLiveKey(key);
 }
 
-/** ¿Guarda esta clave los apuntes de un directo a otro? (las de coro). */
+/** ¿Guarda esta clave los apuntes de un directo a otro? (las de coro y evento). */
 export function keepsApuntes(key: string): boolean {
-  return isChoirId(key);
+  // Las claves con nombre (coro o evento) duran: guardan sus apuntes.
+  return isNamedLiveKey(key);
 }
 
 /**
@@ -150,7 +151,7 @@ export function resetKeepingApuntes(
 function getRef(key: string) {
   if (!isSessionKey(key)) {
     throw new Error(
-      `Código inválido (deben ser ${CODE_LENGTH} dígitos o un id de coro)`,
+      `Código inválido (${CODE_LENGTH} cifras, un id de coro o la clave de un evento)`,
     );
   }
   const db = getDatabase(getFirebaseApp());

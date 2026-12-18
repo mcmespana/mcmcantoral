@@ -19,7 +19,7 @@ import { WEB_BASE_URL } from '@/constants/appLinks';
 import type { ChoirCurrentSong } from '@/services/choirSessionService';
 import type { SongsData, SongEntry } from '@/utils/filterSongsData';
 import { isChoirId } from '@/utils/choirIds';
-import { isValidCode } from '@/utils/playlistCodes';
+import { isLiveKey } from '@/utils/liveKeys';
 import {
   effectiveMode,
   type CantoralConfig,
@@ -52,9 +52,9 @@ export function isPublicPath(pathname: string | null | undefined): boolean {
   return first === PUBLIC_PATH;
 }
 
-/** ¿Vale como clave de directo? (un id de coro o un código de 4 cifras). */
+/** ¿Vale como clave de directo? (4 cifras, un id de coro o la de un evento). */
 export function isPublicKey(key: string | null | undefined): key is string {
-  return !!key && (isChoirId(key) || isValidCode(key));
+  return isLiveKey(key);
 }
 
 /**

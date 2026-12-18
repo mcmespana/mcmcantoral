@@ -54,7 +54,8 @@ beforeEach(() => {
 
 describe('validación de código', () => {
   it.each([
-    ['abc', 'no numérico'],
+    ['a.b', 'caracteres que Firebase no admite'],
+    ['12345', 'solo cifras y no son 4'],
     ['12', 'demasiado corto'],
     ['123456', 'demasiado largo'],
     ['', 'vacío'],
@@ -193,7 +194,7 @@ describe('extendChoirSession', () => {
   });
 
   it('rechaza un código inválido, igual que el resto de operaciones', async () => {
-    await expect(extendChoirSession('abc')).rejects.toThrow(/inválido/i);
+    await expect(extendChoirSession('a b')).rejects.toThrow(/inválido/i);
   });
 });
 
