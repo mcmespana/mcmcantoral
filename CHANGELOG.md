@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-18 22:10 — Equipo técnico: «Fallitos» de cada año
+
+Nueva pantalla en el área técnica (entrada «Fallitos» al final de la portada):
+lo que salió mal cada año, para no repetirlo. Una pestaña por año, apuntar
+(uno por línea), marcar como arreglado, corregir el texto, pasarlo al año
+siguiente o borrarlo, con las iniciales de quien lo apunta. Nodo
+`tecnica/fallitos/<id>` (`services/fallitos/`, `hooks/useFallitos.ts`,
+`screens/FallitosScreen.tsx`, ruta `fallitos`); se guarda la última copia en el
+móvil para verla sin red. Los de 2026 ya están cargados en Firebase.
+
 ## 2026-12-18 19:55 — Material: lo cogido a medias («3 de 4») se queda arriba, aparte
 
 En la lista de material de un montaje, una cosa cogida con menos unidades de las

@@ -42,6 +42,11 @@ render: el React Compiler lo memoriza por `id` y la pantalla no se entera de
 los cambios (pasó: el montaje recién creado se quedaba cargando). Lo vigila
 `__tests__/montajeReads.test.ts`.
 
+**Fallitos (18/12/2026):** lo que salió mal cada año, en
+`tecnica/fallitos/<id>` (`services/fallitos/model.ts`, pantalla
+`screens/FallitosScreen.tsx`, entrada al final de la portada técnica). Se
+marcan como arreglados y lo que sigue pendiente se pasa al año siguiente.
+
 **La fase es de todos:** cambiar de montaje a desmontaje se confirma («cambia
 para todo el equipo»). A la vuelta solo se recoge lo que se llevó.
 

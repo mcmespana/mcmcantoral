@@ -13,6 +13,8 @@
  *   **instalaciones** activas, con dónde están.
  * - Los **mapeos de direcciones** (`14-mapeo-de-direcciones.md`); al
  *   entrar, el de Edificio Hucha se crea solo en Villancicos (semilla).
+ * - Los **fallitos** de cada año (`services/fallitos`): lo que salió mal,
+ *   para no repetirlo.
  * - La primera vez, los pasos: lugares → alta en ráfaga.
  * - **Escanear** (barra): un código conocido abre su pieza; uno nuevo se da
  *   de alta o se le pone a algo (`useEscanearAbrir`).
@@ -39,6 +41,8 @@ import { useMontajes } from '@/hooks/useMontajes';
 import { useMapeoSemilla, useMapeos } from '@/hooks/useMapeos';
 import MapeoCard from '@/components/mapeo/MapeoCard';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
+import { useFallitos } from '@/hooks/useFallitos';
+import { ofYear } from '@/services/fallitos/model';
 import {
   abiertas,
   avisos,
@@ -84,6 +88,12 @@ function TecnicaBody() {
   const mapeos = useMapeos();
   const keys = useAccessKeys();
   const escanear = useEscanearAbrir();
+  const fallitos = useFallitos();
+  const fallitosAño = useMemo(
+    () => ofYear(fallitos.list, new Date().getFullYear()),
+    [fallitos.list],
+  );
+  const fallitosPorArreglar = fallitosAño.filter((f) => !f.done).length;
 
   const zonas = useMemo(() => porZona(ix), [ix]);
   const alerts = useMemo(() => avisos(ix), [ix]);
@@ -405,6 +415,25 @@ function TecnicaBody() {
             <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
           </Pressable>
         )}
+
+        <BlockTitle title="Fallitos" />
+        <Pressable
+          onPress={() => openCantoral('Fallitos')}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Fallitos: ${fallitosPorArreglar} por arreglar este año`}
+        >
+          <MaterialIcons name="flag" size={22} color={t.textSecondary} />
+          <View style={styles.flex}>
+            <Text style={styles.stepTitle}>Lo que salió mal cada año</Text>
+            <Text style={styles.meta}>
+              {fallitosAño.length
+                ? `${fallitosPorArreglar} por arreglar este año`
+                : 'Para no repetirlo el año que viene'}
+            </Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
+        </Pressable>
       </ScrollView>
 
       {escanear.element}
