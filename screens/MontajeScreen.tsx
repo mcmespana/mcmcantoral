@@ -15,6 +15,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   Text,
   View,
@@ -29,6 +30,7 @@ import TeamsView from '@/components/montaje/TeamsView';
 import PanelView from '@/components/montaje/PanelView';
 import DocsView from '@/components/montaje/DocsView';
 import ItemSheet from '@/components/montaje/ItemSheet';
+import ReorderMaterial from '@/components/montaje/ReorderMaterial';
 import SiteNameSheet from '@/components/montaje/SiteNameSheet';
 import ImportSheet from '@/components/montaje/ImportSheet';
 import ImportarMapeoSheet from '@/components/mapeo/ImportarMapeoSheet';
@@ -103,7 +105,14 @@ function MontajeBody({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   // Con la etiqueta del activo no caben las cuatro + «⋯» en un móvil de
   // 390 pt (la tira desliza y «Docs» queda fuera): ahí, solo iconos.
-  const wide = useWindowDimensions().width >= 420;
+  const winW = useWindowDimensions().width;
+  const wide = winW >= 420;
+  // Eligiendo varias: en el móvil no caben cuatro botones con texto (el
+  // último salía cortado): «Cogido» con texto y lo demás en dos menús.
+  const roomy = winW >= 700;
+  const [ordering, setOrdering] = useState(false);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [otherOpen, setOtherOpen] = useState(false);
   const { montaje, meta, actions, online, pending, ready } = useMontaje(id);
   const list = useMontajes();
   const { me, people: pool, remember, setMe } = useTechMe();
@@ -329,6 +338,20 @@ function MontajeBody({ id }: { id: string }) {
       icon: 'playlist-add',
       onPress: () => setItemSheet({ row: null }),
     },
+    ...(Platform.OS !== 'web' && montaje.items.length > 1
+      ? [
+          {
+            key: 'order',
+            label: 'Ordenar y mover de sitio (arrastrando)',
+            icon: 'swap-vert' as const,
+            onPress: () => {
+              setSelected(new Set());
+              setSection('material');
+              setOrdering(true);
+            },
+          },
+        ]
+      : []),
     {
       key: 'mapeo',
       label: 'Importar el mapeo de direcciones',
@@ -377,109 +400,198 @@ function MontajeBody({ id }: { id: string }) {
         },
   ];
 
-  const barItems: BottomBarItem[] = selecting
+  const otherStates: ContextMenuAction[] = [
+    {
+      key: 'skip',
+      label: trip === 'ida' ? 'No se lleva' : 'No se recoge',
+      icon: 'remove',
+      onPress: () => markSelected('skip'),
+    },
+    {
+      key: 'lost',
+      label: trip === 'ida' ? 'No lo encuentro' : 'No ha vuelto',
+      icon: 'search-off',
+      onPress: () => markSelected('lost'),
+    },
+    {
+      key: 'pending',
+      label: 'Otra vez pendiente',
+      icon: 'undo',
+      onPress: () => markSelected(null),
+    },
+  ];
+  const moveActions: ContextMenuAction[] = sitesOf(montaje).map((site) => ({
+    key: `site:${site}`,
+    label: site,
+    icon: 'place',
+    onPress: () => {
+      h.success();
+      actions.moveToSite([...selected], site);
+      setSelected(new Set());
+    },
+  }));
+  const moveItem: BottomBarItem = {
+    key: 'move',
+    icon: 'drive-file-move',
+    label: 'Mover a otro sitio',
+    showLabel: roomy,
+    live: true,
+    onPress: () => {
+      h.menuOpen();
+      setMoveOpen(true);
+    },
+  };
+  const cancelItem: BottomBarItem = {
+    key: 'cancel',
+    icon: 'close',
+    label: 'Dejar de elegir',
+    live: true,
+    pin: true,
+    onPress: () => {
+      h.tap();
+      setSelected(new Set());
+    },
+  };
+
+  const barItems: BottomBarItem[] = ordering
     ? [
         {
-          key: 'ok',
+          key: 'done',
           icon: 'check',
-          label: `${trip === 'ida' ? 'Cogido' : 'Recogido'} (${selected.size})`,
+          label: 'Listo',
           primary: true,
           showLabel: true,
           live: true,
-          onPress: () => markSelected('ok'),
-        },
-        {
-          key: 'skip',
-          icon: 'remove',
-          label: trip === 'ida' ? 'No se lleva' : 'No se recoge',
-          showLabel: true,
-          live: true,
-          onPress: () => markSelected('skip'),
-        },
-        {
-          key: 'lost',
-          icon: 'search-off',
-          label: trip === 'ida' ? 'No lo encuentro' : 'No ha vuelto',
-          showLabel: true,
-          live: true,
-          onPress: () => markSelected('lost'),
-        },
-        {
-          key: 'pending',
-          icon: 'undo',
-          label: 'Pendiente',
-          showLabel: true,
-          live: true,
-          onPress: () => markSelected(null),
-        },
-        {
-          key: 'cancel',
-          icon: 'close',
-          label: 'Dejar de elegir',
-          live: true,
-          pin: true,
           onPress: () => {
             h.tap();
-            setSelected(new Set());
+            setOrdering(false);
           },
         },
       ]
-    : [
-        {
-          key: 'material',
-          icon: 'inventory-2',
-          label: 'Material',
-          showLabel: wide && section === 'material',
-          live: true,
-          active: section === 'material',
-          onPress: () => go('material'),
-        },
-        {
-          key: 'equipos',
-          icon: 'groups',
-          label: 'Equipos',
-          showLabel: wide && section === 'equipos',
-          live: true,
-          active: section === 'equipos',
-          onPress: () => go('equipos'),
-        },
-        {
-          key: 'panel',
-          icon: 'dashboard',
-          label: 'Panel',
-          showLabel: wide && section === 'panel',
-          live: true,
-          active: section === 'panel',
-          onPress: () => go('panel'),
-        },
-        {
-          key: 'docs',
-          icon: 'description',
-          label: 'Docs',
-          showLabel: wide && section === 'docs',
-          live: true,
-          active: section === 'docs',
-          onPress: () => go('docs'),
-        },
-        {
-          key: 'more',
-          icon: 'more-horiz',
-          label: 'Más: informe, importar, duplicar…',
-          live: true,
-          pin: true,
-          onPress: () => {
-            h.menuOpen();
-            setMenuOpen(true);
+    : selecting && !roomy
+      ? [
+          {
+            key: 'ok',
+            icon: 'check',
+            label: `${trip === 'ida' ? 'Cogido' : 'Recogido'} (${selected.size})`,
+            primary: true,
+            showLabel: true,
+            live: true,
+            onPress: () => markSelected('ok'),
           },
-        },
-      ];
+          moveItem,
+          {
+            key: 'other',
+            icon: 'more-horiz',
+            label: 'Otro estado: no se lleva, no lo encuentro, pendiente',
+            live: true,
+            onPress: () => {
+              h.menuOpen();
+              setOtherOpen(true);
+            },
+          },
+          cancelItem,
+        ]
+      : selecting
+        ? [
+            {
+              key: 'ok',
+              icon: 'check',
+              label: `${trip === 'ida' ? 'Cogido' : 'Recogido'} (${selected.size})`,
+              primary: true,
+              showLabel: true,
+              live: true,
+              onPress: () => markSelected('ok'),
+            },
+            {
+              key: 'skip',
+              icon: 'remove',
+              label: trip === 'ida' ? 'No se lleva' : 'No se recoge',
+              showLabel: true,
+              live: true,
+              onPress: () => markSelected('skip'),
+            },
+            {
+              key: 'lost',
+              icon: 'search-off',
+              label: trip === 'ida' ? 'No lo encuentro' : 'No ha vuelto',
+              showLabel: true,
+              live: true,
+              onPress: () => markSelected('lost'),
+            },
+            {
+              key: 'pending',
+              icon: 'undo',
+              label: 'Pendiente',
+              showLabel: true,
+              live: true,
+              onPress: () => markSelected(null),
+            },
+            moveItem,
+            cancelItem,
+          ]
+        : [
+            {
+              key: 'material',
+              icon: 'inventory-2',
+              label: 'Material',
+              showLabel: wide && section === 'material',
+              live: true,
+              active: section === 'material',
+              onPress: () => go('material'),
+            },
+            {
+              key: 'equipos',
+              icon: 'groups',
+              label: 'Equipos',
+              showLabel: wide && section === 'equipos',
+              live: true,
+              active: section === 'equipos',
+              onPress: () => go('equipos'),
+            },
+            {
+              key: 'panel',
+              icon: 'dashboard',
+              label: 'Panel',
+              showLabel: wide && section === 'panel',
+              live: true,
+              active: section === 'panel',
+              onPress: () => go('panel'),
+            },
+            {
+              key: 'docs',
+              icon: 'description',
+              label: 'Docs',
+              showLabel: wide && section === 'docs',
+              live: true,
+              active: section === 'docs',
+              onPress: () => go('docs'),
+            },
+            {
+              key: 'more',
+              icon: 'more-horiz',
+              label: 'Más: informe, importar, duplicar…',
+              live: true,
+              pin: true,
+              onPress: () => {
+                h.menuOpen();
+                setMenuOpen(true);
+              },
+            },
+          ];
 
   const row = itemSheet?.row ?? null;
 
   return (
     <View style={styles.screen}>
       {screenOptions}
-      {section === 'material' ? (
+      {section === 'material' && ordering ? (
+        <ReorderMaterial
+          montaje={montaje}
+          onDrop={actions.drop}
+          bottomSpace={bottomSpace}
+        />
+      ) : section === 'material' ? (
         <MaterialView
           montaje={vivo ?? montaje}
           fija={fija}
@@ -706,6 +818,18 @@ function MontajeBody({ id }: { id: string }) {
           if (v.conIa && mapeos.online) mapeos.revisarConIa(nuevo);
           openCantoral('Mapeo', { id: nuevo, vista: 'revisar' });
         }}
+      />
+      <ContextMenuSheet
+        visible={otherOpen}
+        onClose={() => setOtherOpen(false)}
+        title={`${selected.size} elegida${selected.size === 1 ? '' : 's'}`}
+        actions={otherStates}
+      />
+      <ContextMenuSheet
+        visible={moveOpen}
+        onClose={() => setMoveOpen(false)}
+        title="Mover a…"
+        actions={moveActions}
       />
       <ContextMenuSheet
         visible={menuOpen}

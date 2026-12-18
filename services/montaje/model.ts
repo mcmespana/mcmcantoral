@@ -558,6 +558,117 @@ export function renameSite(
     .map((it) => putItem(id, { ...it, site: name }));
 }
 
+/**
+ * Un sitio va en la lista donde va su primera cosa: si la que se va era la
+ * primera, la que queda primera hereda su orden, y el sitio no salta.
+ */
+function keepSiteHeads(id: string, m: Montaje, moved: Change[]): Change[] {
+  const out = [...moved];
+  const gone = new Set(moved.map((c) => c.path[1]));
+  for (const site of sitesOf(m)) {
+    const its = m.items.filter((it) => it.site === site);
+    const head = its[0];
+    if (!head || !gone.has(head.id)) continue;
+    const stay = its.find((it) => !gone.has(it.id));
+    if (stay) out.push(putItem(id, { ...stay, order: head.order }));
+  }
+  return out;
+}
+
+/**
+ * Pasar cosas a otro sitio, al final de ese sitio y en el orden en que
+ * estaban. Las que ya están allí, quietas.
+ */
+export function moveItemsToSite(
+  id: string,
+  m: Montaje,
+  itemIds: string[],
+  site: string,
+): Change[] {
+  const to = site.trim().slice(0, 60);
+  if (!to) return [];
+  const ids = new Set(itemIds);
+  const moving = m.items.filter((it) => ids.has(it.id) && it.site !== to);
+  let last = m.items
+    .filter((it) => it.site === to)
+    .reduce((max, it) => Math.max(max, it.order), -Infinity);
+  if (last === -Infinity) last = nextOrder(m.items) - 1;
+  return keepSiteHeads(
+    id,
+    m,
+    moving.map((it, i) =>
+      putItem(id, { ...it, site: to, order: last + i + 1 }),
+    ),
+  );
+}
+
+/** Una fila de la lista para ordenar: la cabecera de un sitio o una cosa. */
+export type ReorderRow =
+  | { k: 'site'; key: string; site: string }
+  | { k: 'item'; key: string; item: MaterialItem };
+
+/** El material por sitio y por su orden (sin mirar si está cogido). */
+export function reorderRows(m: Montaje): ReorderRow[] {
+  const rows: ReorderRow[] = [];
+  for (const site of sitesOf(m)) {
+    rows.push({ k: 'site', key: `site:${site}`, site });
+    for (const item of m.items.filter((it) => it.site === site)) {
+      rows.push({ k: 'item', key: item.id, item });
+    }
+  }
+  return rows;
+}
+
+/**
+ * Soltar la fila `from` en la posición `to` de `reorderRows` (como lo cuenta
+ * la lista: se quita de `from` y se mete en `to`). La cosa pasa al sitio de
+ * la cabecera que le quede encima y se coloca entre sus vecinas, sin que los
+ * sitios cambien de orden. Las cabeceras no se mueven.
+ */
+export function planDrop(
+  id: string,
+  m: Montaje,
+  rows: ReorderRow[],
+  from: number,
+  to: number,
+): Change[] {
+  const row = rows[from];
+  if (!row || row.k !== 'item' || from === to) return [];
+  const next = rows.filter((_, i) => i !== from);
+  next.splice(Math.max(1, to), 0, row);
+  const at = next.indexOf(row);
+  let site: string | undefined;
+  for (let i = at - 1; i >= 0; i--) {
+    const r = next[i];
+    if (r.k === 'site') {
+      site = r.site;
+      break;
+    }
+  }
+  if (!site) return [];
+  const prev = next[at - 1];
+  const after = next[at + 1];
+  const before = prev?.k === 'item' ? prev.item.order : undefined;
+  const nextOrd = after?.k === 'item' ? after.item.order : undefined;
+  let order: number;
+  if (before !== undefined && nextOrd !== undefined) {
+    order = (before + nextOrd) / 2;
+  } else if (before !== undefined) {
+    order = before + 1;
+  } else if (nextOrd !== undefined) {
+    // Primera de su sitio: justo antes, pero sin pasar a otra cosa de otro
+    // sitio (el sitio se ordena por su primera cosa).
+    const below = m.items
+      .filter((it) => it.id !== row.item.id && it.order < nextOrd)
+      .reduce((max, it) => Math.max(max, it.order), nextOrd - 1);
+    order = (below + nextOrd) / 2;
+  } else {
+    order = row.item.order;
+  }
+  if (site === row.item.site && order === row.item.order) return [];
+  return keepSiteHeads(id, m, [putItem(id, { ...row.item, site, order })]);
+}
+
 export function removeItem(id: string, itemId: string): Change[] {
   return [
     datos(id, ['items', itemId], null),

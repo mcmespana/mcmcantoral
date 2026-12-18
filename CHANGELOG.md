@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-18 23:55 — Material: arrastrar entre sitios y botones nuevos; mapeo en tarjetas
+
+- **Material**: eligiendo varias en el móvil, la barra ya no sale cortada:
+  «Cogido (n)» con texto, «Mover a otro sitio» y los demás estados en un menú
+  (en el iPad, todos con texto). Nuevo **«Ordenar y mover de sitio»** en «⋯»:
+  se mantiene una cosa y se arrastra, y se queda en el sitio que tenga encima
+  (`reorderRows`, `planDrop`, `moveItemsToSite`; los sitios no cambian de
+  orden). Solo en el móvil; en web, «Mover a…».
+- Los botones del final de la lista, en baldosas («Añadir a la lista» en ámbar),
+  y «＋ Añadir algo que también he cogido» con borde discontinuo.
+- **Fallitos**: «Apuntar un fallito» va arriba (el teclado lo tapaba).
+- **Mapeo**: el fader (F1, F2…) ocupa menos y deja sitio al nombre. «Todo»
+  tiene un tercer formato, **tarjetas** de verdad (destino, caja, mesa, DCA en
+  casillas; de una a tres por fila), además de filas y tabla.
+
 ## 2026-12-18 22:10 — Equipo técnico: «Fallitos» de cada año
 
 Nueva pantalla en el área técnica (entrada «Fallitos» al final de la portada):

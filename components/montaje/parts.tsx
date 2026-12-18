@@ -188,11 +188,18 @@ export function AddLine({
     return (
       <Pressable
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [parts.addRow, pressed && parts.pressed]}
+        style={({ pressed }) => [
+          parts.addRow,
+          parts.addClosed,
+          { borderColor: t.separator },
+          pressed && parts.pressed,
+        ]}
         accessibilityRole="button"
         accessibilityLabel={label}
       >
-        <MaterialIcons name="add" size={22} color={t.accentText} />
+        <View style={[parts.addIcon, { backgroundColor: t.accentSoft }]}>
+          <MaterialIcons name="add" size={20} color={t.accentText} />
+        </View>
         <Text style={[parts.addText, { color: t.accentText }]}>{label}</Text>
       </Pressable>
     );
@@ -376,6 +383,14 @@ export const parts = StyleSheet.create({
     borderRadius: radii.md,
   },
   addOpen: { borderWidth: StyleSheet.hairlineWidth },
+  addClosed: { borderWidth: 1.5, borderStyle: 'dashed' },
+  addIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: radii.pillFull,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   addText: { ...typography.button },
   addInput: { flex: 1, ...typography.body, minHeight: TouchTarget.live },
   addGo: {

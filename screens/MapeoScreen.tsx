@@ -44,6 +44,7 @@ import ContextMenuSheet, {
 import EmptyState from '@/components/ui/EmptyState';
 import { MaterialIcons } from '@/components/ui/icons';
 import CanalCard, { type Vista } from '@/components/mapeo/CanalCard';
+import FormaToggle, { type FormaTodo } from '@/components/mapeo/FormaToggle';
 import MapeoCabecera from '@/components/mapeo/MapeoCabecera';
 import PonerCampoSheet from '@/components/mapeo/PonerCampoSheet';
 import TablaView from '@/components/mapeo/TablaView';
@@ -149,7 +150,9 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
   const [editando, setEditando] = useState(false);
   /** Seleccionando varios canales (null: no). */
   const [selec, setSelec] = useState<Set<string> | null>(null);
-  const [comoTabla, setComoTabla] = useState(false);
+  // «Todo» en filas, en tarjetas de verdad o como la tabla del documento.
+  const [forma, setForma] = useState<FormaTodo>('filas');
+  const comoTabla = forma === 'tabla';
   const [campoOpen, setCampoOpen] = useState(false);
 
   const panel = width >= 1024;
@@ -322,6 +325,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     v: Vista,
     strip?: boolean,
     s: Seccion | undefined = sec.get(c.s),
+    tarjeta?: boolean,
   ) =>
     s ? (
       <CanalCard
@@ -335,6 +339,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         hallazgos={hzDe(c.id)}
         dcaCount={dcaDe(c)?.canales.length}
         strip={strip}
+        tarjeta={tarjeta}
         selected={sel === c.id}
         checked={selec ? selec.has(c.id) : undefined}
         onPress={() => (selec ? elegir(c.id) : abrir(c.id))}
@@ -342,6 +347,26 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
         onOpciones={() => (selec ? elegir(c.id) : empezarSeleccion(c.id))}
       />
     ) : null;
+
+  // Tarjetas: de una a tres por fila según el ancho.
+  const tarjetas = (cs: Canal[]) => (
+    <View style={styles.grid2}>
+      {cs.map((c) => (
+        <View
+          key={c.id}
+          style={
+            contentW >= 1000
+              ? styles.cell3
+              : contentW >= 600
+                ? styles.cell2
+                : styles.cell1
+          }
+        >
+          {card(c, 'todo', false, undefined, true)}
+        </View>
+      ))}
+    </View>
+  );
 
   const grid = (cs: Canal[], v: Vista) =>
     dosCol ? (
@@ -377,7 +402,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Buscar canal, D2, nombre…"
+        placeholder="Buscar canal, D2…"
         placeholderTextColor={t.textMuted}
         style={styles.searchInput}
         autoCorrect={false}
@@ -396,28 +421,8 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
           <MaterialIcons name="close" size={20} color={t.textSecondary} />
         </Pressable>
       ) : vista === 'todo' ? (
-        // Tarjetas o tabla (como el documento): un botón, no otra fila.
-        <Pressable
-          onPress={() => {
-            h.select();
-            setComoTabla((v) => !v);
-          }}
-          hitSlop={spacing.xs}
-          accessibilityRole="button"
-          accessibilityLabel={
-            comoTabla ? 'Ver en tarjetas' : 'Ver como tabla, como el documento'
-          }
-          style={({ pressed }) => [styles.forma, pressed && styles.pressed]}
-        >
-          <MaterialIcons
-            name={comoTabla ? 'view-agenda' : 'table-chart'}
-            size={20}
-            color={t.textSecondary}
-          />
-          <Text style={styles.formaText}>
-            {comoTabla ? 'Tarjetas' : 'Tabla'}
-          </Text>
-        </Pressable>
+        // Filas, tarjetas o tabla (como el documento): tres botoncitos.
+        <FormaToggle forma={forma} onForma={setForma} />
       ) : null}
     </View>
   );
@@ -485,7 +490,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
             <Text style={styles.blockTitle} accessibilityRole="header">
               {s.banco ? `Banco ${s.banco}` : s.t}
             </Text>
-            {grid(cs, 'todo')}
+            {forma === 'tarjetas' ? tarjetas(cs) : grid(cs, 'todo')}
           </View>
         );
       });
@@ -951,21 +956,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       width: '100%',
       alignSelf: 'center',
     },
-    forma: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      minHeight: TouchTarget.min - 8,
-      paddingHorizontal: spacing.sm,
-      borderRadius: radii.sm,
-      backgroundColor: t.backgroundSunken,
-      flexShrink: 0,
-    },
-    formaText: {
-      ...typography.caption,
-      color: t.textSecondary,
-      fontWeight: '700',
-    },
     search: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -991,6 +981,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     list: { gap: spacing.xs },
     grid2: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
     cell2: { width: '49.6%', flexGrow: 1 },
+    cell3: { width: '32.9%', flexGrow: 1 },
+    cell1: { width: '100%' },
     resultado: { gap: 2 },
     por: {
       ...typography.caption,

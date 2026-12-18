@@ -5,7 +5,8 @@
  *
  * - Tocar el círculo: arreglado / otra vez pendiente.
  * - Tocar el texto: corregirlo, pasarlo al año siguiente o borrarlo.
- * - «＋ Apuntar un fallito» al final (se queda abierto para otro).
+ * - «＋ Apuntar un fallito» arriba, encima de la lista (al final lo tapaba
+ *   el teclado); se queda abierto para otro.
  */
 import React, { useMemo, useState } from 'react';
 import {
@@ -101,6 +102,8 @@ function FallitosBody() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
       >
         <Text style={styles.intro}>
@@ -128,6 +131,12 @@ function FallitosBody() {
           {!synced && !list.length ? 'Cargando…' : summaryOf(rows)}
         </Text>
 
+        {/* Arriba de la lista: al final, el teclado la tapaba. */}
+        <AddLine
+          label="Apuntar un fallito"
+          placeholder={`Qué salió mal en ${year}`}
+          onSubmit={(text) => actions.apuntar(list, year, text)}
+        />
         {rows.length ? (
           <View style={styles.card}>
             {rows.map((f, i) => {
@@ -198,12 +207,6 @@ function FallitosBody() {
             })}
           </View>
         ) : null}
-
-        <AddLine
-          label="Apuntar un fallito"
-          placeholder={`Qué salió mal en ${year}`}
-          onSubmit={(text) => actions.apuntar(list, year, text)}
-        />
       </ScrollView>
 
       <ContextMenuSheet
