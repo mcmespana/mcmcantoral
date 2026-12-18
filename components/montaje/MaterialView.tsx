@@ -2,7 +2,8 @@
  * Material · la pantalla de coger (`10` §3, «la importante»): agrupado por
  * sitio, con su barra; fila grande con el check enorme a la derecha (un
  * toque = cogido); lo que falta arriba y lo cogido al final y en tenue; lo
- * que no aparece, siempre destacado. A la vuelta, la misma lista con lo que
+ * que no aparece, siempre destacado; lo cogido a medias («3 de 4»), arriba y
+ * en su propio bloque, sin atenuar: aún falta algo. A la vuelta, la misma lista con lo que
  * se llevó.
  *
  * - Tocar la fila: las otras opciones (`ItemSheet`).
@@ -240,20 +241,27 @@ export default function MaterialView({
     index: number;
     section: { data: readonly MaterialRow[] };
   }) => {
-    const done = r.state === 'ok' || r.state === 'skip';
+    const done = (r.state === 'ok' && !r.partial) || r.state === 'skip';
     const isSel = selected.has(r.item.id);
-    const first = index === 0;
-    const last = index === section.data.length - 1;
+    const prev = section.data[index - 1];
+    const next = section.data[index + 1];
+    // Lo cogido a medias va en su propio bloque, separado del resto.
+    const first = !prev || prev.partial !== r.partial;
+    const last = !next || next.partial !== r.partial;
+    const gapAfter = last && !!next;
+    const missing = r.partial ? r.expected - (r.mark?.n ?? 0) : 0;
     const sub = [
-      r.state === 'lost'
-        ? trip === 'ida'
-          ? 'No lo encuentro'
-          : 'No ha vuelto'
-        : r.state === 'skip'
+      r.partial
+        ? `Falta${missing === 1 ? '' : 'n'} ${missing}`
+        : r.state === 'lost'
           ? trip === 'ida'
-            ? 'No se lleva'
-            : 'No se recoge'
-          : '',
+            ? 'No lo encuentro'
+            : 'No ha vuelto'
+          : r.state === 'skip'
+            ? trip === 'ida'
+              ? 'No se lleva'
+              : 'No se recoge'
+            : '',
       r.mark?.note ?? '',
       r.item.note ?? '',
       r.item.origen ? origenLabel(r.item.origen) : '',
@@ -277,6 +285,7 @@ export default function MaterialView({
           first && styles.rowFirst,
           last && styles.rowLast,
           !last && styles.rowSep,
+          gapAfter && styles.rowGap,
           isSel && styles.rowSelected,
           pressed && styles.rowPressed,
         ]}
@@ -312,7 +321,11 @@ export default function MaterialView({
               ) : null}
               {sub.length ? (
                 <Text
-                  style={[styles.sub, r.state === 'lost' && styles.subLost]}
+                  style={[
+                    styles.sub,
+                    r.state === 'lost' && styles.subLost,
+                    r.partial && styles.subPartial,
+                  ]}
                   numberOfLines={2}
                 >
                   {sub.join(' · ')}
@@ -679,6 +692,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: t.separator,
     },
+    rowGap: { marginBottom: spacing.sm },
     rowSelected: { backgroundColor: t.accentSoft },
     rowPressed: { opacity: 0.7 },
     rowBody: { flex: 1, gap: 2 },
@@ -692,6 +706,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     sub: { ...typography.caption, color: t.textSecondary, flexShrink: 1 },
     subLost: { color: t.danger, fontWeight: '600' },
+    subPartial: { color: t.accentText, fontWeight: '600' },
     units: {
       ...typography.h3,
       color: t.text,

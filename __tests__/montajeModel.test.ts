@@ -178,18 +178,23 @@ describe('material', () => {
     ).toBe('1 sin volver');
   });
 
-  it('por sitio, con lo que no aparece arriba y lo cogido al final', () => {
+  it('por sitio, con lo que no aparece arriba, lo cogido a medias aparte y lo cogido al final', () => {
     const g = siteGroups(m(), 'ida');
     expect(g.map((x) => x.site)).toEqual(['Iglesia', 'Almacén']);
-    expect(g[0].rows.map((r) => r.item.id)).toEqual(['c', 'a', 'd']);
+    // «a» lleva 3 de 4: no baja con lo cogido, va arriba (aún falta una).
+    expect(g[0].rows.map((r) => r.item.id)).toEqual(['a', 'c', 'd']);
+    expect(g[0].rows.map((r) => r.partial)).toEqual([true, false, false]);
     expect(g[1].rows.map((r) => r.state)).toEqual(['lost', 'ok']);
-    expect(unitsLabel(g[0].rows[1])).toBe('3 de 4');
-    expect(unitsLabel(g[0].rows[0])).toBe('×12');
+    expect(unitsLabel(g[0].rows[0])).toBe('3 de 4');
+    expect(unitsLabel(g[0].rows[1])).toBe('×12');
   });
 
-  it('«solo lo que falta» deja lo pendiente y lo no encontrado', () => {
+  it('«solo lo que falta» deja lo pendiente, lo no encontrado y lo cogido a medias', () => {
     const g = siteGroups(m(), 'ida', { onlyMissing: true });
-    expect(g.map((x) => x.rows.map((r) => r.item.id))).toEqual([['c'], ['b']]);
+    expect(g.map((x) => x.rows.map((r) => r.item.id))).toEqual([
+      ['a', 'c'],
+      ['b'],
+    ]);
   });
 });
 

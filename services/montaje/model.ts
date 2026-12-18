@@ -838,6 +838,8 @@ export interface MaterialRow {
   state: RowState;
   mark?: ItemMark;
   expected: number;
+  /** Cogida, pero no todas sus unidades («3 de 4»): aún falta algo. */
+  partial: boolean;
 }
 
 export interface SiteGroup {
@@ -846,13 +848,17 @@ export interface SiteGroup {
   stats: TripStats;
 }
 
-/** Lo que no aparece, arriba; luego lo pendiente; lo hecho, al final. */
-const STATE_RANK: Record<RowState, number> = {
-  lost: 0,
-  pending: 1,
-  ok: 2,
-  skip: 3,
-};
+/**
+ * Lo que no aparece, arriba; luego lo cogido a medias («3 de 4», aparte: aún
+ * falta algo); luego lo pendiente; lo hecho, al final.
+ */
+const rank = (r: MaterialRow): number =>
+  r.partial ? 1 : { lost: 0, pending: 2, ok: 3, skip: 4 }[r.state];
+
+/** Cogida con menos unidades de las que tocan. */
+export function isPartial(mark: ItemMark | undefined, expected: number) {
+  return mark?.s === 'ok' && mark.n !== undefined && mark.n < expected;
+}
 
 /**
  * El material por sitio, en el orden de la lista, con lo que falta arriba y
@@ -873,20 +879,25 @@ export function siteGroups(
   const groups: SiteGroup[] = [];
   for (const [site, items] of bySite) {
     const rows = items
-      .map((item) => ({
-        item,
-        state: rowState(m, trip, item.id),
-        mark: m.marks[trip][item.id],
-        expected: expectedUnits(m, trip, item),
-      }))
+      .map((item): MaterialRow => {
+        const mark = m.marks[trip][item.id];
+        const expected = expectedUnits(m, trip, item);
+        return {
+          item,
+          state: rowState(m, trip, item.id),
+          mark,
+          expected,
+          partial: isPartial(mark, expected),
+        };
+      })
       .filter(
-        (r) => !o.onlyMissing || r.state === 'pending' || r.state === 'lost',
+        (r) =>
+          !o.onlyMissing ||
+          r.partial ||
+          r.state === 'pending' ||
+          r.state === 'lost',
       )
-      .sort(
-        (a, b) =>
-          STATE_RANK[a.state] - STATE_RANK[b.state] ||
-          a.item.order - b.item.order,
-      );
+      .sort((a, b) => rank(a) - rank(b) || a.item.order - b.item.order);
     if (o.onlyMissing && rows.length === 0) continue;
     groups.push({ site, rows, stats: statsOf(m, trip, items) });
   }
@@ -905,7 +916,7 @@ export function withSite(sites: string[], site?: string): string[] {
 
 /** «3 de 4» si se cogieron menos; si no, las unidades. */
 export function unitsLabel(r: MaterialRow): string {
-  if (r.mark?.s === 'ok' && r.mark.n !== undefined && r.mark.n < r.expected) {
+  if (r.partial && r.mark?.n !== undefined) {
     return `${r.mark.n} de ${r.expected}`;
   }
   return `×${r.expected}`;
