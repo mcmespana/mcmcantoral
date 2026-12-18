@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-18 18:30 — Arreglo urgente: el directo del evento con clave `vs26` ya se puede dirigir y seguir
+
+- **Arreglado**: «Dirigir» el directo de Villancicos Solidarios 2026 decía
+  «No se pudo abrir el directo. ¿Hay conexión?» aunque la hubiera. La clave
+  del evento en `songs/cantoralConfig` es `vs26`, y la app solo aceptaba 4
+  cifras o un id de coro con guion (`ensayos-2026` sí valía): la rechazaba
+  antes de tocar la red. Pasaba igual al seguir y en la letra del público.
+  Ahora vale también la clave con nombre de un evento (letras, cifras y
+  guiones entre medias, 3-48), en una sola regla: `utils/liveKeys.ts`
+  (`__tests__/liveKeys.test.ts`). Las claves con nombre guardan sus apuntes,
+  como las de coro.
+
 ## 2026-12-17 17:45 — Arreglo: el himno (y cualquier canción con un apunte huérfano) ya abre
 
 - **Arreglado**: al abrir una canción con un apunte «huérfano» (su línea
