@@ -187,7 +187,7 @@ function materialTable(rows: MaterialRow[], trip: Trip): string {
         r.mark?.note ?? '',
         r.item.note ?? '',
       ].filter(Boolean);
-      return `<tr class="${r.state === 'ok' || r.state === 'skip' ? 'done' : ''}">${statusCell(r)}<td>${esc(r.item.name)}${
+      return `<tr class="${(r.state === 'ok' && !r.partial) || r.state === 'skip' ? 'done' : ''}">${statusCell(r)}<td>${esc(r.item.name)}${
         r.item.extra ? ' <small>(añadido)</small>' : ''
       }${notes.length ? `<span class="note">${esc(notes.join(' · '))}</span>` : ''}</td><td class="cat">${esc(
         categoryLabel(r.item.cat),

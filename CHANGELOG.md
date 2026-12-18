@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-18 19:55 — Material: lo cogido a medias («3 de 4») se queda arriba, aparte
+
+En la lista de material de un montaje, una cosa cogida con menos unidades de las
+que tocan ya no baja con lo cogido: sube arriba de su sitio, en su propio bloque,
+sin atenuar y con «Falta 1». También sale en «Solo lo que falta» y en el informe
+deja de pintarse como hecha. `siteGroups` (`services/montaje/model.ts`) marca la
+fila con `partial`.
+
 ## 2026-12-18 18:30 — Arreglo urgente: el directo del evento con clave `vs26` ya se puede dirigir y seguir
 
 - **Arreglado**: «Dirigir» el directo de Villancicos Solidarios 2026 decía
