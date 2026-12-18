@@ -15,6 +15,9 @@ import {
   progressOf,
   removeTeam,
   renameSite,
+  moveItemsToSite,
+  planDrop,
+  reorderRows,
   setIn,
   siteGroups,
   sitesOf,
@@ -195,6 +198,51 @@ describe('material', () => {
       ['a', 'c'],
       ['b'],
     ]);
+  });
+});
+
+describe('mover material de sitio', () => {
+  const ids = (x: Montaje) =>
+    reorderRows(x).map((r) => (r.k === 'site' ? `#${r.site}` : r.item.id));
+  const after = (cs: Change[]) =>
+    parseMontaje('vs26', applied(RAW, cs) as typeof RAW);
+
+  it('la lista para ordenar: por sitio y por orden', () => {
+    expect(ids(m())).toEqual(['#Iglesia', 'a', 'c', 'd', '#Almacén', 'b', 'e']);
+  });
+
+  it('«Mover a…»: al final del otro sitio, en su orden', () => {
+    const x = after(moveItemsToSite('vs26', m(), ['a', 'c', 'b'], 'Almacén'));
+    expect(ids(x)).toEqual(['#Iglesia', 'd', '#Almacén', 'b', 'e', 'a', 'c']);
+    expect(moveItemsToSite('vs26', m(), ['b'], 'Almacén')).toEqual([]);
+    // A un sitio nuevo, también.
+    const y = after(moveItemsToSite('vs26', m(), ['d'], 'Furgo'));
+    expect(ids(y)).toEqual([
+      '#Iglesia',
+      'a',
+      'c',
+      '#Almacén',
+      'b',
+      'e',
+      '#Furgo',
+      'd',
+    ]);
+  });
+
+  it('arrastrar a otro sitio: entre sus vecinas, sin mover los sitios', () => {
+    const rows = reorderRows(m());
+    // «c» (2) entre «b» y «e»: en la lista sin «c», «e» está en el 5.
+    const x = after(planDrop('vs26', m(), rows, 2, 5));
+    expect(ids(x)).toEqual(['#Iglesia', 'a', 'd', '#Almacén', 'b', 'c', 'e']);
+    // «e» (6) arriba del todo de Iglesia: sigue siendo el primer sitio.
+    const y = after(planDrop('vs26', m(), rows, 6, 1));
+    expect(ids(y)).toEqual(['#Iglesia', 'e', 'a', 'c', 'd', '#Almacén', 'b']);
+    // «b» (5) encima de la cabecera de Almacén: pasa al final de Iglesia, y
+    // Almacén sigue después aunque se haya ido su primera cosa.
+    const z = after(planDrop('vs26', m(), rows, 5, 4));
+    expect(ids(z)).toEqual(['#Iglesia', 'a', 'c', 'd', 'b', '#Almacén', 'e']);
+    // Una cabecera no se arrastra.
+    expect(planDrop('vs26', m(), rows, 0, 3)).toEqual([]);
   });
 });
 

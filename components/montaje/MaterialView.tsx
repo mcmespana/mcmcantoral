@@ -397,36 +397,23 @@ export default function MaterialView({
             })
           }
         />
-        <View style={styles.listFooter}>
-          {onAddFromInventario ? (
-            <Pressable
-              onPress={onAddFromInventario}
-              style={({ pressed }) => [
-                styles.footerBtn,
-                pressed && styles.rowPressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <MaterialIcons name="inventory" size={22} color={t.accentText} />
-              <Text style={styles.footerBtnText}>Del inventario</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            onPress={onNewSite}
-            style={({ pressed }) => [
-              styles.footerBtn,
-              pressed && styles.rowPressed,
-            ]}
-            accessibilityRole="button"
-          >
-            <MaterialIcons
-              name="create-new-folder"
-              size={22}
-              color={t.accentText}
-            />
-            <Text style={styles.footerBtnText}>Nuevo sitio</Text>
-          </Pressable>
-        </View>
+        <FooterTiles
+          styles={styles}
+          buttons={[
+            onAddFromInventario && {
+              key: 'inv',
+              icon: 'inventory',
+              label: 'Del inventario',
+              onPress: onAddFromInventario,
+            },
+            {
+              key: 'site',
+              icon: 'create-new-folder',
+              label: 'Nuevo sitio',
+              onPress: onNewSite,
+            },
+          ]}
+        />
       </SheetScrollView>
     );
   }
@@ -437,6 +424,8 @@ export default function MaterialView({
         sections={sections}
         keyExtractor={(r) => r.item.id}
         contentInsetAdjustmentBehavior="automatic"
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
         stickySectionHeadersEnabled={false}
         contentContainerStyle={[styles.list, { paddingBottom: bottomSpace }]}
         ListHeaderComponent={
@@ -539,70 +528,36 @@ export default function MaterialView({
           ) : undefined
         }
         ListFooterComponent={
-          <View style={styles.listFooter}>
-            {onAddFromInventario ? (
-              <Pressable
-                onPress={onAddFromInventario}
-                style={({ pressed }) => [
-                  styles.footerBtn,
-                  pressed && styles.rowPressed,
-                ]}
-                accessibilityRole="button"
-              >
-                <MaterialIcons
-                  name="inventory"
-                  size={22}
-                  color={t.accentText}
-                />
-                <Text style={styles.footerBtnText}>Del inventario</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={() => onAddItem()}
-              style={({ pressed }) => [
-                styles.footerBtn,
-                pressed && styles.rowPressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <MaterialIcons
-                name="playlist-add"
-                size={22}
-                color={t.accentText}
-              />
-              <Text style={styles.footerBtnText}>Añadir a la lista</Text>
-            </Pressable>
-            <Pressable
-              onPress={onNewSite}
-              style={({ pressed }) => [
-                styles.footerBtn,
-                pressed && styles.rowPressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <MaterialIcons
-                name="create-new-folder"
-                size={22}
-                color={t.accentText}
-              />
-              <Text style={styles.footerBtnText}>Nuevo sitio</Text>
-            </Pressable>
-            <Pressable
-              onPress={onImport}
-              style={({ pressed }) => [
-                styles.footerBtn,
-                pressed && styles.rowPressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <MaterialIcons
-                name="upload-file"
-                size={22}
-                color={t.accentText}
-              />
-              <Text style={styles.footerBtnText}>Importar CSV</Text>
-            </Pressable>
-          </View>
+          <FooterTiles
+            styles={styles}
+            buttons={[
+              {
+                key: 'add',
+                icon: 'playlist-add',
+                label: 'Añadir a la lista',
+                onPress: () => onAddItem(),
+                main: true,
+              },
+              onAddFromInventario && {
+                key: 'inv',
+                icon: 'inventory',
+                label: 'Del inventario',
+                onPress: onAddFromInventario,
+              },
+              {
+                key: 'site',
+                icon: 'create-new-folder',
+                label: 'Nuevo sitio',
+                onPress: onNewSite,
+              },
+              {
+                key: 'csv',
+                icon: 'upload-file',
+                label: 'Importar CSV',
+                onPress: onImport,
+              },
+            ]}
+          />
         }
       />
       <ContextMenuSheet
@@ -612,6 +567,58 @@ export default function MaterialView({
         actions={groupActions}
       />
     </>
+  );
+}
+
+interface TileButton {
+  key: string;
+  icon: keyof typeof MaterialIcons.glyphMap;
+  label: string;
+  onPress: () => void;
+  /** La acción principal: en ámbar. */
+  main?: boolean;
+}
+
+/** Los botones del final de la lista, en baldosas de dos en dos. */
+function FooterTiles({
+  buttons,
+  styles,
+}: {
+  buttons: (TileButton | false | undefined | null)[];
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const t = useTheme();
+  return (
+    <View style={styles.listFooter}>
+      {buttons
+        .filter((b): b is TileButton => !!b)
+        .map((b) => (
+          <Pressable
+            key={b.key}
+            onPress={b.onPress}
+            style={({ pressed }) => [
+              styles.tile,
+              b.main && styles.tileMain,
+              pressed && styles.rowPressed,
+            ]}
+            accessibilityRole="button"
+          >
+            <View style={[styles.tileIcon, b.main && styles.tileIconMain]}>
+              <MaterialIcons
+                name={b.icon}
+                size={22}
+                color={b.main ? t.onAccent : t.accentText}
+              />
+            </View>
+            <Text
+              style={[styles.tileText, b.main && styles.tileTextMain]}
+              numberOfLines={2}
+            >
+              {b.label}
+            </Text>
+          </Pressable>
+        ))}
+    </View>
   );
 }
 
@@ -733,14 +740,33 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.sm,
       marginTop: spacing.lg,
     },
-    footerBtn: {
+    tile: {
+      flexBasis: '47%',
+      flexGrow: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      minHeight: TouchTarget.live,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.md,
+      minHeight: TouchTarget.live + spacing.sm,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm,
+      borderRadius: radii.lg,
       backgroundColor: t.card,
     },
-    footerBtnText: { ...typography.button, color: t.accentText },
+    tileMain: { backgroundColor: t.accentSoft },
+    tileIcon: {
+      width: 40,
+      height: 40,
+      borderRadius: radii.pillFull,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.accentSoft,
+    },
+    tileIconMain: { backgroundColor: t.accent },
+    tileText: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.text,
+      flex: 1,
+    },
+    tileTextMain: { color: t.accentText },
   });

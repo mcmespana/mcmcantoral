@@ -12,8 +12,10 @@
  * - Una línea con el recorrido; lo que el documento no asegura, en ámbar.
  * - A la derecha, el botón de estado de 56 pt.
  *
- * En fila (móvil) o en **tira** (`strip`, iPad: como los faders de la mesa,
- * de cuatro en cuatro). Lo que dice sale de `tarjetaCanal` (lógica pura).
+ * En fila (móvil), en **tira** (`strip`, iPad: como los faders de la mesa,
+ * de cuatro en cuatro) o en **tarjeta** (`tarjeta`, 18/12/2026: más alta,
+ * con cada dato en su casilla: micro, caja, mesa, destino, DCA). Lo que dice
+ * sale de `tarjetaCanal` (lógica pura).
  */
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -49,6 +51,8 @@ export interface CanalCardProps {
   /** Para un DCA: cuántos canales lleva. */
   dcaCount?: number;
   strip?: boolean;
+  /** Tarjeta de verdad: cada dato con su etiqueta. */
+  tarjeta?: boolean;
   selected?: boolean;
   /** Seleccionando varios: si está elegido (sin él, no se selecciona). */
   checked?: boolean;
@@ -130,6 +134,77 @@ export default function CanalCard(p: CanalCardProps) {
   ) : null;
 
   const sel = (p.selected || p.checked) && styles.selected;
+
+  if (p.tarjeta) {
+    const campos = camposTarjeta(c, p.sec, p.medio, x.dca, x.sub);
+    return (
+      <View style={[styles.card, x.libre && styles.libre, sel]}>
+        <View style={styles.cardHead}>
+          <Pressable
+            onPress={p.onPress}
+            onLongPress={quieto ? undefined : p.onOpciones}
+            accessibilityRole="button"
+            accessibilityLabel={a11y}
+            style={({ pressed }) => [
+              styles.cardHeadMain,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.cardHero,
+                quieto && styles.muted,
+                x.heroDuda && { color: t.accentText },
+              ]}
+              numberOfLines={1}
+            >
+              {x.hero}
+            </Text>
+            <View style={styles.flex}>
+              <View style={styles.titleLine}>
+                <Text
+                  style={[styles.title, x.libre && styles.muted]}
+                  numberOfLines={2}
+                >
+                  {x.titulo}
+                </Text>
+                {aviso}
+              </View>
+              {x.sub ? (
+                <Text style={styles.sub} numberOfLines={2}>
+                  {x.sub}
+                </Text>
+              ) : null}
+            </View>
+          </Pressable>
+          {boton}
+        </View>
+        {campos.length ? (
+          <Pressable
+            onPress={p.onPress}
+            accessible={false}
+            style={styles.campos}
+          >
+            {campos.map((f) => (
+              <View key={f.k} style={styles.campo}>
+                <Text style={styles.campoK}>{f.k}</Text>
+                <Text
+                  style={[
+                    styles.campoV,
+                    f.mono && styles.rutaMono,
+                    f.duda && { color: t.accentText },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {f.v}
+                </Text>
+              </View>
+            ))}
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
 
   if (p.strip) {
     return (
@@ -217,6 +292,38 @@ export default function CanalCard(p: CanalCardProps) {
   );
 }
 
+/** Las casillas de la tarjeta: lo que tenga el canal, con su etiqueta. */
+function camposTarjeta(
+  c: Canal,
+  sec: Seccion,
+  medio: string | undefined,
+  dca: string,
+  /** Lo que ya dice debajo del nombre: no se repite en una casilla. */
+  sub = '',
+): { k: string; v: string; mono?: boolean; duda?: boolean }[] {
+  const duda = (v?: string) => !!v && /\?|revisar/i.test(v);
+  const out: { k: string; v: string; mono?: boolean; duda?: boolean }[] = [];
+  const add = (k: string, v: string | undefined, mono?: boolean) => {
+    const t = (v ?? '').trim();
+    if (t && t !== '-' && t !== '—') out.push({ k, v: t, mono, duda: duda(t) });
+  };
+  if (sec.k === 'salidas') {
+    add('Destino', c.destino);
+    add('Salida de la mesa', c.mesa, true);
+    add('Por la caja', c.manguera, true);
+    add('Cable', medio ?? c.medio);
+  } else {
+    const m = (medio ?? c.medio ?? '').trim();
+    if (m && !sub.includes(m)) add('Micro / medio', m);
+    add('Destino', c.destino);
+    add('Caja', c.manguera, true);
+    add('Mesa', c.mesa, true);
+    add('DCA', dca.replace(/^DCA\s*/, ''));
+  }
+  for (const [k, v] of Object.entries(c.extra ?? {})) add(k, v);
+  return out;
+}
+
 /** «QU-PAC D2 → IP22», con lo dudoso en ámbar. */
 function Ruta({ tramos, duda }: { tramos: Tramo[]; duda: string }) {
   return (
@@ -254,13 +361,62 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     selected: { backgroundColor: t.cardSelected },
     libre: { backgroundColor: 'transparent' },
+    // El fader (F12, E3): estrecho, que el nombre se lleve el sitio.
     hero: {
-      ...typography.h3,
+      ...typography.subhead,
+      fontWeight: '700',
       color: t.text,
       fontFamily: mono,
       fontVariant: ['tabular-nums'],
-      width: 52,
+      width: 38,
     },
+    card: {
+      backgroundColor: t.card,
+      borderRadius: radii.lg,
+      padding: spacing.md,
+      paddingRight: spacing.xs,
+      paddingTop: spacing.sm,
+      gap: spacing.sm,
+    },
+    cardHead: { flexDirection: 'row', alignItems: 'center' },
+    cardHeadMain: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      alignSelf: 'stretch',
+    },
+    cardHero: {
+      ...typography.caption,
+      fontWeight: '800',
+      color: t.accentText,
+      fontFamily: mono,
+      fontVariant: ['tabular-nums'],
+      backgroundColor: t.accentSoft,
+      borderRadius: radii.sm,
+      paddingHorizontal: spacing.xs + 2,
+      paddingVertical: 2,
+      overflow: 'hidden',
+      alignSelf: 'flex-start',
+      marginTop: 3,
+    },
+    campos: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: spacing.sm,
+      columnGap: spacing.md,
+      paddingRight: spacing.sm,
+      paddingTop: spacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.separator,
+    },
+    campo: { flexBasis: '44%', flexGrow: 1, gap: 1 },
+    campoK: {
+      ...typography.caption,
+      color: t.textMuted,
+      fontWeight: '600',
+    },
+    campoV: { ...typography.subhead, color: t.text },
     check: {
       width: TouchTarget.live,
       height: TouchTarget.live,

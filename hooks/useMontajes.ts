@@ -27,6 +27,9 @@ import {
   removeTask,
   removeTeam,
   renameSite,
+  moveItemsToSite,
+  planDrop,
+  type ReorderRow,
   nextMark,
   setMark,
   setPhase,
@@ -192,6 +195,16 @@ export function useMontaje(id: string) {
       },
       deleteItem(itemId: string) {
         apply(removeItem(id, itemId));
+      },
+      /** Pasar varias cosas a otro sitio («Mover a…»). */
+      moveToSite(itemIds: string[], site: string) {
+        const m = current();
+        if (m) apply(moveItemsToSite(id, m, itemIds, site));
+      },
+      /** Soltar una cosa arrastrada (`reorderRows`): de sitio y de orden. */
+      drop(rows: ReorderRow[], from: number, to: number) {
+        const m = current();
+        if (m) apply(planDrop(id, m, rows, from, to));
       },
       importRows(rows: CsvMaterialRow[], mode: 'add' | 'replace') {
         const m = current();
