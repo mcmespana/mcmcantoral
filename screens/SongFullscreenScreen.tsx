@@ -47,7 +47,11 @@ import {
   pedalHintScript,
   pedalPageScript,
 } from '@/utils/pedalPage';
-import { emitPedalKey, parseSheetPedalKey } from '@/utils/pedalHub';
+import {
+  emitPedalKey,
+  parseSheetPedalKey,
+  scheduleRegrab,
+} from '@/utils/pedalHub';
 import { createEdgeConfirm, edgeHint } from '@/utils/pedalKeys';
 import { TouchTarget } from '@/constants/theme';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -871,6 +875,8 @@ function SongFullscreenBody({
             onLoadEnd={() => {
               autoScroll.handleWebViewLoad();
               setNativeLoads((n) => n + 1);
+              // Hoja nueva (otra canción): el foco del teclado, al pedal.
+              scheduleRegrab(150);
             }}
             onMessage={handleMessage}
           />

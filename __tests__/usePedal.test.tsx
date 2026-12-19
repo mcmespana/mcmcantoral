@@ -4,7 +4,7 @@
  * (react-native-volume-manager) con el interruptor remoto D-17.
  * `useFocusEffect` va mockeado como un efecto normal.
  */
-import { AppState } from 'react-native';
+import { AppState, TextInput } from 'react-native';
 import { act, renderHook } from '@testing-library/react-native';
 import { usePedal } from '@/hooks/usePedal';
 import {
@@ -15,6 +15,7 @@ import {
   emitPedalKey,
   REGRAB_DELAY_MS,
   resetPedalHubForTests,
+  WATCHDOG_MS,
   type PedalKeyEvent,
 } from '@/utils/pedalHub';
 
@@ -207,6 +208,99 @@ describe('varias pantallas y el foco', () => {
       });
       expect(mockStop).toHaveBeenCalledTimes(1);
       expect(mockStart).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // Dos pulsaciones muy seguidas (19/12/2026): pedir el foco con la tecla
+  // aún abajo perdía su suelta y el pedal se quedaba mudo.
+  it('no pide el foco con una tecla abajo: espera a que se suelte', async () => {
+    jest.useFakeTimers();
+    try {
+      const onAction = jest.fn();
+      await renderHook(() => usePedal({ enabled: true, onAction }));
+      await act(async () => {
+        jest.runOnlyPendingTimers();
+      });
+      mockStart.mockClear();
+      press('ArrowDown');
+      await act(async () => {
+        jest.advanceTimersByTime(REGRAB_DELAY_MS / 2);
+      });
+      key('ArrowDown', 'press'); // la segunda, enseguida
+      await act(async () => {
+        jest.advanceTimersByTime(REGRAB_DELAY_MS * 3);
+      });
+      expect(mockStart).not.toHaveBeenCalled();
+      key('ArrowDown', 'release');
+      await act(async () => {
+        jest.advanceTimersByTime(REGRAB_DELAY_MS);
+      });
+      expect(mockStart).toHaveBeenCalledTimes(1);
+      expect(onAction.mock.calls.map((c) => c[0])).toEqual(['next', 'next']);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('el vigilante vuelve a pedir el foco si el pedal lleva un rato callado', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderHook(() => usePedal({ enabled: true, onAction: jest.fn() }));
+      await act(async () => {
+        jest.advanceTimersByTime(REGRAB_DELAY_MS);
+      });
+      mockStart.mockClear();
+      await act(async () => {
+        jest.advanceTimersByTime(WATCHDOG_MS);
+      });
+      expect(mockStart).toHaveBeenCalledTimes(1);
+      // Con una tecla abajo, no.
+      key('ArrowDown', 'press');
+      mockStart.mockClear();
+      await act(async () => {
+        jest.advanceTimersByTime(WATCHDOG_MS);
+      });
+      expect(mockStart).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('escribiendo en un campo, el vigilante no le quita el foco', async () => {
+    jest.useFakeTimers();
+    const spy = jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue({} as never);
+    try {
+      await renderHook(() => usePedal({ enabled: true, onAction: jest.fn() }));
+      await act(async () => {
+        jest.advanceTimersByTime(REGRAB_DELAY_MS);
+      });
+      mockStart.mockClear();
+      await act(async () => {
+        jest.advanceTimersByTime(WATCHDOG_MS * 2);
+      });
+      expect(mockStart).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('sin nadie escuchando, el vigilante se calla', async () => {
+    jest.useFakeTimers();
+    try {
+      const { unmount } = await renderHook(() =>
+        usePedal({ enabled: true, onAction: jest.fn() }),
+      );
+      await unmount();
+      mockStart.mockClear();
+      await act(async () => {
+        jest.advanceTimersByTime(WATCHDOG_MS * 3);
+      });
+      expect(mockStart).not.toHaveBeenCalled();
     } finally {
       jest.useRealTimers();
     }

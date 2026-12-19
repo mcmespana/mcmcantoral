@@ -1,6 +1,10 @@
 import { Palette, SheetPalette } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { emitPedalKey, parseSheetPedalKey } from '@/utils/pedalHub';
+import {
+  emitPedalKey,
+  parseSheetPedalKey,
+  scheduleRegrab,
+} from '@/utils/pedalHub';
 import {
   PEDAL_KEY_FORWARD_SCRIPT,
   pedalHintScript,
@@ -501,6 +505,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
         onLoadEnd={() => {
           readyRef.current = true;
           setReady(true);
+          // Hoja nueva (otra canción): el foco del teclado, al pedal.
+          if (pedalKeys) scheduleRegrab(150);
           runScroll(scrollTo, webViewRef.current, null);
           const s = pendingStyleRef.current;
           if (s && webViewRef.current) {

@@ -4,6 +4,22 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-19 02:06 — Pedal: dos pulsaciones muy seguidas ya no lo dejan mudo
+
+Con el arreglo de antes iba bien, pero **dos pulsaciones muy seguidas** lo
+volvían a dejar sin responder hasta salir y volver a entrar.
+
+- La app volvía a pedir el foco del teclado 60 ms después de cada suelta; si
+  la segunda pulsación caía ahí, se perdía su suelta. Ahora **espera a que se
+  suelte la tecla** (`scheduleRegrab`).
+- Una «repetición» que llega tarde ya no se ignora: es otra pulsación cuya
+  suelta se perdió (`REPEAT_FIRST_MS`/`REPEAT_NEXT_MS` en `createPedalGesture`).
+  Antes podían ignorarse todas las siguientes.
+- **Vigilante** (`WATCHDOG_MS`, 2,5 s): mientras una pantalla escucha el pedal
+  y lleva un rato callado, vuelve a pedir el foco (no si hay una tecla abajo ni
+  si se está escribiendo en un campo). Y al cargar la hoja de otra canción.
+  Como mucho ese rato sordo; nunca hay que salir y volver a entrar.
+
 ## 2026-12-19 01:50 — Pedal: ya no se queda mudo tras la primera pulsación; «pulsa otra vez» al final
 
 Probado en un iPad 7 con un **iRig BlueTurn**: el pedal valía **una vez por

@@ -18,8 +18,12 @@
  * - **Todos oían todo.** Los `usePedal` desactivados (la pantalla de debajo
  *   de Ajustes o de la pantalla completa) también pasaban página. Ahora solo
  *   la de arriba de la pila.
+ * - **Dos pulsaciones muy seguidas lo dejaban mudo otra vez** (19/12/2026):
+ *   pedir el foco con la tecla aún abajo perdía su suelta. Ahora se espera a
+ *   que se suelte, y un vigilante (`WATCHDOG_MS`) lo vuelve a pedir solo si
+ *   el pedal lleva un rato callado: nada de salir y volver a entrar.
  */
-import { Platform } from 'react-native';
+import { AppState, Platform, TextInput } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 import { logger } from '@/utils/logger';
 import { normalizeKeyCode, type PedalPlatform } from '@/utils/pedalKeys';
@@ -50,6 +54,16 @@ const PLATFORM: PedalPlatform =
 
 /** Tras soltar, cuánto se espera para volver a pedir el foco (ms). */
 export const REGRAB_DELAY_MS = 60;
+/**
+ * Cada cuánto el vigilante vuelve a pedir el foco mientras alguien escucha
+ * (ms). Por si se fue sin que llegara ninguna tecla (otra vista, la hoja al
+ * recargar): como mucho, ese rato sordo.
+ */
+export const WATCHDOG_MS = 2500;
+/** El vigilante no toca nada si hubo una tecla hace menos de esto (ms). */
+export const WATCHDOG_QUIET_MS = 800;
+/** Una tecla «abajo» sin noticias desde hace esto se da por soltada (ms). */
+export const HELD_STALE_MS = 2500;
 
 type RawKey = { key?: string | number | null; repeat?: boolean } | null;
 interface KeyEventModule {
@@ -126,7 +140,28 @@ let source: PedalKeySource | null | undefined;
 let unsubscribe: (() => void) | null = null;
 let listening = false;
 let regrabTimer: ReturnType<typeof setTimeout> | null = null;
+let watchdog: ReturnType<typeof setInterval> | null = null;
 const stack: PedalConsumer[] = [];
+/** Teclas abajo ahora mismo (código → última noticia) y la última tecla. */
+const held = new Map<string, number>();
+let lastKeyAt = 0;
+
+function keyHeld(now = Date.now()): boolean {
+  for (const [code, at] of held) {
+    if (now - at > HELD_STALE_MS) held.delete(code);
+    else return true;
+  }
+  return false;
+}
+
+/** ¿Se está escribiendo en un campo? Entonces el foco es suyo. */
+function typing(): boolean {
+  try {
+    return TextInput.State?.currentlyFocusedInput?.() != null;
+  } catch {
+    return false;
+  }
+}
 
 function getSource(): PedalKeySource | null {
   if (source === undefined) {
@@ -154,6 +189,10 @@ function clearRegrab() {
 }
 
 function dispatch(e: PedalKeyEvent) {
+  const t = Date.now();
+  lastKeyAt = t;
+  if (e.phase === 'press') held.set(e.code, t);
+  else held.delete(e.code);
   const top = stack[stack.length - 1];
   if (!top) return;
   top.onKey(e);
@@ -169,14 +208,33 @@ function startListening() {
   if (listening) return;
   listening = true;
   safely('escuchar el teclado', src.start);
+  startWatchdog();
 }
 
 function stopListening() {
   const src = getSource();
   clearRegrab();
+  stopWatchdog();
   if (!src || !listening) return;
   listening = false;
   safely('dejar de escuchar el teclado', src.stop);
+}
+
+function startWatchdog() {
+  if (PLATFORM === 'web' || watchdog != null) return;
+  watchdog = setInterval(() => {
+    if (!listening || regrabTimer != null) return;
+    const app: unknown = AppState.currentState;
+    if (typeof app === 'string' && app !== 'active') return;
+    const t = Date.now();
+    if (t - lastKeyAt < WATCHDOG_QUIET_MS || keyHeld(t) || typing()) return;
+    regrabPedal();
+  }, WATCHDOG_MS);
+}
+
+function stopWatchdog() {
+  if (watchdog != null) clearInterval(watchdog);
+  watchdog = null;
 }
 
 /**
@@ -194,13 +252,18 @@ export function regrabPedal(): void {
   });
 }
 
-/** `regrabPedal` un momento después (y una sola vez si se piden varias). */
+/**
+ * `regrabPedal` un momento después (y una sola vez si se piden varias). Con
+ * una tecla abajo espera a que se suelte: cambiar el foco a media pulsación
+ * perdía la suelta y el pedal se quedaba mudo.
+ */
 export function scheduleRegrab(ms = REGRAB_DELAY_MS): void {
   if (PLATFORM === 'web' || !listening) return;
   clearRegrab();
   regrabTimer = setTimeout(() => {
     regrabTimer = null;
-    regrabPedal();
+    if (keyHeld()) scheduleRegrab(REGRAB_DELAY_MS);
+    else regrabPedal();
   }, ms);
 }
 
@@ -256,9 +319,12 @@ export function resetPedalHubForTests(
   next: PedalKeySource | null | undefined = undefined,
 ): void {
   clearRegrab();
+  stopWatchdog();
   unsubscribe?.();
   unsubscribe = null;
   listening = false;
   stack.length = 0;
+  held.clear();
+  lastKeyAt = 0;
   source = next;
 }
