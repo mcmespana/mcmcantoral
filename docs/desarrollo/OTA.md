@@ -11,7 +11,8 @@
 
 Una OTA (EAS Update) es **el bundle JS entero del commit publicado**, no solo
 tu cambio. Lo recibe **todo binario instalado con la misma `runtimeVersion`**
-(hoy `1.1.0`, en `app.json`; la 1.0.0 es la de tiendas hasta que salga la nueva) que mire ese canal. Dos consecuencias:
+(hoy `1.1.0`, en `app.json`; la 1.1 está en el App Store desde el 16/12/2026,
+y quien no haya actualizado sigue en la 1.0.0) que mire ese canal. Dos consecuencias:
 
 - Si el JS del commit necesita un módulo nativo que el binario de las tiendas
   no tiene, la app **crashea** al arrancar con esa OTA.
@@ -59,12 +60,14 @@ PR → main ──merge→ preview ──(se prueba en el iPhone del usuario)─
 > **Cambio de `runtimeVersion` (1.0.0 → 1.1.0, 13/12/2026)**: la última OTA
 > para los binarios 1.0.0 es `cd1fe3e8`. Desde `8b9d332c` las tres ramas
 > (`main`, `preview`, `production`) están en la línea **1.1.0**; sus OTA solo
-> las reciben las builds 1.1.0, que **aún no existen en tiendas**. Los
+> las reciben las builds 1.1.0 (en el App Store desde el **16/12/2026**;
+> en Google Play, compruébalo en la consola antes de darlo por hecho). Los
 > binarios 1.0.0 (también con el canal alpha) ya no reciben nada nuevo: un
 > arreglo urgente para ellos va por una rama `hotfix/ota-rt-1.0.0` (sección
 > «OTA a una versión vieja») desde `cd1fe3e8`. Ojo: el push a `production`
 > con `[skip-ota]` en el rango no publica; el de `preview` sí pudo hacerlo
-> (el guard de preview es distinto) y salió una OTA 1.1.0 que nadie recibe.
+> (el guard de preview es distinto) y salió una OTA 1.1.0 que entonces no
+> recibía nadie.
 >
 > Ojo: si el push a `preview` arrastra commits con `[skip-ota]` pero lo
 > nativo del commit es **idéntico al de `production`** (ya está en el

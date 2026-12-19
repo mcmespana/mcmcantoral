@@ -73,7 +73,7 @@ https://github.com/mcmespana/mcmapp` para comparar y traer cambios.
 | iOS bundle id          | `com.familiaconsolacion.mcmapp`                | `com.familiaconsolacion.mcmcantoral`                                                                                    |
 | Android package        | `com.mcmespana.mcmapp`                         | `com.mcmespana.mcmcantoral`                                                                                             |
 | EAS project            | `aa9f2d3a-…`                                   | **nuevo** (`eas init`), y su `updates.url`                                                                              |
-| `ascAppId` (eas.json)  | `6753905393`                                   | el de la app nueva en App Store Connect                                                                                 |
+| `ascAppId` (eas.json)  | `6753905393`                                   | `6838954378`, el de la app nueva en App Store Connect                                                                   |
 | Versión / runtime      | 2.5.1                                          | **1.0.0**                                                                                                               |
 | Web                    | `mcm.expo.app`                                 | **`mcmcantoral.expo.app`** (D-13)                                                                                       |
 | Universal links        | `applinks:mcm.expo.app` (`/playlist`, `/coro`) | los del dominio nuevo                                                                                                   |
