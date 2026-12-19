@@ -1,6 +1,10 @@
 import { Palette, SheetPalette } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { emitPedalKey, parseSheetPedalKey } from '@/utils/pedalHub';
+import {
+  emitPedalKey,
+  parseSheetPedalKey,
+  scheduleRegrab,
+} from '@/utils/pedalHub';
 import {
   PEDAL_KEY_FORWARD_SCRIPT,
   pedalHintScript,
@@ -21,6 +25,7 @@ import {
   swapBodyScript,
   type SongView,
 } from '@/utils/songDisplayBridge';
+import { logger } from '@/utils/logger';
 
 interface SongDisplayProps {
   songHtml: string;
@@ -227,6 +232,11 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   // el efecto de abajo los mande. Se ajusta durante el render (el patrón de
   // React para "cambiar estado cuando cambia una prop").
   const [ready, setReady] = useState(false);
+  // Si el sistema cierra el proceso del WebView (iOS lo hace con poca
+  // memoria, tras horas de directo en un iPad viejo), la hoja se queda
+  // congelada o en blanco y no responde a nada: ni pasar página ni el pedal.
+  // Se vuelve a montar (otra `key`) con lo que se estaba viendo (19/12/2026).
+  const [webKey, setWebKey] = useState(0);
   const [view, setView] = useState<SongView>({
     loaded: songHtml,
     key: docKey,
@@ -388,6 +398,14 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     );
   }, [useInset, topInset]);
 
+  const reviveSheet = () => {
+    logger.warn('[hoja] el sistema cerró el WebView de la letra: se recarga');
+    readyRef.current = false;
+    setReady(false);
+    setView((v) => ({ ...v, loaded: v.shown, swaps: 0 }));
+    setWebKey((k) => k + 1);
+  };
+
   if (isLoading) {
     return (
       <View
@@ -468,6 +486,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       }
     >
       <WebView
+        key={webKey}
         ref={webViewRef}
         // El HTML se carga inline (`source={{html}}`) → resuelve como
         // about:blank; no hay navegación legítima dentro de la canción
@@ -498,9 +517,13 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
             }
           : {})}
         onMessage={(event) => handleRawMessage(event.nativeEvent.data)}
+        onContentProcessDidTerminate={reviveSheet}
+        onRenderProcessGone={reviveSheet}
         onLoadEnd={() => {
           readyRef.current = true;
           setReady(true);
+          // Hoja nueva (otra canción): el foco del teclado, al pedal.
+          if (pedalKeys) scheduleRegrab(150);
           runScroll(scrollTo, webViewRef.current, null);
           const s = pendingStyleRef.current;
           if (s && webViewRef.current) {

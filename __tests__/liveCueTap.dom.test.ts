@@ -85,25 +85,48 @@ describe('liveCueTapScript', () => {
     document.removeEventListener('click', apunteTap);
   });
 
-  it('en páginas: un toque pasa página tras esperar; el doble, no', () => {
+  it('en páginas, en el tercio del medio: un toque pasa página tras esperar; el doble, no', () => {
     document.body.classList.add('paged');
     const page = jest.fn(() => true);
     (window as any).__SONG_LAYOUT__ = { page };
     const sheetClick = jest.fn();
     document.addEventListener('click', sheetClick);
     run(liveCueTapScript(true));
+    const mid = window.innerWidth / 2;
 
-    tap(sec(0), 900);
+    tap(sec(0), mid);
     expect(sheetClick).not.toHaveBeenCalled();
     jest.advanceTimersByTime(DOUBLE_TAP_MS + 10);
     expect(page).toHaveBeenCalledWith(1);
 
     page.mockClear();
-    tap(sec(0), 900);
-    tap(sec(0), 905);
+    tap(sec(0), mid);
+    tap(sec(0), mid + 5);
     jest.advanceTimersByTime(DOUBLE_TAP_MS + 10);
     expect(page).not.toHaveBeenCalled();
     expect(posted).toEqual([{ type: 'live-section-dbltap', index: 0 }]);
+    document.removeEventListener('click', sheetClick);
+  });
+
+  it('en páginas, en los lados: cada toque pasa página al momento, aunque sean dos seguidos', () => {
+    // Un iPad lento: se toca otra vez «porque no pasaba» y el doble toque
+    // se comía las dos (19/12/2026).
+    document.body.classList.add('paged');
+    const page = jest.fn(() => true);
+    (window as any).__SONG_LAYOUT__ = { page };
+    const sheetClick = jest.fn();
+    document.addEventListener('click', sheetClick);
+    run(liveCueTapScript(true));
+    const right = window.innerWidth - 20;
+
+    tap(sec(0), right);
+    tap(sec(0), right + 2);
+    expect(sheetClick).toHaveBeenCalledTimes(2);
+    tap(sec(0), 20);
+    expect(sheetClick).toHaveBeenCalledTimes(3);
+    jest.advanceTimersByTime(DOUBLE_TAP_MS + 10);
+    expect(page).not.toHaveBeenCalled();
+    expect(posted).toEqual([]);
     document.removeEventListener('click', sheetClick);
   });
 });

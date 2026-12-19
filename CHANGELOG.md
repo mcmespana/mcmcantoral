@@ -19,6 +19,49 @@
 - Tarjetas: el fader va en una plaquita neutra debajo del nombre y cada
   casilla (micro, destino, caja, mesa, DCA) lleva su iconito.
 
+## 2026-12-19 02:10 — Víspera de Villancicos: directo blindado, estribillos con scroll y la hoja que no se cuelga
+
+- **El directo siempre arranca con la clave del panel**: la clave que llega en
+  `songs/cantoralConfig` (`event.liveKey`) se da por buena tal cual, se escriba
+  como se escriba (`trustLiveKey`); solo se rechaza si no se puede usar como
+  nodo de Firebase (`isSafeDbKey`). Las claves con «_» también valen. Si aun
+  así falla, el aviso dice por qué («Internet no contesta» o «La clave de este
+  directo no vale. Revisa la del evento en MCM Panel») y no un genérico
+  (`liveStartErrorText`). Un test comprueba que la clave de la semilla vale.
+- **Estribillos plegados con scroll**: con «Plegar estribillos repetidos», una
+  repetición solo sigue plegada si su estribillo entero se ve en la misma
+  pantalla; si no, sale desplegada (`unfoldScroll`, zona espejo, DIV-048). En
+  páginas ya era así (DIV-047).
+- **La hoja se recupera sola** si el sistema cierra el WebView de la letra tras
+  mucho rato abierta (iPad 6/7): se vuelve a montar en vez de quedarse en
+  blanco o sin pasar de página, y lo apunta en Sentry (DIV-049).
+- **Pasar página dirigiendo**: en páginas, un toque en el tercio izquierdo o
+  derecho pasa la página al momento; solo el centro espera al doble toque que
+  marca la sección (antes cada toque esperaba y, tocando deprisa, se comía
+  páginas).
+- **Menos remaquetado en directo**: en páginas, la barra de avisos del directo
+  solo agranda el hueco de abajo dentro de la misma canción (no lo encoge y
+  vuelve a crecer con cada aviso), así la hoja no se recalcula entera cada vez
+  (`hooks/useLiveSpace.ts`).
+- Los estilos de la pantalla completa, a `screens/song-fullscreen/styles.ts`
+  (el fichero pasaba de 1000 líneas; no cambia nada).
+- Semilla del catálogo al día (321 canciones).
+
+## 2026-12-19 02:06 — Pedal: dos pulsaciones muy seguidas ya no lo dejan mudo
+
+Con el arreglo de antes iba bien, pero **dos pulsaciones muy seguidas** lo
+volvían a dejar sin responder hasta salir y volver a entrar.
+
+- La app volvía a pedir el foco del teclado 60 ms después de cada suelta; si
+  la segunda pulsación caía ahí, se perdía su suelta. Ahora **espera a que se
+  suelte la tecla** (`scheduleRegrab`).
+- Una «repetición» que llega tarde ya no se ignora: es otra pulsación cuya
+  suelta se perdió (`REPEAT_FIRST_MS`/`REPEAT_NEXT_MS` en `createPedalGesture`).
+  Antes podían ignorarse todas las siguientes.
+- **Vigilante** (`WATCHDOG_MS`, 2,5 s): mientras una pantalla escucha el pedal
+  y lleva un rato callado, vuelve a pedir el foco (no si hay una tecla abajo ni
+  si se está escribiendo en un campo). Y al cargar la hoja de otra canción.
+  Como mucho ese rato sordo; nunca hay que salir y volver a entrar.
 ## 2026-12-19 01:50 — Mapeo: «#N» es la toma física y «IPN» el canal
 
 - La revisión del mapeo de direcciones ya no toma `#21` por una errata de

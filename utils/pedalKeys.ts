@@ -136,7 +136,19 @@ export interface PedalGestureOptions {
   /** Inyectables para probar sin reloj real. */
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
+  now?: () => number;
 }
+
+/**
+ * Repeticiones del teclado con la tecla abajo: la primera llega tras el
+ * retardo del sistema (≤ ~0,6 s) y las demás, seguidas. Una «repetición»
+ * que llega más tarde no lo es: es otra pulsación cuya suelta se perdió (la
+ * hoja de iPadOS marca así la siguiente pulsación si no vio soltarse la
+ * anterior). Sin este tope, el pedal se quedaba mudo para siempre con dos
+ * pulsaciones muy seguidas (usuario, 19/12/2026).
+ */
+export const REPEAT_FIRST_MS = 1000;
+export const REPEAT_NEXT_MS = 600;
 
 export interface PedalGesture {
   /**
@@ -175,12 +187,16 @@ export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
   const clearTimer =
     opts.clearTimer ??
     ((id) => clearTimeout(id as ReturnType<typeof setTimeout>));
+  const now = opts.now ?? (() => Date.now());
 
   let active: {
     code: string;
     short: 'next' | 'prev';
     fired: boolean;
     timer: unknown;
+    /** Última vez que llegó (pulsación o repetición) y cuántas repeticiones. */
+    lastAt: number;
+    repeats: number;
   } | null = null;
 
   const clear = () => {
@@ -192,8 +208,17 @@ export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
     press(code, repeat = false) {
       const short = keyToAction(code);
       if (!short) return;
+      const t = now();
       if (active) {
-        if (repeat) return; // la misma tecla, aún abajo
+        if (repeat && active.code === code) {
+          // La misma tecla, aún abajo… si llega a su ritmo.
+          const limit = active.repeats > 0 ? REPEAT_NEXT_MS : REPEAT_FIRST_MS;
+          if (t - active.lastAt <= limit) {
+            active.lastAt = t;
+            active.repeats += 1;
+            return;
+          }
+        }
         // Se perdió la suelta de la anterior: se da por soltada.
         const prev = active;
         clear();
@@ -203,10 +228,24 @@ export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
       if (!(ms > 0)) {
         opts.onAction(short);
         // Marcamos la tecla como «usada» para ignorar repeticiones hasta soltar.
-        active = { code, short, fired: true, timer: null };
+        active = {
+          code,
+          short,
+          fired: true,
+          timer: null,
+          lastAt: t,
+          repeats: 0,
+        };
         return;
       }
-      const state = { code, short, fired: false, timer: null as unknown };
+      const state = {
+        code,
+        short,
+        fired: false,
+        timer: null as unknown,
+        lastAt: t,
+        repeats: 0,
+      };
       state.timer = setTimer(() => {
         if (active !== state) return;
         state.fired = true;

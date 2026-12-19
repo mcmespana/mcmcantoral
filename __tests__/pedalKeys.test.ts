@@ -113,6 +113,31 @@ describe('pulsación corta y larga', () => {
     g.release('ArrowUp');
     expect(out).toEqual(['next', 'next', 'prev']);
   });
+  it('repeticiones a su ritmo: se ignoran aunque se alargue la pulsación', () => {
+    const { g, out } = setup();
+    g.press('ArrowDown');
+    jest.advanceTimersByTime(500);
+    g.press('ArrowDown', true); // la primera, tras el retardo del sistema
+    for (let i = 0; i < 20; i++) {
+      jest.advanceTimersByTime(50);
+      g.press('ArrowDown', true);
+    }
+    g.release('ArrowDown');
+    expect(out).toEqual(['nextSong']);
+  });
+  // Dos pulsaciones muy seguidas (19/12/2026): la hoja marcaba «repetida»
+  // la siguiente porque no vio soltarse la anterior, y se ignoraban todas.
+  it('una «repetición» que llega tarde es otra pulsación: no bloquea', () => {
+    const { g, out } = setup();
+    g.press('ArrowDown'); // su suelta se perdió
+    jest.advanceTimersByTime(700); // sale la larga
+    for (let i = 0; i < 3; i++) {
+      jest.advanceTimersByTime(1200);
+      g.press('ArrowDown', true);
+      g.release('ArrowDown');
+    }
+    expect(out).toEqual(['nextSong', 'next', 'next', 'next']);
+  });
   it('tras una larga sin suelta, la siguiente pulsación vuelve a valer', () => {
     const { g, out } = setup();
     g.press('ArrowDown');
