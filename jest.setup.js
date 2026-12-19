@@ -130,7 +130,8 @@ jest.mock('react-native-zeroconf', () => ({
   })),
 }));
 
-// Pedal (`hooks/usePedal.ts`): teclas y botones de volumen, sin módulo nativo.
+// Pedal: la centralita (`utils/pedalHub.ts`) no encuentra el módulo nativo
+// `ExpoKeyEvent` en Jest y no escucha; esto queda por si algo importa la librería.
 jest.mock('expo-key-event', () => ({
   useKeyEventListener: () => ({
     startListening: jest.fn(),

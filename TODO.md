@@ -406,7 +406,9 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 - [ ] Izan como colaborador del repo.
 - [ ] Probar un **pedal real** en iPad y en Android (`04` §8.6) y los
       botones de volumen como pedal (iOS: norma 2.5.9; si Apple se queja,
-      `cantoralConfig.volumeButtons.ios = false`).
+      `cantoralConfig.volumeButtons.ios = false`). iPad 7 + iRig BlueTurn
+      (19/12): se quedaba mudo tras la primera pulsación; arreglado por OTA
+      (`utils/pedalHub.ts`), **falta confirmarlo** en el iPad y probar Android.
 - [ ] **Ensayo con el router del evento** y 10+ móviles (`04` §5.3): una sola
       red, sin aislamiento de clientes, mDNS permitido. Probar también el
       relevo (apagar el equipo base a mitad) y «Los dos» sin internet.

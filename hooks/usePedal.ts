@@ -2,11 +2,14 @@
  * `usePedal`: pedal Bluetooth, teclado y (opcional) botones de volumen como
  * pasapáginas (`04-directo.md` §8, D-17).
  *
- * - Teclas: `expo-key-event` (vista nativa con el foco en iOS/Android, y
- *   `keydown` en web, que la propia librería ya resuelve). Un campo de texto,
- *   un modal o una hoja le roban el foco: por eso se vuelve a escuchar al
- *   volver la app a primer plano, al enfocarse la pantalla y cuando la
- *   pantalla llama a `relisten()` (p. ej. al cerrar un modal).
+ * - Teclas: la centralita `utils/pedalHub.ts` (vista nativa oculta de
+ *   `expo-key-event` en iOS/Android, ventana en web, y lo que reenvía la
+ *   hoja). Solo recibe teclas el `usePedal` activo de más arriba: el de
+ *   Ajustes por encima de la canción, la pantalla completa por encima del
+ *   detalle. Un campo de texto, un modal o una hoja le roban el foco a la
+ *   vista oculta: por eso se vuelve a pedir al volver la app a primer plano,
+ *   al enfocarse la pantalla, cuando la pantalla llama a `relisten()` (p. ej.
+ *   al cerrar un modal) y, tras cada pulsación, la centralita sola.
  * - Volumen: `react-native-volume-manager`, con el indicador del sistema
  *   escondido mientras está activo y restaurado (junto con el volumen que
  *   había) al salir. Solo si el ajuste local está encendido Y el interruptor
@@ -18,7 +21,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { useKeyEventListener } from 'expo-key-event';
 import {
   addVolumeListener,
   getVolume,
@@ -30,10 +32,14 @@ import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { usePedalSettings } from '@/hooks/usePedalSettings';
 import { logger } from '@/utils/logger';
 import {
+  acquirePedal,
+  regrabPedal,
+  type PedalConsumer,
+} from '@/utils/pedalHub';
+import {
   createPedalGesture,
   createVolumeGesture,
   DEFAULT_LONG_PRESS_MS,
-  normalizeKeyCode,
   volumeAllowedRemotely,
   type PedalAction,
   type PedalPlatform,
@@ -91,60 +97,30 @@ export function usePedal({
   const volumeActive =
     enabled && volumeWanted && volumeAllowedRemotely(config, PLATFORM);
 
-  const { startListening, stopListening } = useKeyEventListener(
-    (event) => {
-      const code = normalizeKeyCode(event.key, PLATFORM);
-      if (event.eventType === 'press') {
-        // `repeat` solo viene con captureModifiers; el gesto ya ignora repetidos.
-        gesture.press(code);
-      } else {
-        gesture.release(code);
-      }
+  // Lo que recibe de la centralita (estable: la pila guarda este objeto).
+  const [consumer] = useState<PedalConsumer>(() => ({
+    onKey: (e) => {
+      if (!enabledRef.current) return;
+      if (e.phase === 'press') gesture.press(e.code, e.repeat);
+      else gesture.release(e.code);
     },
-    {
-      listenOnMount: false,
-      listenToRelease: true,
-      captureModifiers: true,
-      preventReload: true,
-    },
-  );
-
-  // Las funciones de la librería cambian de identidad al cambiar el listener
-  // (web): se guardan en refs para no reenganchar en cada render.
-  const startRef = useRef(startListening);
-  const stopRef = useRef(stopListening);
-  useEffect(() => {
-    startRef.current = startListening;
-    stopRef.current = stopListening;
-  });
+    onYield: () => gesture.cancel(),
+  }));
 
   const relisten = useCallback(() => {
     if (!enabledRef.current) return;
-    try {
-      stopRef.current();
-      startRef.current();
-    } catch (e) {
-      logger.warn('Pedal: no se pudo volver a escuchar el teclado', e);
-    }
+    regrabPedal();
   }, []);
 
-  // Activar/desactivar.
+  // Activar/desactivar: coger el pedal y soltarlo.
   useEffect(() => {
     if (!enabled) return;
-    try {
-      startRef.current();
-    } catch (e) {
-      logger.warn('Pedal: no se pudo escuchar el teclado', e);
-    }
+    const release = acquirePedal(consumer);
     return () => {
       gesture.cancel();
-      try {
-        stopRef.current();
-      } catch (e) {
-        logger.warn('Pedal: no se pudo dejar de escuchar el teclado', e);
-      }
+      release();
     };
-  }, [enabled, gesture]);
+  }, [enabled, gesture, consumer]);
 
   // Volver a primer plano: el foco se pierde al ir y venir.
   useEffect(() => {

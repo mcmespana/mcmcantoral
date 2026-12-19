@@ -895,6 +895,9 @@ function SongDetailBody({
     onNextSong: () => handleSwipeRight(),
     onPrevSong: () => handleSwipeLeft(),
     onStep: extras.pedalStep,
+    // Al final de la canción, «pulsa otra vez»; sin canción al lado, «no hay».
+    canGo: (dir) => (dir > 0 ? nb.next : nb.prev) !== null,
+    songKey: filename,
   });
   // Coro - LÍDER: al abrir otra canción, o si cambia su letra.
   useLiveSongPublish({ filename, content }, () => publishToChoir());
@@ -958,6 +961,8 @@ function SongDetailBody({
               : insets.top + 44
         }
         pageRequest={pedal.pageRequest}
+        pedalKeys
+        pedalHint={pedal.hint}
         liveCueTap={extras.liveCueTap}
         liveAutoPage={live.prefs.autoPage}
         // Pasar página marca con un parpadeo solo, sin anillo.

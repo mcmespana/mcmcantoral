@@ -392,6 +392,15 @@ Plan:
    apagarlo en iOS sin build si la revisión se queja.
 6. **Probar con un pedal real en iPad y en Android** antes de dar por
    buena la fase (está pendiente desde `PLAN_HOJA_CANCION.md`).
+   **19/12/2026, iPad 7 + iRig BlueTurn**: valía una vez por canción. En
+   iPadOS el foco se va de la vista oculta a la hoja tras la primera flecha
+   (lo que temía el «Plan B»). Arreglo sin código nativo: centralita
+   `utils/pedalHub.ts` (una escucha con recuento, solo la pantalla de arriba
+   recibe, recupera el foco tras cada pulsación) y la hoja reenvía sus
+   teclas (`PEDAL_KEY_FORWARD_SCRIPT`). Si aun así fallara, queda el Plan B.
+7. **Fin de la canción** (usuario, 19/12/2026): el pedal no cambia de canción
+   a la primera; avisa «Pulsa otra vez para pasar a la siguiente canción» y
+   cambia con la segunda (4 s, `createEdgeConfirm`). La larga, directa.
 
 ## 9. Tamaño y pantalla en directo
 
