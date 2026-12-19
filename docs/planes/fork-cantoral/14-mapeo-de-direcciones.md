@@ -60,7 +60,8 @@ la revisión con IA.
 **La de la app** (`services/mapeo/revisar.ts`), al momento y sin red:
 
 - una entrada de mesa, un canal de caja o una salida usados dos veces;
-- `#21` donde los demás ponen `IP21`; `IP39-4o` (letra o por cero);
+- una **toma física** de la mesa usada dos veces (`#12`); `IP39-4o` (letra o por cero);
+  `#21` a secas (dice la toma, no el IP: §4.1);
 - dudas del documento (`¿B2?`, `B4?`, `??`, «revisar…»), celdas a medias
   (`.`);
 - un canal sin DCA cuando el resto de su grupo lo lleva (y el DCA que
@@ -70,6 +71,22 @@ la revisión con IA.
 
 Cada hallazgo dice qué pasa, va a sus canales y, si se puede, trae
 **«Arreglar»** con el valor sugerido.
+
+### 4.1 `#N` e `IPN` (19/12)
+
+En la columna de la mesa, **`#N` es la toma física** (el conector de la mesa
+donde se enchufa) e **`IPN` el canal digital** (input processing) al que se
+patchea: `#12 - IP29` = se enchufa en la 12 y suena en el IP29 (usuario,
+19/12; antes la app tomaba `#21` por una errata de `IP21`). La revisión
+(`entradasMesa`, `tomaMesa`):
+
+- los **canales IP** repetidos, como antes (`#12 - IP29` cuenta como IP29);
+- las **tomas físicas** repetidas: la de `#N` en la columna de la mesa o en
+  el destino (`Mesa #9`); sin ella, la del patch de fábrica (IP12 → toma 12).
+  Lo que llega por QU-PAC (caja digital) no ocupa tomas; las estéreo (`ST3`)
+  y los rangos (`IP39-40`) tampoco. Error si las dos filas dicen su toma;
+  aviso si una se supone («Pon «#toma - IP»»);
+- `#21` a secas es duda, con arreglo `#21 - IP21`.
 
 **La de la IA** (`services/mapeo/ia.ts` → función `revisarMapeo`,
 `functions/mapeoIa.js`):
