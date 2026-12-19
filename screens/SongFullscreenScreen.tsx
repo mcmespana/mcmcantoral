@@ -42,7 +42,13 @@ import LiveLayer from '@/components/live/LiveLayer';
 import LiveFlash from '@/components/live/LiveFlash';
 import { usePedal } from '@/hooks/usePedal';
 import { useLiveCueTap } from '@/hooks/useLiveCueTap';
-import { pedalPageScript } from '@/utils/pedalPage';
+import {
+  PEDAL_KEY_FORWARD_SCRIPT,
+  pedalHintScript,
+  pedalPageScript,
+} from '@/utils/pedalPage';
+import { emitPedalKey, parseSheetPedalKey } from '@/utils/pedalHub';
+import { createEdgeConfirm, edgeHint } from '@/utils/pedalKeys';
 import { TouchTarget } from '@/constants/theme';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { h } from '@/utils/haptics';
@@ -634,10 +640,50 @@ function SongFullscreenBody({
     if (isWeb) (iframeRef.current?.contentWindow as any)?.eval?.(abc.script);
     else webViewRef.current?.injectJavaScript(abc.script);
   }, [abc.script, webDocKey, nativeLoads]);
+  // Pedal al final (o al principio) de la canción: la primera vez se avisa
+  // («Pulsa otra vez…», dentro de la hoja: aquí los toasts quedan debajo del
+  // modal) y la segunda, en el mismo sentido y a tiempo, cambia de canción.
+  const [edge] = useState(() => createEdgeConfirm());
+  useEffect(() => {
+    edge.reset();
+  }, [song.filename, edge]);
+  const onPedalEdge = useCallback(
+    (dir: 1 | -1) => {
+      const say = (text: string) =>
+        webViewRef.current?.injectJavaScript(pedalHintScript(text));
+      // Quien sigue el directo no cambia de canción (la pone quien dirige).
+      if (following) return;
+      const target = index === null ? -1 : index + dir;
+      const can = !!list && target >= 0 && target < list.length;
+      if (!can) {
+        edge.reset();
+        h.limit();
+        say(edgeHint(dir, false));
+        return;
+      }
+      if (edge.hit(dir) === 'go') go(dir);
+      else {
+        h.select();
+        say(edgeHint(dir, true));
+      }
+    },
+    [edge, following, list, index, go],
+  );
   const handleMessage = useCallback(
     (event: { nativeEvent: { data: string } }) => {
       try {
         const msg = JSON.parse(event.nativeEvent.data);
+        // Teclas que se ha quedado la hoja (iPadOS le da el foco): al pedal.
+        const key = parseSheetPedalKey(msg);
+        if (key) {
+          emitPedalKey(key);
+          return;
+        }
+        if (msg && msg.type === 'pageEdge') {
+          poke();
+          onPedalEdge(msg.dir === -1 ? -1 : 1);
+          return;
+        }
         if (abc.onMessage(msg)) return;
         if (msg && msg.type === 'sheet-touch') {
           poke();
@@ -653,7 +699,7 @@ function SongFullscreenBody({
       }
       autoScroll.handleWebViewMessage(event);
     },
-    [go, autoScroll, poke, abc],
+    [go, autoScroll, poke, abc, onPedalEdge],
   );
   useEffect(() => {
     if (!isWeb) return;
@@ -736,10 +782,12 @@ function SongFullscreenBody({
       if (a === 'nextSong') go(1);
       else if (a === 'prevSong') go(-1);
       else if (cueTap.pedalStep(a === 'next' ? 1 : -1)) return;
-      else
+      else {
+        edge.step(a === 'next' ? 1 : -1);
         webViewRef.current?.injectJavaScript(
-          pedalPageScript(a === 'next' ? 1 : -1, 'sheet-nav'),
+          pedalPageScript(a === 'next' ? 1 : -1, 'pageEdge'),
         );
+      }
     },
   });
   useKeyboardShortcut(PAGE_NEXT_KEYS, () => pageOrGo(1), pagedKeys);
@@ -816,6 +864,9 @@ function SongFullscreenBody({
             showsVerticalScrollIndicator={false}
             contentInsetAdjustmentBehavior="never"
             automaticallyAdjustContentInsets={false}
+            // Las teclas que le lleguen a la hoja, al pedal (en iPadOS el
+            // foco se va a ella tras la primera flecha).
+            injectedJavaScriptBeforeContentLoaded={PEDAL_KEY_FORWARD_SCRIPT}
             injectedJavaScript={AUTO_SCROLL_CONTROLLER_JS}
             onLoadEnd={() => {
               autoScroll.handleWebViewLoad();

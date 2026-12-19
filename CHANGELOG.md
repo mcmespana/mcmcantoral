@@ -4,6 +4,31 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-19 01:50 — Pedal: ya no se queda mudo tras la primera pulsación; «pulsa otra vez» al final
+
+Probado en un iPad 7 con un **iRig BlueTurn**: el pedal valía **una vez por
+canción** (pasaba una canción o una página y luego nada hasta salir y volver a
+entrar; en Ajustes → Pedal la prueba se quedaba en «Siguiente»).
+
+- **Por qué**: en iPadOS, tras la primera flecha el foco del teclado se iba de
+  la vista oculta de `expo-key-event` a la hoja (WebView), que se quedaba las
+  teclas: el ↓ hacía un poco de scroll y el atril pasaba sus páginas, pero no
+  de canción. Además todos los `usePedal` oían todas las teclas (también los
+  desactivados: la pantalla de debajo de Ajustes o de la pantalla completa) y
+  cualquiera que se desactivaba apagaba la escucha de todos.
+- **Arreglo** (solo JS): centralita nueva `utils/pedalHub.ts` — una sola
+  escucha con recuento, las teclas solo a la pantalla de arriba, y tras cada
+  pulsación la vista oculta vuelve a pedir el foco. La hoja (detalle y
+  pantalla completa) **reenvía a la app las teclas que le lleguen**
+  (`PEDAL_KEY_FORWARD_SCRIPT`). Una suelta perdida ya no deja el pedal
+  bloqueado (`createPedalGesture`).
+- **Al final de la canción, «Pulsa otra vez para pasar a la siguiente
+  canción»** (y «…volver a la anterior» al principio), en grande en el centro
+  de la hoja; la segunda pulsación en 4 s cambia (`createEdgeConfirm`). Sin
+  canción al lado: «No hay canción siguiente». Si la canción cabe y solo
+  sobra un poco de scroll, ya cuenta como final (antes la primera pulsación
+  solo bajaba ese poco). La pulsación larga sigue saltando de canción directa.
+
 ## 2026-12-18 23:55 — Material: arrastrar entre sitios y botones nuevos; mapeo en tarjetas
 
 - **Material**: eligiendo varias en el móvil, la barra ya no sale cortada:

@@ -139,8 +139,16 @@ export interface PedalGestureOptions {
 }
 
 export interface PedalGesture {
-  /** Tecla pulsada (código ya normalizado). Los repetidos del teclado se ignoran. */
-  press: (code: string) => void;
+  /**
+   * Tecla pulsada (código ya normalizado). `repeat` = repetición del teclado
+   * con la tecla aún abajo (Android y la web lo saben; iOS no repite): se
+   * ignora. Una pulsación NUEVA con otra aún «abajo» es que se perdió la
+   * suelta de aquella (el foco se fue a otra vista): la vieja se da por
+   * soltada y la nueva cuenta. Antes se descartaba, y una sola suelta
+   * perdida dejaba el pedal mudo hasta salir de la pantalla (iPad con un
+   * iRig BlueTurn, 19/12/2026).
+   */
+  press: (code: string, repeat?: boolean) => void;
   /** Tecla soltada. */
   release: (code: string) => void;
   /** Descarta lo pendiente (al perder el foco o desactivar). */
@@ -157,8 +165,9 @@ export interface PedalGesture {
  * larga (`nextSong`/`prevSong`) y al soltar ya no sale nada más. Con umbral
  * ≤ 0 no hay pulsación larga y la corta sale al pulsar.
  *
- * Solo hay una tecla activa a la vez: una segunda pulsación sin soltar la
- * primera se descarta (un pedal no manda dos teclas a la vez).
+ * Solo hay una tecla activa a la vez (un pedal no manda dos teclas juntas):
+ * una pulsación nueva sin soltar la anterior cierra la anterior (su acción
+ * corta, si no había salido la larga) y empieza la nueva.
  */
 export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
   const opts = { ...initial };
@@ -180,10 +189,16 @@ export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
   };
 
   return {
-    press(code) {
+    press(code, repeat = false) {
       const short = keyToAction(code);
       if (!short) return;
-      if (active) return; // repetición del teclado o segunda tecla
+      if (active) {
+        if (repeat) return; // la misma tecla, aún abajo
+        // Se perdió la suelta de la anterior: se da por soltada.
+        const prev = active;
+        clear();
+        if (!prev.fired) opts.onAction(prev.short);
+      }
       const ms = opts.longPressMs();
       if (!(ms > 0)) {
         opts.onAction(short);
@@ -212,6 +227,64 @@ export function createPedalGesture(initial: PedalGestureOptions): PedalGesture {
       if (next.onAction) opts.onAction = next.onAction;
     },
   };
+}
+
+// ── Fin de la canción: pulsar otra vez para cambiar ────────────────────────
+
+/** Tiempo para la segunda pulsación que cambia de canción (ms). */
+export const EDGE_CONFIRM_MS = 4000;
+
+export interface EdgeConfirm {
+  /**
+   * El pedal llegó al final (o al principio) de la canción. `'arm'` = primera
+   * vez: avisar «pulsa otra vez»; `'go'` = segunda en el mismo sentido y a
+   * tiempo: cambiar de canción.
+   */
+  hit: (dir: 1 | -1) => 'arm' | 'go';
+  /** Un paso del pedal: si va en el otro sentido, la espera se anula. */
+  step: (dir: 1 | -1) => void;
+  /** Olvida la espera (otra canción, otra pantalla). */
+  reset: () => void;
+}
+
+/**
+ * Pasar de canción con el pedal pide dos pulsaciones al llegar al borde: con
+ * la canción entera en pantalla una sola pulsación la cambiaba sin aviso (o
+ * desplazaba un poco y nada más), y en directo cambiar de canción la publica
+ * a todo el coro (usuario, 19/12/2026). La pulsación larga sigue saltando de
+ * canción directamente.
+ */
+export function createEdgeConfirm(
+  now: () => number = () => Date.now(),
+  windowMs: number = EDGE_CONFIRM_MS,
+): EdgeConfirm {
+  let armed: { dir: 1 | -1; at: number } | null = null;
+  return {
+    hit(dir) {
+      const t = now();
+      if (armed && armed.dir === dir && t - armed.at <= windowMs) {
+        armed = null;
+        return 'go';
+      }
+      armed = { dir, at: t };
+      return 'arm';
+    },
+    step(dir) {
+      if (armed && armed.dir !== dir) armed = null;
+    },
+    reset() {
+      armed = null;
+    },
+  };
+}
+
+/** Lo que se le dice a quien pisa el pedal en el borde de la canción. */
+export function edgeHint(dir: 1 | -1, canGo: boolean): string {
+  if (!canGo)
+    return dir > 0 ? 'No hay canción siguiente' : 'No hay canción anterior';
+  return dir > 0
+    ? 'Pulsa otra vez para pasar a la siguiente canción'
+    : 'Pulsa otra vez para volver a la canción anterior';
 }
 
 // ── Botones de volumen como pedal ──────────────────────────────────────────

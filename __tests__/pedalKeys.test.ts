@@ -1,6 +1,8 @@
 import {
   clampLongPressMs,
+  createEdgeConfirm,
   createPedalGesture,
+  edgeHint,
   createVolumeGesture,
   keyToAction,
   normalizeKeyCode,
@@ -84,8 +86,8 @@ describe('pulsación corta y larga', () => {
   it('ignora repeticiones del teclado y teclas que no son del pedal', () => {
     const { g, out } = setup();
     g.press('ArrowRight');
-    g.press('ArrowRight');
-    g.press('ArrowRight');
+    g.press('ArrowRight', true);
+    g.press('ArrowRight', true);
     g.press('KeyA');
     g.release('KeyA');
     g.release('ArrowRight');
@@ -95,9 +97,30 @@ describe('pulsación corta y larga', () => {
     const { g, out } = setup(0);
     g.press('Space');
     expect(out).toEqual(['next']);
-    g.press('Space');
+    g.press('Space', true);
     g.release('Space');
     expect(out).toEqual(['next']);
+  });
+  // iPad + iRig BlueTurn (19/12/2026): si la suelta se iba a otra vista, la
+  // tecla quedaba «abajo» para siempre y el pedal no volvía a responder.
+  it('una pulsación nueva sin la suelta de la anterior: cuentan las dos', () => {
+    const { g, out } = setup();
+    g.press('ArrowDown');
+    jest.advanceTimersByTime(100);
+    g.press('ArrowDown');
+    g.release('ArrowDown');
+    g.press('ArrowUp');
+    g.release('ArrowUp');
+    expect(out).toEqual(['next', 'next', 'prev']);
+  });
+  it('tras una larga sin suelta, la siguiente pulsación vuelve a valer', () => {
+    const { g, out } = setup();
+    g.press('ArrowDown');
+    jest.advanceTimersByTime(600);
+    expect(out).toEqual(['nextSong']);
+    g.press('ArrowDown');
+    g.release('ArrowDown');
+    expect(out).toEqual(['nextSong', 'next']);
   });
   it('cancel descarta la pulsación pendiente', () => {
     const { g, out } = setup();
@@ -106,6 +129,55 @@ describe('pulsación corta y larga', () => {
     jest.advanceTimersByTime(2000);
     g.release('ArrowLeft');
     expect(out).toEqual([]);
+  });
+});
+
+describe('fin de la canción: pulsar otra vez', () => {
+  function setup() {
+    let t = 0;
+    const e = createEdgeConfirm(() => t, 4000);
+    return { e, at: (ms: number) => (t = ms) };
+  }
+  it('la primera avisa y la segunda, en el mismo sentido, cambia', () => {
+    const { e, at } = setup();
+    expect(e.hit(1)).toBe('arm');
+    at(1500);
+    expect(e.hit(1)).toBe('go');
+    // Y vuelta a empezar.
+    expect(e.hit(1)).toBe('arm');
+  });
+  it('fuera de tiempo, otra vez aviso', () => {
+    const { e, at } = setup();
+    e.hit(1);
+    at(4001);
+    expect(e.hit(1)).toBe('arm');
+  });
+  it('en el otro sentido no cuenta', () => {
+    const { e } = setup();
+    e.hit(1);
+    expect(e.hit(-1)).toBe('arm');
+    expect(e.hit(1)).toBe('arm');
+  });
+  it('un paso atrás anula la espera; uno hacia delante no', () => {
+    const { e } = setup();
+    e.hit(1);
+    e.step(1);
+    expect(e.hit(1)).toBe('go');
+    e.hit(1);
+    e.step(-1);
+    expect(e.hit(1)).toBe('arm');
+  });
+  it('reset la olvida', () => {
+    const { e } = setup();
+    e.hit(-1);
+    e.reset();
+    expect(e.hit(-1)).toBe('arm');
+  });
+  it('textos', () => {
+    expect(edgeHint(1, true)).toMatch(/otra vez.*siguiente/);
+    expect(edgeHint(-1, true)).toMatch(/otra vez.*anterior/);
+    expect(edgeHint(1, false)).toBe('No hay canción siguiente');
+    expect(edgeHint(-1, false)).toBe('No hay canción anterior');
   });
 });
 

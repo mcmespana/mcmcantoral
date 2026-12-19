@@ -3,9 +3,9 @@
  * volumen como pedal, pasar de sección si diriges, zona de prueba y el aviso del teclado de iOS. Se mete
  * como `children` de `AjustesSheet`.
  *
- * La zona de prueba escucha el pedal por su cuenta (`usePedal`), así que la
- * pantalla de debajo debe pasar `enabled: false` a su propio `usePedal`
- * mientras la hoja esté abierta, o recibiría también las pulsaciones.
+ * La zona de prueba escucha el pedal por su cuenta (`usePedal`): al abrirse
+ * se pone encima en la centralita (`utils/pedalHub.ts`) y la pantalla de
+ * debajo deja de recibir las pulsaciones hasta que se cierra.
  */
 import React, { useCallback, useState } from 'react';
 import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
