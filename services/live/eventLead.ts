@@ -13,6 +13,22 @@
 import type { CantoralEvent } from '@/utils/cantoralConfig';
 import { contentHash, isValidPin } from './protocol';
 
+/**
+ * Qué se dice si no se pudo abrir el directo. Antes todo era «¿Hay
+ * conexión?», también cuando la conexión iba bien y lo que fallaba era la
+ * clave (18/12/2026): así no había por dónde tirar.
+ */
+export function liveStartErrorText(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e ?? '');
+  if (msg === 'timeout') {
+    return 'Internet no contesta y no se pudo abrir el directo. Prueba otra vez en un momento.';
+  }
+  if (/inv[aá]lid/i.test(msg)) {
+    return 'La clave de este directo no vale. Revisa la del evento en MCM Panel.';
+  }
+  return 'No se pudo abrir el directo. ¿Hay conexión?';
+}
+
 /** Lo que se dice si el código no casa (`09` §3). */
 export const BAD_EVENT_CODE = 'Ese no es el código del evento.';
 

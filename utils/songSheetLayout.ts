@@ -871,7 +871,7 @@ ${SHEET_ZOOM_JS}
     resetColumns(sheet);
     relayout();
     var pref = colsPref();
-    if (pref === 1) { setRotateHint(false); return; }
+    if (pref === 1) { setRotateHint(false); unfoldScroll(sheet); return; }
     // Si cabe a su tamaño, crece mientras quepa (\`SHEET_ZOOM_JS\`).
     var fit = pref === 0 && fitsWithin(window.innerHeight);
     if (fit) growSingle(sheet, window.innerHeight);
@@ -892,6 +892,8 @@ ${SHEET_ZOOM_JS}
     var rotate = pref === 0 && fitsRotated(sheet);
     relayout();
     setRotateHint(rotate);
+    // Con scroll: un estribillo plegado solo si se lee en su pantalla.
+    unfoldScroll(sheet);
   }
 
   var pending = false;

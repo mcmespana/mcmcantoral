@@ -4,6 +4,34 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-19 02:10 — Víspera de Villancicos: directo blindado, estribillos con scroll y la hoja que no se cuelga
+
+- **El directo siempre arranca con la clave del panel**: la clave que llega en
+  `songs/cantoralConfig` (`event.liveKey`) se da por buena tal cual, se escriba
+  como se escriba (`trustLiveKey`); solo se rechaza si no se puede usar como
+  nodo de Firebase (`isSafeDbKey`). Las claves con «_» también valen. Si aun
+  así falla, el aviso dice por qué («Internet no contesta» o «La clave de este
+  directo no vale. Revisa la del evento en MCM Panel») y no un genérico
+  (`liveStartErrorText`). Un test comprueba que la clave de la semilla vale.
+- **Estribillos plegados con scroll**: con «Plegar estribillos repetidos», una
+  repetición solo sigue plegada si su estribillo entero se ve en la misma
+  pantalla; si no, sale desplegada (`unfoldScroll`, zona espejo, DIV-048). En
+  páginas ya era así (DIV-047).
+- **La hoja se recupera sola** si el sistema cierra el WebView de la letra tras
+  mucho rato abierta (iPad 6/7): se vuelve a montar en vez de quedarse en
+  blanco o sin pasar de página, y lo apunta en Sentry (DIV-049).
+- **Pasar página dirigiendo**: en páginas, un toque en el tercio izquierdo o
+  derecho pasa la página al momento; solo el centro espera al doble toque que
+  marca la sección (antes cada toque esperaba y, tocando deprisa, se comía
+  páginas).
+- **Menos remaquetado en directo**: en páginas, la barra de avisos del directo
+  solo agranda el hueco de abajo dentro de la misma canción (no lo encoge y
+  vuelve a crecer con cada aviso), así la hoja no se recalcula entera cada vez
+  (`hooks/useLiveSpace.ts`).
+- Los estilos de la pantalla completa, a `screens/song-fullscreen/styles.ts`
+  (el fichero pasaba de 1000 líneas; no cambia nada).
+- Semilla del catálogo al día (321 canciones).
+
 ## 2026-12-19 01:50 — Pedal: ya no se queda mudo tras la primera pulsación; «pulsa otra vez» al final
 
 Probado en un iPad 7 con un **iRig BlueTurn**: el pedal valía **una vez por
