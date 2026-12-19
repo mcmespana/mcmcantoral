@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-19 01:50 — Mapeo: «#N» es la toma física y «IPN» el canal
+
+- La revisión del mapeo de direcciones ya no toma `#21` por una errata de
+  `IP21`: `#N` es la toma física de la mesa donde se enchufa e `IPN` el
+  canal digital al que se patchea (`#12 - IP29`).
+- Nuevo aviso: **dos canales en la misma toma física** (error si las dos
+  filas lo dicen; aviso si una se supone por el patch de fábrica). Lo que
+  llega por QU-PAC no ocupa tomas.
+- `#21` a secas pasa a duda, con arreglo `#21 - IP21`. La revisión con IA lo
+  sabe también (función, al volver a desplegarla).
+
 ## 2026-12-19 01:50 — Pedal: ya no se queda mudo tras la primera pulsación; «pulsa otra vez» al final
 
 Probado en un iPad 7 con un **iRig BlueTurn**: el pedal valía **una vez por

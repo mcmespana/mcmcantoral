@@ -2,14 +2,24 @@
  * Revisión automática de un mapeo (`14-mapeo-de-direcciones.md` §4): lo
  * que se puede ver sin IA porque las tablas son casi siempre las mismas.
  *
- * - **Error**: dos canales distintos en la misma entrada de la mesa (IP22) o
- *   en el mismo canal de una caja (QU-PAC · D2); dos salidas al mismo sitio.
- * - **Aviso**: lo que seguramente está mal: «#21» donde todos dicen «IP21»,
- *   «IP39-4o» con una letra o, un canal sin micro, «MTX 2» que dice «MTX1»,
+ * - **Error**: dos canales distintos en el mismo canal de la mesa (IP22), en
+ *   la misma toma física de la mesa (#12) o en el mismo canal de una caja
+ *   (QU-PAC · D2); dos salidas al mismo sitio.
+ * - **Aviso**: lo que seguramente está mal: «IP39-4o» con una letra o, un
+ *   choque que sale de suponer el patch de fábrica, un canal sin micro,
+ *   «MTX 2» que dice «MTX1»,
  *   un tom sin DCA cuando el resto de la batería va al 1, un canal de una
  *   caja con la letra de otra…
  * - **Duda**: lo que el propio documento deja en duda (`¿B2?`, `??`,
- *   «Revisar input mesa libre», un «.» de relleno).
+ *   «Revisar input mesa libre», un «.» de relleno), o una toma física
+ *   («#21») sin el canal al que va.
+ *
+ * En la columna de la mesa, **«#N» es la toma física** (el conector de la
+ * mesa donde se enchufa) e **«IPN» el canal digital** (input processing) al
+ * que se patchea: «#12 - IP29» = se enchufa en la 12 y suena en el IP29.
+ * Sin una de las dos se supone el patch de fábrica (toma N → IPN), y lo que
+ * sale de suponerlo es aviso, no error. Lo que llega por QU-PAC (o por otra
+ * caja digital) no ocupa tomas de la mesa.
  *
  * Cada hallazgo lleva sus canales (para ir a ellos) y, si se puede, un
  * arreglo de un toque. Lógica PURA: `__tests__/mapeoRevisar.test.ts`.
@@ -50,8 +60,9 @@ export function nombreCanal(c: Canal, sec?: Seccion): string {
 }
 
 /**
- * La entrada de la mesa, en limpio para comparar: «IP 22» → IP22,
- * «#21» → IP21 (adivinado), «IP39-4o» → IP39 e IP40.
+ * El canal de la mesa, en limpio para comparar: «IP 22» → IP22, «IP39-4o» →
+ * IP39 e IP40, «#12 - IP29» → IP29 (la «#12» es la toma física). Solo «#21»
+ * → IP21 supuesto (`guess`: el patch de fábrica, toma 21 → IP21).
  */
 export function entradasMesa(raw?: string): { keys: string[]; guess: boolean } {
   const v = sinDuda(raw).toUpperCase().replace(/\s+/g, '');
@@ -59,7 +70,9 @@ export function entradasMesa(raw?: string): { keys: string[]; guess: boolean } {
   const fixed = v.replace(/(\d)O\b/g, '$10').replace(/(\d)O(\d)/g, '$10$2');
   const hash = /^#(\d+)$/.exec(fixed);
   if (hash) return { keys: [`IP${Number(hash[1])}`], guess: true };
-  const rango = /^([A-Z]+)(\d+)-(?:[A-Z]+)?(\d+)$/.exec(fixed);
+  // «#12-IP29», «#23IP19»: la toma delante, el canal es lo de después.
+  const sinToma = fixed.replace(/^#\d+[-–—/:]*/, '');
+  const rango = /^([A-Z]+)(\d+)-(?:[A-Z]+)?(\d+)$/.exec(sinToma);
   if (rango) {
     const [, p, a, b] = rango;
     const lo = Number(a);
@@ -71,9 +84,31 @@ export function entradasMesa(raw?: string): { keys: string[]; guess: boolean } {
       };
     }
   }
-  const m = /^([A-Z]+)(\d+)$/.exec(fixed);
+  const m = /^([A-Z]+)(\d+)$/.exec(sinToma);
   if (m) return { keys: [`${m[1]}${Number(m[2])}`], guess: false };
-  return { keys: [fixed], guess: false };
+  return { keys: [sinToma], guess: false };
+}
+
+/** ¿Llega por una caja digital (QU-PAC, dSnake…)? No ocupa tomas de la mesa. */
+const porCajaDigital = (c: Canal): boolean =>
+  /qu-?pac|dsnake|d-snake|dx ?\d|ar\d{4}|digital/.test(fold(c.destino ?? ''));
+
+/**
+ * La toma física de la mesa donde se enchufa: «#12» en la columna de la mesa
+ * («#12 - IP29») o en el destino («Mesa #9», «Mesa #10+TLK»). Sin ella, en
+ * lo que llega a la propia mesa, la del patch de fábrica (IP12 → toma 12,
+ * `guess`). Las estéreo («ST3») y los rangos («IP39-40») no cuentan.
+ */
+export function tomaMesa(c: Canal): { toma: number; guess: boolean } | null {
+  const mesa = sinDuda(c.mesa).replace(/\s+/g, '');
+  const enMesa = /^#(\d+)/.exec(mesa);
+  if (enMesa) return { toma: Number(enMesa[1]), guess: false };
+  const enDestino = /^mesa\s*#\s*(\d+)/i.exec((c.destino ?? '').trim());
+  if (enDestino) return { toma: Number(enDestino[1]), guess: false };
+  if (porCajaDigital(c)) return null;
+  const ip = /^IP(\d+)$/i.exec(mesa.replace(/(\d)[oO]\b/g, '$10'));
+  if (ip) return { toma: Number(ip[1]), guess: true };
+  return null;
 }
 
 const hid = (...xs: string[]) => xs.join(':').replace(/[.#$/[\]\s]/g, '_');
@@ -118,7 +153,39 @@ export function revisar(m: Contenido): Hallazgo[] {
       nivel: guess ? 'aviso' : 'error',
       txt: `La entrada ${k} de la mesa está en ${list.length} canales: ${list
         .map((x) => `${name(x.c)} (${x.c.mesa})`)
-        .join(', ')}.${guess ? ' Si «#» quiere decir IP, chocan.' : ''}`,
+        .join(
+          ', ',
+        )}.${guess ? ' Con el patch de fábrica (toma N → IPN), chocan.' : ''}`,
+      canales: list.map((x) => x.c.id),
+      src: 'app',
+    });
+  }
+
+  // ── Tomas físicas de la mesa repetidas ────────────────────────────────────
+  const porToma = new Map<number, { c: Canal; guess: boolean }[]>();
+  for (const c of entradas) {
+    if (tipo(c) === 'dca') continue;
+    const t = tomaMesa(c);
+    if (!t) continue;
+    porToma.set(t.toma, [
+      ...(porToma.get(t.toma) ?? []),
+      { c, guess: t.guess },
+    ]);
+  }
+  for (const [t, list] of porToma) {
+    // El mismo canal en dos bancos (Presentador en F24 y E21) no choca.
+    if (new Set(list.map((x) => fold(x.c.origen))).size < 2) continue;
+    const supuestos = list.filter((x) => x.guess);
+    out.push({
+      id: hid('dup-toma', String(t)),
+      nivel: supuestos.length ? 'aviso' : 'error',
+      txt: `La toma física #${t} de la mesa está en ${list.length} canales: ${list
+        .map((x) => `${name(x.c)} (${x.c.mesa ?? x.c.destino})`)
+        .join(', ')}.${
+        supuestos.length
+          ? ` ${supuestos.map((x) => name(x.c)).join(', ')} no dice${supuestos.length > 1 ? 'n' : ''} su toma: si se enchufa${supuestos.length > 1 ? 'n' : ''} en la ${t}, chocan. Pon «#toma - IP».`
+          : ''
+      }`,
       canales: list.map((x) => x.c.id),
       src: 'app',
     });
@@ -204,18 +271,19 @@ export function revisar(m: Contenido): Hallazgo[] {
     }
   }
 
-  // ── Notación de la entrada de mesa ────────────────────────────────────────
-  const conIp = entradas.filter((c) => /^IP\s*\d/i.test(c.mesa ?? '')).length;
+  // ── Toma física sin canal («#21» a secas) ─────────────────────────────────
+  // «#21» es dónde se enchufa, no el canal: sin patch, sonaría en el IP21.
+  const conIp = entradas.filter((c) => /IP\s*\d/i.test(c.mesa ?? '')).length;
   for (const c of entradas) {
     const v = c.mesa ?? '';
     const hash = /^#\s*(\d+)$/.exec(v);
     if (hash && conIp > 0) {
       out.push({
         id: hid('hash', c.id),
-        nivel: 'aviso',
-        txt: `${name(c)}: canal de mesa «${v}». Los demás van como IP: ¿es IP${hash[1]}?`,
+        nivel: 'duda',
+        txt: `${name(c)}: «${v}» es la toma física, pero no dice a qué IP va. Con el patch de fábrica sería el IP${hash[1]}.`,
         canales: [c.id],
-        fix: { c: c.id, campo: 'mesa', valor: `IP${hash[1]}` },
+        fix: { c: c.id, campo: 'mesa', valor: `#${hash[1]} - IP${hash[1]}` },
         src: 'app',
       });
     }
