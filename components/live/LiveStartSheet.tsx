@@ -38,6 +38,7 @@ import {
   BAD_EVENT_CODE,
   checkEventLeadCode,
   hasEventLead,
+  liveStartErrorText,
 } from '@/services/live/eventLead';
 import type { LiveTransportChoice } from '@/utils/cantoralConfig';
 import { generateRandomCode, isValidCode } from '@/utils/playlistCodes';
@@ -192,7 +193,7 @@ export default function LiveStartSheet({
       onStarted();
     } catch (e) {
       logger.warn('[directo] no se pudo empezar', e);
-      setError('No se pudo abrir el directo. ¿Hay conexión?');
+      setError(liveStartErrorText(e));
       h.error();
     } finally {
       setBusy(false);

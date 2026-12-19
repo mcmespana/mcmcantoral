@@ -30,6 +30,7 @@ import type { Song } from 'chordsheetjs';
 import { ARR_SENTINEL } from './arrangements';
 import { convertChord, type Notation } from './chordNotation';
 import { foldFromSentinel, foldGroupHtml, isFoldSentinel } from './songFold';
+import { chordSignature, foldable, notesSignature } from './songSheetRepeats';
 
 /** Centinela de `{chorus}`: se convierte en comentario antes de parsear. */
 export const CHORUS_REF_SENTINEL = '@@CHORUS@@';
@@ -907,35 +908,6 @@ function resolveRepeats(sections: SheetSection[]) {
   }
 }
 
-/** Arreglos, notas y partituras de una sección (un cambio = no se pliega). */
-function notesSignature(s: SheetSection): string {
-  return s.lines
-    .map((l) =>
-      l.kind === 'arr' || l.kind === 'comment'
-        ? `${l.kind}:${l.text}`
-        : l.kind === 'abc'
-          ? `abc:${l.abc}`
-          : '',
-    )
-    .filter(Boolean)
-    .join('|');
-}
-
-function chordSignature(s: SheetSection): string {
-  return s.lines
-    .map((l) =>
-      l.kind === 'lyrics'
-        ? l.atoms
-            .flatMap((a) => a.segs.map((x) => x.chord))
-            .filter(Boolean)
-            .join(' ')
-        : l.kind === 'chords'
-          ? l.chords.join(' ')
-          : '',
-    )
-    .join('|');
-}
-
 /**
  * Números de estrofa, siempre con la misma regla: a partir de dos estrofas
  * (o si alguna trae número escrito), cada una lleva el suyo — el escrito si
@@ -1084,9 +1056,16 @@ export interface RenderSheetOptions {
   abcTranspose?: number;
 }
 
-function foldable(s: SheetSection): boolean {
-  const r = s.repeatOf;
-  return !!r && r.exact && r.sameChords && r.sameNotes !== false;
+/**
+ * Los arreglos y comentarios de una repetición plegada que no lleva los
+ * mismos que el estribillo: van debajo de su línea, que es lo que cambia.
+ */
+function repNotes(s: SheetSection, lineNumbers: boolean): string {
+  if (s.repeatOf?.sameNotes !== false) return '';
+  const notes = s.lines.filter((l) => l.kind === 'arr' || l.kind === 'comment');
+  if (notes.length === 0) return '';
+  const body = notes.map((l) => lineHtml(l, null, lineNumbers, 0)).join('');
+  return `<div class="rep-notes">${body}</div>`;
 }
 
 /**
@@ -1153,22 +1132,31 @@ export function renderSheetHtml(
     // (plegado, el cambio no se veía; usuario, 10/12/2026).
     if (s.repeatOf && foldable(s)) {
       // Repeticiones seguidas del mismo estribillo → «Estribillo ×2».
+      // Con los mismos arreglos: si no, cada una lleva los suyos debajo.
       let times = 1;
       while (
         i + times < sections.length &&
         sections[i + times].repeatOf?.index === s.repeatOf.index &&
-        foldable(sections[i + times])
+        foldable(sections[i + times]) &&
+        notesSignature(sections[i + times]) === notesSignature(s)
       ) {
         times++;
       }
       // La repetición va en UNA sección con sus dos versiones dentro: así
       // el hueco con la sección de al lado no depende de cuál se ve.
+      // Desplegada en una página donde no se ve el estribillo entero
+      // (`unfold`, lo pone el atril), una vuelta con «×2» basta: la
+      // marca va en la etiqueta de la primera y solo se ve entonces.
       const lbl = label ? `<div class="lbl">${label}</div>` : '';
+      const lblN =
+        label && times > 1
+          ? `<div class="lbl">${label}<span class="x xn"> ×${times}</span></div>`
+          : lbl;
       const full = sections
         .slice(i, i + times)
         .map(
-          (r) =>
-            `<div class="rep-one">${lbl}${sectionBody(r, lineNumbers, abcTranspose)}</div>`,
+          (r, n) =>
+            `<div class="rep-one">${n === 0 ? lblN : lbl}${sectionBody(r, lineNumbers, abcTranspose)}</div>`,
         )
         .join('');
       const preview = firstLyric(s);
@@ -1185,8 +1173,10 @@ export function renderSheetHtml(
         `<span class="lbl">${foldLabel}</span>` +
         (preview ? `<span class="pv">${preview}</span>` : '') +
         `</summary>${sectionBody(s, lineNumbers, abcTranspose)}</details>`;
+      // `data-of`: de qué estribillo es (el atril lo despliega en una
+      // página donde ese estribillo no se lee entero).
       parts.push(
-        `<section class="sec ${kindCls} rep" data-i="${i}" data-n="${times}"><div class="rep-full">${full}</div>${fold}</section>`,
+        `<section class="sec ${kindCls} rep" data-i="${i}" data-n="${times}" data-of="${s.repeatOf.index}"><div class="rep-full">${full}</div>${fold}${repNotes(s, lineNumbers)}</section>`,
       );
       i += times;
       continue;

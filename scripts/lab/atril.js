@@ -157,6 +157,10 @@ const FLAGS = {
     text: 'una estrofa que cabe en una columna empieza en una página y acaba en la siguiente',
   },
   partitura: { w: 5, text: 'una partitura partida entre columnas' },
+  plegado: {
+    w: 5,
+    text: 'un estribillo plegado en una página donde no se lee entero',
+  },
   suelto: {
     w: 4,
     text: 'un arreglo suelto («| Solo: violín») en otra columna que lo que anuncia',
@@ -355,6 +359,38 @@ function measure() {
       a.setAttribute('data-lab', 'partitura');
     }
   }
+  // Un estribillo plegado solo se lee si en esa misma página está entero
+  // (usuario, 14/12/2026). Con \`data-of\` se sabe de cuál es cada plegado;
+  // en una hoja de antes, vale cualquier estribillo entero.
+  let foldedAlone = 0;
+  const hasOf = !!sheet.querySelector('[data-of]');
+  const pageOfLine = (el) => {
+    const r = el && [...el.getClientRects()].find((x) => x.height);
+    return r ? Math.floor(colOf(r) / k) : -1;
+  };
+  const fullOn = new Map();
+  const folded = [];
+  for (const sec of shownSecs) {
+    if (!sec.classList.contains('chorus')) continue;
+    const key = hasOf ? sec.getAttribute('data-of') || sec.dataset.i : '*';
+    const fold = sec.querySelector(':scope > details.rep-fold');
+    if (fold && fold.getClientRects().length > 0 && !fold.open) {
+      folded.push({
+        sec,
+        key,
+        page: pageOfLine(fold.querySelector('summary')),
+      });
+      continue;
+    }
+    const p = pageOfLine(visible(sec)[0]);
+    if (!fullOn.has(key)) fullOn.set(key, new Set());
+    fullOn.get(key).add(p);
+  }
+  for (const f of folded) {
+    if (fullOn.get(f.key)?.has(f.page)) continue;
+    foldedAlone++;
+    f.sec.setAttribute('data-lab', 'plegado');
+  }
   const lastCols = [];
   for (let c = (pages - 1) * k; c < pages * k; c++) lastCols.push(used[c] || 0);
   const lastFill =
@@ -371,11 +407,13 @@ function measure() {
     longSecs,
     abcSplit,
     orphanCues,
+    foldedAlone,
     overflow,
   });
   if (splitPages) out.flags.push('partida');
   if (orphanCues) out.flags.push('suelto');
   if (abcSplit) out.flags.push('partitura');
+  if (foldedAlone) out.flags.push('plegado');
   if (overflow) out.flags.push('se sale');
   if (pages >= 2 && lastFill < 0.25) out.flags.push('vacía');
   if (scale < 0.86) out.flags.push('pequeña');

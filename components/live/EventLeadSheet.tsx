@@ -39,6 +39,7 @@ import {
   BAD_EVENT_CODE,
   checkEventLeadCode,
   eventLeadStep,
+  liveStartErrorText,
   ownListsForLead,
 } from '@/services/live/eventLead';
 import { useListVocab } from '@/hooks/useListVocab';
@@ -150,7 +151,7 @@ export default function EventLeadSheet({
       openRep(repertorio);
     } catch (e) {
       logger.warn('[directo] no se pudo abrir el directo del evento', e);
-      setError('No se pudo abrir el directo. ¿Hay conexión?');
+      setError(liveStartErrorText(e));
       h.error();
     } finally {
       setBusy(false);

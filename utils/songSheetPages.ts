@@ -11,6 +11,35 @@
  * Lo que se ve de verdad, canción a canción y aparato a aparato, lo mide el
  * laboratorio: `node scripts/lab/atril.js` (`docs/desarrollo/LABORATORIO.md`).
  */
+/**
+ * CSS del atril que va con este script, dentro de `SHEET_CSS`: la estrofa
+ * que pasa entera de página (`turn`), las notas de una repetición plegada y
+ * el estribillo desplegado (`unfold`) donde no se lee entero. Ninguna regla
+ * depende de su sitio en la hoja de estilos.
+ */
+export const SHEET_PAGES_CSS = `
+  /* …y al pasar de página, entera si cabe en una: \`turn\` la lleva a la
+     página siguiente (lo decide \`keepWhole\`). */
+  body.paged .turn {
+    break-before: column;
+    -webkit-column-break-before: always;
+  }
+  /* Lo que cambia en una repetición plegada (un arreglo, un comentario):
+     debajo de su línea, y solo con ella a la vista (usuario, 14/12/2026). */
+  body:not(.compact):not(.auto-compact) .rep-notes,
+  details.rep-fold[open] + .rep-notes { display: none; }
+  .rep-notes > * + * { margin-top: var(--gap-line); }
+  /* En páginas, un plegado en una página donde su estribillo no se lee
+     entero se despliega (\`unfold\`, lo decide \`unfoldAlone\`): una vuelta,
+     con «×2» en la etiqueta si eran dos seguidas. */
+  .lbl .xn { display: none; letter-spacing: 0.02em; text-transform: none; opacity: 0.75; }
+  body .sheet > .sec.rep.unfold > .rep-full { display: block; }
+  body .sheet > .sec.rep.unfold > .rep-fold,
+  body .sheet > .sec.rep.unfold > .rep-notes,
+  body .sheet > .sec.rep.unfold .rep-one + .rep-one { display: none; }
+  body .sheet > .sec.rep.unfold .lbl .xn { display: inline; }
+`;
+
 export const SHEET_PAGES_JS = `
   // ── Modo atril: páginas en vez de scroll ─────────────────────────────────
   // La hoja se reparte en columnas de la altura de la pantalla que se
@@ -217,6 +246,135 @@ export const SHEET_PAGES_JS = `
     return { moved: any, stuck: tried.length > 0 };
   }
 
+  // ── Un estribillo plegado se lee en su página ───────────────────────────
+  // Con los estribillos repetidos plegados, la página 3 podía quedarse con
+  // «ESTRIBILLO · Cantad…» y el estribillo entero en la 1: había que tocar
+  // para leerlo (usuario, 14/12/2026). Regla: una repetición va plegada
+  // solo si en su misma página está el estribillo entero. Si no, la
+  // primera de esa página se despliega (\`unfold\`: una vuelta, con su
+  // «×2») y las demás de la página se leen en ella.
+  function clearUnfolds(sheet) {
+    var u = sheet.querySelectorAll('.sec.unfold');
+    for (var i = 0; i < u.length; i++) u[i].classList.remove('unfold');
+  }
+  /** Página (0…) de la primera línea a la vista de \`el\`, con las columnas de \`lay\`. */
+  function pageIn(sheet, el, lay) {
+    var s = sheet.getBoundingClientRect(), col = lay.colW + lay.gap, ls = lineEls(el);
+    for (var i = 0; i < ls.length; i++) {
+      var rs = ls[i].getClientRects();
+      for (var j = 0; j < rs.length; j++) {
+        if (rs[j].height) return Math.floor(Math.floor((rs[j].left - s.left + 4) / col) / lay.k);
+      }
+    }
+    return -1;
+  }
+  /** Despliega la primera repetición plegada que no se lee en su página; \`true\` si había una. */
+  function unfoldOne(sheet, lay) {
+    var c = document.body.classList;
+    if (!c.contains('compact') && !c.contains('auto-compact')) return false;
+    var reps = sheet.querySelectorAll('section.sec.rep[data-of]');
+    if (!reps.length) return false;
+    // Dónde se lee entero cada estribillo: el original y lo desplegado.
+    var whole = {}, i, key, r;
+    function add(k, el) {
+      var p = pageIn(sheet, el, lay);
+      if (p >= 0) whole[k][p] = true;
+    }
+    for (i = 0; i < reps.length; i++) {
+      r = reps[i];
+      key = r.getAttribute('data-of');
+      if (!whole[key]) {
+        whole[key] = {};
+        var orig = sheet.querySelector('section.sec[data-i="' + key + '"]');
+        if (orig && shown(orig)) add(key, orig);
+      }
+      var det = r.querySelector('details.rep-fold');
+      if (r.classList.contains('unfold') || (det && det.open)) add(key, r);
+    }
+    for (i = 0; i < reps.length; i++) {
+      r = reps[i];
+      if (r.classList.contains('unfold') || !shown(r)) continue;
+      var d = r.querySelector('details.rep-fold');
+      if (d && d.open) continue;
+      var p = pageIn(sheet, r, lay);
+      if (p < 0 || whole[r.getAttribute('data-of')][p]) continue;
+      r.classList.add('unfold');
+      // Sus líneas estaban ocultas: se miden ahora por primera vez.
+      relayout(r);
+      return true;
+    }
+    return false;
+  }
+  /** ¿Hay repeticiones plegadas que mirar? (Vista compacta o columnas.) */
+  function foldsToRead(sheet) {
+    var c = document.body.classList;
+    return (c.contains('compact') || c.contains('auto-compact')) &&
+      !!sheet.querySelector('section.sec.rep[data-of]');
+  }
+  function unfoldAlone(sheet, lay) {
+    var any = false;
+    for (var g = 0; g < 24 && unfoldOne(sheet, lay); g++) any = true;
+    return any;
+  }
+
+  // ── …y con scroll, en su pantalla ───────────────────────────────────────
+  // Con scroll (el móvil con «Plegar estribillos repetidos»), la misma
+  // regla con la pantalla en vez de la página: una repetición va plegada
+  // solo si el estribillo entero y ella caben a la vez en la pantalla (lo
+  // tiene justo encima). Si no, se despliega (\`unfold\`). Se decide al
+  // maquetar, no al desplazarse: nada salta mientras se lee
+  // (usuario, 19/12/2026: «si no, necesito poder verlo sí o sí»).
+  function unfoldScrollOne(sheet, viewH) {
+    var reps = sheet.querySelectorAll('section.sec.rep[data-of]');
+    // Dónde empieza la copia entera más cercana por encima, por estribillo.
+    var near = {}, i, r, key;
+    for (i = 0; i < reps.length; i++) {
+      r = reps[i];
+      key = r.getAttribute('data-of');
+      if (!(key in near)) {
+        var orig = sheet.querySelector('section.sec[data-i="' + key + '"]');
+        near[key] = orig && shown(orig) ? orig.getBoundingClientRect().top : null;
+      }
+      var det = r.querySelector('details.rep-fold');
+      if (r.classList.contains('unfold') || (det && det.open)) {
+        near[key] = r.getBoundingClientRect().top;
+        continue;
+      }
+      if (!shown(r)) continue;
+      if (near[key] !== null && r.getBoundingClientRect().bottom - near[key] <= viewH) continue;
+      r.classList.add('unfold');
+      relayout(r);
+      return true;
+    }
+    return false;
+  }
+  function unfoldScroll(sheet) {
+    if (!document.body.classList.contains('compact')) return false;
+    if (!sheet.querySelector('section.sec.rep[data-of]')) return false;
+    var inset = window.__SONG_VIEW_INSET__ || 0;
+    // Un poco menos que la pantalla: la cabecera y la barra de abajo tapan.
+    var viewH = Math.max(120, (window.innerHeight - inset) * 0.85);
+    var any = false;
+    for (var g = 0; g < 24 && unfoldScrollOne(sheet, viewH); g++) any = true;
+    return any;
+  }
+  /**
+   * \`keepWhole\` y luego \`unfoldAlone\`: mover una estrofa de página puede
+   * dejar un plegado sin su estribillo, y desplegarlo mueve lo de detrás.
+   * Se repite hasta que no hay nada que desplegar (solo se despliega, así
+   * que acaba). Si despliega algo, \`moved\`: las páginas se cuentan otra vez.
+   */
+  function keepWholeRead(sheet, lay, pageH) {
+    var whole = keepWhole(sheet, lay, pageH);
+    for (var g = 0; g < 8 && unfoldAlone(sheet, lay); g++) {
+      clearTurns(sheet);
+      lay.pages = Math.ceil(columnsUsed(sheet, lay.colW, lay.gap) / lay.k);
+      whole = keepWhole(sheet, lay, pageH);
+      whole.moved = true;
+    }
+    return whole;
+  }
+
   function paginate(sheet) {
     var body = document.body, wrap = pager();
     if (!wrap) return;
@@ -245,14 +403,26 @@ export const SHEET_PAGES_JS = `
       sheet.style.fontSize = scale === 1 ? '' : fs + 'px';
       sheet.style.height = pageH + 'px';
       clearTurns(sheet);
+      clearUnfolds(sheet);
       sheet.style.columnWidth = colW + 'px';
       sheet.style.columnGap = gap + 'px';
-      // Varias columnas a la vista: el estribillo repetido se pliega.
+      // Varias columnas a la vista: el estribillo repetido se pliega… salvo
+      // en una página donde no se lee entero (\`unfoldAlone\`).
       body.classList.toggle('auto-compact', k > 1);
       relayout();
       var cols = columnsUsed(sheet, colW, gap);
-      return { scale: scale, k: k, colW: colW, gap: gap, cols: cols, pages: Math.ceil(cols / k) };
+      var lay = { scale: scale, k: k, colW: colW, gap: gap, cols: cols, pages: Math.ceil(cols / k) };
+      // Con estribillos plegados, las páginas que cuentan son las de
+      // después de desplegar los que no se leen (y eso, después de pasar
+      // las estrofas de página): si no, se elegiría el tamaño con páginas
+      // que luego no son. Sin plegados, como siempre (más rápido).
+      if (foldsToRead(sheet)) {
+        lay.whole = keepWholeRead(sheet, lay, pageH);
+        if (lay.whole.moved) lay.pages = Math.ceil(columnsUsed(sheet, colW, gap) / k);
+      }
+      return lay;
     }
+    function settle(lay) { return lay.whole || keepWholeRead(sheet, lay, pageH); }
     var chosen = null, last = null;
     for (var si = 0; si < SCALES.length; si++) {
       last = layoutAt(SCALES[si]);
@@ -273,7 +443,7 @@ export const SHEET_PAGES_JS = `
       if (up) chosen = last = up === last.scale ? last : layoutAt(up);
     }
     if (chosen !== last) chosen = layoutAt(chosen.scale);
-    var whole = keepWhole(sheet, chosen, pageH);
+    var whole = settle(chosen);
     // Si aun así una estrofa pasa partida de página (moverla añadía una),
     // se prueba un poco más pequeña, hasta el 86 %, con las mismas páginas.
     if (whole.stuck) {
@@ -282,11 +452,11 @@ export const SHEET_PAGES_JS = `
         if (SCALES[ti] >= chosen.scale || SCALES[ti] < 0.86) continue;
         var alt = layoutAt(SCALES[ti]);
         if (alt.pages > chosen.pages) continue;
-        var altWhole = keepWhole(sheet, alt, pageH);
+        var altWhole = settle(alt);
         if (!altWhole.stuck) { better = alt; whole = altWhole; }
       }
       if (better) chosen = better;
-      else { chosen = layoutAt(chosen.scale); whole = keepWhole(sheet, chosen, pageH); }
+      else { chosen = layoutAt(chosen.scale); whole = settle(chosen); }
     }
     // Mover una estrofa nunca añade páginas, pero puede quitar una (los
     // cortes se reparten de otra manera): se cuentan otra vez.
@@ -316,7 +486,7 @@ export const SHEET_PAGES_JS = `
       scale: lay.scale, k: lay.k, colW: lay.colW, gap: lay.gap,
       cols: cols, pages: Math.ceil(cols / lay.k)
     };
-    if (keepWhole(sheet, now, lay.pageH).moved) {
+    if (keepWholeRead(sheet, now, lay.pageH).moved) {
       now.pages = Math.ceil(columnsUsed(sheet, now.colW, now.gap) / now.k);
     }
     pageCount = Math.max(1, now.pages);
@@ -326,6 +496,7 @@ export const SHEET_PAGES_JS = `
   function unpaginate(sheet) {
     lastLay = null;
     clearTurns(sheet);
+    clearUnfolds(sheet);
     sheet.style.height = '';
     sheet.style.columnWidth = '';
     sheet.style.columnGap = '';

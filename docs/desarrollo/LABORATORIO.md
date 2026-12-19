@@ -38,6 +38,7 @@ Con su tamaño en puntos y sus márgenes seguros.
 | ----------- | ------------------------------------------------------------------------ |
 | `partida`   | Una estrofa que cabe en una página empieza en una y acaba en la otra     |
 | `partitura` | Una partitura partida entre columnas                                     |
+| `plegado`   | Un estribillo plegado en una página donde no se lee entero               |
 | `suelto`    | Un arreglo suelto («\| Solo: violín») en otra columna que lo que anuncia |
 | `se sale`   | Una línea más ancha que su columna (se corta)                            |
 | `vacía`     | La última página casi vacía (< 25 %)                                     |

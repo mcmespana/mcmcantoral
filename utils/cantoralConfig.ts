@@ -12,6 +12,7 @@
  * MCM Cantoral 1.0 (`01` §2.1).
  */
 
+import { trustLiveKey } from '@/utils/liveKeys';
 import { slugifyTag } from '@/utils/songTags';
 
 export type CantoralMode = 'normal' | 'navidad';
@@ -177,12 +178,17 @@ function parseEvent(v: unknown): CantoralEvent | undefined {
   const packs = Array.isArray(r.packs)
     ? r.packs.map(str).filter((p): p is string => !!p)
     : [];
+  const liveKey = str(r.liveKey);
+  // La clave que puso el panel vale siempre para el directo, aunque no siga
+  // la forma de las que se escriben a mano (`utils/liveKeys.ts`): que una
+  // regla distinta aquí y allí no vuelva a dejar el evento sin directo.
+  if (liveKey) trustLiveKey(liveKey);
   return {
     title,
     place: str(r.place),
     date: date(r.date),
     packs,
-    liveKey: str(r.liveKey),
+    liveKey,
     liveTransport: parseTransport(r.liveTransport),
     leadPinHash: str(r.leadPinHash),
     ...(str(r.eventId) ? { eventId: str(r.eventId) } : {}),
