@@ -1,6 +1,11 @@
 import { Palette, SheetPalette } from '@/constants/theme';
 import React, { useEffect, useRef, useState } from 'react';
-import { pedalPageScript } from '@/utils/pedalPage';
+import { emitPedalKey, parseSheetPedalKey } from '@/utils/pedalHub';
+import {
+  PEDAL_KEY_FORWARD_SCRIPT,
+  pedalHintScript,
+  pedalPageScript,
+} from '@/utils/pedalPage';
 import { liveCueTapScript, liveSectionScript } from '@/utils/liveSections';
 import { View, StyleSheet, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -64,6 +69,15 @@ interface SongDisplayProps {
   pageRequest?: { dir: number; n: number } | null;
   onPageEdge?: (dir: 1 | -1) => void;
   /**
+   * La hoja le pasa al pedal las teclas que le lleguen a ella (iOS/Android):
+   * en iPadOS el foco del teclado se va a la hoja tras la primera flecha
+   * (`PEDAL_KEY_FORWARD_SCRIPT`). Solo donde hay pedal (el detalle): en las
+   * demás, las flechas siguen desplazando la hoja.
+   */
+  pedalKeys?: boolean;
+  /** Aviso del pedal en el centro de la hoja; cada `n` nuevo se enseña. */
+  pedalHint?: { text: string; n: number } | null;
+  /**
    * Directo: la sección (índice de `buildSheet`) que se está cantando; se
    * resalta y se lleva a la vista. `null` = ninguna.
    */
@@ -125,6 +139,8 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   docKey,
   pageRequest,
   onPageEdge,
+  pedalKeys = false,
+  pedalHint = null,
   liveSection = null,
   liveCueTap = false,
   liveAutoPage = true,
@@ -164,6 +180,11 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
         onPageEdgeRef.current?.(data.dir === -1 ? -1 : 1);
         return;
       }
+      const key = parseSheetPedalKey(data);
+      if (key) {
+        emitPedalKey(key);
+        return;
+      }
       onMessageRef.current?.(data);
     } catch {
       /* ignore non-JSON messages */
@@ -184,6 +205,21 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       webViewRef.current?.injectJavaScript(js);
     }
   }, [pageRequest]);
+
+  // Pedal: «Pulsa otra vez para pasar a la siguiente canción» y compañía.
+  useEffect(() => {
+    if (!pedalHint) return;
+    const js = pedalHintScript(pedalHint.text);
+    if (Platform.OS === 'web') {
+      try {
+        (iframeRef.current?.contentWindow as any)?.eval(js);
+      } catch {
+        /* noop */
+      }
+    } else {
+      webViewRef.current?.injectJavaScript(js);
+    }
+  }, [pedalHint]);
 
   // Lo que la página tiene cargado (`loaded`, lo que va en `source`/`srcDoc`)
   // y lo que enseña (`shown`). Difieren cuando un HTML nuevo se ha pintado
@@ -447,11 +483,14 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
         textZoom={100}
         style={[styles.webView, fullBleed && { backgroundColor: sheetBg }]}
         showsVerticalScrollIndicator={false}
+        // La hoja (utils/songSheetLayout.ts) resta el inset al decidir si la
+        // canción cabe entera en pantalla; y, con pedal, le pasa sus teclas.
+        injectedJavaScriptBeforeContentLoaded={
+          (useInset ? `window.__SONG_VIEW_INSET__=${topInset};` : '') +
+          (pedalKeys ? PEDAL_KEY_FORWARD_SCRIPT : 'true;')
+        }
         {...(useInset
           ? {
-              // La hoja (utils/songSheetLayout.ts) lo resta al decidir si la
-              // canción cabe entera en pantalla.
-              injectedJavaScriptBeforeContentLoaded: `window.__SONG_VIEW_INSET__=${topInset};true;`,
               automaticallyAdjustContentInsets: false,
               contentInsetAdjustmentBehavior: 'never' as const,
               contentInset: { top: topInset, left: 0, right: 0, bottom: 0 },
