@@ -316,6 +316,48 @@ export const SHEET_PAGES_JS = `
     for (var g = 0; g < 24 && unfoldOne(sheet, lay); g++) any = true;
     return any;
   }
+
+  // ── …y con scroll, en su pantalla ───────────────────────────────────────
+  // Con scroll (el móvil con «Plegar estribillos repetidos»), la misma
+  // regla con la pantalla en vez de la página: una repetición va plegada
+  // solo si el estribillo entero y ella caben a la vez en la pantalla (lo
+  // tiene justo encima). Si no, se despliega (\`unfold\`). Se decide al
+  // maquetar, no al desplazarse: nada salta mientras se lee
+  // (usuario, 19/12/2026: «si no, necesito poder verlo sí o sí»).
+  function unfoldScrollOne(sheet, viewH) {
+    var reps = sheet.querySelectorAll('section.sec.rep[data-of]');
+    // Dónde empieza la copia entera más cercana por encima, por estribillo.
+    var near = {}, i, r, key;
+    for (i = 0; i < reps.length; i++) {
+      r = reps[i];
+      key = r.getAttribute('data-of');
+      if (!(key in near)) {
+        var orig = sheet.querySelector('section.sec[data-i="' + key + '"]');
+        near[key] = orig && shown(orig) ? orig.getBoundingClientRect().top : null;
+      }
+      var det = r.querySelector('details.rep-fold');
+      if (r.classList.contains('unfold') || (det && det.open)) {
+        near[key] = r.getBoundingClientRect().top;
+        continue;
+      }
+      if (!shown(r)) continue;
+      if (near[key] !== null && r.getBoundingClientRect().bottom - near[key] <= viewH) continue;
+      r.classList.add('unfold');
+      relayout(r);
+      return true;
+    }
+    return false;
+  }
+  function unfoldScroll(sheet) {
+    if (!document.body.classList.contains('compact')) return false;
+    if (!sheet.querySelector('section.sec.rep[data-of]')) return false;
+    var inset = window.__SONG_VIEW_INSET__ || 0;
+    // Un poco menos que la pantalla: la cabecera y la barra de abajo tapan.
+    var viewH = Math.max(120, (window.innerHeight - inset) * 0.85);
+    var any = false;
+    for (var g = 0; g < 24 && unfoldScrollOne(sheet, viewH); g++) any = true;
+    return any;
+  }
   /**
    * \`keepWhole\` y luego \`unfoldAlone\`: mover una estrofa de página puede
    * dejar un plegado sin su estribillo, y desplegarlo mueve lo de detrás.

@@ -3,6 +3,7 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useLayoutEffect,
   useMemo,
 } from 'react';
 import { useAbcParts } from '@/components/song-sheet/useAbcParts';
@@ -69,15 +70,22 @@ import {
   AUTO_SCROLL_CONTROLLER_JS,
   useAutoScroller,
 } from '@/hooks/useAutoScroller';
-import typography from '@/constants/typography';
-import { radii, shadows } from '@/constants/uiStyles';
 import { durations, motionEasings } from '@/constants/animations';
 import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
 import { useLiveSongPublish } from '@/hooks/useLiveSongPublish';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
 import { useBrowserFullscreen } from '@/hooks/useBrowserFullscreen';
 import { makeKeydownForwarder } from '@/utils/songDisplayBridge';
+import { logger } from '@/utils/logger';
 import spacing from '@/constants/spacing';
+import {
+  baseStyles,
+  centered,
+  createStyles,
+  SEGMENT_SLOP,
+  SIDE_SIZE,
+  type Styles,
+} from '@/screens/song-fullscreen/styles';
 
 /** La canción con la que se abre, ya resuelta (ver `hooks/useRouteSong.ts`). */
 interface FullscreenParams extends SongNavItem {
@@ -101,12 +109,6 @@ const isWeb = Platform.OS === 'web';
  * de la hoja solo deja sitio para un botón y un título largo se metía debajo.
  */
 const PLAY_SIZE = TouchTarget.live;
-const SIDE_SIZE = TouchTarget.min;
-/** Círculo de cada velocidad; con su `hitSlop` llega a los 44 pt. */
-const SEGMENT_SLOP = spacing.xs + 2;
-const SEGMENT_SIZE = TouchTarget.min - SEGMENT_SLOP * 2;
-/** Lo que mide «Muy rápido»: así el panel no cambia de ancho al cambiar. */
-const SPEED_LABEL_WIDTH = 72;
 
 // Teclas del modo atril (lo que mandan los pedales Bluetooth): las mismas que
 // entiende la hoja (`songSheetLayout.ts`) cuando el foco está dentro.
@@ -118,7 +120,6 @@ type SheetWindow = Window & {
 };
 
 type Theme = ReturnType<typeof useTheme>;
-type Styles = ReturnType<typeof createStyles>;
 
 // ─── Botón redondo de vidrio ─────────────────────────────────────────────────
 
@@ -595,6 +596,20 @@ function SongFullscreenBody({
   const webContainerRef = useRef<HTMLElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [webDocKey, setWebDocKey] = useState(0);
+  // Si el sistema cierra el proceso del WebView (poca memoria, horas de
+  // directo en un iPad viejo), la hoja se queda congelada: se vuelve a montar
+  // (otra `key`) y se le manda otra vez el estilo de ahora (19/12/2026).
+  const [nativeKey, setNativeKey] = useState(0);
+  const styleStateRef = useRef(styleState);
+  useLayoutEffect(() => {
+    styleStateRef.current = styleState;
+  });
+  const reviveSheet = useCallback(() => {
+    logger.warn(
+      '[completa] el sistema cerró el WebView de la letra: se recarga',
+    );
+    setNativeKey((k) => k + 1);
+  }, []);
 
   // Push live style updates (font size, theme, etc.) into the WebView/iframe
   // without rebuilding the HTML. Mirrors SongDisplay's bridge.
@@ -855,6 +870,7 @@ function SongFullscreenBody({
           />
         ) : (
           <WebView
+            key={nativeKey}
             ref={webViewRef}
             // Como en el detalle: el HTML va inline y no se navega a ningún
             // sitio (el contenido viene de Firebase, ver docs/SEGURIDAD.md).
@@ -877,7 +893,15 @@ function SongFullscreenBody({
               setNativeLoads((n) => n + 1);
               // Hoja nueva (otra canción): el foco del teclado, al pedal.
               scheduleRegrab(150);
+              const st = styleStateRef.current;
+              if (st) {
+                webViewRef.current?.injectJavaScript(
+                  `(function(){try{var s=${JSON.stringify(st)};if(window.__SONG_BRIDGE__){window.__SONG_BRIDGE__.apply(s);}}catch(_){};true;})();`,
+                );
+              }
             }}
+            onContentProcessDidTerminate={reviveSheet}
+            onRenderProcessGone={reviveSheet}
             onMessage={handleMessage}
           />
         )}
@@ -1066,11 +1090,6 @@ function NavButton({
   );
 }
 
-const centered = {
-  justifyContent: 'center',
-  alignItems: 'center',
-} as const;
-
 /** El cursor dentro de la hoja (otro documento: no hereda el de fuera). */
 function setSheetCursor(frame: HTMLIFrameElement | null, hide: boolean) {
   const root = frame?.contentDocument?.documentElement;
@@ -1086,136 +1105,3 @@ const webFrameStyle = {
   border: 'none',
   display: 'block',
 } as React.CSSProperties;
-
-const baseStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  contentWrapper: {
-    flex: 1,
-  },
-});
-
-const createStyles = (t: Theme) =>
-  StyleSheet.create({
-    absolute: { position: 'absolute', zIndex: 4 },
-    top: { zIndex: 5 },
-    round: { borderRadius: radii.pillFull },
-    /* Botón de vidrio: la sombra fuera, el recorte dentro. */
-    glassShadow: {
-      ...shadows.raised,
-    },
-    glassButton: {
-      borderRadius: radii.pillFull,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: t.separator,
-      ...centered,
-    },
-    /* Anterior / siguiente — abajo a la izquierda */
-    navCluster: {
-      position: 'absolute',
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 2,
-      borderRadius: radii.pillFull,
-      overflow: 'hidden',
-      zIndex: 3,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: t.separator,
-    },
-    navCount: {
-      ...typography.subhead,
-      color: t.text,
-      fontWeight: '700',
-      fontVariant: ['tabular-nums'],
-      minWidth: spacing.xl + spacing.md,
-      textAlign: 'center',
-    },
-    followPill: {
-      gap: spacing.sm,
-      minHeight: TouchTarget.min,
-      paddingHorizontal: spacing.md,
-      // El nombre de quien dirige puede ser largo: que no cruce la pantalla
-      // hasta el play.
-      maxWidth: '60%',
-    },
-    followText: {
-      ...typography.subhead,
-      color: t.text,
-      fontWeight: '600',
-      flexShrink: 1,
-    },
-    /* Panel de velocidades, encima del play */
-    speedPanel: {
-      position: 'absolute',
-      zIndex: 6,
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: SIDE_SIZE,
-      paddingLeft: spacing.md,
-      paddingRight: spacing.xs + 2,
-      borderRadius: radii.pillFull,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: t.separator,
-      gap: spacing.sm,
-      transformOrigin: 'bottom right',
-    },
-    speedHeading: {
-      ...typography.footnote,
-      color: t.textSecondary,
-      fontWeight: '600',
-      minWidth: SPEED_LABEL_WIDTH,
-      textAlign: 'right',
-    },
-    // Separadas lo que sobresale su zona de toque: así no se pisan y un
-    // dedo entre dos no cae en la de al lado.
-    segmentRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: SEGMENT_SLOP * 2,
-    },
-    playNudge: { marginLeft: 2 },
-    segment: {
-      width: SEGMENT_SIZE,
-      height: SEGMENT_SIZE,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.cardRaised,
-      ...centered,
-    },
-    segmentSelected: {
-      backgroundColor: t.text,
-    },
-    segmentPressed: {
-      opacity: 0.7,
-    },
-    segmentText: {
-      ...typography.footnote,
-      color: t.textSecondary,
-      fontWeight: '700',
-      fontVariant: ['tabular-nums'],
-    },
-    segmentTextSelected: {
-      color: t.background,
-    },
-    /* La velocidad de ahora, sobre el play */
-    levelBadge: {
-      position: 'absolute',
-      top: spacing.xs,
-      right: spacing.xs,
-      minWidth: spacing.md,
-      height: spacing.md,
-      borderRadius: radii.pillFull,
-      paddingHorizontal: spacing.xs,
-      backgroundColor: t.text,
-      ...centered,
-    },
-    levelBadgeText: {
-      ...typography.overline,
-      color: t.background,
-      fontWeight: '800',
-      lineHeight: 12,
-      fontVariant: ['tabular-nums'],
-    },
-  });

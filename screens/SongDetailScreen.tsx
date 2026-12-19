@@ -95,6 +95,7 @@ import FloatingMediaPlayer, {
 } from '@/components/song-media/FloatingMediaPlayer';
 import spacing from '@/constants/spacing';
 import { useSongWebLocation } from '@/hooks/useSongWebLocation';
+import { useLiveSpace } from '@/hooks/useLiveSpace';
 import { useSheetExtras } from '@/components/song-sheet/useSheetExtras';
 import { useAbcSheetScores } from '@/hooks/useAbcFoldChoices';
 import SongLinkViewer, {
@@ -447,7 +448,7 @@ function SongDetailBody({
 
   const songDuration = useSongDuration(firebaseCategory, filename);
   // Alto de la capa del directo (flota sobre la letra): margen de la hoja.
-  const [liveSpace, setLiveSpace] = useState(0);
+  const [liveSpace, onLiveHeight] = useLiveSpace(filename);
   // Partituras plegadas: las que no son de tus instrumentos, con lo que
   // hayas desplegado o plegado a mano en esta canción (guardado).
   const abcScores = useAbcSheetScores(filename, originalChordPro);
@@ -1007,9 +1008,7 @@ function SongDetailBody({
           readerMode || (isMaster && (atril.consoleOpen || layout.isWide))
         }
         paged={paged}
-        onHeight={(hgt) =>
-          setLiveSpace((prev) => (Math.abs(prev - hgt) > 1 ? hgt : prev))
-        }
+        onHeight={(hgt) => onLiveHeight(hgt, paged)}
         onPrev={() => handleSwipeLeft()}
         onNext={() => handleSwipeRight()}
         hasPrev={nb.prev !== null}

@@ -89,10 +89,14 @@ export const DOUBLE_TAP_SLOP = 30;
  * sigue siendo lo de siempre y el toque largo, un apunte.
  *
  * Con la hoja en páginas, un toque pasa página: aquí, solo mientras el doble
- * toque está activo, ese toque espera `DOUBLE_TAP_MS` por si llega el
- * segundo (y entonces no pasa página). Se hace sin tocar la hoja (zona
- * espejo): se adelanta al toque en la fase de captura y, si queda en uno,
- * pasa la página con `__SONG_LAYOUT__.page` como haría la hoja.
+ * toque está activo y solo en el tercio del medio, ese toque espera
+ * `DOUBLE_TAP_MS` por si llega el segundo (y entonces no pasa página). Se
+ * hace sin tocar la hoja (zona espejo): se adelanta al toque en la fase de
+ * captura y, si queda en uno, pasa la página con `__SONG_LAYOUT__.page` como
+ * haría la hoja. En los tercios de los lados el toque pasa página al
+ * momento, como siempre: tocar dos veces deprisa porque no se movía (un iPad
+ * lento) marcaba la sección en vez de pasar, y parecía que la página no
+ * pasaba de ninguna manera (usuario, 19/12/2026).
  *
  * Un doble toque en un arreglo suelto («| Solo: violín», `.cue`) marca la
  * sección que anuncia, no la línea del arreglo.
@@ -100,7 +104,7 @@ export const DOUBLE_TAP_SLOP = 30;
  * `enabled = false` lo apaga (dejar de dirigir, otra canción…).
  */
 export function liveCueTapScript(enabled: boolean): string {
-  return `(function(){window.__liveCueTap=${enabled ? 'true' : 'false'};try{document.documentElement.style.touchAction=${enabled ? "'manipulation'" : "''"};}catch(e){}if(window.__liveCueTapInstalled)return true;window.__liveCueTapInstalled=true;var MS=${DOUBLE_TAP_MS},SLOP=${DOUBLE_TAP_SLOP};var last=null,pending=null;function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}function secOf(el){var s=el&&el.closest?el.closest('section.sec[data-i]'):null;while(s&&s.classList.contains('cue')&&s.nextElementSibling)s=s.nextElementSibling;return s;}window.addEventListener('click',function(e){if(!window.__liveCueTap)return;var t=e.target;if(t&&t.closest&&t.closest('summary, a, button, [data-ap], .abc-lbl, .abc-box'))return;if(window.__SONG_LONGPRESS_AT__&&Date.now()-window.__SONG_LONGPRESS_AT__<900)return;var now=Date.now();var paged=document.body.classList.contains('paged');var sec=secOf(t);if(last&&now-last.t<MS&&Math.abs(e.clientX-last.x)<SLOP&&Math.abs(e.clientY-last.y)<SLOP){var s0=last.sec;last=null;if(pending){clearTimeout(pending);pending=null;}if(paged)e.stopImmediatePropagation();var s=sec||s0;if(s)post({type:'live-section-dbltap',index:+s.getAttribute('data-i')});return;}last={t:now,x:e.clientX,y:e.clientY,sec:sec};if(paged){e.stopImmediatePropagation();var dir=e.clientX<window.innerWidth/3?-1:1;pending=setTimeout(function(){pending=null;var L=window.__SONG_LAYOUT__;if(!(L&&L.page&&L.page(dir)))post({type:'sheet-nav',dir:dir});},MS);}},true);true;})();`;
+  return `(function(){window.__liveCueTap=${enabled ? 'true' : 'false'};try{document.documentElement.style.touchAction=${enabled ? "'manipulation'" : "''"};}catch(e){}if(window.__liveCueTapInstalled)return true;window.__liveCueTapInstalled=true;var MS=${DOUBLE_TAP_MS},SLOP=${DOUBLE_TAP_SLOP};var last=null,pending=null;function post(p){var m=JSON.stringify(p);try{if(window.ReactNativeWebView&&window.ReactNativeWebView.postMessage)window.ReactNativeWebView.postMessage(m);else if(window.parent&&window.parent!==window)window.parent.postMessage(m,'*');}catch(e){}}function secOf(el){var s=el&&el.closest?el.closest('section.sec[data-i]'):null;while(s&&s.classList.contains('cue')&&s.nextElementSibling)s=s.nextElementSibling;return s;}window.addEventListener('click',function(e){if(!window.__liveCueTap)return;var t=e.target;if(t&&t.closest&&t.closest('summary, a, button, [data-ap], .abc-lbl, .abc-box'))return;if(window.__SONG_LONGPRESS_AT__&&Date.now()-window.__SONG_LONGPRESS_AT__<900)return;var now=Date.now();var paged=document.body.classList.contains('paged');var W=window.innerWidth;if(paged&&(e.clientX<W/3||e.clientX>W*2/3)){last=null;if(pending){clearTimeout(pending);pending=null;}return;}var sec=secOf(t);if(last&&now-last.t<MS&&Math.abs(e.clientX-last.x)<SLOP&&Math.abs(e.clientY-last.y)<SLOP){var s0=last.sec;last=null;if(pending){clearTimeout(pending);pending=null;}if(paged)e.stopImmediatePropagation();var s=sec||s0;if(s)post({type:'live-section-dbltap',index:+s.getAttribute('data-i')});return;}last={t:now,x:e.clientX,y:e.clientY,sec:sec};if(paged){e.stopImmediatePropagation();var dir=e.clientX<window.innerWidth/3?-1:1;pending=setTimeout(function(){pending=null;var L=window.__SONG_LAYOUT__;if(!(L&&L.page&&L.page(dir)))post({type:'sheet-nav',dir:dir});},MS);}},true);true;})();`;
 }
 
 /**

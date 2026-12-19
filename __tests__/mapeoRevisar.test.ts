@@ -10,8 +10,9 @@ import {
   pendientes,
   paraIa,
   revisar,
+  tomaMesa,
 } from '@/services/mapeo/revisar';
-import { parseMapeo } from '@/services/mapeo/model';
+import { parseMapeo, type Canal } from '@/services/mapeo/model';
 
 const b = leerMapeo(HUCHA_2026_MD);
 const hs = revisar(b);
@@ -27,10 +28,97 @@ it('IP22 en dos canales distintos es un error (Chica 2 y Trompeta)', () => {
 it('«#23» del violín choca con IP23 (aviso: es una suposición)', () => {
   const [h] = txt(/entrada IP23/);
   expect(h.nivel).toBe('aviso');
-  expect(txt(/«#21».*¿es IP21\?/)[0].fix).toEqual({
-    c: 's1c19',
-    campo: 'mesa',
-    valor: 'IP21',
+  expect(txt(/«#21» es la toma física/)[0]).toMatchObject({
+    nivel: 'duda',
+    fix: { c: 's1c19', campo: 'mesa', valor: '#21 - IP21' },
+  });
+});
+
+describe('«#N» es la toma física y «IPN» el canal', () => {
+  const sec = {
+    id: 's1',
+    t: 'Entradas → Banco F',
+    k: 'entradas' as const,
+    o: 1,
+    banco: 'F',
+  };
+  const canal = (id: string, o: number, x: Partial<Canal>): Canal => ({
+    id,
+    s: 's1',
+    o,
+    b: 0,
+    n: String(o),
+    origen: id,
+    ...x,
+  });
+  const de = (...canales: Canal[]) => revisar({ secciones: [sec], canales });
+
+  it('«#12 - IP29» va al IP29 y se enchufa en la 12', () => {
+    expect(entradasMesa('#12 - IP29')).toEqual({
+      keys: ['IP29'],
+      guess: false,
+    });
+    expect(entradasMesa('#23 IP19')).toEqual({ keys: ['IP19'], guess: false });
+    expect(
+      tomaMesa(canal('a', 1, { destino: 'Manguera', mesa: '#12 - IP29' })),
+    ).toEqual({ toma: 12, guess: false });
+    expect(
+      tomaMesa(canal('a', 1, { destino: 'Mesa #9', mesa: 'IP9' })),
+    ).toEqual({ toma: 9, guess: false });
+    expect(tomaMesa(canal('a', 1, { destino: 'Mesa', mesa: 'IP12' }))).toEqual({
+      toma: 12,
+      guess: true,
+    });
+  });
+
+  it('lo que llega por QU-PAC no ocupa tomas; las estéreo tampoco', () => {
+    expect(
+      tomaMesa(
+        canal('a', 1, { destino: 'QU-PAC', manguera: 'D2', mesa: 'IP2' }),
+      ),
+    ).toBeNull();
+    expect(
+      tomaMesa(canal('a', 1, { destino: 'Mang Jack', mesa: 'IP39-40' })),
+    ).toBeNull();
+    expect(
+      de(
+        canal('chica', 1, {
+          destino: 'QU-PAC',
+          manguera: 'D2',
+          mesa: 'IP2',
+          medio: 'Shure Beta',
+        }),
+        canal('guitarra', 2, {
+          destino: 'Manguerini',
+          manguera: 'B3',
+          mesa: '#2 - IP38',
+          medio: 'DI',
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('dos canales en la misma toma: error si las dos lo dicen, aviso si se supone', () => {
+    const tom = canal('tom', 1, {
+      destino: 'Manguera',
+      manguera: 'A9',
+      mesa: '#12 - IP29',
+      medio: 'SM57',
+    });
+    const uke = canal('uke', 2, {
+      destino: 'Mesa',
+      mesa: 'IP12',
+      medio: 'Inalámbrico',
+    });
+    const [h] = de(tom, uke).filter((x) => /toma física #12/.test(x.txt));
+    expect(h).toMatchObject({ nivel: 'aviso', canales: ['tom', 'uke'] });
+    const otra = { ...uke, mesa: '#12 - IP31' };
+    expect(
+      de(tom, otra).find((x) => /toma física #12/.test(x.txt))?.nivel,
+    ).toBe('error');
+    expect(
+      de(tom, { ...uke, mesa: '#24 - IP12' }).filter((x) => /toma/.test(x.txt)),
+    ).toEqual([]);
   });
 });
 
