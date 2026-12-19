@@ -3,7 +3,9 @@
  * icono del tipo de señal, el botón de estado (por conectar → conectado →
  * probado), las «placas» de canal (D2, IP22, F2) y los DCA.
  *
- * - El color del tipo va **solo en el icono** (`SignalHues`).
+ * - El color del tipo va **solo en el icono** (`SignalHues`): el dibujo y,
+ *   muy suave, su cuadradito de fondo. El dibujo afina más que el tipo
+ *   (`iconoDe`: guitarra, bajo, teclado, violín…).
  * - El botón de estado mide 56 pt: se usa de pie, con un cable en la mano.
  * - Por conectar = aro gris vacío; conectado = ámbar con el cable;
  *   probado = verde; falla = rojo con su icono. Se distingue también sin
@@ -21,10 +23,12 @@ import { getNativeFontFamily } from '@/utils/fontUtils';
 import {
   estadoLabel,
   type Estado,
+  type Icono,
   type Nivel,
   type Tipo,
 } from '@/services/mapeo';
 import { h } from '@/utils/haptics';
+import { Dibujo, type DibujoK } from './glyphs';
 
 export type Glyph = keyof typeof MaterialIcons.glyphMap;
 
@@ -42,13 +46,31 @@ export const TIPO_ICON: Record<Tipo, Glyph> = {
   otro: 'settings-input-component',
 };
 
+/** El dibujo de cada `Icono`: de Material o de los nuestros (`glyphs.tsx`). */
+const ICONO: Record<Icono, Glyph | { d: DibujoK }> = {
+  ...TIPO_ICON,
+  bateria: { d: 'bateria' },
+  diadema: 'headset-mic',
+  guitarra: { d: 'guitarra' },
+  bajo: { d: 'bajo' },
+  teclado: 'piano',
+  violin: { d: 'violin' },
+  viento: { d: 'viento' },
+  percusion: { d: 'bateria' },
+  ordenador: 'laptop',
+};
+
 export function SignalIcon({
   tipo,
+  icono = tipo,
   size = 40,
   dim,
   wireless,
 }: {
+  /** El color sale del tipo. */
   tipo: Tipo;
+  /** El dibujo (`iconoDe`); sin él, el del tipo. */
+  icono?: Icono;
   size?: number;
   dim?: boolean;
   /** Un inalámbrico lleva la antena encima. */
@@ -56,6 +78,8 @@ export function SignalIcon({
 }) {
   const t = useTheme();
   const hue = SignalHues[tipo][t.isDark ? 'dark' : 'light'];
+  const g = ICONO[icono];
+  const px = Math.round(size * 0.58);
   return (
     <View
       style={[
@@ -64,23 +88,25 @@ export function SignalIcon({
           width: size,
           height: size,
           borderRadius: size >= 48 ? radii.lg : radii.md,
-          backgroundColor: t.backgroundSunken,
+          // El color del tipo, muy suave: que cada fila se distinga de un
+          // vistazo sin pintar la tarjeta entera.
+          backgroundColor: tipo === 'libre' ? t.backgroundSunken : hue + '24',
         },
         dim && parts.dim,
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <MaterialIcons
-        name={TIPO_ICON[tipo]}
-        size={Math.round(size * 0.55)}
-        color={hue}
-      />
+      {typeof g === 'string' ? (
+        <MaterialIcons name={g} size={px} color={hue} />
+      ) : (
+        <Dibujo k={g.d} size={px} color={hue} />
+      )}
       {wireless ? (
         <View style={[parts.badge, { backgroundColor: t.card }]}>
           <MaterialIcons
             name="settings-input-antenna"
-            size={12}
+            size={Math.max(12, Math.round(size * 0.26))}
             color={t.textSecondary}
           />
         </View>

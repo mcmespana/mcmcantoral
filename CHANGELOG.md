@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-19 02:05 — Mapeo: cada canal con el dibujo de lo que es
+
+- En el mapeo de direcciones, cada canal lleva un **icono de lo que es**, en
+  el color de su tipo y con un cuadradito de fondo muy suave: micro, diadema,
+  **guitarra, bajo, teclado, violín, viento, batería**, ambiente, ordenador,
+  DCA, PA, monitores… Se ve en las tarjetas (grande, al lado del nombre), en
+  las filas y en las tiras del iPad, y en la prueba de línea. Un inalámbrico
+  lleva la antenita.
+- Se detecta por el nombre (`iconoDe` en `services/mapeo/model.ts`; lo que
+  no se reconoce se queda con el del tipo). «Unidireccional 10 (Piano)»
+  sigue siendo una voz: la de quien toca. Guitarra, bajo, violín, trompeta y
+  batería son dibujos propios (`components/mapeo/glyphs.tsx`, SVG).
+- Tarjetas: el fader va en una plaquita neutra debajo del nombre y cada
+  casilla (micro, destino, caja, mesa, DCA) lleva su iconito.
+
 ## 2026-12-19 01:50 — Mapeo: «#N» es la toma física y «IPN» el canal
 
 - La revisión del mapeo de direcciones ya no toma `#21` por una errata de

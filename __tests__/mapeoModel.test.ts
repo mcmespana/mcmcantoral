@@ -9,6 +9,7 @@ import {
   dcasDe,
   esVirtual,
   faderLabel,
+  iconoDe,
   inalambrico,
   marcar,
   medioDe,
@@ -71,6 +72,30 @@ describe('lo que se entiende de cada canal', () => {
     expect(tipoDe(c(11))).toBe('libre');
     expect(tipoDe(sal(1), 'salidas')).toBe('pa');
     expect(tipoDe(sal(5), 'salidas')).toBe('monitor');
+  });
+
+  it('el dibujo: guitarra, bajo, teclado, violín, viento…', () => {
+    expect(iconoDe(c(2))).toBe('voz');
+    // «Unidireccional 10 (Piano)»: la voz de quien toca, no el piano.
+    expect(iconoDe(c(10))).toBe('voz');
+    expect(iconoDe(c(17))).toBe('guitarra'); // Guitarra Acus #1 (Jesús)
+    expect(iconoDe(c(18))).toBe('guitarra'); // Guit Acus #2 (INAL3)
+    expect(iconoDe(c(19))).toBe('bajo');
+    expect(iconoDe(c(20))).toBe('guitarra'); // Guitarra Eléctrica
+    expect(iconoDe(c(21))).toBe('teclado'); // Pianos
+    expect(iconoDe(c(22))).toBe('viento'); // Trompeta
+    expect(iconoDe(c(23))).toBe('violin');
+    expect(iconoDe(c(24))).toBe('dca');
+    expect(iconoDe(e(9))).toBe('bateria');
+    expect(iconoDe(c(11))).toBe('libre');
+    const x = (origen: string, medio?: string) =>
+      iconoDe({ ...c(2), origen, medio });
+    expect(x('Contrabajo')).toBe('violin');
+    expect(x('Cajón')).toBe('percusion');
+    expect(x('Portátil (vídeos)')).toBe('ordenador');
+    expect(x('Presentador', 'Diadema Shure')).toBe('diadema');
+    expect(x('Órgano')).toBe('teclado');
+    expect(x('Saxo')).toBe('viento');
   });
 
   it('persona, inalámbrico, DCA y fader', () => {

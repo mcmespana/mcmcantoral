@@ -193,6 +193,16 @@ un solo sitio:
 - El ⋯ se queda en lo que no se usa a diario (nombre, fecha y sitio;
   importar; el documento original…).
 
+### Iconos (19/12)
+
+El usuario: «las tarjetas son todas súper iguales; iconitos de guitarra,
+micro, teclado si se detectan». Cada canal lleva el dibujo de lo que es
+(`iconoDe`, más fino que `tipoDe`: guitarra, bajo, teclado, violín, viento,
+percusión, diadema, ordenador) en el color de su tipo (`SignalHues`), con
+fondo del mismo color muy suave. En tarjeta (48), fila y tira (36) y prueba
+de línea (72). Los dibujos que Material no trae van en
+`components/mapeo/glyphs.tsx` (SVG, solo JS).
+
 ## 7. Desplegar (una vez)
 
 - **Reglas**: las de `tecnica/` que pide `13` §9 cubren también

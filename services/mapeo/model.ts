@@ -562,7 +562,7 @@ function tipoTexto(origen: string): Tipo {
     return 'playback';
   if (
     has(
-      /guit|bajo|piano|teclado|trompeta|violin|viola|cello|saxo|flauta|clarinete|cajon|percu|ukelele|bandurria|acordeon|instrumento/,
+      /guit|bajo|piano|teclado|organo|sinte|synth|trompeta|trombon|violin|viola|cello|saxo|flauta|clarinete|cajon|percu|conga|bongo|ukelele|bandurria|acordeon|instrumento/,
       origen,
     )
   )
@@ -575,6 +575,44 @@ function tipoTexto(origen: string): Tipo {
   )
     return 'voz';
   return 'otro';
+}
+
+/**
+ * El dibujo de cada canal, más fino que el `Tipo` (que agrupa): dentro de
+ * los instrumentos, la guitarra, el bajo, el teclado…; en las voces, la
+ * diadema; en la música, el ordenador. Lo que no se reconoce se queda con
+ * el icono de su tipo.
+ */
+export type Icono =
+  | Tipo
+  | 'diadema'
+  | 'guitarra'
+  | 'bajo'
+  | 'teclado'
+  | 'violin'
+  | 'viento'
+  | 'percusion'
+  | 'ordenador';
+
+export function iconoDe(c: Canal, k: SeccionK = 'entradas'): Icono {
+  const tipo = tipoDe(c, k);
+  const { nombre } = partes(c.origen);
+  // Primero lo de fuera del paréntesis, como en `tipoDe`.
+  const es = (re: RegExp) => has(re, nombre) || has(re, c.origen);
+  if (tipo === 'instrumento') {
+    if (es(/violin|viola|cello|contrabajo/)) return 'violin';
+    if (es(/bajo/)) return 'bajo';
+    if (es(/guit|ukelele|bandurria/)) return 'guitarra';
+    if (es(/piano|teclado|organo|sinte|synth|acordeon/)) return 'teclado';
+    if (es(/trompeta|trombon|saxo|flauta|clarinete/)) return 'viento';
+    if (es(/cajon|percu|conga|bongo/)) return 'percusion';
+    return 'instrumento';
+  }
+  if (tipo === 'voz' && has(/diadema|headset/, c.medio, c.origen))
+    return 'diadema';
+  if (tipo === 'playback' && es(/ipad|\bpc\b|\bmac\b|portatil|ordenador/))
+    return 'ordenador';
+  return tipo;
 }
 
 /** ¿Va sin cable (inalámbrico)? */

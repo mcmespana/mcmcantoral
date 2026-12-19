@@ -16,6 +16,10 @@
  * de cuatro en cuatro) o en **tarjeta** (`tarjeta`, 18/12/2026: más alta,
  * con cada dato en su casilla: micro, caja, mesa, destino, DCA). Lo que dice
  * sale de `tarjetaCanal` (lógica pura).
+ *
+ * Cada canal lleva el dibujo de lo que es (19/12/2026: micro, guitarra,
+ * bajo, teclado, violín, batería…, `iconoDe`) en el color de su tipo: así
+ * no son todas iguales y se encuentra la guitarra sin leer.
  */
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,6 +32,9 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import {
   estadoLabel,
+  iconoDe,
+  inalambrico,
+  tipoDe,
   type Canal,
   type Estado,
   type Hallazgo,
@@ -35,7 +42,14 @@ import {
   type Seccion,
 } from '@/services/mapeo';
 import { tarjetaCanal, type Tramo } from '@/services/mapeo/vistas';
-import { EstadoBoton, NIVEL_ICON, mono, nivelTono } from './parts';
+import {
+  EstadoBoton,
+  NIVEL_ICON,
+  SignalIcon,
+  mono,
+  nivelTono,
+  type Glyph,
+} from './parts';
 
 export type Vista = 'mesa' | 'escenario' | 'todo';
 
@@ -70,6 +84,15 @@ export default function CanalCard(p: CanalCardProps) {
   const malos = p.hallazgos.filter((y) => y.nivel !== 'mejora');
   const peor = malos.find((y) => y.nivel === 'error') ?? malos[0];
   const quieto = x.libre || x.virtual;
+  const icono = (size: number) => (
+    <SignalIcon
+      tipo={tipoDe(c, p.sec.k)}
+      icono={iconoDe(c, p.sec.k)}
+      size={size}
+      dim={x.libre}
+      wireless={inalambrico(c)}
+    />
+  );
 
   const a11y = [
     x.hero !== '—' ? x.hero : '',
@@ -150,16 +173,7 @@ export default function CanalCard(p: CanalCardProps) {
               pressed && styles.pressed,
             ]}
           >
-            <Text
-              style={[
-                styles.cardHero,
-                quieto && styles.muted,
-                x.heroDuda && { color: t.accentText },
-              ]}
-              numberOfLines={1}
-            >
-              {x.hero}
-            </Text>
+            {icono(48)}
             <View style={styles.flex}>
               <View style={styles.titleLine}>
                 <Text
@@ -170,11 +184,23 @@ export default function CanalCard(p: CanalCardProps) {
                 </Text>
                 {aviso}
               </View>
-              {x.sub ? (
-                <Text style={styles.sub} numberOfLines={2}>
-                  {x.sub}
+              <View style={styles.metaLine}>
+                <Text
+                  style={[
+                    styles.cardHero,
+                    quieto && styles.muted,
+                    x.heroDuda && { color: t.accentText },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {x.hero}
                 </Text>
-              ) : null}
+                {x.sub ? (
+                  <Text style={[styles.sub, styles.flex]} numberOfLines={2}>
+                    {x.sub}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           </Pressable>
           {boton}
@@ -187,7 +213,15 @@ export default function CanalCard(p: CanalCardProps) {
           >
             {campos.map((f) => (
               <View key={f.k} style={styles.campo}>
-                <Text style={styles.campoK}>{f.k}</Text>
+                <View style={styles.campoHead}>
+                  <MaterialIcons
+                    name={f.i}
+                    size={13}
+                    color={t.textMuted}
+                    accessibilityElementsHidden
+                  />
+                  <Text style={styles.campoK}>{f.k}</Text>
+                </View>
                 <Text
                   style={[
                     styles.campoV,
@@ -228,7 +262,10 @@ export default function CanalCard(p: CanalCardProps) {
             >
               {x.hero}
             </Text>
-            {aviso}
+            <View style={styles.stripIcons}>
+              {aviso}
+              {icono(36)}
+            </View>
           </View>
           <Text
             style={[styles.title, x.libre && styles.muted]}
@@ -269,6 +306,7 @@ export default function CanalCard(p: CanalCardProps) {
         >
           {x.hero}
         </Text>
+        {icono(36)}
         <View style={styles.flex}>
           <View style={styles.titleLine}>
             <Text
@@ -292,6 +330,15 @@ export default function CanalCard(p: CanalCardProps) {
   );
 }
 
+interface Campo {
+  k: string;
+  /** Su iconito, al lado de la etiqueta. */
+  i: Glyph;
+  v: string;
+  mono?: boolean;
+  duda?: boolean;
+}
+
 /** Las casillas de la tarjeta: lo que tenga el canal, con su etiqueta. */
 function camposTarjeta(
   c: Canal,
@@ -300,27 +347,29 @@ function camposTarjeta(
   dca: string,
   /** Lo que ya dice debajo del nombre: no se repite en una casilla. */
   sub = '',
-): { k: string; v: string; mono?: boolean; duda?: boolean }[] {
+): Campo[] {
   const duda = (v?: string) => !!v && /\?|revisar/i.test(v);
-  const out: { k: string; v: string; mono?: boolean; duda?: boolean }[] = [];
-  const add = (k: string, v: string | undefined, mono?: boolean) => {
+  const out: Campo[] = [];
+  const add = (k: string, i: Glyph, v: string | undefined, mono?: boolean) => {
     const t = (v ?? '').trim();
-    if (t && t !== '-' && t !== '—') out.push({ k, v: t, mono, duda: duda(t) });
+    if (t && t !== '-' && t !== '—')
+      out.push({ k, i, v: t, mono, duda: duda(t) });
   };
   if (sec.k === 'salidas') {
-    add('Destino', c.destino);
-    add('Salida de la mesa', c.mesa, true);
-    add('Por la caja', c.manguera, true);
-    add('Cable', medio ?? c.medio);
+    add('Destino', 'place', c.destino);
+    add('Salida de la mesa', 'output', c.mesa, true);
+    add('Por la caja', 'input', c.manguera, true);
+    add('Cable', 'cable', medio ?? c.medio);
   } else {
     const m = (medio ?? c.medio ?? '').trim();
-    if (m && !sub.includes(m)) add('Micro / medio', m);
-    add('Destino', c.destino);
-    add('Caja', c.manguera, true);
-    add('Mesa', c.mesa, true);
-    add('DCA', dca.replace(/^DCA\s*/, ''));
+    if (m && !sub.includes(m)) add('Micro / medio', 'mic-none', m);
+    add('Destino', 'place', c.destino);
+    add('Caja', 'input', c.manguera, true);
+    add('Mesa', 'tune', c.mesa, true);
+    add('DCA', 'view-week', dca.replace(/^DCA\s*/, ''));
   }
-  for (const [k, v] of Object.entries(c.extra ?? {})) add(k, v);
+  for (const [k, v] of Object.entries(c.extra ?? {}))
+    add(k, 'label-outline', v);
   return out;
 }
 
@@ -383,22 +432,31 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.sm + 2,
       alignSelf: 'stretch',
     },
+    // El fader, en su plaquita neutra: el color ya lo pone el icono.
     cardHero: {
       ...typography.caption,
       fontWeight: '800',
-      color: t.accentText,
+      color: t.text,
       fontFamily: mono,
       fontVariant: ['tabular-nums'],
-      backgroundColor: t.accentSoft,
-      borderRadius: radii.sm,
+      backgroundColor: t.backgroundSunken,
+      borderRadius: radii.xs,
       paddingHorizontal: spacing.xs + 2,
-      paddingVertical: 2,
+      paddingVertical: 1,
       overflow: 'hidden',
-      alignSelf: 'flex-start',
-      marginTop: 3,
+    },
+    metaLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs + 2,
+    },
+    stripIcons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
     },
     campos: {
       flexDirection: 'row',
@@ -411,6 +469,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderTopColor: t.separator,
     },
     campo: { flexBasis: '44%', flexGrow: 1, gap: 1 },
+    campoHead: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     campoK: {
       ...typography.caption,
       color: t.textMuted,

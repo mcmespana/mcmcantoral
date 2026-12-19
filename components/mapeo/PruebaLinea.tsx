@@ -21,6 +21,7 @@ import {
   partes,
   puntoDe,
   sinDuda,
+  iconoDe,
   tipoDe,
   type Canal,
   type Mapeo,
@@ -97,7 +98,12 @@ export default function PruebaLinea({
           >
             {fader || c.mesa || '—'}
           </Text>
-          <SignalIcon tipo={tipoDe(c, k)} size={72} wireless={inalambrico(c)} />
+          <SignalIcon
+            tipo={tipoDe(c, k)}
+            icono={iconoDe(c, k)}
+            size={72}
+            wireless={inalambrico(c)}
+          />
         </View>
         <Text style={styles.name}>{nombre || c.origen}</Text>
         {quien ? <Text style={styles.quien}>{quien}</Text> : null}
