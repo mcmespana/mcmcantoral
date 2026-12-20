@@ -9,6 +9,7 @@
  * Reglas:
  * - `debug` / `info` / `log` → solo en desarrollo (`__DEV__`). En producción
  *   se silencian para no ensuciar la consola del dispositivo.
+ * - `info` → además, miga para el reporter (ver `LogReporter.info`).
  * - `warn` / `error` → siempre se imprimen y, si hay un reporter configurado,
  *   se le reenvían (en producción es donde más interesa capturarlos).
  *
@@ -26,6 +27,11 @@ type LogArgs = unknown[];
 export interface LogReporter {
   warn?: (...args: LogArgs) => void;
   error?: (...args: LogArgs) => void;
+  /**
+   * `logger.info`: no se reporta solo, pero queda como miga (breadcrumb) y
+   * acompaña al próximo aviso o error, que así trae su contexto.
+   */
+  info?: (...args: LogArgs) => void;
 }
 
 let reporter: LogReporter | null = null;
@@ -47,6 +53,7 @@ export const logger = {
   },
   info: (...args: LogArgs): void => {
     if (isDev()) console.info(...args);
+    reporter?.info?.(...args);
   },
   log: (...args: LogArgs): void => {
     if (isDev()) console.log(...args);

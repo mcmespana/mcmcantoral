@@ -22,6 +22,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { getFirebaseAuth } from '@/utils/firebaseAuth';
 import { logger } from '@/utils/logger';
+import { isNetworkError } from '@/utils/networkError';
 
 /** Región de la función (la misma que en `functions/index.js`). */
 export const ADMIN_FUNCTION_REGION = 'europe-west1';
@@ -112,7 +113,10 @@ export class AdminStore {
       signInAnonymously(auth).catch((e) => {
         // Sin red al arrancar: se reintenta solo en el siguiente arranque, y
         // nadie lo necesita para cantar.
-        logger.warn('[admin] inicio anónimo', e);
+        (isNetworkError(e) ? logger.info : logger.warn)(
+          '[admin] inicio anónimo',
+          e,
+        );
         this.set({ loading: false });
       });
     }

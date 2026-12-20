@@ -4,6 +4,25 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-20 13:15 — Sentry más limpio y la hoja que no se abría al primer toque
+
+Repaso de Sentry tras los Villancicos Solidarios (19/12: ningún crash del
+Cantoral; los fallos graves de la semana, MCMAPP-40 y -45, ya estaban
+arreglados y quedan resueltos en Sentry).
+
+- **Cada aviso, su issue**: sin source maps, Sentry titulaba «warn» todos los
+  `logger.warn` y mezclaba mensajes distintos en un mismo issue. Ahora cada
+  uno lleva su título y su grupo (`utils/loggerIssue.ts`), y `logger.info`
+  queda como miga para dar contexto al siguiente aviso.
+- **Menos ruido**: la falta de red al refrescar el catálogo, la OTA en
+  segundo plano y el inicio anónimo del admin (`utils/networkError.ts`), y la
+  letra que iOS cierra y se recarga sola, pasan a miga.
+- **Hojas de abajo**: si iOS no puede presentarla al primer intento, se
+  reintenta una vez; si tampoco, se da por cerrada y se puede volver a tocar
+  (`components/sheet/presentWithRetry.ts`).
+- Un tono ilegible («AADD9») se avisa una sola vez, diciendo cuál; la canción
+  sin letra dice qué fichero es.
+
 ## 2026-12-20 12:30 — Directo: la Lista de quien sigue va con la de quien dirige
 
 Lo que pasó en los Villancicos Solidarios (19/12): el repertorio del directo

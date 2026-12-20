@@ -605,7 +605,7 @@ function SongFullscreenBody({
     styleStateRef.current = styleState;
   });
   const reviveSheet = useCallback(() => {
-    logger.warn(
+    logger.info(
       '[completa] el sistema cerró el WebView de la letra: se recarga',
     );
     setNativeKey((k) => k + 1);

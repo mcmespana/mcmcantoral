@@ -16,6 +16,7 @@
  * constructor: `__tests__/catalogStore.test.ts` lo prueba sin nada de eso.
  */
 import { logger } from '@/utils/logger';
+import { isNetworkError } from '@/utils/networkError';
 import type { SongsData } from '@/utils/filterSongsData';
 import type { CatalogFiles } from './filesTypes';
 import {
@@ -318,7 +319,12 @@ export class CatalogStore {
       }
       return await this.apply(next, applied, 'cloud');
     } catch (e) {
-      logger.warn('[catálogo] sin conexión con la nube', e);
+      // Sin red (o la del sitio va lenta): lo esperable, el catálogo local
+      // sigue valiendo. Solo avisa lo que no sea de red.
+      (isNetworkError(e) ? logger.info : logger.warn)(
+        '[catálogo] sin conexión con la nube',
+        e,
+      );
       this.set({
         checking: false,
         offline: true,

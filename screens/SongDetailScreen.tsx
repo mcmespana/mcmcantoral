@@ -683,8 +683,8 @@ function SongDetailBody({
     if (content) return;
     logger.error(
       filename
-        ? 'Error: Contenido de la canción no proporcionado.'
-        : 'Error: Sin contenido ni filename.',
+        ? `[canción] sin letra: ${filename}`
+        : '[canción] sin letra ni fichero',
     );
   }, [filename, content]);
 

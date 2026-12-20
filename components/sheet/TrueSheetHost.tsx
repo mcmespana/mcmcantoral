@@ -27,6 +27,7 @@ import { Colors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { logger } from '@/utils/logger';
+import { presentWithRetry } from '@/components/sheet/presentWithRetry';
 
 type TrueSheetModule = typeof import('@lodev09/react-native-true-sheet');
 type TrueSheetRef = import('@lodev09/react-native-true-sheet').TrueSheet;
@@ -70,11 +71,20 @@ export default function TrueSheetHost(props: BottomSheetProps) {
   useEffect(() => {
     const s = sheet.current;
     if (!s) return;
+    let cancelRetry: (() => void) | null = null;
     if (visible && !shown.current) {
       shown.current = true;
-      s.present().catch((e: unknown) => {
-        shown.current = false;
-        logger.warn('No se pudo abrir la hoja', e);
+      cancelRetry = presentWithRetry({
+        present: () => (sheet.current ?? s).present(),
+        wanted: () => visibleRef.current,
+        onDropped: () => {
+          shown.current = false;
+        },
+        onGiveUp: (e) => {
+          shown.current = false;
+          logger.warn('No se pudo abrir la hoja', e);
+          if (visibleRef.current) onCloseRef.current();
+        },
       });
     } else if (!visible && shown.current) {
       closingByApp.current = true;
@@ -82,6 +92,9 @@ export default function TrueSheetHost(props: BottomSheetProps) {
         logger.warn('No se pudo cerrar la hoja', e),
       );
     }
+    return () => {
+      cancelRetry?.();
+    };
   }, [visible]);
 
   const onDidPresent = useCallback(() => {

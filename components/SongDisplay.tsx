@@ -399,7 +399,9 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   }, [useInset, topInset]);
 
   const reviveSheet = () => {
-    logger.warn('[hoja] el sistema cerró el WebView de la letra: se recarga');
+    // Lo esperado tras horas en segundo plano (y la recuperación funciona):
+    // miga, no aviso.
+    logger.info('[hoja] el sistema cerró el WebView de la letra: se recarga');
     readyRef.current = false;
     setReady(false);
     setView((v) => ({ ...v, loaded: v.shown, swaps: 0 }));

@@ -19,6 +19,7 @@ import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
 
 import { logger, setReporter } from '@/utils/logger';
+import { formatArgs, loggerIssue } from '@/utils/loggerIssue';
 
 /**
  * DSN del proyecto de Sentry. Vacío = Sentry apagado (comportamiento por
@@ -87,19 +88,37 @@ export function initSentry(): void {
   });
 
   // Todo lo que ya pasaba por el logger central se reporta también a Sentry.
+  // Cada aviso, con su título y su grupo (`loggerIssue`): sin source maps,
+  // Sentry titulaba y agrupaba por la función de arriba de la pila (`warn`)
+  // y mezclaba mensajes distintos en el mismo issue (19/12/2026). Por eso un
+  // aviso sin `Error` viaja como un `Error` con su título por nombre.
+  const report = (level: 'warning' | 'error', args: unknown[]) => {
+    const { title, fingerprint, detail } = loggerIssue(level, args);
+    const synthetic = new Error(detail);
+    synthetic.name = title;
+    Sentry.captureException(synthetic, {
+      level,
+      fingerprint,
+      tags: { logger: title },
+    });
+  };
   setReporter({
-    warn: (...args) => {
-      Sentry.captureMessage(formatArgs(args), 'warning');
-    },
+    warn: (...args) => report('warning', args),
     error: (...args) => {
       const error = args.find((arg) => arg instanceof Error);
-      if (error) {
-        Sentry.captureException(error, {
-          extra: { detalle: formatArgs(args) },
-        });
-      } else {
-        Sentry.captureMessage(formatArgs(args), 'error');
-      }
+      if (!error) return report('error', args);
+      // Un error de verdad se agrupa por su propia pila.
+      Sentry.captureException(error, {
+        tags: { logger: loggerIssue('error', args).title },
+        extra: { detalle: formatArgs(args) },
+      });
+    },
+    info: (...args) => {
+      Sentry.addBreadcrumb({
+        category: 'logger',
+        level: 'info',
+        message: formatArgs(args),
+      });
     },
   });
 
@@ -126,18 +145,3 @@ export function wrapRoot(
 }
 
 initSentry();
-
-/** Aplana los argumentos de un `logger.warn/error` en un mensaje legible. */
-function formatArgs(args: unknown[]): string {
-  return args
-    .map((arg) => {
-      if (typeof arg === 'string') return arg;
-      if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
-      try {
-        return JSON.stringify(arg);
-      } catch {
-        return String(arg);
-      }
-    })
-    .join(' ');
-}

@@ -17,6 +17,7 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import * as Updates from 'expo-updates';
 import { logger } from '@/utils/logger';
+import { isNetworkError } from '@/utils/networkError';
 
 type TaskManagerModule = typeof import('expo-task-manager');
 type BackgroundTaskModule = typeof import('expo-background-task');
@@ -78,7 +79,10 @@ if (native) {
       logger.info('OTA en segundo plano', { isNew });
       return BackgroundTask.BackgroundTaskResult.Success;
     } catch (err) {
-      logger.warn('OTA en segundo plano falló', err);
+      (isNetworkError(err) ? logger.info : logger.warn)(
+        'OTA en segundo plano falló',
+        err,
+      );
       return BackgroundTask.BackgroundTaskResult.Failed;
     }
   });

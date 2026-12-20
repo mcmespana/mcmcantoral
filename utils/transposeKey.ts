@@ -62,7 +62,10 @@ export function transposeKey(
       }
     }
   } catch (e) {
-    logger.warn('transposeKey error', e);
+    // Un tono que no se entiende («AADD9»): se avisa una vez y se queda
+    // como está (antes avisaba en cada pintada).
+    logger.warn(`transposeKey: tono ilegible «${k}»`, e);
+    cache.set(cacheKey, k);
   }
   return k;
 }
