@@ -1,5 +1,8 @@
 // metro.config.js
-const { getDefaultConfig } = require('expo/metro-config');
+// `getSentryExpoConfig` = el `getDefaultConfig` de Expo + un debug ID en cada
+// bundle (como en MCM App). Con él, Sentry casa cada error con el source map
+// de SU bundle (el de la build o el de cada OTA). Ver `docs/desarrollo/SENTRY.md`.
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 const { withUniwindConfig } = require('uniwind/metro');
 const path = require('path');
 
@@ -13,7 +16,7 @@ const ownDirOnly = (dir) =>
 
 // metro.config.js
 module.exports = (() => {
-  const config = getDefaultConfig(__dirname);
+  const config = getSentryExpoConfig(__dirname);
 
   // Añadimos 'cho' al listado de asset extensions
   config.resolver.assetExts.push('cho');

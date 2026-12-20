@@ -9,7 +9,6 @@
  * Reglas:
  * - `debug` / `info` / `log` → solo en desarrollo (`__DEV__`). En producción
  *   se silencian para no ensuciar la consola del dispositivo.
- * - `info` → además, miga para el reporter (ver `LogReporter.info`).
  * - `warn` / `error` → siempre se imprimen y, si hay un reporter configurado,
  *   se le reenvían (en producción es donde más interesa capturarlos).
  *
@@ -27,12 +26,12 @@ type LogArgs = unknown[];
 export interface LogReporter {
   warn?: (...args: LogArgs) => void;
   error?: (...args: LogArgs) => void;
-  /**
-   * `logger.info`: no se reporta solo, pero queda como miga (breadcrumb) y
-   * acompaña al próximo aviso o error, que así trae su contexto.
-   */
-  info?: (...args: LogArgs) => void;
+  /** Ver `logger.observe`. */
+  observe?: (message: string, attributes: ObserveAttributes) => void;
 }
+
+/** Atributos de una observación: valores planos, nunca datos de personas. */
+export type ObserveAttributes = Record<string, string | number | boolean>;
 
 let reporter: LogReporter | null = null;
 
@@ -53,7 +52,6 @@ export const logger = {
   },
   info: (...args: LogArgs): void => {
     if (isDev()) console.info(...args);
-    reporter?.info?.(...args);
   },
   log: (...args: LogArgs): void => {
     if (isDev()) console.log(...args);
@@ -65,6 +63,16 @@ export const logger = {
   error: (...args: LogArgs): void => {
     console.error(...args);
     reporter?.error?.(...args);
+  },
+  /**
+   * Algo que conviene ir viendo pero que NO es un fallo de la app (el
+   * servidor tarda, el arranque fue lento…). No abre una issue en Sentry: va
+   * a sus «Logs», donde se puede contar y filtrar por atributo. Ver
+   * `docs/desarrollo/SENTRY.md`.
+   */
+  observe: (message: string, attributes: ObserveAttributes = {}): void => {
+    if (isDev()) console.info(message, attributes);
+    reporter?.observe?.(message, attributes);
   },
 };
 

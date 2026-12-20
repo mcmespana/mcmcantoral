@@ -683,8 +683,8 @@ function SongDetailBody({
     if (content) return;
     logger.error(
       filename
-        ? `[canción] sin letra: ${filename}`
-        : '[canción] sin letra ni fichero',
+        ? `[cantoral] canción sin letra: ${filename}`
+        : '[cantoral] canción sin letra ni fichero',
     );
   }, [filename, content]);
 

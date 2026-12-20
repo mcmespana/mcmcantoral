@@ -92,6 +92,12 @@ jobs:
       # avisar. El DSN no es un secreto (va dentro de la app igualmente), pero
       # se guarda como secret de GitHub para no publicarlo en el repo.
       EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
+      # Para subir el source map de cada OTA (como en MCM App). Sin el token la
+      # OTA sale igual y el run deja un aviso. Las dos apps reportan al mismo
+      # proyecto (`mcmapp`). Ver docs/desarrollo/SENTRY.md.
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: mcm-developers
+      SENTRY_PROJECT: mcmapp
       # Aptabase: idéntico razonamiento — si falta aquí, la primera OTA apaga
       # la analítica en toda la base instalada.
       EXPO_PUBLIC_APTABASE_KEY: ${{ secrets.EXPO_PUBLIC_APTABASE_KEY }}
@@ -140,10 +146,31 @@ jobs:
           SHORT_MSG="${COMMIT_MSG:0:200}"
           echo "message=🔎 ${SHORT_MSG} (${GITHUB_SHA:0:7})" >> "$GITHUB_OUTPUT"
 
+      # Se exporta AQUÍ (con source maps) y `eas update` publica esa misma carpeta
+      # (`--skip-bundler`): así el bundle que reciben los móviles y el mapa que se
+      # sube a Sentry llevan el mismo debug ID. `eas update` solo no deja `dist`.
+      - name: Exportar bundles con source maps
+        run: npx expo export --platform ios --platform android --source-maps --output-dir dist
+
       - name: Publicar OTA en preview
         run: |
           eas update \
             --branch preview \
             --platform all \
+            --skip-bundler \
+            --input-dir dist \
             --message "${{ steps.msg.outputs.message }}" \
             --non-interactive
+
+      # Cada bundle lleva un debug ID (`getSentryExpoConfig` en metro.config.js)
+      # y aquí se sube SU source map. Sin esto las pilas llegan minificadas
+      # (`app:///main.jsbundle`). Si falla, la OTA ya está publicada: no se
+      # marca el run en rojo. Ver docs/desarrollo/SENTRY.md.
+      - name: Subir source maps a Sentry
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        continue-on-error: true
+        run: npx sentry-expo-upload-sourcemaps dist
+
+      - name: Avisar si falta el token de Sentry
+        if: ${{ env.SENTRY_AUTH_TOKEN == '' }}
+        run: echo "::warning::Falta el secret SENTRY_AUTH_TOKEN; los errores de esta OTA llegarán a Sentry sin desminificar."
