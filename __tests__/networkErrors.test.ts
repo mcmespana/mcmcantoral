@@ -28,16 +28,6 @@ describe('isOfflineError', () => {
     ).toBe(true);
   });
 
-  it('un plazo agotado (TimeoutError / AbortError) es falta de red', () => {
-    // El catálogo del Cantoral con la wifi del evento (Sentry, 19/12/2026).
-    const t = new Error('timeout');
-    t.name = 'TimeoutError';
-    expect(isOfflineError(t)).toBe(true);
-    const a = new Error('Aborted');
-    a.name = 'AbortError';
-    expect(isOfflineError(a)).toBe(true);
-  });
-
   it('mira dentro de la causa', () => {
     const inner = new Error('java.net.UnknownHostException: exp.host');
     const outer = Object.assign(new Error('wrapper'), { cause: inner });
@@ -63,5 +53,29 @@ describe('isOfflineError — mensajes de iOS traducidos', () => {
     ]) {
       expect(isOfflineError(new Error(msg))).toBe(true);
     }
+  });
+});
+
+describe('isOfflineError — plazo agotado o petición cortada', () => {
+  it('un error con name TimeoutError o AbortError cuenta como sin red', () => {
+    const timeout = Object.assign(new Error('timeout'), {
+      name: 'TimeoutError',
+    });
+    const abort = Object.assign(new Error('The operation was aborted.'), {
+      name: 'AbortError',
+    });
+    expect(isOfflineError(timeout)).toBe(true);
+    expect(isOfflineError(abort)).toBe(true);
+    expect(
+      isOfflineError(Object.assign(new Error('x'), { cause: timeout })),
+    ).toBe(true);
+  });
+
+  it('pero no cualquier otro name', () => {
+    expect(
+      isOfflineError(
+        Object.assign(new Error('timeout'), { name: 'TypeError' }),
+      ),
+    ).toBe(false);
   });
 });
