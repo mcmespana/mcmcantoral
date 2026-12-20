@@ -69,7 +69,8 @@ import type { LiveRepertorioItem } from '@/services/live/protocol';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { blockFillLine, blockTimeRange } from '@/utils/liveConsole';
 import { shortDate } from '@/utils/repertorioMeta';
-import { repertorioFromList } from '@/services/repertorios';
+import { isSong, repertorioFromList } from '@/services/repertorios';
+import { repertorioToLive } from '@/services/live/convert';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { useRowVoicing } from '@/hooks/useRowVoicing';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -409,6 +410,43 @@ export function useAtril({
   const activeRep = fromSelection
     ? reps.byId(reps.activeId ?? undefined)
     : undefined;
+
+  // Quien dirige se pone a tocar OTRA lista (el bloque de la tarde, o el de
+  // la mañana con canciones añadidas en su repertorio): esa pasa a ser la del
+  // directo y quien sigue la ve al momento, con lo que suena y lo que viene
+  // (usuario, 20/12/2026). Solo una lista de verdad (un repertorio o una
+  // playlist, no una categoría) y solo cuando cambia la de quien dirige: si
+  // otro maestro cambia la del directo, esta no se la vuelve a pisar.
+  const listKey =
+    isMaster && fromSelection && list && list.length > 1
+      ? `${activeRep?.id ?? ''}|${list.map((s) => s.filename).join('|')}`
+      : null;
+  const pushListToLive = useEffectEvent(() => {
+    if (!list || listIsLive) return;
+    const repSongs = activeRep?.items.filter(isSong);
+    const items: LiveRepertorioItem[] =
+      activeRep && repSongs && sameFiles(list, repSongs)
+        ? repertorioToLive(activeRep).items
+        : list.map((it) => {
+            const meta = sel.getSelectedSong(it.filename);
+            return {
+              category: it.category ?? listCategory ?? '',
+              filename: it.filename,
+              title: it.title,
+              transpose: meta?.transpose,
+              capo: meta?.capoOverride ?? undefined,
+              parts: meta ? sel.getParts(it.filename) : undefined,
+            };
+          });
+    live.setRepertorio({
+      id: activeRep?.id ?? 'directo',
+      name: activeRep?.name ?? liveState?.repertorio?.name ?? 'Directo',
+      items,
+    });
+  });
+  useEffect(() => {
+    if (listKey) pushListToLive();
+  }, [listKey]);
 
   // La lista como está, en un repertorio nuevo (el original no cambia).
   const saveCopyText = `Guardar como ${v.newOne.toLowerCase()}`;

@@ -112,6 +112,33 @@ export function editedRepertorio(
 }
 
 /**
+ * Quien dirige se pone a tocar OTRA lista (el bloque de la tarde, o la de la
+ * mañana con canciones que ha añadido en su repertorio): esa pasa a ser el
+ * repertorio del directo, para que quien sigue vea lo que se está cantando,
+ * lo que viene y el orden en marcha (usuario, 20/12/2026). La canción que
+ * suena se busca en la lista nueva (−1 si no está: suena suelta). `null` si
+ * es la misma lista (mismo id, nombre y ficheros en el mismo orden).
+ */
+export function replacedRepertorio(
+  state: LiveState,
+  repertorio: LiveState['repertorio'],
+): Pick<LiveState, 'repertorio' | 'index'> | null {
+  const prev = state.repertorio;
+  const sameItems =
+    prev.items.length === repertorio.items.length &&
+    prev.items.every((it, i) => it.filename === repertorio.items[i].filename);
+  if (sameItems && prev.id === repertorio.id && prev.name === repertorio.name)
+    return null;
+  const playing = state.song?.filename;
+  return {
+    repertorio,
+    index: playing
+      ? repertorio.items.findIndex((it) => it.filename === playing)
+      : -1,
+  };
+}
+
+/**
  * Quien dirige cambia el tono, la cejilla o lo de un instrumento de una
  * canción: se guarda en su repertorio, y el del directo lo copia para que la
  * Lista de quien sigue (y quien va por libre) diga lo mismo. `null` si ya

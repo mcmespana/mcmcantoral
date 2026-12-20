@@ -80,6 +80,7 @@ import {
   editedRepertorio,
   keyOfSessionId,
   liveSongToCurrent,
+  replacedRepertorio,
   repertorioPlaylist,
   repertorioToLive,
   withTimeout,
@@ -280,6 +281,11 @@ interface LiveContextValue {
    * mover la canción que suena (`utils/atrilList.ts`). Lo ven todos.
    */
   editRepertorio: (edit: ListEdit<LiveRepertorioItem>) => void;
+  /**
+   * Cambia el repertorio entero del directo: quien dirige se ha puesto a
+   * tocar otra lista (`replacedRepertorio`). Lo ven todos.
+   */
+  setRepertorio: (repertorio: LiveState['repertorio']) => void;
   sendAviso: (a: {
     kind: AvisoKind;
     text: string;
@@ -696,6 +702,21 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [role, ensureMasterState, commit, choir],
   );
 
+  const setRepertorio = useCallback<LiveContextValue['setRepertorio']>(
+    (repertorio) => {
+      const prev = role === 'master' ? ensureMasterState() : null;
+      const next = prev && replacedRepertorio(prev, repertorio);
+      if (!next) return;
+      commit(next);
+      // Como `editRepertorio`: MCM App lee la playlist del coro.
+      if (transportsRef.current.includes('cloud') && choir.mode === 'master')
+        void choir.publishPlaylist(
+          repertorioPlaylist(next.repertorio.items, Date.now()),
+        );
+    },
+    [role, ensureMasterState, commit, choir],
+  );
+
   useLiveVoicingSync(
     role === 'master',
     masterStateRef,
@@ -976,6 +997,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       joinWithPin,
       publishSong,
       editRepertorio,
+      setRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -1018,6 +1040,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       joinWithPin,
       publishSong,
       editRepertorio,
+      setRepertorio,
       sendAviso,
       cueSection,
       startCountdown,
@@ -1066,6 +1089,7 @@ const OFF: LiveContextValue = {
   joinWithPin: async () => 'no-live',
   publishSong: noop,
   editRepertorio: noop,
+  setRepertorio: noop,
   sendAviso: noop,
   cueSection: noop,
   startCountdown: noop,

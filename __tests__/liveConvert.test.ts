@@ -3,7 +3,11 @@
  * dirige reordena, quita o añade y la canción que suena no cambia; la
  * playlist del coro (la que lee MCM App) sale con el orden nuevo.
  */
-import { editedRepertorio, repertorioPlaylist } from '@/services/live/convert';
+import {
+  editedRepertorio,
+  replacedRepertorio,
+  repertorioPlaylist,
+} from '@/services/live/convert';
 import { initialState } from '@/services/live/protocol';
 
 const item = (filename: string) => ({ category: 'navidad', filename });
@@ -54,6 +58,46 @@ describe('editedRepertorio', () => {
     expect(
       editedRepertorio(state(1), { t: 'move', from: 0, to: 9 }),
     ).toBeNull();
+  });
+});
+
+describe('replacedRepertorio', () => {
+  // Villancicos Solidarios (19/12/2026): quien dirige pasaba al bloque de la
+  // tarde y los iPads seguían viendo la lista de la mañana.
+  const playing = (filename: string) => ({
+    ...state(-1),
+    song: { filename, title: filename, category: 'navidad', contentHash: '' },
+  });
+  const tarde = {
+    id: 'r2',
+    name: 'Tarde',
+    items: ['x', 'c', 'y'].map(item),
+  };
+
+  it('otra lista: pasa a ser la del directo, con la que suena en su sitio', () => {
+    const next = replacedRepertorio(playing('c'), tarde);
+    expect(next?.repertorio).toEqual(tarde);
+    expect(next?.index).toBe(1);
+  });
+
+  it('la que suena no está en la lista nueva: suelta (−1)', () => {
+    expect(replacedRepertorio(playing('a'), tarde)?.index).toBe(-1);
+    expect(replacedRepertorio(state(-1), tarde)?.index).toBe(-1);
+  });
+
+  it('la misma lista con una canción añadida también vale', () => {
+    const mas = {
+      id: 'r1',
+      name: 'Villancicos',
+      items: ['a', 'b', 'z', 'c', 'd'].map(item),
+    };
+    const next = replacedRepertorio(playing('c'), mas);
+    expect(next?.index).toBe(3);
+  });
+
+  it('la misma lista (id, nombre y orden): null', () => {
+    const s = state(1);
+    expect(replacedRepertorio(s, { ...s.repertorio })).toBeNull();
   });
 });
 

@@ -4,6 +4,24 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-20 12:30 — Directo: la Lista de quien sigue va con la de quien dirige
+
+Lo que pasó en los Villancicos Solidarios (19/12): el repertorio del directo
+se fijaba al **empezar** y solo cambiaba con lo que se editaba en la Lista
+del Atril. Si quien dirige pasaba al bloque de la tarde, o volvía al de la
+mañana tras añadirle canciones en su repertorio, los iPads seguían la canción
+pero con la lista vieja («enganchados» en la de la mañana).
+
+Ahora, cuando quien dirige se pone a tocar **otra lista** (un repertorio o
+una playlist, no una categoría), esa pasa a ser la del directo y la ven todos
+al momento: lo que suena, lo que viene y el orden en marcha (también MCM App,
+por la playlist del coro). Una canción suelta no la cambia. Si dirigen dos y
+uno cambia la lista, el otro no se la vuelve a pisar hasta que cambie la suya.
+
+- `replacedRepertorio` (`services/live/convert.ts`) y `LiveContext.setRepertorio`.
+- `useAtril`: manda al directo la lista de quien dirige cuando cambia.
+- Tests en `__tests__/liveConvert.test.ts`.
+
 ## 2026-12-20 02:03 — Equipo técnico: «Aciertitos», lo que salió bien (y a lo grande)
 
 Hermano contento de los fallitos: entrada «Aciertitos» al final de la portada
