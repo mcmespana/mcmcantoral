@@ -66,10 +66,12 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
    para cambios de funcionalidad, datos, navegación o dependencias.
 7. **OTA**: si un cambio lleva código nativo, `[skip-ota]` en el commit y una
    línea al final de la respuesta: `OTA: ❌ — requiere build nativo
-   (paquetes: …). Commit con [skip-ota].` o `OTA: ✅ — solo JS.` Hasta la
-   publicación en tiendas se sube a `main` y de ahí **solo a `preview`**
-   (`production` no se mueve; usuario, 6/12/2026), y **la OTA la saca el
-   agente solo, por tandas**, si no hay nada nativo pendiente de build:
+   (paquetes: …). Commit con [skip-ota].` o `OTA: ✅ — solo JS.` Se trabaja en
+   `main` y **en cada cosa se valora** si sale directa (`main` → `preview` →
+   `production`, por avance rápido) o si se acumula en `preview` y se manda
+   a `production` poco a poco, por tandas (usuario, 20/12/2026). Lo decide
+   el agente, siempre que no haya nada nativo pendiente de build, y dice al
+   acabar qué ha salido y adónde:
    [`docs/desarrollo/OTA.md`](docs/desarrollo/OTA.md) («Norma de ritmo»).
 8. **Logging**: nunca `console.*`; `@/utils/logger`. Hápticas por
    `@/utils/haptics`. Importaciones con `@/`.

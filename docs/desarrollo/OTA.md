@@ -86,12 +86,18 @@ PR → main ──merge→ preview ──(se prueba en el iPhone del usuario)─
 - **Al cerrar una tarea, el agente dice cuántas cosas hay en `main` sin
   sacar a `production`** (`git log --oneline --no-merges origin/production..origin/main`).
 - **En el Cantoral el agente saca la OTA él solo** (decisión del usuario,
-  2026-12-05: «puedes salir con OTA producción cuando tengas cosas para que
-  las valide, unas cuantas obvio»), **hoy al canal `preview`** (norma de
-  arriba, 2026-12-06): cuando hay **una tanda** de cosas terminadas que el
-  usuario pueda validar —varias, no cada arreglo— y nada nativo pendiente
-  de build en el rango (abajo, «Cuándo NO empujar»). Lo dice al acabar: qué
-  ha salido y qué tiene que mirar.
+  2026-12-05), y desde el **20/12/2026 valora cada cosa por separado**:
+  - **Directa** (`main` → `preview` → `production`, avance rápido): lo
+    pequeño, claro y de bajo riesgo, o lo que el usuario pide ya («OTA a
+    todos lados»).
+  - **A `preview` y acumular**: lo que conviene que el usuario valide antes,
+    lo más arriesgado o lo que solo cobra sentido con otras cosas. Pasa a
+    `production` poco a poco, por tandas, cuando el usuario lo da por bueno.
+  - **Solo `main`**: documentación y cosas que no cambian la app.
+
+  En todos los casos, nada nativo pendiente de build en el rango (abajo,
+  «Cuándo NO empujar»). Lo dice al acabar: qué ha salido, adónde y qué tiene
+  que mirar el usuario.
 
 Cada publicación pasa primero por `verify.yml` (typecheck, typecheck de tests,
 lint y tests): si está en rojo, **no se publica nada**. Los pushes se encolan
