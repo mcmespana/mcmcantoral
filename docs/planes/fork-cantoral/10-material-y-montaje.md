@@ -47,6 +47,14 @@ los cambios (pasó: el montaje recién creado se quedaba cargando). Lo vigila
 `screens/FallitosScreen.tsx`, entrada al final de la portada técnica). Se
 marcan como arreglados y lo que sigue pendiente se pasa al año siguiente.
 
+**Aciertitos (20/12/2026):** el hermano alegre de los fallitos: lo que salió
+bien cada año, en `tecnica/aciertitos/<id>` (`services/aciertitos/model.ts`,
+pantalla `screens/AciertitosScreen.tsx`, piezas en `components/aciertitos/`,
+entrada debajo de «Fallitos» en la portada técnica). Sin «arreglado»: cada uno
+lleva una pegatina (emoji sorteado al apuntarlo) y la pantalla es cutre a
+posta —caritas que hacen gracias, emojis flotando— y suelta una fiesta al
+apuntar uno (`services/aciertitos/party.ts`, `h.party`).
+
 **La fase es de todos:** cambiar de montaje a desmontaje se confirma («cambia
 para todo el equipo»). A la vuelta solo se recoge lo que se llevó.
 

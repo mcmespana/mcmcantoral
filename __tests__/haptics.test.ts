@@ -3,7 +3,7 @@
  *
  * Dos invariantes que se rompen sin enterarse:
  *  1. En web NO se puede llamar a expo-haptics (peta o avisa por consola).
- *  2. Las secuencias (`formSuccess`, `carismoOn`, `carismoOff`) programan sus
+ *  2. Las secuencias (`formSuccess`, `carismoOn`, `carismoOff`, `party`) programan sus
  *     golpes con `setTimeout`; si alguien cambia los retardos, aquí se ve.
  */
 import { Platform } from 'react-native';
@@ -75,6 +75,7 @@ describe('en web no se llama a expo-haptics', () => {
     h.formSuccess();
     h.carismoOn();
     h.carismoOff();
+    h.party();
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
     expect(Haptics.selectionAsync).not.toHaveBeenCalled();
@@ -224,5 +225,19 @@ describe('secuencias con retardo', () => {
     jest.advanceTimersByTime(110);
     expect(Haptics.impactAsync).toHaveBeenLastCalledWith('light');
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('party: redoble que se acelera (7 golpes en 340 ms) y remata en success', () => {
+    jest.useFakeTimers();
+    const { h, Haptics } = loadHaptics('ios');
+    h.party();
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith('heavy');
+    jest.advanceTimersByTime(340);
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(7);
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith('heavy');
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(80);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith('success');
   });
 });

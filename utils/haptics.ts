@@ -147,6 +147,31 @@ export const h = {
     );
   },
 
+  /**
+   * La fiesta de los aciertitos al apuntar uno: un redoble que crece (golpes
+   * cada vez más seguidos) y remata con el «éxito» del sistema. Como el
+   * carismochito, el zumbido festivo ES el efecto, también en Android.
+   */
+  party: () => {
+    if (!isNative) return;
+    const hit = (style: Haptics.ImpactFeedbackStyle, at: number) =>
+      setTimeout(() => Haptics.impactAsync(style).catch(() => {}), at);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {});
+    hit(Haptics.ImpactFeedbackStyle.Medium, 90);
+    hit(Haptics.ImpactFeedbackStyle.Light, 160);
+    hit(Haptics.ImpactFeedbackStyle.Medium, 220);
+    hit(Haptics.ImpactFeedbackStyle.Light, 270);
+    hit(Haptics.ImpactFeedbackStyle.Medium, 310);
+    hit(Haptics.ImpactFeedbackStyle.Heavy, 340);
+    setTimeout(
+      () =>
+        Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        ).catch(() => {}),
+      420,
+    );
+  },
+
   /** Doble golpe rígido al DESACTIVAR el modo carismochito. */
   carismoOff: () => {
     if (!isNative) return;

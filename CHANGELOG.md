@@ -4,6 +4,31 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-20 02:03 — Equipo técnico: «Aciertitos», lo que salió bien (y a lo grande)
+
+Hermano contento de los fallitos: entrada «Aciertitos» al final de la portada
+técnica, justo debajo de «Fallitos». Misma estructura (un año por pestaña,
+apuntar uno por línea con las iniciales de quien lo apunta, corregir, pasarlo
+al año siguiente o borrar), pero **sin «arreglado»** —un acierto se celebra— y
+con la pantalla a propósito **cutre y sin sentido**, casi sin texto:
+
+- Al entrar, una lluvia de bienvenida de emojis; por detrás flotan caritas,
+  comida y bichos sin hacer nada de provecho.
+- La **carita grande** de arriba cambia de cara y hace una gracia al azar
+  (giro, salto, aplastarse, bamboleo, crecer, voltereta) a cada toque; al
+  séptimo, fiesta gorda.
+- Cada aciertito lleva una **pegatina** (un emoji que se sortea al apuntarlo y
+  se queda) que se balancea sola y hace gracias al tocarla; las tarjetas van
+  un poco torcidas y entran cada una a su manera.
+- **Al apuntar uno, fiesta**: lluvia grande, estallido en estrella, un emoji
+  gigante dando botes, un arcoíris que cruza la pantalla, temblor de pantalla
+  y redoble de háptica (`h.party`).
+- Con «reducir movimiento» queda solo el emoji del centro apareciendo y
+  yéndose. Nodo `tecnica/aciertitos/<id>` (`services/aciertitos/`,
+  `hooks/useAciertitos.ts`, `screens/AciertitosScreen.tsx`,
+  `components/aciertitos/`, ruta `aciertitos`); copia en el móvil para verlo
+  sin red. Mismo nodo padre que los fallitos: no hace falta tocar reglas.
+
 ## 2026-12-19 02:05 — Mapeo: cada canal con el dibujo de lo que es
 
 - En el mapeo de direcciones, cada canal lleva un **icono de lo que es**, en
@@ -62,6 +87,7 @@ volvían a dejar sin responder hasta salir y volver a entrar.
   y lleva un rato callado, vuelve a pedir el foco (no si hay una tecla abajo ni
   si se está escribiendo en un campo). Y al cargar la hoja de otra canción.
   Como mucho ese rato sordo; nunca hay que salir y volver a entrar.
+
 ## 2026-12-19 01:50 — Mapeo: «#N» es la toma física y «IPN» el canal
 
 - La revisión del mapeo de direcciones ya no toma `#21` por una errata de

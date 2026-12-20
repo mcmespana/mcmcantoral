@@ -170,6 +170,10 @@ export default function CancioneroLayout() {
               options={{ title: 'Fallitos' }}
             />
             <Stack.Screen
+              name={CANTORAL_SLUGS.Aciertitos}
+              options={{ title: 'Aciertitos' }}
+            />
+            <Stack.Screen
               name={CANTORAL_SLUGS.Mapeos}
               options={{ title: 'Mapeos de direcciones' }}
             />

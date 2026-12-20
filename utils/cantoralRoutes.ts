@@ -54,6 +54,7 @@ export const CANTORAL_SLUGS = {
   EquipoBase: 'equipo-base',
   Montajes: 'montajes',
   Fallitos: 'fallitos',
+  Aciertitos: 'aciertitos',
   Montaje: 'montaje',
   Mapeos: 'mapeos',
   Mapeo: 'mapeo',

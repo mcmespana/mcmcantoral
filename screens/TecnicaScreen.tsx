@@ -14,7 +14,8 @@
  * - Los **mapeos de direcciones** (`14-mapeo-de-direcciones.md`); al
  *   entrar, el de Edificio Hucha se crea solo en Villancicos (semilla).
  * - Los **fallitos** de cada año (`services/fallitos`): lo que salió mal,
- *   para no repetirlo.
+ *   para no repetirlo; y sus **aciertitos** (`services/aciertitos`), lo que
+ *   salió bien, para celebrarlo.
  * - La primera vez, los pasos: lugares → alta en ráfaga.
  * - **Escanear** (barra): un código conocido abre su pieza; uno nuevo se da
  *   de alta o se le pone a algo (`useEscanearAbrir`).
@@ -43,6 +44,8 @@ import MapeoCard from '@/components/mapeo/MapeoCard';
 import { useAccessKeys } from '@/hooks/useAccessKeys';
 import { useFallitos } from '@/hooks/useFallitos';
 import { ofYear } from '@/services/fallitos/model';
+import { useAciertitos } from '@/hooks/useAciertitos';
+import { ofYear as aciertitosDelAño } from '@/services/aciertitos/model';
 import {
   abiertas,
   avisos,
@@ -94,6 +97,11 @@ function TecnicaBody() {
     [fallitos.list],
   );
   const fallitosPorArreglar = fallitosAño.filter((f) => !f.done).length;
+  const aciertitos = useAciertitos();
+  const aciertitosAño = useMemo(
+    () => aciertitosDelAño(aciertitos.list, new Date().getFullYear()).length,
+    [aciertitos.list],
+  );
 
   const zonas = useMemo(() => porZona(ix), [ix]);
   const alerts = useMemo(() => avisos(ix), [ix]);
@@ -434,6 +442,23 @@ function TecnicaBody() {
           </View>
           <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
         </Pressable>
+
+        <BlockTitle title="Aciertitos" />
+        <Pressable
+          onPress={() => openCantoral('Aciertitos')}
+          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Aciertitos: ${aciertitosAño} este año`}
+        >
+          <Text style={styles.rowEmoji}>🥳</Text>
+          <View style={styles.flex}>
+            <Text style={styles.stepTitle}>Lo que salió bien cada año</Text>
+            <Text style={styles.meta}>
+              {aciertitosAño ? `🎉 ${aciertitosAño} este año` : '🥚'}
+            </Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={t.textMuted} />
+        </Pressable>
       </ScrollView>
 
       {escanear.element}
@@ -573,6 +598,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     rowTitle: { ...typography.title, color: t.text, flex: 1 },
+    rowEmoji: { ...typography.h2 },
     rowN: {
       ...typography.title,
       color: t.textSecondary,
