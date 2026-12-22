@@ -169,3 +169,26 @@ Prompts listos para pegar:
 
 Hasta que se ejecuten, la app ya separa 2025 de 2026 por el texto de
 `event`; lo único que falta es el coro y un orden explícito.
+
+## 8. De playlist a repertorio, desde la app (22/12/2026)
+
+El camino entero, sin salir de la pantalla de la playlist:
+
+1. **Crear** la playlist («Nueva playlist», «+» en las canciones).
+2. **Subir al coro**: la fila de debajo del título. Si el coro ya tiene una
+   con ese nombre, ofrece actualizarla; si no es tuya, pide la contraseña.
+3. **Convertir en repertorio** (administradores, modo Navidad, evento con
+   `choir.id`): la publica en la edición en curso. No hace falta el paso 2.
+
+`songs/packs` lo escribe solo el CI del cantoral (reglas de `mcmapp`), así que
+lo convertido va a `choirs/<choir.id del evento>/repertorios/pl-<id de la
+playlist>`, con el formato del §7 más `fromApp: true` y `order: 0` (delante de
+los del admin). `useCatalogPacks` suma los dos sitios, con copia en el
+dispositivo para cuando no hay red.
+
+- El id sale de la playlist: volver a publicarla la **actualiza**.
+- El tono va escrito (`key`), como en los packs.
+- El permiso de administrador es de la **interfaz**: `/choirs/<id>` admite
+  escrituras de cualquiera (misma confianza que las playlists del coro).
+- MCM App y el admin web no los ven. Para que uno quede en el cantoral, en el
+  admin: 🎼 Packs → desde una playlist, con el código de 4 cifras.

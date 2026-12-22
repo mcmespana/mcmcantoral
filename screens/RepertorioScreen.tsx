@@ -40,6 +40,20 @@ import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
 import { useRowVoicing } from '@/hooks/useRowVoicing';
 import VoicingLine from '@/components/song-detail/VoicingLine';
 import { useLive } from '@/contexts/LiveContext';
+import { useChoirSession } from '@/contexts/ChoirSessionContext';
+import { useToast } from '@/contexts/AppToastContext';
+import { useAdminStatus } from '@/hooks/useAdminStatus';
+import {
+  SHARED_PASSWORD,
+  usePlaylistSharing,
+} from '@/hooks/usePlaylistSharing';
+import ChoirSheet from '@/components/playlist/ChoirSheet';
+import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
+import ShareQrModal from '@/components/playlist/ShareQrModal';
+import { WEB_BASE_URL } from '@/constants/appLinks';
+import { publishEventPack, removeEventPack } from '@/services/eventPacks';
+import { playlistSignature } from '@/utils/playlistSync';
+import { logger } from '@/utils/logger';
 import LiveStartSheet from '@/components/live/LiveStartSheet';
 import EventLeadSheet from '@/components/live/EventLeadSheet';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -49,8 +63,14 @@ import {
   findEdition,
   isBreak,
   isEventCopy,
+  isPublishedUpToDate,
   isSong,
+  publishedIdOf,
+  repertoriosStore,
   semitonesBetween,
+  toEventPack,
+  toSelection,
+  type PlaylistLink,
   type Repertorio,
 } from '@/services/repertorios';
 import { useEventos } from '@/hooks/useEventos';
@@ -66,6 +86,9 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+
+/** Lo que dura un aviso que trae explicación o un botón. */
+const TOAST_MS = 6000;
 
 export default function RepertorioScreen() {
   const t = useTheme();
@@ -116,6 +139,130 @@ export default function RepertorioScreen() {
       };
     }),
   );
+
+  // --- Coro: subirla y compartirla sin pasar por «Editar» ------------------
+  const { toast } = useToast();
+  const { isAdmin } = useAdminStatus();
+  const choirSession = useChoirSession();
+  const [qr, setQr] = useState<PlaylistLink | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const sharing = usePlaylistSharing({ onShowQr: setQr });
+  const link = !isEvent ? (rep?.link ?? null) : null;
+  const synced =
+    !!link && !!rep && link.signature === playlistSignature(toSelection(rep));
+
+  /** La hoja trabaja con la playlist ACTIVA: esta pasa a serlo. */
+  const openChoir = (step: 'home' | 'save') => {
+    if (!rep || isEvent) return;
+    h.tap();
+    reps.activate(rep);
+    sharing.openSheet(sharing.myChoir ? step : 'choose');
+  };
+
+  // --- Convertir en repertorio del evento en curso (`12` §8) ---------------
+  const currentGroup = eventos.groups.find(
+    (g) => g.id === eventos.current?.eventId,
+  );
+  const eventChoirId = event?.choir?.id;
+  const canConvert =
+    !!rep &&
+    !isEvent &&
+    config.effectiveMode === 'navidad' &&
+    !!eventChoirId &&
+    !!currentGroup &&
+    rep.items.some(isSong);
+  const eventName = currentGroup
+    ? [currentGroup.title, eventos.current?.year].filter(Boolean).join(' ')
+    : '';
+  const buildPack = () =>
+    toEventPack(
+      rep!,
+      {
+        eventId: currentGroup!.id,
+        eventTitle: currentGroup!.title,
+        year: eventos.current?.year ?? null,
+        choir: event?.choir,
+      },
+      (it) => reps.findSong(it)?.key,
+    );
+  const published = canConvert
+    ? reps.byId(`pack:${publishedIdOf(rep)}`)
+    : undefined;
+  const publishedOk =
+    !!published && isPublishedUpToDate(published, buildPack());
+
+  const openPublished = () => {
+    if (rep) {
+      openCantoral('Repertorio', { id: `pack:${publishedIdOf(rep)}` });
+    }
+  };
+
+  const convert = async () => {
+    if (!rep || !eventChoirId || publishing) return;
+    if (!isAdmin) {
+      toast.show({
+        label:
+          'Solo quien administra puede hacerlo. Pon el código en Ajustes → «Soy administrador».',
+        duration: TOAST_MS,
+      });
+      return;
+    }
+    const ok = await confirmAsync({
+      title: published
+        ? '¿Actualizar el repertorio?'
+        : '¿Convertir en repertorio?',
+      message: `«${displayListName(rep.name, v)}» sale en ${eventName} para todo el mundo. Tu playlist se queda como está; si la cambias, vuelve aquí para actualizarlo.`,
+      confirmLabel: published ? 'Actualizar' : 'Convertir',
+    });
+    if (!ok) return;
+    setPublishing(true);
+    try {
+      const res = await publishEventPack(
+        eventChoirId,
+        publishedIdOf(rep),
+        buildPack(),
+      );
+      toast.show({
+        variant: res === 'saved' ? 'success' : 'default',
+        label:
+          res === 'saved'
+            ? `Ya es un repertorio de ${eventName}`
+            : 'Sin conexión: se publicará cuando vuelva, con la app abierta',
+        duration: TOAST_MS,
+        actionLabel: 'Ver',
+        onActionPress: ({ hide }) => {
+          hide();
+          openPublished();
+        },
+      });
+    } catch (e) {
+      logger.error('publicar repertorio', e);
+      toast.show({ variant: 'danger', label: 'No se ha podido publicar' });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const unpublish = async () => {
+    const ref = rep?.source?.ref;
+    if (!rep || !ref || !eventChoirId) return;
+    const ok = await confirmAsync({
+      title: `¿Quitar «${rep.name}» del evento?`,
+      message:
+        'Deja de salir a todo el mundo. La playlist original no se toca.',
+      confirmLabel: 'Quitar',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await removeEventPack(eventChoirId, ref);
+      router.back();
+      toast.show({ label: 'Quitado del evento' });
+    } catch (e) {
+      logger.error('quitar repertorio', e);
+      toast.show({ variant: 'danger', label: 'No se ha podido quitar' });
+    }
+  };
 
   const duration = rep ? reps.durationOf(rep) : null;
   // Número de canción de cada elemento (las pausas no cuentan).
@@ -176,6 +323,37 @@ export default function RepertorioScreen() {
   }
 
   const menuActions: ContextMenuAction[] = [
+    ...(isEvent
+      ? []
+      : [
+          {
+            key: 'choir',
+            label: 'Playlists del coro',
+            icon: 'groups' as const,
+            onPress: () => openChoir('home'),
+          },
+          ...(link
+            ? [
+                {
+                  key: 'qr',
+                  label: `Enlace y QR (código ${link.code})`,
+                  icon: 'qr-code-2' as const,
+                  onPress: () => setQr(link),
+                },
+              ]
+            : []),
+        ]),
+    ...(rep.fromApp && isAdmin && eventChoirId
+      ? [
+          {
+            key: 'unpublish',
+            label: 'Quitar del evento',
+            icon: 'delete-outline' as const,
+            destructive: true,
+            onPress: () => void unpublish(),
+          },
+        ]
+      : []),
     {
       key: 'duplicate',
       label: isEvent ? 'Guardar copia como playlist' : 'Duplicar',
@@ -281,6 +459,72 @@ export default function RepertorioScreen() {
                 Lo que cambies de tono se queda en este aparato; para cambiar
                 canciones, guarda una copia como playlist.
               </Text>
+            ) : null}
+            {!isEvent && songCount > 0 ? (
+              <View style={styles.shareBlock}>
+                <PressableFeedback
+                  onPress={() => openChoir(synced ? 'home' : 'save')}
+                  isDisabled={sharing.busy}
+                  style={styles.shareRow}
+                  accessibilityRole="button"
+                >
+                  <PressableFeedback.Highlight />
+                  <MaterialIcons
+                    name={synced ? 'cloud-done' : 'cloud-upload'}
+                    size={22}
+                    color={t.accentText}
+                  />
+                  <View style={styles.flex}>
+                    <Text style={styles.shareTitle}>
+                      {sharing.busy
+                        ? 'Subiendo…'
+                        : synced
+                          ? `Subida${link?.choirName ? ` a ${link.choirName}` : ''}`
+                          : link
+                            ? 'Subir los cambios'
+                            : 'Subir al coro'}
+                    </Text>
+                    <Text style={styles.shareMeta}>
+                      {synced
+                        ? `Código ${link?.code}`
+                        : link
+                          ? 'El coro tiene una versión anterior'
+                          : 'Ahora solo está en este dispositivo'}
+                    </Text>
+                  </View>
+                </PressableFeedback>
+                {canConvert ? (
+                  <PressableFeedback
+                    onPress={publishedOk ? openPublished : () => void convert()}
+                    isDisabled={publishing}
+                    style={styles.shareRow}
+                    accessibilityRole="button"
+                  >
+                    <PressableFeedback.Highlight />
+                    <MaterialIcons
+                      name={publishedOk ? 'check' : 'library-music'}
+                      size={22}
+                      color={t.accentText}
+                    />
+                    <View style={styles.flex}>
+                      <Text style={styles.shareTitle}>
+                        {publishing
+                          ? 'Publicando…'
+                          : publishedOk
+                            ? 'Es un repertorio del evento'
+                            : published
+                              ? 'Actualizar el repertorio'
+                              : 'Convertir en repertorio'}
+                      </Text>
+                      <Text style={styles.shareMeta}>
+                        {isAdmin || publishedOk
+                          ? eventName
+                          : `${eventName}. Hace falta ser administrador`}
+                      </Text>
+                    </View>
+                  </PressableFeedback>
+                ) : null}
+              </View>
             ) : null}
             {isEvent && edition ? (
               <PressableFeedback
@@ -448,6 +692,53 @@ export default function RepertorioScreen() {
           preselect={rep}
         />
       ) : null}
+      {!isEvent ? (
+        <ChoirSheet
+          visible={sharing.sheetStep !== null}
+          initialStep={sharing.sheetStep ?? 'home'}
+          myChoir={sharing.myChoir}
+          onChooseChoir={sharing.setMyChoir}
+          songCount={songCount}
+          link={link}
+          playlistName={rep.name}
+          isSynced={synced}
+          identity={sharing.identity}
+          liveMode={choirSession.mode}
+          liveKey={choirSession.code}
+          onImport={async (entry, c) => {
+            await sharing.importEntry(entry, c);
+            // Lo traído es OTRA playlist: se abre, y esta sigue debajo.
+            const now = repertoriosStore.getState().activeId;
+            if (now && now !== rep.id) openCantoral('Repertorio', { id: now });
+          }}
+          onSaveNew={(name, c) => void sharing.saveNew(name, c)}
+          onSaveUpdate={sharing.saveUpdate}
+          onLead={sharing.lead}
+          onJoinLive={(c, session) => void sharing.joinLive(c, session)}
+          onLeaveLive={sharing.leaveLive}
+          onClose={sharing.closeSheet}
+        />
+      ) : null}
+      {sharing.passwordRequest ? (
+        <PasswordPromptModal
+          visible
+          title={sharing.passwordRequest.title}
+          description={sharing.passwordRequest.description}
+          expectedPassword={SHARED_PASSWORD}
+          confirmLabel={sharing.passwordRequest.confirmLabel}
+          onSuccess={sharing.passwordRequest.onSuccess}
+          onClose={sharing.dismissPassword}
+        />
+      ) : null}
+      {qr ? (
+        <ShareQrModal
+          visible
+          title={qr.name ?? rep.name}
+          url={`${WEB_BASE_URL}/playlist?p=${qr.code}`}
+          code={qr.code}
+          onClose={() => setQr(null)}
+        />
+      ) : null}
       <ContextMenuSheet
         visible={menu}
         onClose={() => setMenu(false)}
@@ -481,6 +772,20 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textMuted,
       marginTop: spacing.sm,
     },
+    shareBlock: { marginTop: spacing.md, gap: spacing.xs },
+    shareRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      minHeight: TouchTarget.min + spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      borderRadius: radii.md,
+      backgroundColor: t.accentSoft,
+      overflow: 'hidden',
+    },
+    shareTitle: { ...typography.body, fontWeight: '600', color: t.accentText },
+    shareMeta: { ...typography.caption, color: t.textSecondary },
     eventLink: {
       alignSelf: 'flex-start',
       minHeight: TouchTarget.min,

@@ -10,6 +10,7 @@ import { RepertoriosStore } from './store';
 
 export * from './model';
 export * from './eventos';
+export * from './publicar';
 export { RepertoriosStore } from './store';
 export type { RepertoriosState } from './store';
 

@@ -249,14 +249,15 @@ login, grupo pequeño y conocido. Ver `docs/SEGURIDAD.md`.
 
 ## Archivos principales
 
-| Archivo                                            | Qué es                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------- |
-| `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                             |
-| `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas         |
-| `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                          |
-| `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                 |
+| Archivo                                            | Qué es                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------- |
+| `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                                    |
+| `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas                |
+| `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                                 |
+| `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                        |
+| `services/eventPacks.ts`                           | Repertorios de evento en `/choirs/<id>/repertorios` (`12` §8)              |
 | `services/choirSessionService.ts`                  | Sesión en vivo, caducidad (12 h + 12 h con actividad), identidad del líder |
-| `hooks/usePlaylistSharing.ts`                      | Todos los flujos (importar, guardar, dirigir, deshacer, contraseña) |
-| `hooks/useMyChoir.ts` / `hooks/usePlaylistLink.ts` | Estado persistido                                                   |
-| `components/playlist/ChoirSheet.tsx`               | La hoja de coro con sus pasos                                       |
-| `app/playlist.tsx` / `app/coro.tsx`                | Pantallas puente de los deep links                                  |
+| `hooks/usePlaylistSharing.ts`                      | Todos los flujos (importar, guardar, dirigir, deshacer, contraseña)        |
+| `hooks/useMyChoir.ts` / `hooks/usePlaylistLink.ts` | Estado persistido                                                          |
+| `components/playlist/ChoirSheet.tsx`               | La hoja de coro con sus pasos                                              |
+| `app/playlist.tsx` / `app/coro.tsx`                | Pantallas puente de los deep links                                         |

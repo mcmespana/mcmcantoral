@@ -672,6 +672,8 @@ const SelectedSongsScreen: React.FC = () => {
         onChooseChoir={sharing.setMyChoir}
         songCount={flatSelectedSongs.length}
         link={link}
+        playlistName={activeRepertorio?.name}
+        isSynced={sharing.isSynced}
         identity={sharing.identity}
         liveMode={choir.mode}
         liveKey={choir.code}

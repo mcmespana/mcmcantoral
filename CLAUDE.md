@@ -48,7 +48,8 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 1. **Datos**: el fork **solo lee `songs/*`** (y las lecturas del domingo) y
    escribe únicamente en `songs/fallitos`, `songs/solicitudes`,
-   `choirSessions/<clave>`, `choirs`, `playlistShares/<código>` y
+   `choirSessions/<clave>`, `choirs` (también los repertorios de evento
+   convertidos desde la app, `12` §8), `playlistShares/<código>` y
    `montajes` (área técnica, `10`) (y lee `users/<uid>/isAdmin`, el admin
    por código, y `.info/connected`). Lo vigila
    `__tests__/firebaseNodesGuard.test.ts`. Las **reglas de Firebase y las

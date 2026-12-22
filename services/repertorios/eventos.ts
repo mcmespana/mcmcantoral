@@ -386,7 +386,16 @@ export function buildEvents(
     current: {
       eventId: cur.eventId,
       year: cur.year,
-      repertorios: listed.length ? listed : (edition?.repertorios ?? []),
+      repertorios: listed.length
+        ? [
+            // Los publicados desde la app no los nombra la config: son de lo
+            // último que se ha preparado, así que van delante.
+            ...(edition?.repertorios ?? []).filter(
+              (r) => r.fromApp && !listed.includes(r),
+            ),
+            ...listed,
+          ]
+        : (edition?.repertorios ?? []),
     },
   };
 }

@@ -4,6 +4,27 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-22 12:00 — Playlist: subirla al coro y convertirla en repertorio, a la vista
+
+Lo que pasó: con una playlist abierta no había forma de subirla (el «⋯» solo
+tenía duplicar, renombrar y borrar) y el botón del coro, dentro de «Editar»,
+destacaba **importar** la última: quien iba a subir su lista de 21 canciones
+acababa con la de 16 del coro, que se llamaba igual.
+
+- **En la playlist**, debajo del título, dice dónde está: «Subir al coro»
+  (solo en este dispositivo), «Subir los cambios» o «Subida · código 1234».
+  En el «⋯», «Playlists del coro» y «Enlace y QR».
+- **Hoja del coro**: si aquí hay algo que el coro no tiene, lo destacado es
+  subirlo; «Traer la última del coro» va debajo, con sus canciones y su fecha.
+  Se propone el nombre de la playlist (antes, «Canciones» y el sábado) y, si
+  en el coro hay una que se llama igual, ofrece **actualizarla**.
+- **«Convertir en repertorio»** del evento en curso, para quien administra y
+  en modo Navidad: sale a todos en Inicio y en el evento, con «Dirigir» del
+  evento. Si se cambia la playlist, «Actualizar el repertorio»; desde el
+  repertorio, «Quitar del evento». Va en `choirs/<coro>/repertorios` (mismo
+  formato que `songs/packs`, sin tocar reglas): `services/eventPacks.ts`,
+  `services/repertorios/publicar.ts`, `docs/planes/…/12` §8.
+
 ## 2026-12-20 14:00 — Sentry como en MCM App, y la hoja que no se abría al primer toque
 
 Repaso de Sentry tras los Villancicos Solidarios (19/12: ningún crash del

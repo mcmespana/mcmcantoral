@@ -6,8 +6,8 @@
  *
  *   choose  → elegir mi coro de la lista, o crear uno nuevo
  *   create  → nombre del coro nuevo
- *   home    → «importar la última» (acción destacada), ver todas, guardar,
- *             y el estado del coro en vivo
+ *   home    → lo destacado es SUBIR si aquí hay algo que el coro no tiene, y
+ *             «traer la última» si no; ver todas y el coro en vivo
  *   browse  → histórico de playlists del coro (nombre, fecha, y el código
  *             pequeñito al final, que ya no es el protagonista)
  *   save    → actualizar la que ya subí vs. subir una nueva
@@ -62,6 +62,10 @@ interface Props {
   /** Selección actual: 0 canciones desactiva "guardar". */
   songCount: number;
   link: PlaylistLink | null;
+  /** Nombre de la playlist local: con él se sube, salvo que se cambie. */
+  playlistName?: string;
+  /** ¿Lo que hay en el móvil es exactamente lo subido? */
+  isSynced?: boolean;
   identity: { deviceId: string; name?: string };
   /** 'off' | 'master' | 'slave' de la sesión en vivo actual. */
   liveMode: 'off' | 'master' | 'slave';
@@ -84,6 +88,8 @@ const ChoirSheet: React.FC<Props> = ({
   onChooseChoir,
   songCount,
   link,
+  playlistName,
+  isSynced = false,
   identity,
   liveMode,
   liveKey,
@@ -98,6 +104,9 @@ const ChoirSheet: React.FC<Props> = ({
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+
+  const suggestedName =
+    playlistName?.trim() || link?.name || defaultPlaylistName();
 
   const [step, setStep] = useState<ChoirSheetStep>(initialStep);
   const [choirs, setChoirs] = useState<Choir[] | null>(null);
@@ -121,7 +130,7 @@ const ChoirSheet: React.FC<Props> = ({
       setError(null);
       setBusy(false);
       setNewChoirName('');
-      setNewPlaylistName(link?.name || defaultPlaylistName());
+      setNewPlaylistName(suggestedName);
       // Cada apertura recarga el coro: entre una vez y otra puede haber subido
       // otra persona (o tú mismo desde el ordenador). Enseñar el histórico
       // cacheado sería justo lo contrario de lo que se viene a hacer aquí.
@@ -188,6 +197,19 @@ const ChoirSheet: React.FC<Props> = ({
     if (!link || !choir || link.choirId !== choir.id) return null;
     return entries.find((e) => e.code === link.code) ?? null;
   }, [link, choir, entries]);
+
+  /**
+   * La que se ofrece actualizar: la enlazada o, si esta playlist no está
+   * enlazada a ninguna, la más nueva del coro que se llame igual (es la misma
+   * lista hecha en otro sitio: subirla suelta dejaría dos iguales).
+   */
+  const updatable = useMemo(() => {
+    if (linkedEntry) return linkedEntry;
+    const name = suggestedName.toLowerCase();
+    return entries.find((e) => e.name.trim().toLowerCase() === name) ?? null;
+  }, [linkedEntry, entries, suggestedName]);
+  /** Hay algo en este móvil que el coro no tiene: subirlo va lo primero. */
+  const pendingUpload = songCount > 0 && !(linkedEntry && isSynced);
 
   /**
    * Cierra la hoja y ejecuta la acción DESPUÉS de que el Modal se haya
@@ -302,10 +324,10 @@ const ChoirSheet: React.FC<Props> = ({
     </TouchableOpacity>
   );
 
+  const countLabel = (n: number) => `${n} ${n === 1 ? 'canción' : 'canciones'}`;
+
   const entryMeta = (e: ChoirPlaylistEntry) =>
-    `${formatRelativeDate(e.updatedAt)} · ${e.songCount} ${
-      e.songCount === 1 ? 'canción' : 'canciones'
-    }${e.by ? ` · ${e.by}` : ''}`;
+    `${formatRelativeDate(e.updatedAt)} · ${countLabel(e.songCount)}${e.by ? ` · ${e.by}` : ''}`;
 
   /* --- Paso: elegir coro -------------------------------------------- */
   const renderChoose = () => (
@@ -418,7 +440,7 @@ const ChoirSheet: React.FC<Props> = ({
     // destaca es subir la primera — que es lo único que se puede hacer.
     const emptyChoir = !!choir && !loading && entries.length === 0;
     const goSave = () => {
-      setNewPlaylistName(link?.name || defaultPlaylistName());
+      setNewPlaylistName(suggestedName);
       setStep('save');
     };
 
@@ -525,29 +547,73 @@ const ChoirSheet: React.FC<Props> = ({
       <>
         {renderChoirHeader()}
 
-        <TouchableOpacity
-          style={[styles.hero, !latest && styles.heroDisabled]}
-          disabled={!latest || !myChoir}
-          onPress={() => {
-            if (!latest || !myChoir) return;
-            h.tap();
-            close(() => onImport(latest, myChoir));
-          }}
-        >
-          <View style={styles.heroIcon}>
-            <MaterialIcons name="bolt" size={22} color={onAccent(isDark)} />
-          </View>
-          <View style={styles.heroTextBlock}>
-            <Text style={styles.heroTitle}>Importar la última</Text>
-            <Text style={styles.heroSubtitle}>
-              {latest
-                ? `${latest.name} · ${formatRelativeDate(latest.updatedAt)}`
+        {pendingUpload ? (
+          <TouchableOpacity
+            style={styles.hero}
+            onPress={() => {
+              h.tap();
+              goSave();
+            }}
+            accessibilityRole="button"
+          >
+            <View style={styles.heroIcon}>
+              <MaterialIcons
+                name="cloud-upload"
+                size={22}
+                color={onAccent(isDark)}
+              />
+            </View>
+            <View style={styles.heroTextBlock}>
+              <Text style={styles.heroTitle}>
+                {linkedEntry ? 'Subir mis cambios' : 'Subir mi playlist'}
+              </Text>
+              <Text style={styles.heroSubtitle}>
+                {`${suggestedName} · ${countLabel(songCount)}`}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[styles.hero, !latest && styles.heroDisabled]}
+            disabled={!latest || !myChoir}
+            onPress={() => {
+              if (!latest || !myChoir) return;
+              h.tap();
+              close(() => onImport(latest, myChoir));
+            }}
+          >
+            <View style={styles.heroIcon}>
+              <MaterialIcons name="bolt" size={22} color={onAccent(isDark)} />
+            </View>
+            <View style={styles.heroTextBlock}>
+              <Text style={styles.heroTitle}>Traer la última del coro</Text>
+              <Text style={styles.heroSubtitle}>
+                {latest
+                  ? `${latest.name} · ${entryMeta(latest)}`
+                  : loading
+                    ? 'Cargando…'
+                    : 'Este coro aún no tiene playlists'}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {pendingUpload
+          ? renderRow(
+              'download',
+              'Traer la última del coro',
+              latest
+                ? `${latest.name} · ${entryMeta(latest)}. La tuya no se toca`
                 : loading
                   ? 'Cargando…'
-                  : 'Este coro aún no tiene playlists'}
-            </Text>
-          </View>
-        </TouchableOpacity>
+                  : undefined,
+              () => {
+                if (!latest || !myChoir) return;
+                close(() => onImport(latest, myChoir));
+              },
+              { disabled: !latest || !myChoir },
+            )
+          : null}
 
         {renderRow(
           'history',
@@ -559,19 +625,17 @@ const ChoirSheet: React.FC<Props> = ({
           { disabled: entries.length === 0 },
         )}
 
-        <View style={styles.separator} />
-
-        {renderRow(
-          'cloud-upload',
-          linkedEntry ? `Guardar «${linkedEntry.name}»` : 'Subir mi playlist',
-          songCount === 0
-            ? 'Tu playlist está vacía'
-            : linkedEntry
-              ? 'Actualizar la del coro o subir una nueva'
-              : `${songCount} ${songCount === 1 ? 'canción' : 'canciones'} para todo el coro`,
-          goSave,
-          { disabled: songCount === 0 },
-        )}
+        {!pendingUpload
+          ? renderRow(
+              'cloud-done',
+              songCount === 0 ? 'Subir mi playlist' : 'Ya está en el coro',
+              songCount === 0
+                ? 'Tu playlist está vacía'
+                : `«${linkedEntry?.name}» está al día. Toca para subirla como nueva`,
+              goSave,
+              { disabled: songCount === 0 },
+            )
+          : null}
 
         {renderLive()}
       </>
@@ -625,19 +689,22 @@ const ChoirSheet: React.FC<Props> = ({
   const renderSave = () => (
     <>
       {renderBack('home', choir?.name ?? 'Volver')}
-      {linkedEntry ? (
+      {loading ? (
+        <ActivityIndicator style={styles.loading} color={accent(isDark)} />
+      ) : null}
+      {updatable ? (
         <>
           {renderRow(
             'sync',
-            `Actualizar «${linkedEntry.name}»`,
-            `Sustituye la del coro, subida ${formatRelativeDate(linkedEntry.updatedAt)}`,
+            `Actualizar «${updatable.name}»`,
+            `La del coro (${entryMeta(updatable)}) pasa a ser la tuya, con ${countLabel(songCount)}`,
             () => {
               if (!myChoir) return;
-              close(() => onSaveUpdate(linkedEntry, myChoir));
+              close(() => onSaveUpdate(updatable, myChoir));
             },
           )}
           <View style={styles.separator} />
-          <Text style={styles.sectionTitle}>O empezar una nueva</Text>
+          <Text style={styles.sectionTitle}>O subirla aparte</Text>
         </>
       ) : null}
 
@@ -670,7 +737,7 @@ const ChoirSheet: React.FC<Props> = ({
           disabled={!newPlaylistName.trim()}
         >
           <Text style={styles.btnPrimaryText}>
-            {linkedEntry ? 'Subir como nueva' : 'Subir al coro'}
+            {updatable ? 'Subir como nueva' : 'Subir al coro'}
           </Text>
         </TouchableOpacity>
       </View>

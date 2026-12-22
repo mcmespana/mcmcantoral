@@ -15,6 +15,7 @@
  *     playlists: {
  *       "1234": { name, createdAt, updatedAt, songCount, by?, ownerDeviceId? }
  *     },
+ *     repertorios: { "pl-…": { …pack, fromApp } }, ← los del evento del coro
  *     log: {                                     ← lo cantado (historial)
  *       "20261122-1234": { at, code, songs: ["01.fichero.cho", …] }
  *     }
@@ -296,5 +297,47 @@ export function subscribeChoirLive(
     choirLiveRef(choirId),
     (snap) => onChange(parseChoirLive(snap.val())),
     () => onChange(null),
+  );
+}
+
+// ─── Repertorios de evento publicados desde la app (`12` §8) ──────────────
+
+function choirRepertoriosRef(choirId: string, id?: string) {
+  if (!isChoirId(choirId)) {
+    throw new Error('Identificador de coro inválido');
+  }
+  return ref(
+    getDatabase(getFirebaseApp()),
+    `${ROOT}/${choirId}/repertorios${id ? `/${id}` : ''}`,
+  );
+}
+
+/** Publica (o actualiza) un repertorio en el coro del evento. */
+export async function setChoirRepertorio(
+  choirId: string,
+  id: string,
+  pack: unknown,
+): Promise<void> {
+  await set(choirRepertoriosRef(choirId, id), JSON.parse(JSON.stringify(pack)));
+}
+
+/** Quita un repertorio del coro del evento. */
+export async function removeChoirRepertorio(
+  choirId: string,
+  id: string,
+): Promise<void> {
+  await remove(choirRepertoriosRef(choirId, id));
+}
+
+/** Escucha los repertorios publicados en un coro (formato de `songs/packs`). */
+export function subscribeChoirRepertorios(
+  choirId: string,
+  onChange: (packs: Record<string, unknown>) => void,
+): () => void {
+  return onValue(
+    choirRepertoriosRef(choirId),
+    (snap) => onChange((snap.val() as Record<string, unknown> | null) ?? {}),
+    // Sin permiso o sin red: se queda lo guardado.
+    () => undefined,
   );
 }

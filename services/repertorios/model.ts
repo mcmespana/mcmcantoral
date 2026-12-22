@@ -113,6 +113,11 @@ export interface Repertorio {
   start?: string;
   items: RepertorioItem[];
   source?: { kind: 'pack' | 'cloud' | 'live' | 'file'; ref: string };
+  /**
+   * Publicado desde la app en el coro del evento (`eventoPublicar.ts`), no
+   * por el admin del cantoral: quien administra puede actualizarlo o quitarlo.
+   */
+  fromApp?: boolean;
   /** Los bloques del cantoral no se editan: se duplican. */
   readOnly?: boolean;
   /** Enlace con la nube (repertorio compartido o importado). */
@@ -341,6 +346,7 @@ export function parsePacks(raw: unknown): Repertorio[] {
         : {}),
       ...(parseClock(v.start) !== null ? { start: clockText(v.start) } : {}),
       items,
+      ...(v.fromApp === true ? { fromApp: true } : {}),
       source: { kind: 'pack', ref: id },
       readOnly: true,
       updatedAt: 0,
@@ -359,7 +365,7 @@ export function duplicate(
   now: number,
   id?: string,
 ): Repertorio {
-  const { source, ...rest } = rep;
+  const { source, fromApp: _app, ...rest } = rep;
   return {
     ...rest,
     ...(source && source.kind !== 'pack' ? { source } : {}),

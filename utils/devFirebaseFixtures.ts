@@ -138,6 +138,7 @@ const CONFIG_NAVIDAD = {
   featuredCategory: 'navidad',
   event: {
     title: 'Villancicos Solidarios',
+    choir: { id: 'coro-de-prueba-a1b2', name: 'Coro de prueba' },
     place: 'Cuatro Esquinas',
     date: '2026-12-19',
     packs: ['hucha-manana-1', 'hucha-manana-2'],

@@ -6,8 +6,9 @@
  * devuelve es la misma que la de antes (`data`, `loading`, `offline`,
  * `refresh`) para no reescribir las pantallas.
  */
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { catalogStore, type CatalogState } from '@/services/catalog';
+import { eventPacksStore } from '@/services/eventPacks';
 import {
   filterByReviewTag,
   filterSongsData,
@@ -82,7 +83,26 @@ export function useCatalogTags(): unknown {
 /** `songs/packs/data` (bloques de villancicos y demás). */
 export function useCatalogPacks(): unknown {
   const state = useCatalogState();
-  return state.catalog?.packs?.data ?? null;
+  const config = useCatalogConfig();
+  // Los que se han publicado desde la app en el coro del evento (`12` §8):
+  // se suman aquí para que todas las pantallas (y el directo) los vean igual.
+  const choirId = config.reviewTag ? undefined : config.event?.choir?.id;
+  const published = useSyncExternalStore(
+    eventPacksStore.subscribe,
+    eventPacksStore.getState,
+    eventPacksStore.getState,
+  );
+  useEffect(() => {
+    if (choirId) eventPacksStore.watch(choirId);
+  }, [choirId]);
+  const packs = state.catalog?.packs?.data ?? null;
+  return useMemo(
+    () =>
+      choirId && published.choirId === choirId
+        ? { ...published.packs, ...((packs as object | null) ?? {}) }
+        : packs,
+    [packs, published, choirId],
+  );
 }
 
 /** `songs/cantoralConfig` ya leído, con el modo que manda hoy. */
