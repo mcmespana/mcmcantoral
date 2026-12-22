@@ -11,6 +11,7 @@
 - «Convertir en repertorio» pregunta en qué evento va si hay más de uno, y
   «⋯» → «Cambiar de evento» lo mueve. El día del concierto, sus repertorios
   salen los primeros en Inicio.
+- Si la configuración pasa a ser la de un evento anotado, no sale dos veces.
 
 ## 2026-12-22 12:00 — Playlist: subirla al coro y convertirla en repertorio, a la vista
 

@@ -279,7 +279,10 @@ export default function HomeSections({
 
       {/* Un concierto suelto de hoy (`constants/eventosAnotados.ts`): lo suyo,
           delante de lo del evento grande. */}
-      {EVENTOS_ANOTADOS.filter((n) => n.date === today).map((n) => {
+      {EVENTOS_ANOTADOS.filter(
+        // El de la configuración ya sale abajo: no dos veces.
+        (n) => n.date === today && n.id !== eventos.current?.eventId,
+      ).map((n) => {
         const edition = eventos.groups.find((g) => g.id === n.id)?.editions[0];
         return edition?.repertorios.length ? (
           <EventBlocks

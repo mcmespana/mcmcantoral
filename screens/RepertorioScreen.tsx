@@ -169,7 +169,7 @@ export default function RepertorioScreen() {
   const targets: PublishTarget[] = [];
   const todayIso = localIsoDate(new Date());
   for (const n of EVENTOS_ANOTADOS) {
-    if (n.date < todayIso) continue;
+    if (n.date < todayIso || n.id === eventos.current?.eventId) continue;
     targets.push({
       eventId: n.id,
       eventTitle: n.title,

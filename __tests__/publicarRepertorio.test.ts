@@ -114,3 +114,31 @@ it('los eventos anotados tienen id único y fecha válida', () => {
     expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   }
 });
+
+it('si la configuración pasa a un evento anotado, es uno solo y es el de ahora', () => {
+  const noted = [
+    { id: 'concierto-x', title: 'Conciertito', date: '2026-12-22' },
+  ];
+  const packs = parsePacks({
+    'manana-1': {
+      title: 'Mañana 1',
+      eventId: target.eventId,
+      eventTitle: target.eventTitle,
+      year: 2026,
+      items: [],
+    },
+    [id]: toEventPack(
+      rep,
+      { eventId: 'concierto-x', eventTitle: 'Conciertito', year: 2026 },
+      keyOf,
+    ),
+  });
+  const { groups, current } = buildEvents(
+    packs,
+    { title: 'Conciertito', eventId: 'concierto-x', year: 2026, packs: [] },
+    new Date(2026, 11, 22),
+    noted,
+  );
+  expect(groups.filter((g) => g.id === 'concierto-x')).toHaveLength(1);
+  expect(current?.repertorios.map((x) => x.name)).toEqual(['Canciones 22 dic']);
+});
