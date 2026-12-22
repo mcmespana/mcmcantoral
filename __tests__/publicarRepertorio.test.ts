@@ -1,5 +1,4 @@
 /** Convertir una playlist en repertorio del evento (`12` §8). */
-import { EVENTOS_ANOTADOS } from '@/constants/eventosAnotados';
 import {
   buildEvents,
   isPublishedUpToDate,
@@ -75,70 +74,4 @@ it('sabe si lo publicado se ha quedado viejo', () => {
   const changed = { ...rep, items: rep.items.slice(1) };
   expect(isPublishedUpToDate(out, pack(changed))).toBe(false);
   expect(publishedIdOf({ ...rep, name: 'Otro' })).toBe(id);
-});
-
-it('un evento anotado sale vacío y recibe repertorios sin tocar el de ahora', () => {
-  const noted = [
-    { id: 'concierto-x', title: 'Conciertito', date: '2026-12-22' },
-  ];
-  const event = { title: 'Villancicos Solidarios 2026', year: 2026, packs: [] };
-  const empty = buildEvents([], event, new Date(2026, 11, 22), noted);
-  expect(
-    empty.groups.find((g) => g.id === 'concierto-x')?.editions,
-  ).toMatchObject([{ year: 2026, date: '2026-12-22', repertorios: [] }]);
-
-  const packs = parsePacks({
-    [id]: toEventPack(
-      rep,
-      { eventId: 'concierto-x', eventTitle: 'Conciertito', year: 2026 },
-      keyOf,
-    ),
-  });
-  const { groups, current } = buildEvents(
-    packs,
-    event,
-    new Date(2026, 11, 22),
-    noted,
-  );
-  const mine = groups.filter((g) => g.id === 'concierto-x');
-  expect(mine).toHaveLength(1);
-  expect(mine[0].editions).toHaveLength(1);
-  expect(mine[0].editions[0].repertorios).toHaveLength(1);
-  expect(current?.repertorios).toEqual([]);
-});
-
-it('los eventos anotados tienen id único y fecha válida', () => {
-  const ids = EVENTOS_ANOTADOS.map((n) => n.id);
-  expect(new Set(ids).size).toBe(ids.length);
-  for (const n of EVENTOS_ANOTADOS) {
-    expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  }
-});
-
-it('si la configuración pasa a un evento anotado, es uno solo y es el de ahora', () => {
-  const noted = [
-    { id: 'concierto-x', title: 'Conciertito', date: '2026-12-22' },
-  ];
-  const packs = parsePacks({
-    'manana-1': {
-      title: 'Mañana 1',
-      eventId: target.eventId,
-      eventTitle: target.eventTitle,
-      year: 2026,
-      items: [],
-    },
-    [id]: toEventPack(
-      rep,
-      { eventId: 'concierto-x', eventTitle: 'Conciertito', year: 2026 },
-      keyOf,
-    ),
-  });
-  const { groups, current } = buildEvents(
-    packs,
-    { title: 'Conciertito', eventId: 'concierto-x', year: 2026, packs: [] },
-    new Date(2026, 11, 22),
-    noted,
-  );
-  expect(groups.filter((g) => g.id === 'concierto-x')).toHaveLength(1);
-  expect(current?.repertorios.map((x) => x.name)).toEqual(['Canciones 22 dic']);
 });

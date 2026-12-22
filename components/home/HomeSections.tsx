@@ -67,7 +67,6 @@ import {
 } from '@/services/live/forYou';
 import { isPlaylist, type Repertorio } from '@/services/repertorios';
 import type { CantoralEvent } from '@/utils/cantoralConfig';
-import { EVENTOS_ANOTADOS } from '@/constants/eventosAnotados';
 import { useEventos } from '@/hooks/useEventos';
 import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import { TouchTarget } from '@/constants/theme';
@@ -131,7 +130,6 @@ export default function HomeSections({
   // Un reloj lento: cuántos te siguen (la presencia caduca) y qué bloque
   // está en curso. Solo late si hay algo que recontar.
   const now = useNow(navidad || isMaster, isMaster ? 15_000 : 60_000);
-  const today = localDay(new Date(now));
 
   // Tus playlists: la que recibe el «+» primero; sin las copias de trabajo de
   // los repertorios de evento (son un detalle interno).
@@ -275,28 +273,6 @@ export default function HomeSections({
             styles={styles}
           />
         );
-      })}
-
-      {/* Un concierto suelto de hoy (`constants/eventosAnotados.ts`): lo suyo,
-          delante de lo del evento grande. */}
-      {EVENTOS_ANOTADOS.filter(
-        // El de la configuración ya sale abajo: no dos veces.
-        (n) => n.date === today && n.id !== eventos.current?.eventId,
-      ).map((n) => {
-        const edition = eventos.groups.find((g) => g.id === n.id)?.editions[0];
-        return edition?.repertorios.length ? (
-          <EventBlocks
-            key={n.id}
-            title={n.title}
-            blocks={edition.repertorios}
-            eventDate={n.date}
-            year={edition.year}
-            eventId={n.id}
-            liveRepId={inLive ? (state?.repertorio.id ?? null) : null}
-            now={now}
-            styles={styles}
-          />
-        ) : null;
       })}
 
       {navidad && eventos.current ? (
@@ -549,7 +525,6 @@ const BLOCK_CARD_W = 168;
  * ninguno, lo dice, y «Ver evento» lleva a los de años anteriores.
  */
 function EventBlocks({
-  title,
   blocks,
   eventDate,
   year,
@@ -558,8 +533,6 @@ function EventBlocks({
   now,
   styles,
 }: {
-  /** Nombre del evento, si no es el de la configuración. */
-  title?: string;
   blocks: Repertorio[];
   eventDate?: string;
   year: number | null;
@@ -586,12 +559,11 @@ function EventBlocks({
     <>
       <View style={styles.sectionHead}>
         <Text style={styles.sectionLabel} accessibilityRole="header">
-          {title ??
-            (today
-              ? 'Repertorios de hoy'
-              : year
-                ? `Repertorios ${year}`
-                : 'Repertorios')}
+          {today
+            ? 'Repertorios de hoy'
+            : year
+              ? `Repertorios ${year}`
+              : 'Repertorios'}
         </Text>
         <PressableFeedback
           onPress={() => openCantoral('Evento', { id: eventId })}

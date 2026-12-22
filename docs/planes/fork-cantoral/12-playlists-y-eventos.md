@@ -192,12 +192,3 @@ dispositivo para cuando no hay red.
   escrituras de cualquiera (misma confianza que las playlists del coro).
 - MCM App y el admin web no los ven. Para que uno quede en el cantoral, en el
   admin: 🎼 Packs → desde una playlist, con el código de 4 cifras.
-
-## 9. Eventos anotados (22/12/2026)
-
-Un concierto suelto que no es el de `songs/cantoralConfig` se anota en
-`constants/eventosAnotados.ts` (id, título, fecha, sitio; sale por OTA). Sale
-en Playlists → Eventos aunque esté vacío, «Convertir en repertorio» pregunta
-en qué evento va (el ya publicado se cambia en «⋯» → «Cambiar de evento») y,
-el día de su fecha, sus repertorios van los primeros en Inicio. Se dirige con
-un directo propio: la clave del evento grande no se usa.

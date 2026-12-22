@@ -50,8 +50,6 @@ import {
 import ChoirSheet from '@/components/playlist/ChoirSheet';
 import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
 import ShareQrModal from '@/components/playlist/ShareQrModal';
-import { EVENTOS_ANOTADOS } from '@/constants/eventosAnotados';
-import { localIsoDate } from '@/utils/cantoralConfig';
 import { WEB_BASE_URL } from '@/constants/appLinks';
 import { publishEventPack, removeEventPack } from '@/services/eventPacks';
 import { playlistSignature } from '@/utils/playlistSync';
@@ -72,7 +70,6 @@ import {
   semitonesBetween,
   toEventPack,
   toSelection,
-  type PublishTarget,
   type PlaylistLink,
   type Repertorio,
 } from '@/services/repertorios';
@@ -149,7 +146,6 @@ export default function RepertorioScreen() {
   const choirSession = useChoirSession();
   const [qr, setQr] = useState<PlaylistLink | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [choosingEvent, setChoosingEvent] = useState(false);
   const sharing = usePlaylistSharing({ onShowQr: setQr });
   const link = !isEvent ? (rep?.link ?? null) : null;
   const synced =
@@ -163,52 +159,37 @@ export default function RepertorioScreen() {
     sharing.openSheet(sharing.myChoir ? step : 'choose');
   };
 
-  // --- Convertir en repertorio de un evento (`12` §8 y §9) -----------------
-  const eventChoirId = event?.choir?.id;
-  // A cuáles: los anotados que no han pasado y el de la configuración.
-  const targets: PublishTarget[] = [];
-  const todayIso = localIsoDate(new Date());
-  for (const n of EVENTOS_ANOTADOS) {
-    if (n.date < todayIso || n.id === eventos.current?.eventId) continue;
-    targets.push({
-      eventId: n.id,
-      eventTitle: n.title,
-      year: Number(n.date.slice(0, 4)),
-      place: n.place,
-      choir: event?.choir,
-    });
-  }
+  // --- Convertir en repertorio del evento en curso (`12` §8) ---------------
   const currentGroup = eventos.groups.find(
     (g) => g.id === eventos.current?.eventId,
   );
-  if (currentGroup) {
-    targets.push({
-      eventId: currentGroup.id,
-      eventTitle: currentGroup.title,
-      year: eventos.current?.year ?? null,
-      choir: event?.choir,
-    });
-  }
+  const eventChoirId = event?.choir?.id;
   const canConvert =
     !!rep &&
     !isEvent &&
     config.effectiveMode === 'navidad' &&
     !!eventChoirId &&
-    targets.length > 0 &&
+    !!currentGroup &&
     rep.items.some(isSong);
-  const buildPack = (target: PublishTarget) =>
-    toEventPack(rep!, target, (it) => reps.findSong(it)?.key);
+  const eventName = currentGroup
+    ? [currentGroup.title, eventos.current?.year].filter(Boolean).join(' ')
+    : '';
+  const buildPack = () =>
+    toEventPack(
+      rep!,
+      {
+        eventId: currentGroup!.id,
+        eventTitle: currentGroup!.title,
+        year: eventos.current?.year ?? null,
+        choir: event?.choir,
+      },
+      (it) => reps.findSong(it)?.key,
+    );
   const published = canConvert
     ? reps.byId(`pack:${publishedIdOf(rep)}`)
     : undefined;
-  // Ya publicado: se actualiza en SU evento. Si no, y hay varios, se pregunta.
-  const target =
-    targets.find((x) => x.eventId === published?.eventId) ??
-    (targets.length === 1 ? targets[0] : undefined);
   const publishedOk =
-    !!published &&
-    !!target &&
-    isPublishedUpToDate(published, buildPack(target));
+    !!published && isPublishedUpToDate(published, buildPack());
 
   const openPublished = () => {
     if (rep) {
@@ -216,12 +197,7 @@ export default function RepertorioScreen() {
     }
   };
 
-  const startConvert = () => {
-    if (isAdmin && !target) setChoosingEvent(true);
-    else void convert(target ?? targets[0]);
-  };
-
-  const convert = async (to: PublishTarget) => {
+  const convert = async () => {
     if (!rep || !eventChoirId || publishing) return;
     if (!isAdmin) {
       toast.show({
@@ -235,7 +211,7 @@ export default function RepertorioScreen() {
       title: published
         ? '¿Actualizar el repertorio?'
         : '¿Convertir en repertorio?',
-      message: `«${displayListName(rep.name, v)}» sale en «${to.eventTitle}» para todo el mundo. Tu playlist se queda como está; si la cambias, vuelve aquí para actualizarlo.`,
+      message: `«${displayListName(rep.name, v)}» sale en ${eventName} para todo el mundo. Tu playlist se queda como está; si la cambias, vuelve aquí para actualizarlo.`,
       confirmLabel: published ? 'Actualizar' : 'Convertir',
     });
     if (!ok) return;
@@ -244,13 +220,13 @@ export default function RepertorioScreen() {
       const res = await publishEventPack(
         eventChoirId,
         publishedIdOf(rep),
-        buildPack(to),
+        buildPack(),
       );
       toast.show({
         variant: res === 'saved' ? 'success' : 'default',
         label:
           res === 'saved'
-            ? `Ya es un repertorio de ${to.eventTitle}`
+            ? `Ya es un repertorio de ${eventName}`
             : 'Sin conexión: se publicará cuando vuelva, con la app abierta',
         duration: TOAST_MS,
         actionLabel: 'Ver',
@@ -347,16 +323,6 @@ export default function RepertorioScreen() {
   }
 
   const menuActions: ContextMenuAction[] = [
-    ...(canConvert && isAdmin && published && targets.length > 1
-      ? [
-          {
-            key: 'move-event',
-            label: 'Cambiar de evento',
-            icon: 'event' as const,
-            onPress: () => setChoosingEvent(true),
-          },
-        ]
-      : []),
     ...(isEvent
       ? []
       : [
@@ -529,7 +495,7 @@ export default function RepertorioScreen() {
                 </PressableFeedback>
                 {canConvert ? (
                   <PressableFeedback
-                    onPress={publishedOk ? openPublished : startConvert}
+                    onPress={publishedOk ? openPublished : () => void convert()}
                     isDisabled={publishing}
                     style={styles.shareRow}
                     accessibilityRole="button"
@@ -551,9 +517,9 @@ export default function RepertorioScreen() {
                               : 'Convertir en repertorio'}
                       </Text>
                       <Text style={styles.shareMeta}>
-                        {!isAdmin && !publishedOk
-                          ? 'Hace falta ser administrador (Ajustes)'
-                          : (target?.eventTitle ?? 'Eliges en qué evento')}
+                        {isAdmin || publishedOk
+                          ? eventName
+                          : `${eventName}. Hace falta ser administrador`}
                       </Text>
                     </View>
                   </PressableFeedback>
@@ -773,17 +739,6 @@ export default function RepertorioScreen() {
           onClose={() => setQr(null)}
         />
       ) : null}
-      <ContextMenuSheet
-        visible={choosingEvent}
-        onClose={() => setChoosingEvent(false)}
-        title="¿En qué evento?"
-        actions={targets.map((x) => ({
-          key: x.eventId,
-          label: x.eventTitle,
-          icon: 'event' as const,
-          onPress: () => void convert(x),
-        }))}
-      />
       <ContextMenuSheet
         visible={menu}
         onClose={() => setMenu(false)}

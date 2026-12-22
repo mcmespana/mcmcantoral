@@ -168,8 +168,8 @@ export default function EventoScreen() {
                 <View style={styles.emptyBody}>
                   <Text style={styles.rowMeta}>
                     Aún no hay repertorios{row.year ? ` de ${row.year}` : ''}.
-                    Para poner uno, abre {v.aOne} y toca «Convertir en
-                    repertorio».
+                    Se preparan en el admin del cantoral (🎼 Packs) y salen aquí
+                    solos.
                   </Text>
                 </View>
               </View>

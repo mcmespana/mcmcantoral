@@ -4,14 +4,11 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-22 15:10 — Evento «Conciertito Diputación 22 diciembre fumfumfum»
+## 2026-12-22 15:39 — Fuera el evento anotado en el código
 
-- Eventos anotados (`constants/eventosAnotados.ts`): conciertos sueltos además
-  del de la configuración. El primero, el de hoy en la Diputación.
-- «Convertir en repertorio» pregunta en qué evento va si hay más de uno, y
-  «⋯» → «Cambiar de evento» lo mueve. El día del concierto, sus repertorios
-  salen los primeros en Inicio.
-- Si la configuración pasa a ser la de un evento anotado, no sale dos veces.
+- El «Conciertito Diputación» deja de estar en la app: los eventos son datos y
+  el de ahora se pone en MCM Panel (`songs/cantoralConfig`). «Convertir en
+  repertorio» publica en ese, como antes.
 
 ## 2026-12-22 12:00 — Playlist: subirla al coro y convertirla en repertorio, a la vista
 
