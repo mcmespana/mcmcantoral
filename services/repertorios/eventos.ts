@@ -18,6 +18,7 @@
  * Lógica PURA (tests: `__tests__/eventos.test.ts`).
  */
 import type { CantoralEvent } from '@/utils/cantoralConfig';
+import type { NotedEvent } from '@/constants/eventosAnotados';
 import { parseClock, type Repertorio } from './model';
 
 export interface EventChoir {
@@ -185,6 +186,7 @@ export function groupEvents(
     date?: string;
     choir?: EventChoir;
   } | null,
+  noted: NotedEvent[] = [],
 ): EventGroup[] {
   const infos = packs.map((p) => ({ pack: p, info: eventInfoOf(p) }));
 
@@ -197,6 +199,7 @@ export function groupEvents(
     known.push({ id, norm: normTitle(title) });
   };
   if (current) addKnown(current.eventId, current.title);
+  for (const n of noted) addKnown(n.id, n.title);
   for (const { pack, info } of infos) {
     if (info?.explicitId)
       addKnown(info.explicitId, pack.eventTitle ?? info.title);
@@ -251,6 +254,13 @@ export function groupEvents(
     const e = editionOf(g, current.year);
     if (current.place) e.place = current.place;
     if (current.date) e.date = current.date;
+  }
+  for (const n of noted) {
+    const g = groupOf(n.id, n.title);
+    if (current?.choir) g.choir = current.choir;
+    const e = editionOf(g, yearOfDate(n.date) ?? null);
+    e.date = n.date;
+    if (n.place) e.place = n.place;
   }
 
   for (const { pack, info } of infos) {
@@ -371,9 +381,10 @@ export function buildEvents(
   packs: Repertorio[],
   event: CantoralEvent | undefined,
   today: Date = new Date(),
+  noted: NotedEvent[] = [],
 ): { groups: EventGroup[]; current: CurrentEdition | null } {
   const cur = event ? configEdition(event, packs, today) : null;
-  const groups = groupEvents(packs, cur);
+  const groups = groupEvents(packs, cur, noted);
   if (!event || !cur) return { groups, current: null };
   const listed = event.packs
     .map((id) => packs.find((p) => p.source?.ref === id))

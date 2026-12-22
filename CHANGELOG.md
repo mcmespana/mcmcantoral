@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-22 15:10 — Evento «Conciertito Diputación 22 diciembre fumfumfum»
+
+- Eventos anotados (`constants/eventosAnotados.ts`): conciertos sueltos además
+  del de la configuración. El primero, el de hoy en la Diputación.
+- «Convertir en repertorio» pregunta en qué evento va si hay más de uno, y
+  «⋯» → «Cambiar de evento» lo mueve. El día del concierto, sus repertorios
+  salen los primeros en Inicio.
+
 ## 2026-12-22 12:00 — Playlist: subirla al coro y convertirla en repertorio, a la vista
 
 Lo que pasó: con una playlist abierta no había forma de subirla (el «⋯» solo
