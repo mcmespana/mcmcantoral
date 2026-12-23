@@ -54,6 +54,8 @@ export function ChoirSection({
   const where = link?.choirName ?? (link ? `el código ${link.code}` : '');
   const conflict = phase === 'conflict';
   const theirsChanged = !!link && !link.owned && cloudState(rep) !== 'synced';
+  // Subida con una versión de antes y cambiada: la primera vez, a mano.
+  const mineChanged = !!link?.owned && cloudState(rep) === 'manual';
 
   return (
     <View>
@@ -82,6 +84,17 @@ export function ChoirSection({
           icon="refresh"
           title="Probar otra vez"
           busy={uploading}
+          onPress={onRetry}
+        />
+      ) : null}
+      {mineChanged && !conflict && !empty ? (
+        <SheetRow
+          icon="cloud-upload"
+          title="Subir los cambios"
+          help="Luego, los siguientes suben solos"
+          strong
+          busy={uploading}
+          disabled={!!busy}
           onPress={onRetry}
         />
       ) : null}

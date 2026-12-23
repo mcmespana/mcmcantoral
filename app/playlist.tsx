@@ -2,18 +2,18 @@
  * Pantalla "puente" del deep link de playlists. Dos variantes:
  *
  *  - `https://mcm.expo.app/playlist?p=1234` → playlist "en la nube": persiste el
- *    código de 4 dígitos para que SelectedSongs lo descargue de Firebase.
+ *    código de 4 dígitos para que `PlaylistLinkScreen` la traiga de Firebase.
  *  - `https://mcm.expo.app/playlist?coro=<id>` → **la última playlist de ese
  *    coro**. Es el enlace que se comparte una vez y sirve para siempre: quien
  *    lo abra se trae la lista de hoy sin que nadie tenga que pasar un código
  *    nuevo cada domingo.
  *  - `mcmapp://playlist?d=<payload>` → playlist **offline**: el payload lleva la
  *    playlist entera embebida (categoría + número + tono/cejilla). Se persiste
- *    tal cual y se resuelve sin conexión en SelectedSongs contra el catálogo
- *    cacheado.
+ *    tal cual y `PlaylistLinkScreen` la resuelve sin conexión contra el
+ *    catálogo guardado.
  *
  * En ambos casos redirige al stack del cancionero, donde `CategoriesScreen`
- * detecta el pending y navega automáticamente a "Seleccionadas".
+ * detecta el pendiente y abre `PlaylistLinkScreen`.
  */
 import { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';

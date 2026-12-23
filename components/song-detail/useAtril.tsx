@@ -58,21 +58,12 @@ import {
 } from '@/utils/songNavList';
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { extractSongMedia } from '@/types/songMedia';
-import {
-  editList,
-  listNeighbors,
-  nextSlot,
-  type ListEdit,
-} from '@/utils/atrilList';
+import { listNeighbors, nextSlot } from '@/utils/atrilList';
 import type { IndexedSong } from '@/utils/songIndex';
-import type { LiveRepertorioItem } from '@/services/live/protocol';
 import { useRepertorios } from '@/hooks/useRepertorios';
-import { useStoredList } from '@/hooks/useStoredList';
 import { catalogTitle } from '@/services/catalog/titles';
 import { blockFillLine, blockTimeRange } from '@/utils/liveConsole';
-import { shortDate } from '@/utils/repertorioMeta';
-import { isSong, repertorioFromList } from '@/services/repertorios';
-import { repertorioToLive } from '@/services/live/convert';
+import { useAtrilEdits } from '@/components/song-detail/useAtrilEdits';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { useRowVoicing } from '@/hooks/useRowVoicing';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -402,110 +393,19 @@ export function useAtril({
   // Sin lista (una canción sola), la primera edición la empieza con ella.
   // La del directo no se edita desde aquí (es de quien dirige).
   const editable = !following && !showLive;
-  // El repertorio guardado del que viene la lista: ahí se queda cada cambio.
-  const activeRep =
-    fromSelection && !showLive
-      ? reps.byId(reps.activeId ?? undefined)
-      : undefined;
-  const stored = useStoredList({
-    rep: activeRep,
+  const { applyEdit, saveCopy } = useAtrilEdits({
+    live,
     list,
-    current: currentSong.filename,
-    anchor: pos.anchor,
+    pos,
+    listCategory,
+    currentSong,
+    // Quien sigue el directo no toca su playlist activa.
+    fromSelection: fromSelection && !showLive,
+    listIsLive,
+    title: setlist?.title,
     catalog: catalogData,
     onRouteParams,
   });
-  const applyEdit = (
-    edit: ListEdit<SongNavItem>,
-    liveItem?: LiveRepertorioItem,
-  ) => {
-    const base = list ?? [currentSong];
-    const basePos = list ? pos : { current: 0, anchor: -1 };
-    const r = editList(base, basePos, edit);
-    if (r.list === base) return false;
-    onRouteParams({
-      list: putSongNavList(r.list),
-      currentIndex: r.pos.current >= 0 ? String(r.pos.current) : undefined,
-      anchor: r.pos.anchor >= 0 ? String(r.pos.anchor) : undefined,
-    });
-    const undo = stored.write(edit);
-    if (undo && edit.t === 'remove') {
-      const title = bareTitle(base[edit.at].title);
-      toast.show({
-        label: `«${title}» quitada`,
-        actionLabel: 'Deshacer',
-        onActionPress: ({ hide }) => {
-          undo();
-          hide();
-        },
-      });
-    }
-    // Si es la guardada, el directo la copia de ahí (`useLiveListSync`).
-    if (listIsLive && !(undo && activeRep?.id === liveState?.repertorio?.id)) {
-      if (edit.t === 'move' || edit.t === 'remove') live.editRepertorio(edit);
-      else if (liveItem) live.editRepertorio({ ...edit, item: liveItem });
-    }
-    return true;
-  };
-
-  // Quien dirige se pone a tocar OTRA lista (el bloque de la tarde, o el de
-  // la mañana con canciones añadidas en su repertorio): esa pasa a ser la del
-  // directo y quien sigue la ve al momento, con lo que suena y lo que viene
-  // (usuario, 20/12/2026). Solo una lista de verdad (un repertorio o una
-  // playlist, no una categoría) y solo cuando cambia la de quien dirige: si
-  // otro maestro cambia la del directo, esta no se la vuelve a pisar.
-  const listKey =
-    isMaster && fromSelection && list && list.length > 1
-      ? `${activeRep?.id ?? ''}|${list.map((s) => s.filename).join('|')}`
-      : null;
-  const pushListToLive = useEffectEvent(() => {
-    if (!list || listIsLive) return;
-    const repSongs = activeRep?.items.filter(isSong);
-    const items: LiveRepertorioItem[] =
-      activeRep && repSongs && sameFiles(list, repSongs)
-        ? repertorioToLive(activeRep).items
-        : list.map((it) => {
-            const meta = sel.getSelectedSong(it.filename);
-            return {
-              category: it.category ?? listCategory ?? '',
-              filename: it.filename,
-              title: it.title,
-              transpose: meta?.transpose,
-              capo: meta?.capoOverride ?? undefined,
-              parts: meta ? sel.getParts(it.filename) : undefined,
-            };
-          });
-    live.setRepertorio({
-      id: activeRep?.id ?? 'directo',
-      name: activeRep?.name ?? liveState?.repertorio?.name ?? 'Directo',
-      items,
-    });
-  });
-  useEffect(() => {
-    if (listKey) pushListToLive();
-  }, [listKey]);
-
-  // La lista como está, en un repertorio nuevo (el original no cambia).
-  const saveCopyText = `Guardar como ${v.newOne.toLowerCase()}`;
-  const saveCopy = () => {
-    if (!list) return;
-    const base = activeRep ?? null;
-    const today = new Date().toISOString().slice(0, 10);
-    const name = base
-      ? base.readOnly
-        ? base.name
-        : `${base.name} (copia)`
-      : `${setlist?.title ?? v.One} · ${shortDate(today)}`;
-    const copy = reps.create(
-      repertorioFromList(base, list, { name, now: Date.now() }),
-    );
-    toast.show({
-      label: `«${copy.name}» está en ${v.yours.toLowerCase()}.${
-        base ? ' El original no cambia.' : ''
-      }`,
-      variant: 'success',
-    });
-  };
   const addSong = (song: IndexedSong, where: AddWhere) => {
     const base = list ?? [currentSong];
     const basePos = list ? pos : { current: 0, anchor: -1 };
@@ -727,7 +627,7 @@ export function useAtril({
         }
         onAdd={editable ? () => setPickerOpen(true) : undefined}
         onSaveCopy={editable && list ? saveCopy : undefined}
-        saveCopyText={saveCopyText}
+        saveCopyText={`Guardar como ${v.newOne.toLowerCase()}`}
         {...place}
       />
     ) : null;

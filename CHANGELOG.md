@@ -16,6 +16,10 @@ pantallas y un menú de 16 opciones. El análisis y las historias, en
   de la selección, su menú y la hoja del coro.
 - **Se guarda sola**, también lo que se cambia en la Lista del Atril y en
   directo, y llega a quien sigue. Lo que se quita se puede deshacer.
+- **Tocar una lista mientras sube no la estropea**: vaciarla, quitarla del coro,
+  deshacer o editarla a medio subir ya no pisa la del coro ni la del evento.
+  Dirigiendo, una canción que ese aparato no tiene en su cantoral ya no
+  desaparece del directo. «Guardar como nueva playlist» sigue con la copia.
 - **Un repertorio del evento ya no se rellena solo** al volver a abrirlo: tu
   copia conserva lo tuyo y, si el publicado cambia, entra solo lo que cambió.
   «Volver al publicado» para soltarla y, quien administra, «Guardar para todos».

@@ -84,6 +84,18 @@ Ajustes.
 5. **Un título es un título**: `songTitle()` (`utils/songTitle.ts`). Ninguna
    pantalla escribe `?? filename` (`__tests__/songTitle.test.ts` lo vigila).
 6. **Un permiso que se pierde se dice.** No se esconde el botón.
+7. **Mientras algo sube, la lista se puede tocar.** Lo que tarda (subir,
+   publicar, mirar la nube) no escribe con lo que leyó al empezar:
+   - soltar una lista del coro o del evento es siempre `listSync.release`,
+     nunca `link: null` a mano (lo que estuviera subiendo la volvería a
+     enganchar y la siguiente lista pisaría la de todos);
+   - lo publicado desde aquí se ve aquí **antes** de estar en la nube: no es un
+     cambio de otra persona (`listSync.unconfirmed`);
+   - un código es de una sola playlist de este aparato.
+8. **La lista del Atril puede ser más corta** que la guardada: no enseña las
+   canciones que ese aparato no tiene en su cantoral. Nunca se manda ni se
+   guarda como si fuera la entera (`components/song-detail/useAtrilEdits.ts`).
+9. **Deshacer quita solo ese cambio** (`undoItems`): lo de después se queda.
 
 ## 4. Las pantallas
 
@@ -112,9 +124,14 @@ Ajustes.
 | Sube y publica sola                        | `services/repertorios/sync.ts` (`listSync`), `components/RepertoriosSync.tsx` |
 | Lo que dice la línea de estado             | `utils/listStatus.ts`                                                         |
 | Quitar, mover, añadir, ordenar, vaciar     | `hooks/useListEditor.ts`                                                      |
+| Editar desde el Atril, también dirigiendo  | `components/song-detail/useAtrilEdits.ts`, `hooks/useStoredList.ts`           |
 | Poner en el evento, «Guardar para todos»   | `hooks/useEventPlace.ts`                                                      |
 | Traer (código, coro, QR, enlace o archivo) | `hooks/useImportList.ts`                                                      |
 | Mensaje, enlaces y archivo `.mcm`          | `utils/listShare.ts`, `utils/listFiles.ts`                                    |
+
+Los casos en los que una lista se podía perder o pisar, uno a uno:
+`__tests__/repertoriosNoSePierde.test.ts`, `repertoriosSyncEvento.test.tsx`,
+`atrilEdits.test.tsx` y `liveListSync.test.tsx`.
 
 **«Guardar para todos»** en un repertorio del cantoral: la app no escribe en
 `songs/packs`, así que su versión va a `choirs/<coro>/repertorios/<id del

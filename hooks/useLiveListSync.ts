@@ -73,6 +73,9 @@ export function useLiveListSync({
       return;
     }
     const store = songKeys(rep.items);
+    // Vaciarla (para otra cosa) no deja sin lista a quien está siguiendo: en
+    // cuanto tenga canciones, irán.
+    if (!store.length) return;
     const live = itemKeys(s.repertorio.items);
     const m =
       marksRef.current?.id === rep.id

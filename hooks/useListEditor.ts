@@ -10,6 +10,9 @@ import type { useRepertorios } from '@/hooks/useRepertorios';
 import { catalogCategory, catalogTitle } from '@/services/catalog/titles';
 import {
   isSong,
+  listSync,
+  repertoriosStore,
+  undoItems,
   withSongs,
   type Repertorio,
   type RepertorioItem,
@@ -71,45 +74,20 @@ export function useListEditor(
     [change],
   );
 
-  const removeAt = (index: number) => {
-    const gone = rep?.items[index];
-    if (!gone) return;
-    h.remove();
-    const id = changeItems((items) => items.filter((_, i) => i !== index));
-    const name = isSong(gone)
-      ? cleanSongTitle(
-          songTitle(gone.filename, catalogTitle(gone.filename), gone.title),
-        )
-      : gone.title;
-    toast.show({
-      label: `Quitada «${name}»`,
-      duration: UNDO_MS,
-      actionLabel: 'Deshacer',
-      onActionPress: ({ hide }) => {
-        hide();
-        if (!id) return;
-        update(id, (r) =>
-          isSong(gone) &&
-          r.items.some((x) => isSong(x) && x.filename === gone.filename)
-            ? r
-            : {
-                ...r,
-                items: [
-                  ...r.items.slice(0, index),
-                  gone,
-                  ...r.items.slice(index),
-                ],
-              },
-        );
-      },
-    });
-  };
-
-  /** Lo mismo que `change`, pero diciéndolo y pudiendo volver atrás. */
-  const withUndo = (label: string, fn: (r: Repertorio) => Repertorio) => {
-    const before = rep;
-    const id = change(fn);
-    if (!before || !id) return;
+  /**
+   * Un cambio que se dice y se puede deshacer. Deshacer quita SOLO ese cambio:
+   * lo que se haya añadido o quitado entretanto (aquí, en el Atril o en el
+   * coro) se queda.
+   */
+  const undoable = (
+    label: string,
+    before: Repertorio,
+    job: () => string | undefined,
+    alsoBack?: (r: Repertorio) => Partial<Repertorio>,
+  ) => {
+    const id = job();
+    const after = id && repertoriosStore.get(id);
+    if (!after) return;
     toast.show({
       label,
       duration: UNDO_MS,
@@ -118,12 +96,25 @@ export function useListEditor(
         hide();
         update(id, (r) => ({
           ...r,
-          items: before.items,
-          link: before.link,
-          published: before.published,
+          items: undoItems(before.items, after.items, r.items),
+          ...alsoBack?.(r),
         }));
       },
     });
+  };
+
+  const removeAt = (index: number) => {
+    const gone = rep?.items[index];
+    if (!rep || !gone) return;
+    h.remove();
+    const name = isSong(gone)
+      ? cleanSongTitle(
+          songTitle(gone.filename, catalogTitle(gone.filename), gone.title),
+        )
+      : gone.title;
+    undoable(`Quitada «${name}»`, rep, () =>
+      changeItems((items) => items.filter((_, i) => i !== index)),
+    );
   };
 
   return {
@@ -153,24 +144,37 @@ export function useListEditor(
         items.filter((it) => !isSong(it) || it.filename !== filename),
       ),
     sort: () => {
+      if (!rep) return;
       h.tap();
-      withUndo('Ordenada por momentos de la misa', (r) => ({
-        ...r,
-        items: sortedByMoment(r.items, catalogCategory),
-      }));
+      undoable('Ordenada por momentos de la misa', rep, () =>
+        changeItems((items) => sortedByMoment(items, catalogCategory)),
+      );
     },
     /**
      * Vacía, y para otra cosa: se suelta del coro y del evento, que se quedan
      * con la que tenían (una lista vacía no pisa nunca la de nadie).
      */
     clear: () => {
+      if (!rep) return;
       h.remove();
-      withUndo('Vaciada', (r) => ({
-        ...r,
-        items: [],
-        link: null,
-        published: null,
-      }));
+      const { link, published } = rep;
+      undoable(
+        'Vaciada',
+        rep,
+        () => {
+          const id = pack ? editable(pack).id : rep.id;
+          listSync.release(id, { cloud: true, event: true }, (r) => ({
+            ...r,
+            items: [],
+          }));
+          return id;
+        },
+        // Vuelve a su coro y a su evento, si no se ha llevado ya a otro.
+        (r) => ({
+          link: r.link ?? link,
+          published: r.published ?? published,
+        }),
+      );
     },
   };
 }

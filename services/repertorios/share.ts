@@ -81,6 +81,9 @@ export function changedByOthers(
   remote: { updatedAt?: number; ownerDeviceId?: string },
   deviceId: string,
 ): boolean {
+  // Quien sube deja su aparato apuntado: si fue este, no la ha cambiado nadie
+  // (la subida se cortó a medias y aquí no consta la hora).
+  if (remote.ownerDeviceId === deviceId) return false;
   if (link.remoteAt !== undefined) return remote.updatedAt !== link.remoteAt;
   return (
     remote.ownerDeviceId !== deviceId && (remote.updatedAt ?? 0) > link.syncedAt

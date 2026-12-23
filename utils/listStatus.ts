@@ -70,7 +70,9 @@ export function cloudStatus(rep: Repertorio, phase?: SyncPhase): StatusLine {
       };
     return { icon: 'cloud-upload', text: 'Subiendo…' };
   }
-  return link.owned && !rep.items.some(isSong)
+  if (link.owned && rep.items.some(isSong))
+    return { icon: 'edit', text: `En ${where}, con cambios sin subir` };
+  return link.owned
     ? { icon: 'cloud-off', text: `Vacía. En ${where} sigue la de antes` }
     : {
         icon: 'cloud-download',

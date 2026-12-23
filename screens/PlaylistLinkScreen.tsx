@@ -36,12 +36,14 @@ export default function PlaylistLinkScreen() {
   const bring = useImportList();
   const { data } = useCatalogSongs({ raw: true });
   const [error, setError] = useState<string | null>(null);
-  const started = useRef(false);
+  /** El enlace que ya se ha abierto (puede llegar otro con esta delante). */
+  const started = useRef<string | null>(null);
 
   const code = text(params.p) ?? text(params.code);
   const offline = text(params.d);
   const coro = text(params.coro);
   const live = text(params.c);
+  const link = [code, offline, coro, live].join('|');
 
   const open = (id: string) =>
     router.replace(cantoralHref('Repertorio', { id }) as never);
@@ -59,6 +61,8 @@ export default function PlaylistLinkScreen() {
         h.success();
         return router.replace(cantoralHref('Categories') as never);
       }
+      if (offline || code || coro || live)
+        throw new Error('Este enlace no es de una playlist ni de un directo.');
       const mine = reps.playlistId;
       router.replace(
         cantoralHref(
@@ -76,13 +80,13 @@ export default function PlaylistLinkScreen() {
   // sin conexión, el cantoral: trae números, no archivos).
   const ready = reps.ready && (!offline || !!data);
   const begin = useEffectEvent(() => {
-    if (started.current) return;
-    started.current = true;
+    if (started.current === link) return;
+    started.current = link;
     void run();
   });
   useEffect(() => {
     if (ready) begin();
-  }, [ready]);
+  }, [ready, link]);
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>

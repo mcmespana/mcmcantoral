@@ -3,8 +3,7 @@
  *
  * Toma el código `?c=` (o el coro `?coro=`) de la URL, lo persiste en una mini-cola in-memory
  * y redirige al stack del cancionero. Allí, `CategoriesScreen` detectará
- * el pending code y navegará automáticamente a "Seleccionadas" para
- * unirse al coro.
+ * el código pendiente y abrirá `PlaylistLinkScreen`, que se une al directo.
  */
 import { useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';

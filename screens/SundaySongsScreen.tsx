@@ -38,6 +38,7 @@ import { openCantoral } from '@/utils/cantoralNavigation';
 import {
   applySelection,
   isPlaylist,
+  listSync,
   newRepertorio,
   repertoriosStore,
 } from '@/services/repertorios';
@@ -121,6 +122,9 @@ export default function SundaySongsScreen() {
     [mass],
   );
 
+  /** Dos toques seguidos no crean dos playlists. */
+  const passed = useRef(false);
+
   /**
    * La misa, a su sitio: a la playlist desde la que se ha venido (`lista`,
    * con 10 s de «Deshacer») o, si no se viene de ninguna, a una NUEVA. Nunca
@@ -128,18 +132,17 @@ export default function SundaySongsScreen() {
    */
   const pass = (hoja?: string) => {
     const songs = massToSelection(mass);
-    if (songs.length === 0) return;
+    if (songs.length === 0 || passed.current) return;
+    passed.current = true;
     const now = Date.now();
     let id = target?.id;
     h.add();
     if (target) {
       // Otra misa es otra lista: se suelta del coro y del evento, que se
       // quedan con la que tenían.
-      repertoriosStore.update(target.id, (r) => ({
+      listSync.release(target.id, { cloud: true, event: true }, (r) => ({
         ...applySelection(r, songs, now),
         date: fecha,
-        link: null,
-        published: null,
       }));
       toast.show({
         label: `Cantos del ${shortDateEs(fecha)} en «${displayListName(target.name, listVocab())}»`,

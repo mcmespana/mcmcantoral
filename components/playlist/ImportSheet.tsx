@@ -3,7 +3,13 @@
  * mi coro a la vista, y debajo un código, un QR o un archivo. Entra SIEMPRE
  * como playlist aparte: la que tenías no se toca.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
@@ -30,6 +36,7 @@ import { openCantoral } from '@/utils/cantoralNavigation';
 import { pickListFile } from '@/utils/listFiles';
 import { CODE_LENGTH, isValidCode } from '@/utils/playlistCodes';
 import { formatRelativeDate } from '@/utils/playlistSync';
+import { displayListName } from '@/utils/vocab';
 import { withTimeout } from '@/utils/withTimeout';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -70,12 +77,19 @@ export default function ImportSheet({
   if (visible !== wasVisible) {
     setWasVisible(visible);
     if (visible) {
+      setDone(null);
       setStep('home');
       setError(null);
       setBusy(null);
       if (scan && isQrScanSupported()) setScanning(true);
     }
   }
+
+  /** Sigue abierta (lo que se trae puede tardar). */
+  const open = useRef(visible);
+  useEffect(() => {
+    open.current = visible;
+  }, [visible]);
 
   const finish = (rep: Repertorio) => {
     h.success();
@@ -90,13 +104,26 @@ export default function ImportSheet({
     setError(null);
     try {
       const rep = await job();
-      if (rep) {
+      if (rep && open.current) {
         setDone(rep);
         onClose();
+      } else if (rep) {
+        // Se ha cerrado la hoja sin esperar: ha llegado, pero no se abre sola.
+        toast.show({
+          variant: 'success',
+          label: `«${displayListName(rep.name, v)}» ya está aquí`,
+          actionLabel: 'Abrir',
+          onActionPress: ({ hide }) => {
+            hide();
+            openCantoral('Repertorio', { id: rep.id });
+          },
+        });
       }
     } catch (e) {
       h.error();
-      setError(bring.explain(e));
+      const why = bring.explain(e);
+      if (open.current) setError(why);
+      else toast.show({ variant: 'danger', label: why });
     } finally {
       setBusy(null);
     }

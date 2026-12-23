@@ -67,15 +67,14 @@ export function useEventPlace(
 
   const { pending, dirty } = useMemo(() => {
     const keyOf = (it: RepertorioSongItem) => findSong(it)?.key;
+    const place = own?.published;
+    const mine = place && packRev(toEventPack(own, place, keyOf));
     return {
+      // Que se vea aquí no basta: hasta que la nube lo confirma, va de camino.
       pending:
-        !!own?.published &&
-        (!remote ||
-          packRev(toEventPack(own, own.published, keyOf)) !== packRev(remote)),
+        !!place && (!remote || mine !== packRev(remote) || mine !== place.rev),
       dirty:
-        !!rep && !!pack && !own?.published
-          ? !sameAsPublished(rep, pack, keyOf)
-          : false,
+        !!rep && !!pack && !place ? !sameAsPublished(rep, pack, keyOf) : false,
     };
   }, [own, remote, rep, pack, findSong]);
 
@@ -98,7 +97,12 @@ export function useEventPlace(
   };
 
   /** Quita del evento lo publicado con ese id. */
-  const removeRef = async (id: string, message: string) => {
+  const removeRef = async (
+    id: string,
+    message: string,
+    /** Antes de quitarlo; devuelve cómo volver atrás si no sale. */
+    before?: () => () => void,
+  ) => {
     const ok = await confirmAsync({
       title: `¿Quitar «${rep?.name}» del evento?`,
       message,
@@ -106,11 +110,13 @@ export function useEventPlace(
       destructive: true,
     });
     if (!ok || !choirId) return false;
+    const back = before?.();
     try {
       await removeEventPack(choirId, id);
       return true;
     } catch (e) {
       logger.warn('[evento] quitar', e);
+      back?.();
       toast.show({ variant: 'danger', label: 'No se ha podido quitar' });
       return false;
     }
@@ -151,12 +157,16 @@ export function useEventPlace(
     /** La playlist deja el evento y sigue siendo tuya. */
     takeOut: async () => {
       if (!own || !ref) return false;
-      const ok = await removeRef(
+      const { id, published } = own;
+      return removeRef(
         ref,
         'Deja de salir a todo el mundo. Tu playlist no se toca.',
+        // Suelta primero: si no, un cambio de ahora la volvería a publicar.
+        () => {
+          listSync.release(id, { event: true });
+          return () => reps.update(id, (r) => ({ ...r, published }));
+        },
       );
-      if (ok) reps.update(own.id, (r) => ({ ...r, published: null }));
-      return ok;
     },
 
     /** Lo mismo, desde el repertorio publicado (lo puso otra persona). */

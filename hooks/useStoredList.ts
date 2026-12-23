@@ -20,9 +20,9 @@ import {
   isListOf,
   isSong,
   repertoriosStore,
+  undoItems,
   type ItemEdit,
   type Repertorio,
-  type RepertorioSongItem,
 } from '@/services/repertorios';
 import type { ListEdit } from '@/utils/atrilList';
 import {
@@ -99,7 +99,7 @@ export function useStoredList({
   const followStored = useEffectEvent(() => {
     const was = seen.current;
     seen.current = { id: rep?.id, storedKey, backed };
-    if (!rep || !list || backed) return;
+    if (!rep || !list) return;
     if (!was.backed || was.id !== rep.id || was.storedKey === storedKey) return;
     const have = new Map(list.map((s) => [s.filename, s] as const));
     const next = stored!.flatMap((s): SongNavItem[] => {
@@ -108,7 +108,8 @@ export function useStoredList({
       const found = findCatalogSong(catalog, s.filename, s.category);
       return found ? [{ ...found.song, category: found.category }] : [];
     });
-    if (!next.length) return;
+    // Lo de aquí mismo (`write`) ya está puesto.
+    if (!next.length || next.map((s) => s.filename).join('|') === files) return;
     const at = (f: string | undefined) =>
       f ? next.findIndex((s) => s.filename === f) : -1;
     const now = at(current);
@@ -134,22 +135,17 @@ export function useStoredList({
     if (!backed || !rep || !list) return null;
     const by = toItemEdit(list, edit);
     if (!by) return null;
-    const before = stored!;
+    const before = rep.items;
     repertoriosStore.update(rep.id, (r) => {
       const items = editItems(r.items, by);
       return items === r.items ? r : { ...r, items };
     });
-    return () => {
-      if (by.t !== 'remove') return;
-      const i = before.findIndex((s) => s.filename === by.filename);
-      if (i < 0) return;
-      const song: RepertorioSongItem = before[i];
-      const after = before[i - 1]?.filename ?? null;
-      repertoriosStore.update(rep.id, (r) => ({
+    const after = repertoriosStore.get(rep.id)?.items ?? before;
+    return () =>
+      void repertoriosStore.update(rep.id, (r) => ({
         ...r,
-        items: editItems(r.items, { t: 'insert', song, after }),
+        items: undoItems(before, after, r.items),
       }));
-    };
   };
 
   return { backed, write };

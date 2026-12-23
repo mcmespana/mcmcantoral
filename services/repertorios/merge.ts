@@ -94,6 +94,16 @@ export function mergeItems<M extends object, T extends object>(
   );
 }
 
+/**
+ * Deshacer UN cambio (de `before` a `after`) en la lista de ahora: lo que se
+ * haya añadido, quitado o cambiado de tono entretanto se queda.
+ */
+export const undoItems = (
+  before: RepertorioItem[],
+  after: RepertorioItem[],
+  now: RepertorioItem[],
+): RepertorioItem[] => mergeItems(before, now, itemKeys(after), 'theirs');
+
 // ─── Editar una lista, canción a canción ─────────────────────────────────────
 
 /** `after: null` = la primera canción. */

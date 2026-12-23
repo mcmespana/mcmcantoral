@@ -83,7 +83,14 @@ function failure(e: unknown, what: string): 'offline' | 'error' {
 export class ListSync {
   private status = new Map<string, ListSyncStatus>();
   private listeners = new Set<() => void>();
-  private running = new Set<string>();
+  /** Lo que está en marcha, por destino y lista. */
+  private running = new Map<string, Promise<unknown>>();
+  /** Las que esperan turno sin que nadie las haya pedido. */
+  private queued = new Set<string>();
+  /** Cuántas veces se ha soltado cada lista (`release`). */
+  private releases = new Map<string, number>();
+  /** Lo último publicado desde aquí que la nube aún no ha confirmado. */
+  private sent = new Map<string, ReturnType<typeof publishedMark>>();
 
   constructor(private readonly store: RepertoriosStore) {}
 
@@ -102,55 +109,119 @@ export class ListSync {
     this.listeners.forEach((l) => l());
   }
 
-  /** Una cosa a la vez por lista y destino. */
+  /** De una en una por lista y destino: espera a la que esté en marcha. */
+  private async inTurn<T>(
+    id: string,
+    where: 'cloud' | 'event',
+    job: () => Promise<T>,
+  ): Promise<T> {
+    const key = `${where}:${id}`;
+    while (this.running.has(key))
+      await this.running.get(key)!.catch(() => undefined);
+    const mine = job();
+    this.running.set(key, mine);
+    try {
+      return await mine;
+    } finally {
+      this.running.delete(key);
+    }
+  }
+
+  /**
+   * Lo mismo, contando cómo va. `auto` (nadie lo ha pedido) no se amontona:
+   * basta una en la cola, que llevará lo último. `quiet` no se enseña.
+   */
   private async once(
     id: string,
     where: 'cloud' | 'event',
     job: () => Promise<SyncResult>,
+    { auto, quiet }: { auto?: boolean; quiet?: boolean } = {},
   ): Promise<SyncResult> {
     const key = `${where}:${id}`;
-    if (this.running.has(key)) return 'skipped';
-    this.running.add(key);
-    this.mark(id, where, 'busy');
-    let out: SyncResult;
-    try {
-      out = await job();
-    } catch (e) {
-      out = failure(e, where === 'cloud' ? 'subir' : 'publicar');
+    if (auto && this.running.has(key)) {
+      // Lo que se publica ya viene hecho (`pack`) y en la cola envejece: eso lo
+      // hará la siguiente vuelta, al confirmarse la que va.
+      if (where === 'event' || this.queued.has(key)) return 'skipped';
+      this.queued.add(key);
     }
-    this.running.delete(key);
-    this.mark(id, where, out === 'ok' || out === 'skipped' ? undefined : out);
-    return out;
+    return this.inTurn(id, where, async () => {
+      this.queued.delete(key);
+      if (!quiet) this.mark(id, where, 'busy');
+      let out: SyncResult;
+      try {
+        out = await job();
+      } catch (e) {
+        out = failure(e, where === 'cloud' ? 'subir' : 'publicar');
+      }
+      this.mark(id, where, out === 'ok' || out === 'skipped' ? undefined : out);
+      return out;
+    });
   }
+
+  /**
+   * La lista deja de ser la del coro o la del evento (se vacía, se le pone
+   * otra misa, se quita): ellos se quedan con la suya. Siempre por aquí y no
+   * con un `link: null` a mano: lo que estuviera subiendo en ese momento la
+   * volvería a enganchar al acabar, y la siguiente lista pisaría la de todos.
+   */
+  release(
+    id: string,
+    from: { cloud?: boolean; event?: boolean },
+    change: (r: Repertorio) => Repertorio = (r) => r,
+  ): void {
+    for (const where of ['cloud', 'event'] as const)
+      if (from[where])
+        this.releases.set(`${where}:${id}`, this.epoch(id, where) + 1);
+    if (from.event) this.sent.delete(id);
+    this.store.update(id, (r) => ({
+      ...change(r),
+      ...(from.cloud ? { link: null } : {}),
+      ...(from.event ? { published: null } : {}),
+    }));
+  }
+  private epoch = (id: string, where: 'cloud' | 'event') =>
+    this.releases.get(`${where}:${id}`) ?? 0;
 
   // ─── El coro (o un código suelto) ──────────────────────────────────────────
 
   /**
    * Sube la lista: a su código si ya lo tiene, o a uno nuevo. `choir` la deja
-   * en ese coro; `asNew` la sube aparte aunque ya tuviera enlace; `force` pisa
-   * lo que haya cambiado otra persona (lo ha elegido quien sube).
+   * en ese coro; `asNew` la sube aparte aunque ya tuviera enlace; `into`, en el
+   * sitio de otra del coro; `force` pisa lo que haya cambiado otra persona (lo
+   * ha elegido quien sube).
    */
   upload(
     id: string,
     who: Who,
-    opts: { choir?: ChoirRef; asNew?: boolean; force?: boolean } = {},
+    opts: {
+      choir?: ChoirRef;
+      asNew?: boolean;
+      into?: string;
+      force?: boolean;
+      auto?: boolean;
+    } = {},
   ): Promise<SyncResult> {
-    return this.once(id, 'cloud', async () => {
+    const job = async (): Promise<SyncResult> => {
       const rep = this.store.get(id);
       if (!rep || !rep.items.some(isSong)) return 'skipped';
-      const link = opts.asNew ? null : (rep.link ?? null);
+      if (opts.auto && cloudState(rep) !== 'push') return 'skipped';
+      const epoch = this.epoch(id, 'cloud');
+      const was = rep.link?.code;
+      const link = opts.asNew || opts.into ? null : (rep.link ?? null);
+      const known = opts.into ?? link?.code;
       let createdAt: number | undefined;
-      if (link) {
-        const remote = await net(fetchCloudPlaylist(link.code));
+      if (known) {
+        const remote = await net(fetchCloudPlaylist(known));
         if (
           remote &&
+          link &&
           !opts.force &&
           changedByOthers(link, remote, who.deviceId)
         )
           return 'conflict';
         createdAt = remote?.createdAt;
       }
-      const code = link?.code ?? (await net(allocateFreeCode()));
+      const code = known ?? (await net(allocateFreeCode()));
       const choir =
         opts.choir ??
         (link?.choirId
@@ -205,9 +276,22 @@ export class ListSync {
         rev: shareRev(rep),
         remoteAt: now,
       };
+      // Si mientras subía se ha soltado o se le ha cambiado el código, ya no
+      // es esa: no se vuelve a enganchar.
+      if (
+        this.epoch(id, 'cloud') !== epoch ||
+        this.store.get(id)?.link?.code !== was
+      )
+        return 'ok';
       this.store.update(id, (r) => ({ ...r, link: next }));
+      // Un código, una lista: la que estuviera antes en él se queda aquí, suelta
+      // (si no, al abrirla se traería esta encima).
+      for (const other of this.store.getState().list)
+        if (other.id !== id && other.link?.code === code)
+          this.release(other.id, { cloud: true });
       return 'ok';
-    });
+    };
+    return this.once(id, 'cloud', job, { auto: opts.auto });
   }
 
   /**
@@ -219,17 +303,20 @@ export class ListSync {
     who: Who,
     opts: { force?: boolean } = {},
   ): Promise<SyncResult> {
-    return this.once(id, 'cloud', async () => {
+    const job = async (): Promise<SyncResult> => {
+      const code = this.store.get(id)?.link?.code;
+      if (!code) return 'skipped';
+      const remote = await net(fetchCloudPlaylist(code));
+      // Con la lista de AHORA: mientras contestaba la nube se ha podido tocar.
       const rep = this.store.get(id);
-      if (!rep?.link) return 'skipped';
-      const remote = await net(fetchCloudPlaylist(rep.link.code));
-      if (!remote) return 'skipped';
+      if (!remote || rep?.link?.code !== code) return 'skipped';
       if (!opts.force && !changedByOthers(rep.link, remote, who.deviceId))
         return 'skipped';
       if (!opts.force && cloudState(rep) !== 'synced') return 'conflict';
       this.take(id, remote);
       return 'ok';
-    });
+    };
+    return this.once(id, 'cloud', job, { quiet: !opts.force });
   }
 
   /** El contenido de la nube, en la lista de aquí. */
@@ -320,12 +407,15 @@ export class ListSync {
   }
 
   /** Le pone otro código (y lo cambia en su coro). Errores en castellano. */
-  async changeCode(id: string, code: string): Promise<void> {
+  changeCode(id: string, code: string): Promise<void> {
+    return this.inTurn(id, 'cloud', () => this.moveTo(id, code));
+  }
+  private async moveTo(id: string, code: string): Promise<void> {
     const link = this.store.get(id)?.link;
     if (!link || link.code === code) return;
     const moved = await net(changeCloudPlaylistCode(link.code, code));
     this.store.update(id, (r) =>
-      r.link
+      r.link?.code === link.code
         ? { ...r, link: { ...r.link, code, remoteAt: moved.updatedAt } }
         : r,
     );
@@ -354,12 +444,16 @@ export class ListSync {
   }
 
   /** La quita del coro y de la nube. La de aquí se queda como está. */
-  async takeDown(id: string): Promise<void> {
-    const link = this.store.get(id)?.link;
-    if (!link) return;
-    await net(deleteCloudPlaylist(link.code));
-    if (link.choirId) await net(removeChoirPlaylist(link.choirId, link.code));
-    this.store.update(id, (r) => ({ ...r, link: null }));
+  takeDown(id: string): Promise<void> {
+    // Después de lo que esté subiendo: si no, la volvería a poner.
+    return this.inTurn(id, 'cloud', async () => {
+      const link = this.store.get(id)?.link;
+      if (!link) return;
+      await net(deleteCloudPlaylist(link.code));
+      if (link.choirId) await net(removeChoirPlaylist(link.choirId, link.code));
+      if (this.store.get(id)?.link?.code === link.code)
+        this.release(id, { cloud: true });
+    });
   }
 
   /** La última de un coro (el enlace fijo `?coro=`). */
@@ -384,28 +478,50 @@ export class ListSync {
   publish(
     id: string,
     pack: Record<string, unknown>,
-    to: { choirId: string; ref?: string },
+    to: { choirId: string; ref?: string; auto?: boolean },
     target?: Omit<PublishedAs, 'choirId' | 'rev' | 'keys'>,
   ): Promise<SyncResult> {
-    return this.once(id, 'event', async () => {
+    const job = async (): Promise<SyncResult> => {
       const rep = this.store.get(id);
       if (!rep) return 'skipped';
-      const link = target ?? rep.published;
-      const mark = (m: { rev: string; keys: string[] }) =>
-        this.store.update(id, (r) => ({
-          ...r,
-          published: { ...(r.published ?? link!), choirId: to.choirId, ...m },
-        }));
+      const epoch = this.epoch(id, 'event');
       // Enlazada desde ya, pero «sin confirmar» (`rev` vacío) hasta que la
       // nube la tenga: si se cierra la app antes, se vuelve a publicar.
-      if (target) mark({ rev: '', keys: [] });
-      const res = await publishEventPack(
-        to.choirId,
-        to.ref ?? publishedIdOf(rep),
-        pack,
-        link ? () => mark(publishedMark(pack)) : undefined,
-      );
-      return res === 'saved' ? 'ok' : 'offline';
-    });
+      if (target)
+        this.store.update(id, (r) => ({
+          ...r,
+          published: { ...target, choirId: to.choirId, rev: '', keys: [] },
+        }));
+      const linked = !!target || !!rep.published;
+      const mark = publishedMark(pack);
+      const saved = () => {
+        if (this.sent.get(id) === mark) this.sent.delete(id);
+        // Si mientras tanto se ha soltado del evento, ya no es la de todos.
+        if (this.epoch(id, 'event') !== epoch) return;
+        this.store.update(id, (r) =>
+          r.published ? { ...r, published: { ...r.published, ...mark } } : r,
+        );
+      };
+      if (linked) this.sent.set(id, mark);
+      try {
+        const res = await publishEventPack(
+          to.choirId,
+          to.ref ?? publishedIdOf(rep),
+          pack,
+          linked ? saved : undefined,
+        );
+        return res === 'saved' ? 'ok' : 'offline';
+      } catch (e) {
+        if (this.sent.get(id) === mark) this.sent.delete(id);
+        throw e;
+      }
+    };
+    return this.once(id, 'event', job, { auto: to.auto });
   }
+
+  /**
+   * Lo publicado desde aquí que está de camino. Firebase ya lo enseña en este
+   * aparato como si estuviera: sin esto parecería que lo ha puesto otra persona.
+   */
+  unconfirmed = (id: string) => this.sent.get(id);
 }

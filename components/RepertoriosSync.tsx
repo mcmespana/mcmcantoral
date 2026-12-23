@@ -27,6 +27,7 @@ import {
   packRev,
   publishedIdOf,
   repertoriosStore,
+  shareRev,
   toEventPack,
   type Repertorio,
 } from '@/services/repertorios';
@@ -50,12 +51,20 @@ export default function RepertoriosSync() {
     [reps.list],
   );
 
+  /** Desde cuándo el evento de ahora no es el de cada lista. */
+  const otherEvent = useRef(new Map<string, number>());
   const run = () => {
     if (!deviceId) return;
     for (const rep of shared) {
       const status = listSync.getStatus().get(rep.id);
+      // Las subidas con versiones de antes no llevan huella: si están al día,
+      // se les pone, y desde ahora sus cambios también suben solos.
+      if (rep.link?.owned && !rep.link.rev && cloudState(rep) === 'synced')
+        repertoriosStore.update(rep.id, (r) =>
+          r.link ? { ...r, link: { ...r.link, rev: shareRev(r) } } : r,
+        );
       if (cloudState(rep) === 'push' && status?.cloud !== 'conflict')
-        void listSync.upload(rep.id, { deviceId, name });
+        void listSync.upload(rep.id, { deviceId, name }, { auto: true });
       if (rep.published) syncEvent(rep, rep.published);
     }
   };
@@ -72,19 +81,38 @@ export default function RepertoriosSync() {
       (current.eventId !== published.eventId ||
         (current.year ?? null) !== published.year)
     ) {
-      repertoriosStore.update(rep.id, (r) => ({ ...r, published: null }));
+      // Con calma: al abrir la app puede verse un momento el evento de antes,
+      // hasta que llega la configuración.
+      const since = otherEvent.current.get(rep.id) ?? Date.now();
+      otherEvent.current.set(rep.id, since);
+      if (Date.now() - since >= RETRY_MS)
+        listSync.release(rep.id, { event: true });
       return;
     }
+    otherEvent.current.delete(rep.id);
     const keyOf = (it: Parameters<typeof reps.findSong>[0]) =>
       reps.findSong(it)?.key;
     const pack = toEventPack(rep, published, keyOf);
     const remote = reps.packs.find((p) => p.source?.ref === publishedIdOf(rep));
-    const todo = eventSync(
-      published.rev,
-      packRev(pack),
-      remote ? packRev(remote) : null,
-    );
-    const to = { choirId: published.choirId };
+    const remoteRev = remote ? packRev(remote) : null;
+    // Lo mío sin confirmar no es un cambio de otra persona.
+    const sent = listSync.unconfirmed(rep.id);
+    const last = sent && sent.rev === remoteRev ? sent : published;
+    const todo = eventSync(last.rev, packRev(pack), remoteRev);
+    const to = { choirId: published.choirId, auto: true };
+    if (todo === 'synced' && remote && !sent && published.rev !== remoteRev)
+      return repertoriosStore.update(rep.id, (r) =>
+        r.published
+          ? {
+              ...r,
+              published: {
+                ...r.published,
+                rev: packRev(remote),
+                keys: itemKeys(remote.items),
+              },
+            }
+          : r,
+      );
     if (todo === 'push') {
       // Vacía no se publica nunca: sería quitársela a todos.
       if (isAdmin && rep.items.some(isSong))
@@ -101,7 +129,7 @@ export default function RepertoriosSync() {
       items:
         todo === 'pull'
           ? theirs
-          : mergeItems(r.items, theirs, published.keys, 'mine'),
+          : mergeItems(r.items, theirs, last.keys, 'mine'),
       published: {
         ...published,
         rev: packRev(remote),

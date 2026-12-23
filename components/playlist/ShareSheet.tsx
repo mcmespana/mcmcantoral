@@ -162,7 +162,7 @@ export default function ShareSheet({
   /** Un resultado de `listSync` que no es «hecho», dicho. */
   const settle = (r: SyncResult) => {
     if (r === 'offline') throw new Error('timeout');
-    if (r === 'error') throw new Error('');
+    if (r === 'error' || r === 'skipped') throw new Error('');
     // `conflict`: lo cuenta la línea de estado, con sus dos salidas.
     const id = repertoriosStore.get(rep.id)?.link?.choirId;
     if (r === 'ok' && id) invalidateChoirHistory(id);
@@ -280,21 +280,10 @@ export default function ShareSheet({
               name={name}
               choir={step.choir.name}
               busy={!!busy}
-              onReplace={() => {
-                // Se sigue en ese código: el coro no ve dos iguales.
-                repertoriosStore.update(rep.id, (r) => ({
-                  ...r,
-                  link: {
-                    code: step.code,
-                    choirId: step.choir.id,
-                    choirName: step.choir.name,
-                    signature: '',
-                    syncedAt: 0,
-                    owned: false,
-                  },
-                }));
-                void upload({ choir: step.choir, force: true });
-              }}
+              // Se sigue en ese código: el coro no ve dos iguales.
+              onReplace={() =>
+                void upload({ choir: step.choir, into: step.code, force: true })
+              }
               onApart={() => void upload({ choir: step.choir, asNew: true })}
               onBack={() => setStep(HOME)}
             />

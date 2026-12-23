@@ -68,6 +68,7 @@ import { useSongLeads } from '@/hooks/useSongLeads';
 import { useTheme } from '@/hooks/useTheme';
 import { hasEventLead } from '@/services/live/eventLead';
 import {
+  cloudState,
   editionLabel,
   findEdition,
   isBreak,
@@ -322,6 +323,13 @@ export default function RepertorioScreen() {
           : setSheet('share'),
     });
   }
+  if (!isEvent && rep.link?.owned && count && cloudState(rep) === 'manual')
+    // Subida con una versión de antes: la primera vez, a mano.
+    choices.push({
+      key: 'push',
+      label: 'Subir los cambios',
+      onPress: () => void listSync.upload(rep.id, who),
+    });
   if (place.dirty) {
     if (place.canPublish)
       choices.push({
