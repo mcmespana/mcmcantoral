@@ -89,7 +89,7 @@ it('el repertorio del directo lleva solo canciones', () => {
       category: 'a',
       filename: '1.cho',
       transpose: 1,
-      title: undefined,
+      title: '1',
       capo: undefined,
       notes: undefined,
     },

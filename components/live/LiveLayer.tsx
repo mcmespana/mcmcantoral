@@ -44,6 +44,7 @@ import {
   type Aviso,
   type LiveTransport,
 } from '@/services/live/protocol';
+import ChordsAsk, { useChordsAsk } from '@/components/live/ChordsAsk';
 import LiveAvisosSheet from '@/components/live/LiveAvisosSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -117,6 +118,7 @@ export default function LiveLayer({
   const reduced = useReducedMotion();
   // La píldora de información: abierta al empezar, plegada al minuto.
   const fold = useLiveRowFold(live.role !== 'off');
+  const askChords = useChordsAsk();
 
   const { role, view, prefs } = live;
   const state = view.state;
@@ -276,6 +278,8 @@ export default function LiveLayer({
             </PressableFeedback>
           </Animated.View>
         ) : null}
+
+        {askChords && !compact ? <ChordsAsk /> : null}
 
         {compact ? null : isMaster ? (
           <>

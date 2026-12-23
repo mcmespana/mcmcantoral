@@ -124,6 +124,8 @@ export interface LivePrefs {
   abcFollowCapo: boolean;
   /** «¿Qué tocas?» concreto (`utils/instrumentPresets.ts`); null = sin decir. */
   instrument: MiInstrumento | null;
+  /** Ya se le ha preguntado «¿Cantas o tocas?» (`ChordsAsk`). */
+  chordsAsked: boolean;
   /**
    * Quien dirige: la cinta de avisos de un toque debajo de la letra. Apagada
    * de serie (ocupa sitio de letra); se enciende en la consola.
@@ -167,6 +169,7 @@ export const DEFAULT_LIVE_PREFS: LivePrefs = {
   shift: 0,
   abcFollowCapo: true,
   instrument: null,
+  chordsAsked: false,
   avisosRibbon: false,
   autoPage: true,
   cueOnTurn: true,
