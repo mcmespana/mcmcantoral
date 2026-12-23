@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AppProviders from '@/components/AppProviders';
+import EventoScreen from '@/screens/EventoScreen';
 import RepertorioScreen from '@/screens/RepertorioScreen';
 import { catalogStore } from '@/services/catalog';
 import { isSong, repertoriosStore } from '@/services/repertorios';
@@ -33,13 +34,16 @@ const song = (filename: string, title: string) => ({ filename, title });
 const PACK = {
   title: 'Mañana 1',
   event: 'Villancicos Solidarios 2026',
+  eventId: 'villancicos',
+  eventTitle: 'Villancicos Solidarios',
+  year: 2026,
   items: [
     { category: 'v', filename: 'superestrella.cho' },
     { category: 'v', filename: 'noche.cho' },
   ],
 };
 
-const Screen = () => (
+const Screen = ({ of: Shown = RepertorioScreen }: { of?: React.FC }) => (
   <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider
       initialMetrics={{
@@ -48,7 +52,7 @@ const Screen = () => (
       }}
     >
       <AppProviders>
-        <RepertorioScreen />
+        <Shown />
       </AppProviders>
     </SafeAreaProvider>
   </GestureHandlerRootView>
@@ -127,4 +131,10 @@ it('en un repertorio del evento, la canción quitada no vuelve', async () => {
   await render(<Screen />);
   expect(await screen.findByText('Noche de paz')).toBeTruthy();
   expect(screen.queryByText('Superestrella')).toBeNull();
+  await screen.unmount();
+  // Y en la lista del evento también cuenta una menos.
+  mockParams = { id: 'villancicos' };
+  await render(<Screen of={EventoScreen} />);
+  expect(await screen.findByText(/1 canción/)).toBeTruthy();
+  expect(screen.queryByText(/2 canciones/)).toBeNull();
 });

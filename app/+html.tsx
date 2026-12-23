@@ -168,6 +168,10 @@ export default function Root({ children }: { children: React.ReactNode }) {
                abrirse: salía una raya ámbar a lo ancho de la bienvenida). */
             [tabindex="-1"]:focus-visible,
             div:not([tabindex]):focus-visible { outline: none; }
+            /* El resalte de heroui viene en una @layer y react-native-web le
+               gana con su \`position: relative\`: ocupaba sitio en la fila (un
+               hueco de más antes del icono o el número) y no se veía. */
+            .pressable-feedback__highlight { position: absolute !important; }
           `,
           }}
         />

@@ -17,12 +17,17 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 
+export interface HeaderChoice {
+  key: string;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}
 export interface HeaderAction {
   key: string;
   icon: keyof typeof MaterialIcons.glyphMap;
   label: string;
   onPress: () => void;
-  disabled?: boolean;
 }
 
 export default function ListHeader({
@@ -41,7 +46,7 @@ export default function ListHeader({
   onRename?: (name: string) => void;
   lines: StatusLine[];
   /** Lo que hay que decidir (dos versiones, publicar lo cambiado…). */
-  choices?: HeaderAction[];
+  choices?: HeaderChoice[];
   actions: HeaderAction[];
   /** «Ver todo Villancicos Solidarios ›». */
   link?: { label: string; onPress: () => void };
@@ -62,7 +67,7 @@ export default function ListHeader({
       {lines.map((line) => (
         <StatusText key={line.text} line={line} />
       ))}
-      <Actions items={choices} styles={styles} />
+      <Choices items={choices} styles={styles} />
       <Actions items={actions} styles={styles} />
       {children}
       {link ? (
@@ -112,6 +117,7 @@ function NameInput({
   );
 }
 
+/** Lo que se hace con ella: iguales, a lo ancho, con su icono y su nombre. */
 function Actions({
   items,
   styles,
@@ -130,19 +136,58 @@ function Actions({
             h.tap();
             a.onPress();
           }}
-          isDisabled={a.disabled}
-          style={[styles.action, a.disabled && styles.off]}
+          style={styles.action}
           accessibilityRole="button"
           accessibilityLabel={a.label}
-          accessibilityState={{ disabled: a.disabled }}
         >
           <PressableFeedback.Highlight />
-          <MaterialIcons name={a.icon} size={20} color={t.accentText} />
+          <MaterialIcons name={a.icon} size={22} color={t.accentText} />
           <Text style={styles.actionText} numberOfLines={1}>
             {a.label}
           </Text>
         </PressableFeedback>
       ))}
+    </View>
+  );
+}
+
+/** Una decisión bajo el estado: lo de casi siempre, relleno; lo otro, texto. */
+function Choices({
+  items,
+  styles,
+}: {
+  items: HeaderChoice[];
+  styles: ReturnType<typeof createStyles>;
+}) {
+  if (!items.length) return null;
+  return (
+    <View style={styles.choices}>
+      {items.map((c, i) => {
+        const main = i === 0 && items.length > 1;
+        return (
+          <PressableFeedback
+            key={c.key}
+            onPress={() => {
+              h.tap();
+              c.onPress();
+            }}
+            isDisabled={c.disabled}
+            style={[
+              styles.choice,
+              main ? styles.mainChoice : i === 0 && styles.onlyChoice,
+              c.disabled && styles.off,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={c.label}
+            accessibilityState={{ disabled: c.disabled }}
+          >
+            <PressableFeedback.Highlight />
+            <Text style={styles.actionText} numberOfLines={1}>
+              {c.label}
+            </Text>
+          </PressableFeedback>
+        );
+      })}
     </View>
   );
 }
@@ -165,19 +210,35 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     actions: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       gap: spacing.sm,
       marginTop: spacing.sm,
+      // En el iPad no crecen a lo ancho de la pantalla.
+      maxWidth: 480,
     },
     action: {
-      flexDirection: 'row',
+      flex: 1,
+      minHeight: TouchTarget.live,
       alignItems: 'center',
+      justifyContent: 'center',
       gap: spacing.xs,
-      minHeight: TouchTarget.min,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.accentSoft,
+      paddingVertical: spacing.sm,
+      borderRadius: radii.md,
+      backgroundColor: t.card,
       overflow: 'hidden',
+    },
+    choices: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm },
+    choice: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+      borderRadius: radii.pillFull,
+      overflow: 'hidden',
+    },
+    // Solo texto: alineada con el nombre.
+    onlyChoice: { paddingLeft: 0 },
+    mainChoice: {
+      paddingHorizontal: spacing.md,
+      backgroundColor: t.accentSoft,
     },
     actionText: { ...typography.button, color: t.accentText },
     off: { opacity: 0.45 },

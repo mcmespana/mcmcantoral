@@ -39,6 +39,7 @@ import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
 import { SungLegend } from '@/components/playlist/SungDots';
 import ListHeader, {
   type HeaderAction,
+  type HeaderChoice,
 } from '@/components/repertorio/ListHeader';
 import {
   BreakRow,
@@ -304,17 +305,15 @@ export default function RepertorioScreen() {
       text: 'Con cambios tuyos, solo en este dispositivo',
     });
 
-  const choices: HeaderAction[] = [];
+  const choices: HeaderChoice[] = [];
   if (!isEvent && cloud === 'conflict') {
     choices.push({
       key: 'theirs',
-      icon: 'cloud-download',
       label: 'Traer la suya',
       onPress: () => void listSync.pull(rep.id, who, { force: true }),
     });
     choices.push({
       key: 'mine',
-      icon: 'cloud-upload',
       label: 'Dejar la mía',
       // La de otra persona pide la contraseña del coro (`ShareSheet`).
       onPress: () =>
@@ -327,44 +326,29 @@ export default function RepertorioScreen() {
     if (place.canPublish)
       choices.push({
         key: 'for-all',
-        icon: 'cloud-upload',
         label: place.publishing ? 'Publicando…' : 'Guardar para todos',
         disabled: place.publishing || !count,
         onPress: () => void place.saveForAll(),
       });
     choices.push({
       key: 'revert',
-      icon: 'undo',
       label: 'Volver al publicado',
       onPress: () => void place.revert(),
     });
   }
 
-  const actions: HeaderAction[] = editing
-    ? [
-        // En Navidad no hay momentos de la misa que ordenar.
-        ...(navidad || count < 2
-          ? []
-          : [
-              {
-                key: 'sort',
-                icon: 'sort' as const,
-                label: 'Por momentos',
-                onPress: editor.sort,
-              },
-            ]),
-        ...(isEvent || !rep.items.length
-          ? []
-          : [
-              {
-                key: 'clear',
-                icon: 'playlist-remove' as const,
-                label: 'Vaciar',
-                onPress: editor.clear,
-              },
-            ]),
-      ]
-    : rep.items.length
+  if (editing && !navidad && count > 1)
+    // En Navidad no hay momentos de la misa que ordenar.
+    choices.push({
+      key: 'sort',
+      label: 'Ordenar por momentos',
+      onPress: editor.sort,
+    });
+  if (editing && !isEvent && rep.items.length)
+    choices.push({ key: 'clear', label: 'Vaciar', onPress: editor.clear });
+
+  const actions: HeaderAction[] =
+    !editing && rep.items.length
       ? [
           {
             key: 'add',

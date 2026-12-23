@@ -7,7 +7,7 @@
 import { useCallback } from 'react';
 import { useToast } from '@/contexts/AppToastContext';
 import type { useRepertorios } from '@/hooks/useRepertorios';
-import { catalogCategory } from '@/services/catalog/titles';
+import { catalogCategory, catalogTitle } from '@/services/catalog/titles';
 import {
   isSong,
   withSongs,
@@ -77,7 +77,9 @@ export function useListEditor(
     h.remove();
     const id = changeItems((items) => items.filter((_, i) => i !== index));
     const name = isSong(gone)
-      ? cleanSongTitle(songTitle(gone.filename, gone.title))
+      ? cleanSongTitle(
+          songTitle(gone.filename, catalogTitle(gone.filename), gone.title),
+        )
       : gone.title;
     toast.show({
       label: `Quitada «${name}»`,

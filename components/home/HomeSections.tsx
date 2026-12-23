@@ -607,7 +607,10 @@ function EventBlocks({
       >
         {blocks.map((pack, i) => {
           const slot: BlockSlot = slots[i];
-          const d = reps.durationOf(pack);
+          // Con lo tuyo: lo que se ha quitado tampoco cuenta aquí.
+          const mine = reps.working(pack);
+          const d = reps.durationOf(mine);
+          const meta = repertorioMeta(mine, d.seconds, d.unknownSongs);
           const isNow = slot.status === 'now';
           const done = slot.status === 'done';
           return (
@@ -620,7 +623,7 @@ function EventBlocks({
                 isNow && styles.blockNow,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Repertorio ${pack.name}, ${slot.a11y}, ${repertorioMeta(pack, d.seconds, d.unknownSongs)}`}
+              accessibilityLabel={`Repertorio ${pack.name}, ${slot.a11y}, ${meta}`}
             >
               <PressableFeedback.Highlight />
               <Text
@@ -640,7 +643,7 @@ function EventBlocks({
                 {pack.name}
               </Text>
               <Text style={styles.cardMeta} numberOfLines={1}>
-                {repertorioMeta(pack, d.seconds, d.unknownSongs)}
+                {meta}
               </Text>
             </PressableFeedback>
           );

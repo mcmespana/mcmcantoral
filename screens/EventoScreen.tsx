@@ -20,7 +20,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@/components/ui/icons';
 import EmptyState from '@/components/ui/EmptyState';
 import { useTheme } from '@/hooks/useTheme';
-import { useListVocab } from '@/hooks/useListVocab';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useEventos } from '@/hooks/useEventos';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -55,7 +54,6 @@ export default function EventoScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const v = useListVocab();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const reps = useRepertorios();
   const { groups, current } = useEventos();
@@ -128,8 +126,8 @@ export default function EventoScreen() {
               </View>
             ) : null}
             <Text style={styles.help}>
-              Los repertorios los prepara el cantoral y se tocan tal cual. Para
-              cambiar canciones, guarda una copia como {v.aOne}.
+              Toca uno para abrirlo. Si le cambias canciones, el cambio se
+              guarda solo y se queda en este dispositivo.
             </Text>
           </View>
         }
@@ -177,7 +175,10 @@ export default function EventoScreen() {
           }
           const rep = row.rep;
           const last = index === section.data.length - 1;
-          const d = reps.durationOf(rep);
+          // Con lo tuyo: lo que se ha quitado tampoco cuenta aquí.
+          const mine = reps.working(rep);
+          const d = reps.durationOf(mine);
+          const meta = repertorioMeta(mine, d.seconds, d.unknownSongs);
           const when = [rep.date ? shortDate(rep.date) : null, rep.start]
             .filter(Boolean)
             .join(' · ');
@@ -190,7 +191,7 @@ export default function EventoScreen() {
                 last && styles.last,
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`${rep.name}, ${repertorioMeta(rep, d.seconds, d.unknownSongs)}`}
+              accessibilityLabel={`${rep.name}, ${meta}`}
             >
               <PressableFeedback.Highlight />
               <MaterialIcons name="library-music" size={22} color={t.icon} />
@@ -201,7 +202,7 @@ export default function EventoScreen() {
                   </Text>
                   <Text style={styles.rowMeta} numberOfLines={1}>
                     {when ? `${when} · ` : ''}
-                    {repertorioMeta(rep, d.seconds, d.unknownSongs)}
+                    {meta}
                   </Text>
                 </View>
                 <MaterialIcons
