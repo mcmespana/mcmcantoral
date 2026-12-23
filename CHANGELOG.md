@@ -4,6 +4,34 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-23 02:40 — Playlists, repertorios y directo, rehechos
+
+Tras el concierto del 22/12: se quitaban canciones y volvían, quien seguía veía
+el nombre del archivo, y para hacer una playlist había que pelearse con dos
+pantallas y un menú de 16 opciones. El análisis y las historias, en
+`docs/planes/fork-cantoral/15-flujos-playlists-y-directo.md`.
+
+- **Una sola pantalla** por playlist o repertorio: Añadir · Editar · Compartir
+  arriba y Empezar · Dirigir · ⋯ abajo. Se edita ahí mismo. Fuera la pantalla
+  de la selección, su menú y la hoja del coro.
+- **Se guarda sola**, también lo que se cambia en la Lista del Atril y en
+  directo, y llega a quien sigue. Lo que se quita se puede deshacer.
+- **Un repertorio del evento ya no se rellena solo** al volver a abrirlo: tu
+  copia conserva lo tuyo y, si el publicado cambia, entra solo lo que cambió.
+  «Volver al publicado» para soltarla y, quien administra, «Guardar para todos».
+- **Compartir** una vez con el coro o poner en el evento: desde ahí, los cambios
+  suben solos. Una línea dice si está al día, subiendo o sin conexión; si la ha
+  cambiado otra persona, se pregunta.
+- **Traer** (del coro, código, QR o archivo) entra siempre como otra playlist.
+  El icono del coro de Inicio ya no importa la última sin preguntar.
+- **Títulos** en vez de archivos en el directo y en todas las listas.
+- **«Editar canción»** ya no desaparece: el permiso se recuerda en el aparato y,
+  si ha caducado, el botón pide el código.
+- **«¿Cantas o tocas?»** a quien sigue un directo y nunca lo ha elegido: un toque
+  y se quitan los acordes.
+- **Cantos del domingo**: van a la playlist desde la que se abren, o crean una
+  nueva. Los enlaces y QR de siempre siguen valiendo.
+
 ## 2026-12-22 15:39 — Fuera el evento anotado en el código
 
 - El «Conciertito Diputación» deja de estar en la app: los eventos son datos y

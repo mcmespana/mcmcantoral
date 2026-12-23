@@ -57,8 +57,9 @@ tocar pantallas.
 - **La lista se cambia en marcha** sin salir de la canción: tocar una =
   saltar; ⇅ = ↑ ↓ ✕; «Otra canción» = tocarla suelta (fuera de la lista,
   «Siguiente» vuelve a la lista) o meterla de siguiente o al final. Nada de
-  arrastrar en directo: botones de un toque. Ordenando, «Guardar como
-  repertorio nuevo» la guarda en una copia (el original no se toca).
+  arrastrar en directo: botones de un toque. **Se guarda sola** en la playlist
+  de la que sale, y llega a quien sigue; para probar sin tocar la buena,
+  «Guardar una copia» antes.
 - **Debajo del título, una línea** (`components/song-detail/VoicingLine.tsx`)
   en la Lista del Atril y en el repertorio: quien **empieza** (🎺) al
   principio, el **tono como lo ve tu aparato** en español y mayúsculas
@@ -114,7 +115,13 @@ tocar pantallas.
   arrastre y alto los pone el sistema. La lista vertical de una hoja es
   `SheetScrollView` (no `ScrollView`): así, bajar la lista desde arriba baja
   la hoja. No se hacen hojas a mano con `Modal` ni se pinta un asa propia;
-  para encadenar dos, se abre la segunda en `onCloseComplete`.
+  para encadenar dos, se abre la segunda en `onCloseComplete`. Las filas de
+  una hoja son `components/sheet/SheetRow.tsx`.
+- **Una lista se ve y se cambia en la misma pantalla** (`RepertorioScreen`):
+  tres botones con su nombre arriba (Añadir · Editar · Compartir), lo de tocar
+  en la barra. No hay botón de guardar: una línea dice dónde está y si está al
+  día, y lo que se quita se deshace en el aviso
+  (`docs/planes/fork-cantoral/15-flujos-playlists-y-directo.md`).
 
 ## 6. Tamaños y toque
 
@@ -126,15 +133,14 @@ tocar pantallas.
 - Radios y espacios de las escalas (`constants/uiStyles.ts`,
   `constants/spacing.ts`); `radii.pillFull` para «redondo».
 
-## 7. Vocabulario (D-12)
+## 7. Vocabulario (D-12, D-24)
 
-**Cantoral · Playlist (Repertorio en Navidad) · Directo · Dirige / Maestro ·
-Sigue · Aviso · Apunte · Arreglo.** «Bloque» solo dentro de un evento (los de
-villancicos). Todo tiene que tener sentido en el modo normal: Navidad es una
+**Cantoral · Playlist (la tuya) · Repertorio (el de un evento) · Directo · Dirige / Maestro ·
+Sigue · Aviso · Apunte · Arreglo.** Todo tiene que tener sentido en el modo normal: Navidad es una
 capa encima.
 
-- Las listas que uno se arma se leen **«Playlist»** en el modo normal y
-  **«Repertorio»** en Navidad (usuario, 03/12/2026). Nunca a mano: las frases
+- Las listas que uno se arma son **«Playlist»** siempre; **«Repertorio»** es la
+  de un evento (D-24, `12` §2). Nunca a mano: las frases
   salen de `useListVocab()` (`utils/vocab.ts`), con su género («la
   playlist», «el repertorio»). Por dentro (rutas, servicios, Firebase) sigue
   siendo `repertorio`.

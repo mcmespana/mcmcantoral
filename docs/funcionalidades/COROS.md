@@ -64,53 +64,31 @@ indistintamente sesiones de coro (clave = id del coro) y sesiones sueltas
 
 ## Flujos en la app
 
-Todo pasa por la hoja del coro (`components/playlist/ChoirSheet.tsx`), a un
-toque desde el icono de coro de la cabecera de «Tu selección».
+> Rehechos el 23/12/2026. El porqué y las historias, en
+> [`15`](../planes/fork-cantoral/15-flujos-playlists-y-directo.md).
 
-**Desde la cabecera del cantoral** (noviembre de 2026) el icono de coro de la
-izquierda **trae la última playlist de tu coro** sin pasar por «Tu
-selección»: abre `seleccion?coro=<id>`, que es el mismo camino que el enlace
-`?coro=` (reemplaza con 10 s de «Deshacer»). Sin coro elegido abre la hoja en
-«elige tu coro» (`seleccion?hoja=elegir-coro`). El histórico y todo lo demás,
-en «⋯ → Playlists de <coro>» (`seleccion?hoja=coro`).
+El coro se elige **una vez** (al subir, al traer o en la bienvenida,
+`components/song-onboarding/ChoirStep.tsx`) con `ChoirPicker`, que también crea
+uno nuevo y avisa si ya existe otro igual (ignorando acentos).
 
-> Elegir o registrar el coro también se puede hacer **desde el tutorial del
-> cantoral** (último paso, «¿Formas parte de un coro?»,
-> `components/song-onboarding/ChoirStep.tsx`): usa el mismo `useMyChoir` y
-> `createChoir`, así que la hoja lo encuentra ya elegido.
+### Subir: Compartir → «Subir a \<mi coro\>»
 
-| Paso     | Qué hace                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| `choose` | Lista de coros existentes + «Crear un coro nuevo»                                               |
-| `create` | Nombre del coro (avisa si ya existe uno igual, ignorando acentos)                               |
-| `home`   | **Importar la última** (acción destacada), ver histórico, guardar, y el estado del coro en vivo |
-| `browse` | Histórico: nombre, fecha relativa, nº de canciones y el código en pequeñito                     |
-| `save`   | **Actualizar «X»** vs **subir como nueva**                                                      |
+- Se sube a mano **la primera vez**; desde entonces los cambios **suben solos**
+  (`listSync`, `services/repertorios/sync.ts`): la lista recuerda su código, su
+  coro y la huella de lo último subido (`link`).
+- Si en el coro ya hay otra con ese nombre, pregunta: ponerla en su sitio o
+  subirla como nueva.
+- Si la ha cambiado otra persona, no se pisa: la línea de estado lo dice y se
+  elige «Traer la suya» o «Dejar la mía».
+- Una lista vacía no sube nunca encima de la del coro.
+- Cambiar el código y quitarla de la nube, en la misma hoja.
 
-### Importar
+### Traer: Playlists → «Traer», el ＋ de Inicio o el icono del coro
 
-- **Importar la última**: un toque desde el coro. No hay que abrir la lista ni
-  saber cómo se llama.
-- **Desde un enlace** (`?p=1234`, `?coro=<id>`) o un QR: **reemplaza
-  directamente** la selección y deja un toast de **10 segundos con «Deshacer»**
-  que restaura tanto las canciones como el enlace con la nube. Venir de un
-  enlace y encontrarte un diálogo de tres botones antes de ver nada era la peor
-  parte del flujo anterior.
-- **Desde un archivo `.mcm`**: es el único sitio donde se sigue preguntando
-  «reemplazar o añadir», porque un archivo suele ser un trozo de repertorio que
-  quieres juntar con lo tuyo.
-
-### Guardar (el caso «he cambiado 3 canciones»)
-
-La app **recuerda el enlace** entre tu selección y su copia en la nube
-(`hooks/usePlaylistLink.ts`, persistido): código, coro, nombre y una **firma**
-de la lista (`playlistSignature`). Con eso:
-
-- La cabecera dice «☁️ Guardada en Coro X · hace 2 h» o «✏️ Cambios sin guardar
-  en «Eucaristía 7 ago»», y al tocarla lleva directo a guardar.
-- Al guardar hay dos opciones explícitas: **Actualizar «X»** (machaca la del
-  coro, conserva código y fecha de creación) o **Subir como nueva** (código
-  nuevo automático, sin elegirlo a mano).
+`ImportSheet`: las del coro a la vista, un código, un QR o un archivo `.mcm`.
+**Entra como playlist nueva**, la tuya no se toca; si ya está en el aparato, se
+abre esa misma y se pone al día. Los enlaces hacen lo mismo
+(`screens/PlaylistLinkScreen.tsx`).
 
 ### Contraseña (`coco`)
 
@@ -128,52 +106,18 @@ La regla es la que pidió el usuario: _cualquiera_ puede machacar o modificar
 si sabe la contraseña. Lo que antes no se podía hacer de ninguna manera (subir
 desde el ordenador e ir a actualizarlo desde el móvil) ahora se puede.
 
-### Vaciar
-
-Un botón «Vaciar» en la propia cabecera de la lista. No pregunta: vacía y deja
-10 s de «Deshacer». (Desde octubre de 2026 ya no está repetido en el menú «⋯».)
-
-### El menú «⋯» de la playlist
-
-Reordenado en octubre de 2026. Había llegado a 16 opciones mezclando el modelo
-nuevo (coro) con el antiguo (códigos sueltos), con dos entradas que abrían la
-misma hoja. Ahora:
-
-| Sección                  | Qué lleva                                                                               | Visible                                       |
-| ------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| **Coro en vivo**         | QR de la sesión, cambiar su código, cerrar/salir                                        | Solo con una sesión abierta (arriba del todo) |
-| **Mi coro**              | Guardar en el coro (primero si hay cambios sin subir) · Abrir el coro · Enlace del coro | Siempre                                       |
-| **Compartir**            | Mensaje para WhatsApp · PDF · Código QR                                                 | Con canciones                                 |
-| **Con código**           | Importar con código · Subir con código · Dirigir/seguir en vivo con código              | Plegado                                       |
-| **En la nube · #código** | Cambiar el código · Borrar de la nube                                                   | Plegado, solo si la subiste tú                |
-| **Archivo**              | Exportar/importar `.mcm`                                                                | Plegado                                       |
-
-Las secciones marcadas `secondary` se esconden tras **«Más opciones»** cuando
-el menú pasa de 8 acciones (`PlaylistActionsBottomSheet`); con menos, todo se
-ve de golpe. Nada se ha quitado: la trastienda está a un toque más.
-
-La cabecera de la lista va en tres filas: contador + «Vaciar», el estado de
-sincronización con la fila entera (con «Guardar» al lado si hay cambios), y el
-conmutador «Por categoría / Orden ajustado» a todo el ancho. En una sola fila,
-en un iPhone normal el contador se partía y el estado se quedaba en
-«Cambios s…».
-
-En la hoja del coro, un coro **sin playlists** ya no enseña «Importar la
-última» desactivado: lo destacado pasa a ser «Subir la primera playlist».
-
 ### Coro en vivo
 
-- Se entra por el coro: **Dirigir yo** / **Unirme · dirige Juan**.
+- Se dirige desde la playlist (**Dirigir**) y se sigue desde Inicio, el QR o
+  «Unirme a un directo» (`09-directo-sencillo.md`).
 - La sesión **se cierra sola 12 h después de empezar**. Si el líder publica
   algo (canción o playlist) en las **2 h antes de caducar**, se alarga **12 h
   más** desde ese momento: una celebración larga no se corta a media canción,
   y una sesión olvidada caduca igual a las 12 h (`shouldRenewChoirSession` /
   `extendChoirSession` en `services/choirSessionService.ts`).
-  ⚠️ Los textos de la app aún dicen «24 h» (`ChoirSheet`, `usePlaylistSharing`):
-  apuntado en `TODO.md`.
 - Tomar el mando reinicia el contador (empiezan otras 12 h) y la playlist del
   nuevo líder pasa a ser la de la sesión.
-- Unirse reemplaza tu lista por la del líder, con los mismos 10 s de deshacer.
+- Seguir un directo no toca tus playlists.
 
 ---
 
@@ -194,16 +138,15 @@ del flujo equivocado.
 
 ## Ayudas para montar la playlist (noviembre de 2026)
 
-En el menú ⋯ de «Tu selección». Hasta el 18/11/2026 eran chips en la cabecera
+En el «⋯» de la playlist. Hasta el 18/11/2026 eran chips en la cabecera
 de la lista, pero se comían una fila (dos con letra grande) encima de las
 canciones para algo que usa poca gente:
 
-- **Lecturas del domingo** (sección «Domingo», junto a «Cantos para el
-  domingo») — hoja con las lecturas del próximo domingo y los
+- **Lecturas del domingo** (junto a «Cantos del domingo») — hoja con las lecturas del próximo domingo y los
   cantos del cantoral cuya letra comparte palabras con ellas
   (`SundayReadingsSheet` + `utils/sundayMatch.ts`). Es una pista, no un
   veredicto: por eso se enseñan las palabras que coinciden. No hay IA.
-- **Ver lo cantado por el coro** (sección «Mi coro», solo con coro elegido) —
+- **Ver lo cantado por el coro** (solo con coro elegido) —
   interruptor. Encendido, la cabecera enseña la leyenda de los puntos y cada canción (en la playlist y en
   las listas del cantoral) lleva ocho puntos —las últimas ocho semanas, la de
   ahora a la derecha— y «×N», las veces de este curso (desde el 1 de
@@ -249,15 +192,16 @@ login, grupo pequeño y conocido. Ver `docs/SEGURIDAD.md`.
 
 ## Archivos principales
 
-| Archivo                                            | Qué es                                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `utils/choirIds.ts`                                | Id/slug/nombre de un coro (lógica pura)                                    |
-| `utils/playlistSync.ts`                            | Firma de la playlist, orden del histórico, fechas relativas                |
-| `services/choirDirectoryService.ts`                | CRUD de `/choirs` y su índice de playlists                                 |
-| `services/cloudPlaylistService.ts`                 | Contenido en `/playlistShares` + `allocateFreeCode`                        |
-| `services/eventPacks.ts`                           | Repertorios de evento en `/choirs/<id>/repertorios` (`12` §8)              |
-| `services/choirSessionService.ts`                  | Sesión en vivo, caducidad (12 h + 12 h con actividad), identidad del líder |
-| `hooks/usePlaylistSharing.ts`                      | Todos los flujos (importar, guardar, dirigir, deshacer, contraseña)        |
-| `hooks/useMyChoir.ts` / `hooks/usePlaylistLink.ts` | Estado persistido                                                          |
-| `components/playlist/ChoirSheet.tsx`               | La hoja de coro con sus pasos                                              |
-| `app/playlist.tsx` / `app/coro.tsx`                | Pantallas puente de los deep links                                         |
+| Archivo                               | Qué es                                                                     |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `utils/choirIds.ts`                   | Id/slug/nombre de un coro (lógica pura)                                    |
+| `utils/playlistSync.ts`               | Firma de la playlist, orden del histórico, fechas relativas                |
+| `services/choirDirectoryService.ts`   | CRUD de `/choirs` y su índice de playlists                                 |
+| `services/cloudPlaylistService.ts`    | Contenido en `/playlistShares` + `allocateFreeCode`                        |
+| `services/eventPacks.ts`              | Repertorios de evento en `/choirs/<id>/repertorios` (`12` §8)              |
+| `services/choirSessionService.ts`     | Sesión en vivo, caducidad (12 h + 12 h con actividad), identidad del líder |
+| `services/repertorios/sync.ts`        | Subir, traer, cambiar el código y quitar de la nube                        |
+| `hooks/useMyChoir.ts`                 | Tu coro                                                                    |
+| `components/playlist/ShareSheet.tsx`  | «Compartir»                                                                |
+| `components/playlist/ImportSheet.tsx` | «Traer»                                                                    |
+| `app/playlist.tsx` / `app/coro.tsx`   | Pantallas puente de los deep links                                         |

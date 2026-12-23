@@ -3,22 +3,14 @@
 > Noviembre de 2026. El cantoral propone una misa entera para el domingo
 > (entrada, salmo, aleluya, ofertorio, santo, comunión, salida) con el tiempo
 > litúrgico bien puesto, sin repetir siempre las mismas; con un toque pasa a
-> «Tu selección» y de ahí al coro. **Solo JS (OTA)**, sin dependencias nuevas.
+> una playlist y de ahí al coro. **Solo JS (OTA)**, sin dependencias nuevas.
 > Plan y decisiones: `PLAN_CANTOS_DOMINGO.md` (en `mcmespana/mcmapp`; aquí no se copió).
 
 ## Qué ve la persona
 
-- **Tu selección VACÍA → botón «Cantos con las lecturas del domingo»**
-  (`components/playlist/SundaySongsButton.tsx`): fecha y fiesta o tiempo, con
-  el color litúrgico en el icono. Va **al final y discreto**: en el vacío
-  manda **traer la playlist del coro** (botón principal), luego código/QR y
-  archivo. Elegir cantos lo hace poca gente; traerse la del coro, casi todos
-  (decisión del usuario, 2026-11-17: una tarjeta con la misa entera en el
-  vacío estorbaba). Antes era una fila en la home del cantoral.
-- **Tu selección con canciones**: menú ⋯ → sección **Domingo**, con «Cantos
-  para el domingo» (fecha y fiesta debajo) y «Lecturas del domingo». Fueron
-  chips en la cabecera hasta el 18/11/2026: se comían una fila encima de las
-  canciones (decisión del usuario).
+- **Desde una playlist** (en el modo normal): vacía, el botón «Cantos del
+  domingo» debajo de «Añadir canciones»; con canciones, en el «⋯», con las
+  lecturas al lado.
 - **Pantalla** `/cancionero/domingo?fecha=YYYY-MM-DD` (`SundaySongsScreen`):
   cabecera con la fecha, «XXXIV Domingo del Tiempo Ordinario · Jesucristo, Rey
   del Universo · Ciclo A» y ‹ Anterior / Siguiente › para otros domingos. Una
@@ -26,14 +18,15 @@
   - **↻ Cambiar**: la siguiente del ranking (no aleatorio: cambiar y volver es
     predecible). **⋯** (o mantener pulsada la fila): Cambiar, **Elegir otra…**
     (todas las candidatas, con su razón) y **Quitar de la misa** / Volver a
-    poner. Tocar la fila abre la canción; deslizar añade a Tu selección.
+    poner. Tocar la fila abre la canción; deslizar añade a la playlist.
   - **Leer las lecturas** (con la cita del evangelio) bajo la cabecera: abre
     la hoja de lecturas de ESA fecha, solo lecturas.
-  - **Pasar a Tu selección**: REEMPLAZA la selección con la misa en orden de
-    misa, deja 10 s de **Deshacer** (restaura también el enlace con la nube) y
-    vuelve a la Tu selección de debajo (`router.dismissTo`, sin apilar otra).
-  - **Subir a <mi coro>** (solo con coro elegido): pasa a Tu selección y abre
-    directamente el paso de guardar de la hoja del coro (`?hoja=guardar-coro`).
+  - **Pasar a la playlist** (viniendo de una, `?lista=<id>`): le pone la misa
+    en orden de misa, la suelta del coro y del evento —que se quedan con la de
+    antes—, deja 10 s de **Deshacer** y vuelve a ella. Sin venir de ninguna,
+    **Crear la playlist**: una nueva, «Misa · dom 27 dic».
+  - **Subir a \<mi coro\>** (solo con coro elegido): lo mismo, y abre
+    «Compartir» (`?hoja=compartir`).
   - **Volver a la propuesta**: aparece cuando se ha cambiado algo.
 - Lo cambiado se recuerda **por fecha en el dispositivo**: volver el sábado
   enseña lo que se dejó el jueves.
@@ -139,7 +132,7 @@ canción, la propuesta no se desplaza sola.
 | Sugerencias                     | Sí, si el cantoral se abrió alguna vez (misma caché que las listas)                            |
 | Orden por lecturas              | Si esas lecturas se abrieron antes (caché de `useDailyReadings`); si no, solo tiempo litúrgico |
 | Lo elegido por fecha            | Sí (AsyncStorage)                                                                              |
-| Pasar a Tu selección            | Sí                                                                                             |
+| Pasar a la playlist             | Sí                                                                                             |
 | Subir a mi coro                 | No (Firebase; el flujo del coro ya avisa)                                                      |
 
 ## Mantener

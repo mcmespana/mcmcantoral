@@ -31,8 +31,8 @@ Ajustes.
 | P4  | quitar, ordenar y renombrar                      | dejarla lista             | En la playlist → **Editar** → ✕ / arrastrar / tocar el título → **Listo**       |
 | P5  | que se guarde sola                               | no perder nada            | Siempre. No hay botón de guardar en ningún sitio                                |
 | P6  | rellenarla con los cantos del domingo            | no empezar de cero        | Playlist vacía → **Cantos del domingo**, o «⋯»                                  |
-| P7  | verla por momentos de la misa                    | saber qué falta           | «⋯» → **Ordenar por momentos de la misa**                                       |
-| P8  | duplicarla, vaciarla o borrarla                  | reutilizarla              | «⋯»                                                                             |
+| P7  | verla por momentos de la misa                    | saber qué falta           | **Editar** → **Ordenar por momentos** (en Navidad no sale)                      |
+| P8  | duplicarla, vaciarla o borrarla                  | reutilizarla              | «⋯»; vaciarla, en **Editar**                                                    |
 
 ### Compartirla
 
@@ -64,7 +64,7 @@ Ajustes.
 | --- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | A1  | poner mi playlist como repertorio del evento | Playlist → **Compartir** → **Poner en \<evento\>**. Desde ahí, los cambios **se publican solos**                           |
 | A2  | cambiar un repertorio del evento             | Abrirlo → **Editar**. En el aparato que lo publicó, sale a todos. En otro, se queda ahí hasta tocar **Guardar para todos** |
-| A3  | deshacer lo mío y volver al publicado        | «⋯» → **Volver al publicado**                                                                                              |
+| A3  | deshacer lo mío y volver al publicado        | **Volver al publicado**, bajo el estado, o «⋯»                                                                             |
 | A4  | quitarlo del evento                          | «⋯» → **Quitar del evento**                                                                                                |
 | A5  | corregir una canción                         | Canción → «⋯» → **Editar canción**. Si el permiso ha caducado, el botón sigue ahí y pide el código                         |
 
@@ -78,7 +78,8 @@ Ajustes.
    pisaría lo de otra persona.
 3. **Un repertorio de evento se puede tocar.** Tu copia recuerda qué había
    publicado cuando la tocaste (`base`). Si el publicado no cambia, tu copia no
-   se toca. Si cambia, entra **solo lo que cambió** (`mergeSongs`).
+   se toca. Si cambia, entra **solo lo que cambió**
+   (`mergeItems`, `services/repertorios/merge.ts`).
 4. **Traer es siempre una playlist nueva**, y nunca pasa sin pedirlo.
 5. **Un título es un título**: `songTitle()` (`utils/songTitle.ts`). Ninguna
    pantalla escribe `?? filename` (`__tests__/songTitle.test.ts` lo vigila).
@@ -87,7 +88,11 @@ Ajustes.
 ## 4. Las pantallas
 
 - **Una sola pantalla de playlist** (`RepertorioScreen`) para ver, editar,
-  compartir y empezar. Barra: Empezar · Dirigir · Editar · Compartir · ⋯.
+  compartir y empezar. Arriba, el nombre, el estado y tres botones: **Añadir ·
+  Editar · Compartir**. Abajo, la barra: **Empezar · Dirigir · ⋯** (al editar,
+  Añadir canciones · **Listo**). Mantener pulsada una canción también edita.
+- **Las tarjetas** de Inicio y del evento cuentan lo de **tu** versión
+  (`useRepertorios().working`), no lo publicado.
 - **Compartir** (`components/playlist/ShareSheet.tsx`): una hoja, lo del coro
   arriba.
 - **Traer** (`components/playlist/ImportSheet.tsx`): una hoja, la lista de tu
@@ -99,7 +104,25 @@ Ajustes.
   (`/playlist?p=`, `?coro=`, `?d=`, `/coro?c=`) siguen valiendo: los recibe
   `screens/PlaylistLinkScreen.tsx`.
 
-## 5. Lo que se queda para una segunda fase
+## 5. Cómo está hecho
+
+| Qué                                        | Dónde                                                                         |
+| ------------------------------------------ | ----------------------------------------------------------------------------- |
+| Copia de un repertorio de evento, mezcla   | `services/repertorios/eventCopy.ts`, `merge.ts`                               |
+| Sube y publica sola                        | `services/repertorios/sync.ts` (`listSync`), `components/RepertoriosSync.tsx` |
+| Lo que dice la línea de estado             | `utils/listStatus.ts`                                                         |
+| Quitar, mover, añadir, ordenar, vaciar     | `hooks/useListEditor.ts`                                                      |
+| Poner en el evento, «Guardar para todos»   | `hooks/useEventPlace.ts`                                                      |
+| Traer (código, coro, QR, enlace o archivo) | `hooks/useImportList.ts`                                                      |
+| Mensaje, enlaces y archivo `.mcm`          | `utils/listShare.ts`, `utils/listFiles.ts`                                    |
+
+**«Guardar para todos»** en un repertorio del cantoral: la app no escribe en
+`songs/packs`, así que su versión va a `choirs/<coro>/repertorios/<id del
+pack>` con `over` = la huella del publicado que tapa. Si el cantoral lo publica
+de nuevo, la huella ya no coincide y **manda el cantoral**. Las versiones
+anteriores de la app no lo entienden: siguen viendo el del cantoral.
+
+## 6. Lo que se queda para una segunda fase
 
 - **El permiso del evento caduca** al día siguiente (decisión del 05/12). Para
   quien edita a menudo, lo suyo es el código de administrador, que no caduca.

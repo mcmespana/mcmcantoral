@@ -85,7 +85,7 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 | Rutas (una pila)                        | `app/` — `cancionero/` (categorías → lista → canción → pantalla completa), `cancion.tsx`, `coro.tsx`, `playlist.tsx` (puentes de enlaces) |
 | Pantallas                               | `screens/`                                                                                                                                |
 | Catálogo offline                        | `services/catalog/` + `hooks/useCatalog.ts`                                                                                               |
-| Repertorios y bloques                   | `services/repertorios/`                                                                                                                   |
+| Repertorios y bloques                   | `services/repertorios/`; qué se puede hacer con una playlist y cómo: `docs/planes/fork-cantoral/15`                                       |
 | Directo (protocolo, nube, wifi local)   | `services/live/`                                                                                                                          |
 | Configuración remota y modo Navidad     | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                        |
 | Hoja de canción (zona espejo)           | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                            |

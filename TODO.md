@@ -497,8 +497,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
 > notación ES y el ABC en el PDF están en la **cola, paso 4**.
 
 - [ ] Exportar los apuntes también en el `.mcm` (hoy viajan al subir el
-      repertorio a la nube o al coro; `SelectedSongsScreen` está por encima
-      del límite de líneas y hay que partirla antes de tocarla).
+      repertorio a la nube o al coro). El archivo sale de `utils/listShare.ts`.
 
 ## Rama sin fusionar que merece la pena retomar (revisión del 9/12/2026)
 

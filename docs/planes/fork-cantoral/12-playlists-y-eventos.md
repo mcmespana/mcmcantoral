@@ -79,11 +79,11 @@ Además:
 
 - Las copias de trabajo (`id` `b…`, `source: pack`) **no se listan**; se
   llega a ellas por su repertorio.
+- Una copia de trabajo **conserva lo tuyo** aunque se vuelva a abrir
+  ([`15`](15-flujos-playlists-y-directo.md) §3).
 - «Guardar copia como playlist» (antes «Duplicar») da una playlist suelta,
   sin `source: pack`. Las copias guardadas antes de este cambio se sueltan
   al cargar (migración en `store.load`).
-- «Editar playlist» edita siempre una playlist: si lo activo era una copia
-  de trabajo, pasa a la playlist destino.
 - Siempre queda al menos una playlist.
 
 Lo blindan `__tests__/repertorios.test.ts` («playlists y repertorios de
@@ -171,6 +171,10 @@ Hasta que se ejecuten, la app ya separa 2025 de 2026 por el texto de
 `event`; lo único que falta es el coro y un orden explícito.
 
 ## 8. De playlist a repertorio, desde la app (22/12/2026)
+
+> Desde el 23/12/2026 el camino es **Compartir → Poner en \<evento\>** y los
+> cambios se publican solos: [`15`](15-flujos-playlists-y-directo.md). Lo de
+> abajo sigue valiendo para los datos.
 
 El camino entero, sin salir de la pantalla de la playlist:
 
