@@ -4,7 +4,7 @@
  * de compartir con un nombre de fichero que se entiende («Lo que falta ·
  * Villancicos 2026.pdf»); en web, la ventana de imprimir (Guardar como PDF) y
  * la descarga del CSV. Mismo camino que el PDF de una playlist
- * (`screens/SelectedSongsScreen.tsx`).
+ * (`utils/listFiles.ts`).
  */
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';

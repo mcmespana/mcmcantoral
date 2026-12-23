@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { catalogStore, type CatalogState } from '@/services/catalog';
+import { publishedPacks } from '@/services/repertorios/eventCopy';
 import { eventPacksStore } from '@/services/eventPacks';
 import {
   filterByReviewTag,
@@ -99,7 +100,10 @@ export function useCatalogPacks(): unknown {
   return useMemo(
     () =>
       choirId && published.choirId === choirId
-        ? { ...published.packs, ...((packs as object | null) ?? {}) }
+        ? publishedPacks(
+            packs as Record<string, unknown> | null,
+            published.packs,
+          )
         : packs,
     [packs, published, choirId],
   );

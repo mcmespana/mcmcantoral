@@ -1,7 +1,8 @@
 /**
- * La pantalla «Cantos para el domingo»: «Pasar a la playlist» REEMPLAZA la
- * playlist que se edita con la misa en orden de misa, deja el «Deshacer» de
- * 10 s y vuelve a la playlist.
+ * La pantalla «Cantos para el domingo»: desde una playlist, le pone la misa en
+ * orden, la suelta del coro (que se queda con la de antes), deja «Deshacer»
+ * 10 s y vuelve a ella. Sin venir de ninguna, crea una NUEVA: nunca encima de
+ * la que estuviera abierta.
  */
 import React from 'react';
 import {
@@ -15,6 +16,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { HeroUINativeProvider } from 'heroui-native';
 import SundaySongsScreen from '@/screens/SundaySongsScreen';
+import {
+  isSong,
+  newRepertorio,
+  repertoriosStore,
+} from '@/services/repertorios';
 import type { SongsData } from '@/utils/filterSongsData';
 
 const mockSongs: SongsData = Object.fromEntries(
@@ -35,15 +41,18 @@ const mockSongs: SongsData = Object.fromEntries(
   ]),
 );
 
-const mockReplaceAll = jest.fn();
 const mockToastShow = jest.fn();
 const mockOpenCantoral = jest.fn();
-const mockPrev = [{ filename: 'vieja', transpose: 0, order: 0, addedAt: 1 }];
 
 const mockDismissTo = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ fecha: '2026-11-22' }),
-  router: { dismissTo: (...a: unknown[]) => mockDismissTo(...a) },
+  useLocalSearchParams: () => mockParams,
+  router: {
+    dismissTo: (...a: unknown[]) => mockDismissTo(...a),
+    replace: (...a: unknown[]) => mockReplace(...a),
+  },
 }));
 // Sin lecturas: la misa sale solo por tiempo litúrgico (las lecturas tienen
 // sus propios tests en sundaySongs.test.ts).
@@ -58,6 +67,7 @@ jest.mock('@/hooks/useCatalog', () => ({
     refresh: jest.fn(),
   }),
   useCatalogTags: () => null,
+  useCatalogPacks: () => null,
 }));
 jest.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({
@@ -66,8 +76,6 @@ jest.mock('@/contexts/SettingsContext', () => ({
 }));
 jest.mock('@/contexts/SelectedSongsContext', () => ({
   useSelectedSongs: () => ({
-    selectedSongs: mockPrev,
-    replaceAll: mockReplaceAll,
     isSongSelected: () => false,
     getSelectedSong: () => undefined,
     addSong: jest.fn(),
@@ -81,9 +89,6 @@ jest.mock('@/contexts/AppToastContext', () => ({
 jest.mock('@/components/ListSkeleton', () => () => null);
 jest.mock('@/hooks/useMyChoir', () => ({
   useMyChoir: () => ({ choir: null, isHydrated: true }),
-}));
-jest.mock('@/hooks/usePlaylistLink', () => ({
-  usePlaylistLink: () => ({ link: null, setLink: jest.fn() }),
 }));
 jest.mock('@/utils/cantoralNavigation', () => ({
   openCantoral: (...a: unknown[]) => mockOpenCantoral(...a),
@@ -107,52 +112,75 @@ const Screen = () => (
 
 jest.mock('@expo/vector-icons', () => ({ MaterialIcons: () => null }));
 
+const files = (id: string) =>
+  repertoriosStore
+    .get(id)!
+    .items.filter(isSong)
+    .map((it) => it.filename);
+const MISA = [
+  'entrada1',
+  'salmos1',
+  'aleluya1',
+  'ofertorio1',
+  'santo1',
+  'comunion1',
+  'salida1',
+];
+
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
+  mockParams = { fecha: '2026-11-22' };
+  await repertoriosStore.init();
 });
 
-it('«Pasar a la playlist» reemplaza la playlist en orden de misa, con Deshacer', async () => {
+it('desde una playlist: la misa en orden, suelta del coro y con Deshacer', async () => {
+  const mine = repertoriosStore.create({
+    ...newRepertorio('La del coro', 1, 'mia'),
+    items: [{ category: 'entrada', filename: 'vieja' }],
+    link: { code: '1234', signature: '', syncedAt: 1, owned: true },
+  });
+  mockParams = { fecha: '2026-11-22', lista: mine.id };
   await render(<Screen />);
   const button = await screen.findByText('Pasar a la playlist');
   expect(screen.getByText('Domingo 22 de noviembre')).toBeTruthy();
-
   await fireEvent.press(button);
 
-  expect(mockReplaceAll).toHaveBeenCalledTimes(1);
-  const songs = mockReplaceAll.mock.calls[0][0];
-  expect(songs.map((s: { filename: string }) => s.filename)).toEqual([
-    'entrada1',
-    'salmos1',
-    'aleluya1',
-    'ofertorio1',
-    'santo1',
-    'comunion1',
-    'salida1',
-  ]);
+  expect(files('mia')).toEqual(MISA);
+  // La del coro no se cambia por la de otro domingo.
+  expect(repertoriosStore.get('mia')!.link).toBeNull();
   expect(mockToastShow).toHaveBeenCalledWith(
     expect.objectContaining({ actionLabel: 'Deshacer', duration: 10_000 }),
   );
   // Vuelve a la playlist de debajo, sin apilar otra.
   expect(mockDismissTo).toHaveBeenCalledWith(
-    expect.objectContaining({ pathname: '/cancionero/seleccion' }),
+    expect.objectContaining({
+      pathname: '/cancionero/repertorio',
+      params: { id: 'mia' },
+    }),
   );
 
-  // Deshacer devuelve la selección anterior.
   const { onActionPress } = mockToastShow.mock.calls[0][0];
   onActionPress({ hide: jest.fn() });
-  expect(mockReplaceAll).toHaveBeenLastCalledWith(mockPrev);
+  expect(files('mia')).toEqual(['vieja']);
+  expect(repertoriosStore.get('mia')!.link?.code).toBe('1234');
 });
 
-it('quitar un momento lo deja fuera de lo que se pasa', async () => {
+it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
+  const before = repertoriosStore.getState().list.length;
   await render(<Screen />);
-  await screen.findByText('Pasar a la playlist');
-  await fireEvent.press(screen.getByLabelText('Más opciones de salida'));
+  await fireEvent.press(await screen.findByLabelText('Más opciones de salida'));
   await fireEvent.press(await screen.findByText('Quitar de la misa'));
   await waitFor(() =>
     expect(screen.getByText('Sin canto de salida')).toBeTruthy(),
   );
-  await fireEvent.press(screen.getByText('Pasar a la playlist'));
-  const songs = mockReplaceAll.mock.calls[0][0];
-  expect(songs).toHaveLength(6);
+  await fireEvent.press(screen.getByText('Crear la playlist'));
+  const { list } = repertoriosStore.getState();
+  expect(list).toHaveLength(before + 1);
+  expect(list[0].name).toBe('Misa · dom 22 nov');
+  // Lo que se quita de la misa no se pasa.
+  expect(files(list[0].id)).toEqual(MISA.slice(0, 6));
+  expect(mockReplace).toHaveBeenCalledWith(
+    expect.objectContaining({ params: { id: list[0].id } }),
+  );
 });

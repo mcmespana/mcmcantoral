@@ -56,7 +56,6 @@ import {
 } from '@/utils/eventBlocks';
 import EventLeadSheet from '@/components/live/EventLeadSheet';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import { formatDuration } from '@/utils/songCategories';
 import { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
 import { hasEventLead } from '@/services/live/eventLead';
 import {
@@ -164,8 +163,10 @@ export default function HomeSections({
 
   const openMine = () => {
     h.tap();
-    if (liveNow.canOpen) liveNow.open();
-    else openCantoral('SelectedSongs');
+    if (liveNow.canOpen) return liveNow.open();
+    // Aún no ha salido ninguna canción: quien dirige, a su lista.
+    const id = state?.repertorio.id;
+    if (isMaster && id) openCantoral('Repertorio', { id });
   };
 
   const follow = async (c: ChoirLive) => {
@@ -647,13 +648,6 @@ function EventBlocks({
       </ScrollView>
     </>
   );
-}
-
-/** Duración legible de un repertorio («38 min» o «1:02:05»). */
-export function repertorioDurationLabel(seconds: number): string {
-  return seconds >= 3600
-    ? formatDuration(seconds)
-    : `${Math.round(seconds / 60)} min`;
 }
 
 const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>

@@ -18,7 +18,7 @@ export * from './eventCopy';
 export * from './share';
 export { RepertoriosStore } from './store';
 export type { RepertoriosState } from './store';
-export type { ListSyncStatus, SyncResult, Who } from './sync';
+export type { ListSyncStatus, SyncPhase, SyncResult, Who } from './sync';
 
 /**
  * La selección que tenía MCM App (`@mcm_playlist_v2`) y su enlace con la nube

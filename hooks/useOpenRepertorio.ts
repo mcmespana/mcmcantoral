@@ -35,7 +35,11 @@ export function useOpenRepertorio() {
         songRouteParams({
           filename: first.filename,
           list,
-          currentIndex: Math.min(fromSong, list.length - 1),
+          // Por archivo: las que no están en este cantoral no van en `list`.
+          currentIndex: Math.max(
+            0,
+            list.findIndex((x) => x.filename === first.filename),
+          ),
           source: 'selection',
           firebaseCategory: first.category || undefined,
         }),

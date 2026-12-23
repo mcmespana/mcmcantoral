@@ -40,7 +40,7 @@ interface EmptyStateProps {
    * o una lista corta.
    *
    * El padding de 48 px del vacío normal desborda un bottom sheet, y por eso
-   * `CommandPalette` y `ChoirSheet` se habían hecho su propio `<Text>` a mano
+   * `CommandPalette` y la hoja del coro se habían hecho su propio `<Text>` a mano
    * en vez de usar este componente. Compacto: sin icono grande, menos aire y
    * el título al tamaño del cuerpo.
    */

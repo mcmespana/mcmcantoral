@@ -10,7 +10,7 @@
  *
  * Lógica pura. Tests: `__tests__/repertoriosMerge.test.ts`.
  */
-import { itemKeys, mergeItems } from './merge';
+import { itemKeys, mergeItems, soundsSame } from './merge';
 import {
   isEventCopy,
   isPlaylist,
@@ -19,7 +19,8 @@ import {
   type Repertorio,
   type RepertorioSongItem,
 } from './model';
-import { publishedIdOf } from './publicar';
+import { publishedIdOf, toEventPack } from './publicar';
+import { packRev } from './share';
 
 type KeyOf = (item: RepertorioSongItem) => string | undefined;
 
@@ -72,4 +73,72 @@ export function updatedCopy(
     base: fresh.base,
   };
   return JSON.stringify(next) === JSON.stringify(copy) ? copy : next;
+}
+
+/** ¿Lo de aquí (tu copia) suena igual que lo publicado? */
+export const sameAsPublished = (
+  mine: Repertorio,
+  pack: Repertorio,
+  keyOf: KeyOf,
+): boolean => soundsSame(mine, freshCopy(pack, keyOf));
+
+/**
+ * «Guardar para todos»: tu copia con el formato del publicado, en su mismo
+ * sitio (evento, orden, hora). Uno puesto desde la app se cambia tal cual; de
+ * uno del cantoral, que la app no puede escribir, se publica **encima** su
+ * versión nueva (`over`), que vale mientras el del cantoral no cambie
+ * (`publishedPacks`).
+ */
+export function overridePack(
+  mine: Repertorio,
+  pack: Repertorio,
+  keyOf: KeyOf,
+): Record<string, unknown> {
+  const next = toEventPack(
+    mine,
+    {
+      eventId: pack.eventId ?? '',
+      eventTitle: pack.eventTitle ?? '',
+      year: pack.year ?? null,
+      place: pack.place,
+      choir: pack.choir,
+    },
+    keyOf,
+  );
+  return JSON.parse(
+    JSON.stringify({
+      ...next,
+      title: pack.name,
+      event: pack.event,
+      eventId: pack.eventId,
+      eventTitle: pack.eventTitle,
+      order: pack.order,
+      date: pack.date,
+      start: pack.start,
+      targetMinutes: pack.targetMinutes,
+      fromApp: pack.fromApp,
+      over: pack.fromApp ? undefined : (pack.over ?? packRev(pack)),
+    }),
+  );
+}
+
+/**
+ * Los repertorios de evento de todos: los del cantoral (`songs/packs`) y los
+ * del coro publicados desde la app. Con el mismo id manda el del cantoral,
+ * salvo que lo de la app sea un cambio hecho encima de ÉL (`over`): si el
+ * cantoral lo ha publicado de nuevo después, vuelve a mandar.
+ */
+export function publishedPacks(
+  cantoral: Record<string, unknown> | null,
+  fromApp: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...fromApp, ...(cantoral ?? {}) };
+  for (const id of Object.keys(fromApp)) {
+    const theirs = cantoral?.[id];
+    const mine = fromApp[id] as { over?: unknown } | null;
+    if (!theirs || typeof mine?.over !== 'string') continue;
+    if (packRev(theirs as Record<string, unknown>) === mine.over)
+      out[id] = mine;
+  }
+  return out;
 }

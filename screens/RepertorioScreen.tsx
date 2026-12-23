@@ -1,130 +1,164 @@
 /**
- * Un repertorio (`03-diseno-y-flujos.md` §4.3): cada canción con su tono,
- * cejilla y notas del día, las pausas («homilía», «presentación de la
- * hucha») y la duración total. Abajo, **▶ Empezar** (yo solo, pasando
- * canciones) y **Editar** (la pantalla de la selección de siempre); en el
- * «⋯», duplicar, renombrar y borrar.
+ * Una playlist o un repertorio: **la única pantalla** para verla, cambiarla,
+ * compartirla y empezarla (`15-flujos-playlists-y-directo.md` §4).
  *
- * Al lado de cada título, **quién empieza y quién tiene solo** (🎺 delante,
- * 🎸 detrás, `utils/songLeads.ts`): sale de la canción (su `.cho` y sus
- * apuntes), como en el Atril.
+ * Arriba, su nombre, dónde está («En Coro X · al día») y tres botones con su
+ * nombre: **Añadir**, **Editar** y **Compartir**. Abajo, **▶ Empezar** (yo
+ * solo, pasando canciones) y **Dirigir**. «Editar» no lleva a otro sitio: las
+ * filas de esta misma lista pasan a poderse arrastrar y quitar.
+ *
+ * **No hay «Guardar».** Cada cambio se guarda al momento y, si la lista ya
+ * está en el coro o en el evento, sube sola.
  *
  * Dos cosas distintas (`12-playlists-y-eventos.md` §2, D-24):
  *
- *  - **Repertorio de un evento** (`songs/packs`): de solo lectura. Al
- *    empezarlo se usa una copia de trabajo con el tono del día (no sale en
- *    tus playlists). «Dirigir» es el directo DEL EVENTO si es de la edición
- *    de ahora (con su código); si es de un año anterior, un directo tuyo.
- *    Para cambiar canciones: «Guardar copia como playlist».
- *  - **Playlist** (tuya): se edita, se le añaden canciones y «Dirigir» abre
- *    SIEMPRE un directo tuyo, nunca el del evento.
+ *  - **Repertorio de un evento**: publicado, igual para todos. Se puede tocar
+ *    y cambiar: se guarda en este aparato (una copia de trabajo) y quien
+ *    administra puede «Guardar para todos». «Dirigir» es el directo DEL
+ *    EVENTO si es de la edición de ahora; si es de otro año, uno tuyo.
+ *  - **Playlist** (tuya): «Dirigir» abre SIEMPRE un directo tuyo.
+ *
+ * Al lado de cada título, quién empieza y quién tiene solo
+ * (`utils/songLeads.ts`), y el tono como lo ve este aparato.
  */
-import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Platform, StyleSheet, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { PressableFeedback } from 'heroui-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import ReorderableList from 'react-native-reorderable-list';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
-import EmptyState from '@/components/ui/EmptyState';
 import ContextMenuSheet, {
   type ContextMenuAction,
 } from '@/components/ContextMenuSheet';
-import { useListVocab } from '@/hooks/useListVocab';
-import { displayListName } from '@/utils/vocab';
-import { confirmAsync } from '@/utils/confirmDialog';
-import { useTheme } from '@/hooks/useTheme';
-import { useRepertorios } from '@/hooks/useRepertorios';
-import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
-import { useSongLeads } from '@/hooks/useSongLeads';
-import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
-import { useRowVoicing } from '@/hooks/useRowVoicing';
-import VoicingLine from '@/components/song-detail/VoicingLine';
-import { useLive } from '@/contexts/LiveContext';
-import { useChoirSession } from '@/contexts/ChoirSessionContext';
-import { useToast } from '@/contexts/AppToastContext';
-import { useAdminStatus } from '@/hooks/useAdminStatus';
-import {
-  SHARED_PASSWORD,
-  usePlaylistSharing,
-} from '@/hooks/usePlaylistSharing';
-import ChoirSheet from '@/components/playlist/ChoirSheet';
-import PasswordPromptModal from '@/components/playlist/PasswordPromptModal';
-import ShareQrModal from '@/components/playlist/ShareQrModal';
-import { WEB_BASE_URL } from '@/constants/appLinks';
-import { publishEventPack, removeEventPack } from '@/services/eventPacks';
-import { playlistSignature } from '@/utils/playlistSync';
-import { logger } from '@/utils/logger';
-import LiveStartSheet from '@/components/live/LiveStartSheet';
 import EventLeadSheet from '@/components/live/EventLeadSheet';
-import { MaterialIcons } from '@/components/ui/icons';
-import { openCantoral, openSongSearch } from '@/utils/cantoralNavigation';
+import LiveBanner from '@/components/live/LiveBanner';
+import LiveStartSheet from '@/components/live/LiveStartSheet';
+import AddSongsSheet from '@/components/playlist/AddSongsSheet';
+import ShareSheet from '@/components/playlist/ShareSheet';
+import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
+import { SungLegend } from '@/components/playlist/SungDots';
+import ListHeader, {
+  type HeaderAction,
+} from '@/components/repertorio/ListHeader';
+import {
+  BreakRow,
+  EditRow,
+  SongRow,
+  type SongRowInfo,
+} from '@/components/repertorio/SongRows';
+import BottomBar, {
+  BOTTOM_BAR_SPACE,
+  type BottomBarItem,
+} from '@/components/ui/BottomBar';
+import EmptyState from '@/components/ui/EmptyState';
+import { useLive } from '@/contexts/LiveContext';
+import { useCantoralConfig } from '@/hooks/useCantoralConfig';
+import { useCatalogSongs } from '@/hooks/useCatalog';
+import { useChoirHistory } from '@/hooks/useChoirHistory';
+import { useEventPlace } from '@/hooks/useEventPlace';
+import { useEventos } from '@/hooks/useEventos';
+import { useListEditor } from '@/hooks/useListEditor';
+import { useListSyncStatus, useWho } from '@/hooks/useListSync';
+import { useListVocab } from '@/hooks/useListVocab';
+import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
+import { useRepertorios } from '@/hooks/useRepertorios';
+import { useRowVoicing } from '@/hooks/useRowVoicing';
+import { useSongLeads } from '@/hooks/useSongLeads';
+import { useTheme } from '@/hooks/useTheme';
+import { hasEventLead } from '@/services/live/eventLead';
 import {
   editionLabel,
   findEdition,
   isBreak,
   isEventCopy,
-  isPublishedUpToDate,
   isSong,
-  publishedIdOf,
-  repertoriosStore,
+  itemKeys,
+  listSync,
   semitonesBetween,
-  toEventPack,
-  toSelection,
-  type PlaylistLink,
   type Repertorio,
+  type RepertorioItem,
+  type RepertorioSongItem,
 } from '@/services/repertorios';
-import { useEventos } from '@/hooks/useEventos';
-import { useCantoralConfig } from '@/hooks/useCantoralConfig';
-import { hasEventLead } from '@/services/live/eventLead';
-import { songTitle } from '@/utils/songTitle';
-import { isoDateLocal, targetSunday } from '@/utils/liturgicalDay';
+import { catalogCategory, catalogTitle } from '@/services/catalog/titles';
+import { openCantoral } from '@/utils/cantoralNavigation';
+import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
-import {
-  repertorioDurationLabel,
-  shortDate,
-} from '@/components/home/HomeSections';
-import { TouchTarget } from '@/constants/theme';
-import { radii } from '@/constants/uiStyles';
+import { cloudStatus, type StatusLine } from '@/utils/listStatus';
+import { isoDateLocal, targetSunday } from '@/utils/liturgicalDay';
+import { repertorioDurationLabel, shortDate } from '@/utils/repertorioMeta';
+import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
+import { songTitle } from '@/utils/songTitle';
+import { cleanSongTitle } from '@/utils/songUtils';
+import { displayListName } from '@/utils/vocab';
 import spacing from '@/constants/spacing';
-import typography from '@/constants/typography';
 
-/** Lo que dura un aviso que trae explicación o un botón. */
-const TOAST_MS = 6000;
+const NATIVE = Platform.OS !== 'web';
+
+const breakText = (it: { title: string; minutes?: number }) =>
+  `${it.title}${it.minutes ? ` · ${it.minutes} min` : ''}`;
 
 export default function RepertorioScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const headerHeight = useHeaderHeight();
+  const { id, hoja } = useLocalSearchParams<{ id?: string; hoja?: string }>();
   const reps = useRepertorios();
   const v = useListVocab();
-  const found = reps.byId(typeof id === 'string' ? id : undefined);
-  // La copia de trabajo de un repertorio de evento se enseña como el
-  // repertorio (lo de tocar va igual: `activate` reutiliza la copia).
-  const rep =
-    found && isEventCopy(found)
-      ? (reps.byId(`pack:${found.source?.ref}`) ?? found)
-      : found;
-  const isEvent = !!rep && (!!rep.readOnly || isEventCopy(rep));
-  const eventos = useEventos();
+  const live = useLive();
+  const who = useWho();
   const config = useCantoralConfig();
-  const edition = rep && isEvent ? findEdition(eventos.groups, rep.id) : null;
-  // ¿Es de la edición de ahora (la de la config)? Entonces su directo es el
-  // del evento.
+  const eventos = useEventos();
+  const navidad = config.effectiveMode === 'navidad';
+
+  const found = reps.byId(typeof id === 'string' ? id : undefined);
+  const { byId, working } = reps;
+  // El publicado, tanto si se abre él como su copia de trabajo.
+  const pack = !found
+    ? undefined
+    : found.readOnly
+      ? found
+      : isEventCopy(found)
+        ? byId(`pack:${found.source?.ref}`)
+        : undefined;
+  // Lo que se ve es lo que suena aquí: tu copia, si la has cambiado.
+  const rep = useMemo(
+    () => (pack ? working(pack) : found),
+    [pack, working, found],
+  );
+  const isEvent = !!found && (!!pack || isEventCopy(found));
+  const edition = pack ? findEdition(eventos.groups, pack.id) : null;
   const ofCurrentEdition =
-    !!rep && !!eventos.current?.repertorios.some((r) => r.id === rep.id);
+    !!pack && !!eventos.current?.repertorios.some((r) => r.id === pack.id);
   const event = config.event;
   const eventLeadable =
     ofCurrentEdition && !!event?.liveKey && hasEventLead(event);
-  const [menu, setMenu] = useState(false);
+
+  const editor = useListEditor(rep, pack, reps);
+  const place = useEventPlace(rep, pack, reps);
+  const { cloud } = useListSyncStatus(rep?.id);
+  const sung = useChoirHistory();
+  const { data: songsData } = useCatalogSongs();
+
+  const [editing, setEditing] = useState(false);
+  const [sheet, setSheet] = useState<
+    'menu' | 'add' | 'share' | 'readings' | null
+  >(hoja === 'compartir' ? 'share' : null);
   const [directing, setDirecting] = useState<Repertorio | null>(null);
   const [leadingEvent, setLeadingEvent] = useState(false);
-  const live = useLive();
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const leads = useSongLeads(rep?.items.filter(isSong));
+
+  // Al abrirla, ¿la ha cambiado alguien en el coro? Si aquí no hay cambios,
+  // entra sola; si los hay, se pregunta en la cabecera.
+  const linked = !isEvent && !!rep?.link ? rep.id : null;
+  useEffect(() => {
+    if (linked && who.deviceId) void listSync.pull(linked, who);
+  }, [linked, who]);
+
+  const songs = rep?.items.filter(isSong) ?? [];
+  const leads = useSongLeads(songs);
   // El tono de cada una como lo ve este aparato («SOL · C/3 · +5»).
   const voicings = useRowVoicing(
-    rep?.items.filter(isSong).map((it) => {
+    songs.map((it) => {
       const song = reps.findSong(it);
       return {
         filename: it.filename,
@@ -140,177 +174,9 @@ export default function RepertorioScreen() {
       };
     }),
   );
-
-  // --- Coro: subirla y compartirla sin pasar por «Editar» ------------------
-  const { toast } = useToast();
-  const { isAdmin } = useAdminStatus();
-  const choirSession = useChoirSession();
-  const [qr, setQr] = useState<PlaylistLink | null>(null);
-  const [publishing, setPublishing] = useState(false);
-  const sharing = usePlaylistSharing({ onShowQr: setQr });
-  const link = !isEvent ? (rep?.link ?? null) : null;
-  const synced =
-    !!link && !!rep && link.signature === playlistSignature(toSelection(rep));
-
-  /** La hoja trabaja con la playlist ACTIVA: esta pasa a serlo. */
-  const openChoir = (step: 'home' | 'save') => {
-    if (!rep || isEvent) return;
-    h.tap();
-    reps.activate(rep);
-    sharing.openSheet(sharing.myChoir ? step : 'choose');
-  };
-
-  // --- Convertir en repertorio del evento en curso (`12` §8) ---------------
-  const currentGroup = eventos.groups.find(
-    (g) => g.id === eventos.current?.eventId,
-  );
-  const eventChoirId = event?.choir?.id;
-  const canConvert =
-    !!rep &&
-    !isEvent &&
-    config.effectiveMode === 'navidad' &&
-    !!eventChoirId &&
-    !!currentGroup &&
-    rep.items.some(isSong);
-  const eventName = currentGroup
-    ? [currentGroup.title, eventos.current?.year].filter(Boolean).join(' ')
-    : '';
-  const buildPack = () =>
-    toEventPack(
-      rep!,
-      {
-        eventId: currentGroup!.id,
-        eventTitle: currentGroup!.title,
-        year: eventos.current?.year ?? null,
-        choir: event?.choir,
-      },
-      (it) => reps.findSong(it)?.key,
-    );
-  const published = canConvert
-    ? reps.byId(`pack:${publishedIdOf(rep)}`)
-    : undefined;
-  const publishedOk =
-    !!published && isPublishedUpToDate(published, buildPack());
-
-  const openPublished = () => {
-    if (rep) {
-      openCantoral('Repertorio', { id: `pack:${publishedIdOf(rep)}` });
-    }
-  };
-
-  const convert = async () => {
-    if (!rep || !eventChoirId || publishing) return;
-    if (!isAdmin) {
-      toast.show({
-        label:
-          'Solo quien administra puede hacerlo. Pon el código en Ajustes → «Soy administrador».',
-        duration: TOAST_MS,
-      });
-      return;
-    }
-    const ok = await confirmAsync({
-      title: published
-        ? '¿Actualizar el repertorio?'
-        : '¿Convertir en repertorio?',
-      message: `«${displayListName(rep.name, v)}» sale en ${eventName} para todo el mundo. Tu playlist se queda como está; si la cambias, vuelve aquí para actualizarlo.`,
-      confirmLabel: published ? 'Actualizar' : 'Convertir',
-    });
-    if (!ok) return;
-    setPublishing(true);
-    try {
-      const res = await publishEventPack(
-        eventChoirId,
-        publishedIdOf(rep),
-        buildPack(),
-      );
-      toast.show({
-        variant: res === 'saved' ? 'success' : 'default',
-        label:
-          res === 'saved'
-            ? `Ya es un repertorio de ${eventName}`
-            : 'Sin conexión: se publicará cuando vuelva, con la app abierta',
-        duration: TOAST_MS,
-        actionLabel: 'Ver',
-        onActionPress: ({ hide }) => {
-          hide();
-          openPublished();
-        },
-      });
-    } catch (e) {
-      logger.error('publicar repertorio', e);
-      toast.show({ variant: 'danger', label: 'No se ha podido publicar' });
-    } finally {
-      setPublishing(false);
-    }
-  };
-
-  const unpublish = async () => {
-    const ref = rep?.source?.ref;
-    if (!rep || !ref || !eventChoirId) return;
-    const ok = await confirmAsync({
-      title: `¿Quitar «${rep.name}» del evento?`,
-      message:
-        'Deja de salir a todo el mundo. La playlist original no se toca.',
-      confirmLabel: 'Quitar',
-      destructive: true,
-    });
-    if (!ok) return;
-    try {
-      await removeEventPack(eventChoirId, ref);
-      router.back();
-      toast.show({ label: 'Quitado del evento' });
-    } catch (e) {
-      logger.error('quitar repertorio', e);
-      toast.show({ variant: 'danger', label: 'No se ha podido quitar' });
-    }
-  };
-
-  const duration = rep ? reps.durationOf(rep) : null;
-  // Número de canción de cada elemento (las pausas no cuentan).
-  const songNumbers: number[] = [];
-  {
-    let n = 0;
-    for (const it of rep?.items ?? []) songNumbers.push(isBreak(it) ? -1 : n++);
-  }
-
-  /** Abre la canción `index` (de las canciones) con el repertorio activo. */
   const openRep = useOpenRepertorio();
-  const start = (fromSong = 0) => {
-    if (rep) openRep(rep, fromSong);
-  };
 
-  const edit = () => {
-    if (!rep) return;
-    reps.activate(rep);
-    openCantoral('SelectedSongs');
-  };
-
-  /** Esta playlist pasa a recibir el «+» y se abre el buscador. */
-  const addSongs = () => {
-    if (!rep || isEvent) return;
-    h.tap();
-    reps.activate(rep);
-    openSongSearch();
-  };
-
-  /** Rellenarla con los cantos del domingo que viene. */
-  const sundaySongs = () => {
-    if (!rep || isEvent) return;
-    h.tap();
-    reps.activate(rep);
-    openCantoral('SundaySongs', { fecha: targetSunday(isoDateLocal()) });
-  };
-
-  const direct = () => {
-    if (!rep) return;
-    if (isEvent && eventLeadable) {
-      setLeadingEvent(true);
-      return;
-    }
-    setDirecting(reps.activate(rep));
-  };
-
-  if (!rep) {
+  if (!rep || !found) {
     return (
       <View style={[styles.container, styles.centered]}>
         <Stack.Screen options={{ title: v.One }} />
@@ -323,38 +189,315 @@ export default function RepertorioScreen() {
     );
   }
 
-  const menuActions: ContextMenuAction[] = [
-    ...(isEvent
-      ? []
-      : [
-          {
-            key: 'choir',
-            label: 'Playlists del coro',
-            icon: 'groups' as const,
-            onPress: () => openChoir('home'),
-          },
-          ...(link
-            ? [
-                {
-                  key: 'qr',
-                  label: `Enlace y QR (código ${link.code})`,
-                  icon: 'qr-code-2' as const,
-                  onPress: () => setQr(link),
-                },
-              ]
-            : []),
-        ]),
-    ...(rep.fromApp && isAdmin && eventChoirId
+  const name = displayListName(rep.name, v);
+  const start = (fromSong = 0) => openRep(pack ?? rep, fromSong);
+  const direct = () => {
+    h.tap();
+    if (eventLeadable) return setLeadingEvent(true);
+    setDirecting(reps.activate(pack ?? rep));
+  };
+  const toggleEdit = (on: boolean) => {
+    h.tap();
+    setEditing(on);
+  };
+  /** Los cantos de una misa, para ESTA lista. */
+  const sundaySongs = () => {
+    h.tap();
+    // El «+» de cada canto, también aquí.
+    reps.activate(rep);
+    openCantoral('SundaySongs', {
+      fecha: targetSunday(isoDateLocal()),
+      lista: rep.id,
+    });
+  };
+  const remove = async () => {
+    const ok = await confirmAsync({
+      title: `¿Borrar «${name}»?`,
+      message: rep.link
+        ? 'Se borra de este dispositivo. La del coro se queda.'
+        : 'No se puede deshacer.',
+      confirmLabel: 'Borrar',
+      destructive: true,
+    });
+    if (!ok) return;
+    reps.remove(rep.id);
+    router.back();
+  };
+
+  // ─── Las filas ─────────────────────────────────────────────────────────────
+
+  const keys = itemKeys(rep.items);
+  let count = 0;
+  const numbers = rep.items.map((it) => (isBreak(it) ? 0 : ++count));
+  const infoOf = (it: RepertorioSongItem, number: number): SongRowInfo => {
+    const song = reps.findSong(it);
+    const title = cleanSongTitle(songTitle(it.filename, song?.title, it.title));
+    const vo = voicings.get(it.filename);
+    const l = leads.get(it.filename);
+    return {
+      number,
+      title,
+      known: !!song,
+      notes: it.notes,
+      voicing: {
+        intro: introMarks(l),
+        tokens: vo?.tokens,
+        solo: soloMarks(l),
+      },
+      a11y: `${number}. ${title}${vo ? `, ${vo.label}` : ''}${l ? `, ${leadsA11y(l)}` : ''}`,
+      sung: sung.enabled ? sung.history?.get(it.filename) : null,
+    };
+  };
+  const renderItem = ({
+    item,
+    index,
+  }: {
+    item: RepertorioItem;
+    index: number;
+  }) => {
+    const info = isBreak(item) ? breakText(item) : infoOf(item, numbers[index]);
+    if (editing)
+      return (
+        <EditRow
+          info={info}
+          isFirst={index === 0}
+          isLast={index === rep.items.length - 1}
+          onMove={(by) => editor.move(index, index + by)}
+          onRemove={() => editor.removeAt(index)}
+        />
+      );
+    return typeof info === 'string' ? (
+      <BreakRow text={info} />
+    ) : (
+      <SongRow
+        info={info}
+        onPress={() => start(info.number - 1)}
+        onLongPress={() => toggleEdit(true)}
+      />
+    );
+  };
+
+  // ─── La cabecera ───────────────────────────────────────────────────────────
+
+  const duration = reps.durationOf(rep);
+  const meta = [
+    rep.date ? shortDate(rep.date) : null,
+    rep.start ?? null,
+    edition
+      ? editionLabel(edition.group, edition.edition)
+      : isEvent
+        ? (rep.event ?? null)
+        : null,
+    count === 1 ? '1 canción' : `${count} canciones`,
+    duration.seconds > 0
+      ? `${duration.unknownSongs ? '~' : ''}${repertorioDurationLabel(duration.seconds)}`
+      : null,
+    rep.targetMinutes ? `previsto ${rep.targetMinutes} min` : null,
+  ].filter(Boolean);
+
+  const lines: StatusLine[] = [];
+  if (!isEvent) lines.push(cloudStatus(rep, cloud));
+  if (place.status) lines.push(place.status);
+  if (place.dirty)
+    lines.push({
+      icon: 'edit',
+      text: 'Con cambios tuyos, solo en este dispositivo',
+    });
+
+  const choices: HeaderAction[] = [];
+  if (!isEvent && cloud === 'conflict') {
+    choices.push({
+      key: 'theirs',
+      icon: 'cloud-download',
+      label: 'Traer la suya',
+      onPress: () => void listSync.pull(rep.id, who, { force: true }),
+    });
+    choices.push({
+      key: 'mine',
+      icon: 'cloud-upload',
+      label: 'Dejar la mía',
+      // La de otra persona pide la contraseña del coro (`ShareSheet`).
+      onPress: () =>
+        rep.link?.owned
+          ? void listSync.upload(rep.id, who, { force: true })
+          : setSheet('share'),
+    });
+  }
+  if (place.dirty) {
+    if (place.canPublish)
+      choices.push({
+        key: 'for-all',
+        icon: 'cloud-upload',
+        label: place.publishing ? 'Publicando…' : 'Guardar para todos',
+        disabled: place.publishing || !count,
+        onPress: () => void place.saveForAll(),
+      });
+    choices.push({
+      key: 'revert',
+      icon: 'undo',
+      label: 'Volver al publicado',
+      onPress: () => void place.revert(),
+    });
+  }
+
+  const actions: HeaderAction[] = editing
+    ? [
+        // En Navidad no hay momentos de la misa que ordenar.
+        ...(navidad || count < 2
+          ? []
+          : [
+              {
+                key: 'sort',
+                icon: 'sort' as const,
+                label: 'Por momentos',
+                onPress: editor.sort,
+              },
+            ]),
+        ...(isEvent || !rep.items.length
+          ? []
+          : [
+              {
+                key: 'clear',
+                icon: 'playlist-remove' as const,
+                label: 'Vaciar',
+                onPress: editor.clear,
+              },
+            ]),
+      ]
+    : rep.items.length
       ? [
           {
-            key: 'unpublish',
-            label: 'Quitar del evento',
-            icon: 'delete-outline' as const,
-            destructive: true,
-            onPress: () => void unpublish(),
+            key: 'add',
+            icon: 'add',
+            label: 'Añadir',
+            onPress: () => setSheet('add'),
+          },
+          {
+            key: 'edit',
+            icon: 'edit',
+            label: 'Editar',
+            onPress: () => setEditing(true),
+          },
+          {
+            key: 'share',
+            icon: 'ios-share',
+            label: 'Compartir',
+            onPress: () => setSheet('share'),
           },
         ]
-      : []),
+      : [];
+
+  const header = (
+    <ListHeader
+      name={name}
+      meta={meta.join(' · ')}
+      onRename={editing && !isEvent ? (n) => reps.rename(rep.id, n) : undefined}
+      lines={lines}
+      choices={choices}
+      actions={actions}
+      link={
+        edition && !editing
+          ? {
+              label: `Ver todo ${edition.group.title}`,
+              onPress: () => openCantoral('Evento', { id: edition.group.id }),
+            }
+          : undefined
+      }
+    >
+      {live.role !== 'off' ? <LiveBanner /> : null}
+      {sung.enabled && count ? <SungLegend /> : null}
+    </ListHeader>
+  );
+
+  const empty = (
+    <View>
+      <EmptyState
+        icon="library-add"
+        title={isEvent ? 'Repertorio vacío' : v.empty}
+        subtitle={
+          navidad || isEvent
+            ? 'Busca canciones y tócalas para añadirlas.'
+            : 'Busca canciones, o empieza por los cantos de este domingo.'
+        }
+        actionLabel="Añadir canciones"
+        onAction={() => setSheet('add')}
+      />
+      {navidad || isEvent ? null : (
+        <EmptyState
+          compact
+          title=""
+          actionLabel="Cantos del domingo"
+          onAction={sundaySongs}
+        />
+      )}
+    </View>
+  );
+
+  const listProps = {
+    data: rep.items,
+    renderItem,
+    keyExtractor: (_: RepertorioItem, i: number) => keys[i],
+    ListHeaderComponent: header,
+    ListEmptyComponent: empty,
+    showsVerticalScrollIndicator: false,
+    contentContainerStyle: {
+      padding: spacing.md,
+      paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
+    },
+  };
+
+  // ─── Abajo y el «⋯» ────────────────────────────────────────────────────────
+
+  const bar: BottomBarItem[] = editing
+    ? [
+        {
+          key: 'add',
+          icon: 'add',
+          label: 'Añadir canciones',
+          showLabel: true,
+          onPress: () => setSheet('add'),
+        },
+        {
+          key: 'done',
+          icon: 'check',
+          label: 'Listo',
+          primary: true,
+          showLabel: true,
+          onPress: () => toggleEdit(false),
+        },
+      ]
+    : [
+        {
+          key: 'start',
+          icon: 'play-arrow',
+          label: 'Empezar',
+          primary: true,
+          showLabel: true,
+          disabled: !count,
+          onPress: () => start(0),
+        },
+        ...(live.role === 'off'
+          ? [
+              {
+                key: 'direct',
+                icon: 'sensors' as const,
+                label: 'Dirigir',
+                showLabel: true,
+                disabled: !count,
+                onPress: direct,
+              },
+            ]
+          : []),
+        {
+          key: 'more',
+          icon: 'more-horiz',
+          label: 'Más opciones',
+          pin: true,
+          onPress: () => setSheet('menu'),
+        },
+      ];
+
+  const menu: ContextMenuAction[] = [
     {
       key: 'duplicate',
       label: isEvent ? 'Guardar copia como playlist' : 'Duplicar',
@@ -372,307 +515,127 @@ export default function RepertorioScreen() {
       : [
           {
             key: 'rename',
-            label: 'Renombrar',
+            label: 'Cambiar el nombre',
             icon: 'edit' as const,
-            onPress: () => setRenaming(rep.name),
+            onPress: () => setEditing(true),
           },
+        ]),
+    ...(isEvent || navidad
+      ? []
+      : [
+          {
+            key: 'sunday',
+            label: 'Cantos del domingo',
+            icon: 'event' as const,
+            onPress: sundaySongs,
+          },
+          {
+            key: 'readings',
+            label: 'Lecturas del domingo',
+            icon: 'menu-book' as const,
+            onPress: () => setSheet('readings'),
+          },
+          {
+            key: 'sung',
+            label: sung.enabled
+              ? 'Ocultar lo cantado hace poco'
+              : 'Ver lo cantado hace poco',
+            icon: 'history' as const,
+            onPress: () => sung.setEnabled(!sung.enabled),
+          },
+        ]),
+    ...(place.canPublish &&
+    pack &&
+    !rep.published &&
+    (pack.fromApp || pack.over)
+      ? [
+          {
+            key: 'unpublish',
+            label: pack.over
+              ? 'Volver al del cantoral, para todos'
+              : 'Quitar del evento',
+            icon: 'event-busy' as const,
+            destructive: true,
+            onPress: async () => {
+              if ((await place.takeOutPack()) && !pack.over) router.back();
+            },
+          },
+        ]
+      : []),
+    ...(isEvent
+      ? []
+      : [
           {
             key: 'delete',
             label: 'Borrar',
             icon: 'delete-outline' as const,
             destructive: true,
-            onPress: async () => {
-              // En web también se pregunta (antes se borraba sin aviso).
-              const ok = await confirmAsync({
-                title: `¿Borrar «${displayListName(rep.name, v)}»?`,
-                message: 'No se puede deshacer.',
-                confirmLabel: 'Borrar',
-                destructive: true,
-              });
-              if (!ok) return;
-              reps.remove(rep.id);
-              router.back();
-            },
+            onPress: () => void remove(),
           },
         ]),
   ];
 
-  const songCount = rep.items.filter(isSong).length;
-  const meta = [
-    rep.date ? shortDate(rep.date) : null,
-    rep.start ?? null,
-    isEvent
-      ? edition
-        ? editionLabel(edition.group, edition.edition)
-        : (rep.event ?? null)
-      : (rep.choir?.name ?? rep.event ?? null),
-    songCount === 1 ? '1 canción' : `${songCount} canciones`,
-    duration && duration.seconds > 0
-      ? `${duration.unknownSongs ? '~' : ''}${repertorioDurationLabel(duration.seconds)}`
-      : null,
-    rep.targetMinutes ? `previsto ${rep.targetMinutes} min` : null,
-  ].filter(Boolean);
-
   return (
     <View style={styles.container}>
-      <Stack.Screen
-        options={{
-          title: isEvent ? 'Repertorio' : v.One,
-        }}
-      />
-      <FlatList
-        data={rep.items}
-        keyExtractor={(it, i) => (isBreak(it) ? `b${i}` : `${it.filename}${i}`)}
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{
-          padding: spacing.md,
-          paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
-        }}
-        ListHeaderComponent={
-          <View style={styles.head}>
-            {renaming !== null ? (
-              <TextInput
-                autoFocus
-                value={renaming}
-                onChangeText={setRenaming}
-                onSubmitEditing={() => {
-                  // Un nombre vacío no borra el que había.
-                  const name = renaming.trim();
-                  if (name) reps.rename(rep.id, name);
-                  setRenaming(null);
-                }}
-                onBlur={() => setRenaming(null)}
-                style={styles.renameInput}
-                returnKeyType="done"
-                accessibilityLabel="Nuevo nombre"
-              />
-            ) : (
-              <Text style={styles.title} accessibilityRole="header">
-                {displayListName(rep.name, v)}
-              </Text>
-            )}
-            <Text style={styles.meta}>{meta.join(' · ')}</Text>
-            {isEvent ? (
-              <Text style={styles.readOnly}>
-                {ofCurrentEdition && event?.liveKey
-                  ? 'Repertorio del evento: «Dirigir» abre el directo del evento. '
-                  : 'Repertorio de un evento: se toca tal cual. '}
-                Lo que cambies de tono se queda en este aparato; para cambiar
-                canciones, guarda una copia como playlist.
-              </Text>
-            ) : null}
-            {!isEvent && songCount > 0 ? (
-              <View style={styles.shareBlock}>
-                <PressableFeedback
-                  onPress={() => openChoir(synced ? 'home' : 'save')}
-                  isDisabled={sharing.busy}
-                  style={styles.shareRow}
-                  accessibilityRole="button"
-                >
-                  <PressableFeedback.Highlight />
-                  <MaterialIcons
-                    name={synced ? 'cloud-done' : 'cloud-upload'}
-                    size={22}
-                    color={t.accentText}
-                  />
-                  <View style={styles.flex}>
-                    <Text style={styles.shareTitle}>
-                      {sharing.busy
-                        ? 'Subiendo…'
-                        : synced
-                          ? `Subida${link?.choirName ? ` a ${link.choirName}` : ''}`
-                          : link
-                            ? 'Subir los cambios'
-                            : 'Subir al coro'}
-                    </Text>
-                    <Text style={styles.shareMeta}>
-                      {synced
-                        ? `Código ${link?.code}`
-                        : link
-                          ? 'El coro tiene una versión anterior'
-                          : 'Ahora solo está en este dispositivo'}
-                    </Text>
-                  </View>
-                </PressableFeedback>
-                {canConvert ? (
-                  <PressableFeedback
-                    onPress={publishedOk ? openPublished : () => void convert()}
-                    isDisabled={publishing}
-                    style={styles.shareRow}
-                    accessibilityRole="button"
-                  >
-                    <PressableFeedback.Highlight />
-                    <MaterialIcons
-                      name={publishedOk ? 'check' : 'library-music'}
-                      size={22}
-                      color={t.accentText}
-                    />
-                    <View style={styles.flex}>
-                      <Text style={styles.shareTitle}>
-                        {publishing
-                          ? 'Publicando…'
-                          : publishedOk
-                            ? 'Es un repertorio del evento'
-                            : published
-                              ? 'Actualizar el repertorio'
-                              : 'Convertir en repertorio'}
-                      </Text>
-                      <Text style={styles.shareMeta}>
-                        {isAdmin || publishedOk
-                          ? eventName
-                          : `${eventName}. Hace falta ser administrador`}
-                      </Text>
-                    </View>
-                  </PressableFeedback>
-                ) : null}
-              </View>
-            ) : null}
-            {isEvent && edition ? (
-              <PressableFeedback
-                onPress={() => openCantoral('Evento', { id: edition.group.id })}
-                style={styles.eventLink}
-                accessibilityRole="button"
-                accessibilityLabel={`Ver todo ${edition.group.title}`}
-              >
-                <PressableFeedback.Highlight />
-                <Text style={styles.eventLinkText}>
-                  Ver todo {edition.group.title} ›
-                </Text>
-              </PressableFeedback>
-            ) : null}
-          </View>
-        }
-        renderItem={({ item, index: itemIndex }) => {
-          if (isBreak(item)) {
-            return (
-              <View style={styles.breakRow} accessibilityRole="text">
-                <View style={styles.breakLine} />
-                <Text style={styles.breakText}>
-                  {item.title}
-                  {item.minutes ? ` · ${item.minutes} min` : ''}
-                </Text>
-                <View style={styles.breakLine} />
-              </View>
-            );
-          }
-          const index = songNumbers[itemIndex];
-          const song = reps.findSong(item);
-          const title = songTitle(item.filename, song?.title, item.title);
-          const vo = voicings.get(item.filename);
-          const l = leads.get(item.filename);
-          const intro = introMarks(l);
-          const solo = soloMarks(l);
-          return (
-            <PressableFeedback
-              onPress={() => start(index)}
-              style={styles.songRow}
-              accessibilityRole="button"
-              accessibilityLabel={`${index + 1}. ${title}${vo ? `, ${vo.label}` : ''}${l ? `, ${leadsA11y(l)}` : ''}`}
-            >
-              <PressableFeedback.Highlight />
-              <Text style={styles.num}>{index + 1}</Text>
-              <View style={styles.flex}>
-                <Text
-                  style={[styles.songTitle, !song && styles.missing]}
-                  numberOfLines={2}
-                >
-                  {title.replace(/^\d+\.\s*/, '')}
-                </Text>
-                <VoicingLine intro={intro} tokens={vo?.tokens} solo={solo} />
-                {item.notes || !song ? (
-                  <Text style={styles.notes} numberOfLines={2}>
-                    {!song ? 'No está en tu cantoral · ' : ''}
-                    {item.notes ?? ''}
-                  </Text>
-                ) : null}
-              </View>
-            </PressableFeedback>
-          );
-        }}
-        ListEmptyComponent={
-          isEvent ? (
-            <EmptyState icon="library-music" title="Repertorio vacío" />
-          ) : (
-            <View>
-              <EmptyState
-                icon="library-add"
-                title={v.empty}
-                subtitle="Busca canciones y añádelas con «+», o empieza por los cantos del domingo."
-                actionLabel="Buscar canciones"
-                onAction={addSongs}
-              />
-              <PressableFeedback
-                onPress={sundaySongs}
-                style={styles.addRow}
-                accessibilityRole="button"
-                accessibilityLabel="Rellenarla con los cantos del domingo"
-              >
-                <PressableFeedback.Highlight />
-                <MaterialIcons name="event" size={22} color={t.accentText} />
-                <Text style={styles.addText}>Cantos del domingo</Text>
-              </PressableFeedback>
-            </View>
-          )
-        }
-        ListFooterComponent={
-          !isEvent && rep.items.length ? (
-            <PressableFeedback
-              onPress={addSongs}
-              style={styles.addRow}
-              accessibilityRole="button"
-              accessibilityLabel={`Añadir canciones a «${displayListName(rep.name, v)}»`}
-            >
-              <PressableFeedback.Highlight />
-              <MaterialIcons name="add" size={22} color={t.accentText} />
-              <Text style={styles.addText}>Añadir canciones</Text>
-            </PressableFeedback>
-          ) : undefined
+      <Stack.Screen options={{ title: isEvent ? 'Repertorio' : v.One }} />
+      {NATIVE ? (
+        // Siempre la reordenable, también sin editar: así, al tocar «Editar»,
+        // la lista no vuelve al principio. Solo se arrastra desde `EditRow`.
+        <ReorderableList
+          {...listProps}
+          extraData={editing}
+          onReorder={({ from, to }) => editor.move(from, to)}
+          // No respeta el margen automático de la cabecera transparente de
+          // iOS: se le da a mano.
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={{
+            ...listProps.contentContainerStyle,
+            paddingTop: spacing.md + (Platform.OS === 'ios' ? headerHeight : 0),
+          }}
+        />
+      ) : (
+        <FlatList {...listProps} extraData={editing} />
+      )}
+      <BottomBar items={bar} />
+
+      <AddSongsSheet
+        visible={sheet === 'add'}
+        onClose={() => setSheet(null)}
+        listName={name}
+        inList={editor.has}
+        onAdd={editor.add}
+        onRemove={editor.removeSong}
+        onBrowse={
+          isEvent
+            ? undefined
+            : () => {
+                // El «+» de todo el cantoral pasa a meter en esta.
+                reps.activate(rep);
+                openCantoral('Categories');
+              }
         }
       />
-      <BottomBar
-        items={[
-          {
-            key: 'start',
-            icon: 'play-arrow',
-            label: 'Empezar',
-            primary: true,
-            showLabel: true,
-            disabled: !rep.items.some(isSong),
-            onPress: () => start(0),
-          },
-          ...(live.role === 'off'
-            ? [
-                {
-                  key: 'direct',
-                  icon: 'sensors' as const,
-                  label: 'Dirigir',
-                  showLabel: true,
-                  disabled: !rep.items.some(isSong),
-                  onPress: direct,
-                },
-              ]
-            : []),
-          ...(isEvent
-            ? []
-            : [
-                {
-                  key: 'edit',
-                  icon: 'edit' as const,
-                  label: 'Editar',
-                  showLabel: true,
-                  onPress: edit,
-                },
-              ]),
-          {
-            key: 'more',
-            icon: 'more-horiz',
-            label: 'Más opciones',
-            // Fijo al final: con cuatro botones en un móvil estrecho la tira
-            // se desplaza y el «⋯» se quedaba fuera de la pantalla.
-            pin: true,
-            onPress: () => setMenu(true),
-          },
-        ]}
+      <ShareSheet
+        visible={sheet === 'share'}
+        onClose={() => setSheet(null)}
+        rep={rep}
+        isEvent={isEvent && !rep.published}
+        place={place}
+        findSong={reps.findSong}
+      />
+      <SundayReadingsSheet
+        visible={sheet === 'readings'}
+        onClose={() => setSheet(null)}
+        songsData={songsData as never}
+        isSelected={editor.has}
+        onAdd={(filename) =>
+          editor.add({
+            filename,
+            title: catalogTitle(filename) ?? '',
+            categoryKey: catalogCategory(filename) ?? '',
+          })
+        }
+        onRemove={editor.removeSong}
       />
       <LiveStartSheet
         visible={!!directing}
@@ -681,7 +644,7 @@ export default function RepertorioScreen() {
         // Solo un repertorio de la edición de ahora va por la clave del
         // evento (si el evento no tiene código para dirigir: panel viejo).
         // Una playlist o un año anterior abren SIEMPRE un directo tuyo.
-        eventBlock={isEvent && ofCurrentEdition}
+        eventBlock={ofCurrentEdition}
         onStarted={() => start(0)}
       />
       {eventLeadable && event?.liveKey ? (
@@ -690,61 +653,14 @@ export default function RepertorioScreen() {
           onClose={() => setLeadingEvent(false)}
           event={{ ...event, liveKey: event.liveKey }}
           blocks={eventos.current?.repertorios ?? []}
-          preselect={rep}
-        />
-      ) : null}
-      {!isEvent ? (
-        <ChoirSheet
-          visible={sharing.sheetStep !== null}
-          initialStep={sharing.sheetStep ?? 'home'}
-          myChoir={sharing.myChoir}
-          onChooseChoir={sharing.setMyChoir}
-          songCount={songCount}
-          link={link}
-          playlistName={rep.name}
-          isSynced={synced}
-          identity={sharing.identity}
-          liveMode={choirSession.mode}
-          liveKey={choirSession.code}
-          onImport={async (entry, c) => {
-            await sharing.importEntry(entry, c);
-            // Lo traído es OTRA playlist: se abre, y esta sigue debajo.
-            const now = repertoriosStore.getState().activeId;
-            if (now && now !== rep.id) openCantoral('Repertorio', { id: now });
-          }}
-          onSaveNew={(name, c) => void sharing.saveNew(name, c)}
-          onSaveUpdate={sharing.saveUpdate}
-          onLead={sharing.lead}
-          onJoinLive={(c, session) => void sharing.joinLive(c, session)}
-          onLeaveLive={sharing.leaveLive}
-          onClose={sharing.closeSheet}
-        />
-      ) : null}
-      {sharing.passwordRequest ? (
-        <PasswordPromptModal
-          visible
-          title={sharing.passwordRequest.title}
-          description={sharing.passwordRequest.description}
-          expectedPassword={SHARED_PASSWORD}
-          confirmLabel={sharing.passwordRequest.confirmLabel}
-          onSuccess={sharing.passwordRequest.onSuccess}
-          onClose={sharing.dismissPassword}
-        />
-      ) : null}
-      {qr ? (
-        <ShareQrModal
-          visible
-          title={qr.name ?? rep.name}
-          url={`${WEB_BASE_URL}/playlist?p=${qr.code}`}
-          code={qr.code}
-          onClose={() => setQr(null)}
+          preselect={pack}
         />
       ) : null}
       <ContextMenuSheet
-        visible={menu}
-        onClose={() => setMenu(false)}
-        title={displayListName(rep.name, v)}
-        actions={menuActions}
+        visible={sheet === 'menu'}
+        onClose={() => setSheet(null)}
+        title={name}
+        actions={menu}
       />
     </View>
   );
@@ -757,99 +673,4 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: t.background },
     centered: { justifyContent: 'center' },
-    flex: { flex: 1 },
-    head: { marginBottom: spacing.md },
-    title: { ...typography.h1, color: t.text },
-    renameInput: {
-      ...typography.h1,
-      color: t.text,
-      borderBottomWidth: 1,
-      borderBottomColor: t.accent,
-      paddingVertical: spacing.xs,
-    },
-    meta: { ...typography.subhead, color: t.textSecondary, marginTop: 4 },
-    readOnly: {
-      ...typography.caption,
-      color: t.textMuted,
-      marginTop: spacing.sm,
-    },
-    shareBlock: { marginTop: spacing.md, gap: spacing.xs },
-    shareRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      minHeight: TouchTarget.min + spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      borderRadius: radii.md,
-      backgroundColor: t.accentSoft,
-      overflow: 'hidden',
-    },
-    shareTitle: { ...typography.body, fontWeight: '600', color: t.accentText },
-    shareMeta: { ...typography.caption, color: t.textSecondary },
-    eventLink: {
-      alignSelf: 'flex-start',
-      minHeight: TouchTarget.min,
-      justifyContent: 'center',
-      borderRadius: radii.md,
-      overflow: 'hidden',
-    },
-    eventLinkText: {
-      ...typography.subhead,
-      color: t.accentText,
-      fontWeight: '600',
-    },
-    addRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: spacing.sm,
-      minHeight: TouchTarget.min,
-      marginTop: spacing.sm,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.accentSoft,
-      overflow: 'hidden',
-    },
-    addText: {
-      ...typography.button,
-      color: t.accentText,
-    },
-    songRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      minHeight: TouchTarget.min + spacing.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      backgroundColor: t.card,
-      borderRadius: radii.md,
-      marginBottom: spacing.xs,
-      overflow: 'hidden',
-    },
-    num: {
-      ...typography.title,
-      color: t.accentText,
-      minWidth: 22,
-      textAlign: 'right',
-      fontVariant: ['tabular-nums'],
-    },
-    songTitle: { ...typography.body, fontWeight: '600', color: t.text },
-    missing: { color: t.textMuted },
-    notes: { ...typography.caption, color: t.textSecondary, marginTop: 2 },
-    breakRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.sm,
-    },
-    breakLine: {
-      flex: 1,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: t.separator,
-    },
-    breakText: {
-      ...typography.caption,
-      color: t.textMuted,
-      fontStyle: 'italic',
-    },
   });

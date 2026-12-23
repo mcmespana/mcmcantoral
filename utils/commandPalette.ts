@@ -38,10 +38,10 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: 'seleccion',
-    title: 'Tu playlist',
-    subtitle: 'Las canciones que has elegido',
+    title: 'Tus playlists',
+    subtitle: 'Las tuyas y las del coro',
     icon: 'queue-music',
-    path: '/cancionero/seleccion',
+    path: '/cancionero/repertorios',
     keywords: ['repertorio', 'playlist', 'selección', 'lista', 'misa'],
   },
   {

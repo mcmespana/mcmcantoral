@@ -22,7 +22,10 @@ import {
   fetchCloudPlaylist,
   uploadCloudPlaylist,
 } from '@/services/cloudPlaylistService';
-import { upsertChoirPlaylist } from '@/services/choirDirectoryService';
+import {
+  removeChoirPlaylist,
+  upsertChoirPlaylist,
+} from '@/services/choirDirectoryService';
 import { publishEventPack } from '@/services/eventPacks';
 import { logTime } from '@/utils/choirHistory';
 
@@ -30,11 +33,17 @@ jest.mock('@/services/cloudPlaylistService', () => ({
   allocateFreeCode: jest.fn(async () => '4321'),
   fetchCloudPlaylist: jest.fn(async () => null),
   uploadCloudPlaylist: jest.fn(async () => ({ updatedAt: 500 })),
+  changeCloudPlaylistCode: jest.fn(async () => ({
+    createdAt: 1,
+    updatedAt: 900,
+  })),
+  deleteCloudPlaylist: jest.fn(async () => undefined),
 }));
 jest.mock('@/services/choirDirectoryService', () => ({
   fetchChoir: jest.fn(),
   choirLatestPlaylist: jest.fn(),
   upsertChoirPlaylist: jest.fn(async () => undefined),
+  removeChoirPlaylist: jest.fn(async () => undefined),
 }));
 jest.mock('@/services/eventPacks', () => ({
   publishEventPack: jest.fn(),
@@ -138,6 +147,44 @@ describe('la del coro', () => {
     expect(await sync.upload('r1', who)).toBe('skipped');
     const link = { ...store.get('r1')!.link!, owned: false };
     expect(cloudState(list({ link, name: 'Otra' }))).toBe('manual');
+  });
+
+  it('traer es siempre otra playlist; la que ya está aquí, esa misma', async () => {
+    const remote = {
+      code: '1111',
+      name: 'La del coro',
+      updatedAt: 7,
+      ownerDeviceId: 'otro',
+      songs: [{ filename: 'x.cho', transpose: 0, order: 0 }],
+    };
+    fetchRemote.mockResolvedValue(remote);
+    store.create(list());
+    const got = await sync.importCode('1111', who, { choir: coro });
+    expect(got.id).not.toBe('r1');
+    expect(store.get('r1')!.items).toHaveLength(3);
+    expect(cloudState(got)).toBe('synced');
+    // Otra vez el mismo código: sin duplicarla, y al día.
+    fetchRemote.mockResolvedValue({ ...remote, name: 'Nueva', updatedAt: 8 });
+    const again = await sync.importCode('1111', who);
+    expect(again).toMatchObject({ id: got.id, name: 'Nueva' });
+    // Si la has cambiado, lo tuyo no se toca: entra aparte.
+    store.update(got.id, (r) => ({ ...r, name: 'Con lo mío' }));
+    const apart = await sync.importCode('1111', who);
+    expect(apart.id).not.toBe(got.id);
+    expect(store.get(got.id)!.name).toBe('Con lo mío');
+  });
+
+  it('cambiar el código y quitarla de la nube no tocan la de aquí', async () => {
+    store.create(list());
+    await sync.upload('r1', who, { choir: coro });
+    await sync.changeCode('r1', '9999');
+    expect(store.get('r1')!.link?.code).toBe('9999');
+    expect(cloudState(store.get('r1')!)).toBe('synced');
+    expect(removeChoirPlaylist).toHaveBeenLastCalledWith('castellon', '4321');
+    await sync.takeDown('r1');
+    expect(removeChoirPlaylist).toHaveBeenLastCalledWith('castellon', '9999');
+    expect(store.get('r1')!.link).toBeNull();
+    expect(store.get('r1')!.items).toHaveLength(3);
   });
 
   it('sin conexión se dice y no se pierde nada', async () => {

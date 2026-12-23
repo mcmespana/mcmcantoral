@@ -230,7 +230,7 @@ export const KeyPillColors = {
 
 /**
  * Destacado ámbar: la canción o playlist marcada. Vivía como cuatro hex
- * sueltos repetidos en `PlaylistRow`, `SongListItem` y `TransposeBottomSheet`,
+ * sueltos repetidos en `SongRows`, `SongListItem` y `TransposeBottomSheet`,
  * con deriva entre ellos (`#3A2D0A` en uno, `#3A2800` en otro).
  */
 export const HighlightColors = {

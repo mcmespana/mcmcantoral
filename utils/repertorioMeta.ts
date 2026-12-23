@@ -3,6 +3,7 @@
  * bloques del evento).
  */
 import { isSong, type Repertorio } from '@/services/repertorios';
+import { formatDuration } from '@/utils/songCategories';
 
 /** «sáb 19 dic» de un `YYYY-MM-DD`. */
 export function shortDate(iso: string | undefined): string {
@@ -40,4 +41,11 @@ export function repertorioMeta(
     parts.push(`${unknownSongs > 0 ? '~' : ''}${Math.round(seconds / 60)} min`);
   }
   return parts.join(' · ');
+}
+
+/** Duración legible de un repertorio («38 min» o «1:02:05»). */
+export function repertorioDurationLabel(seconds: number): string {
+  return seconds >= 3600
+    ? formatDuration(seconds)
+    : `${Math.round(seconds / 60)} min`;
 }

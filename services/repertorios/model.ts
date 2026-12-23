@@ -147,6 +147,11 @@ export interface Repertorio {
    * por el admin del cantoral: quien administra puede actualizarlo o quitarlo.
    */
   fromApp?: boolean;
+  /**
+   * Un repertorio del cantoral cambiado para todos desde la app: la huella
+   * del que había al cambiarlo (`overridePack`).
+   */
+  over?: string;
   /** Los bloques del cantoral no se editan: se duplican. */
   readOnly?: boolean;
   /** Enlace con la nube (repertorio compartido o importado). */
@@ -384,6 +389,7 @@ export function parsePacks(raw: unknown): Repertorio[] {
       ...(parseClock(v.start) !== null ? { start: clockText(v.start) } : {}),
       items,
       ...(v.fromApp === true ? { fromApp: true } : {}),
+      ...(str(v.over) ? { over: str(v.over) } : {}),
       source: { kind: 'pack', ref: id },
       readOnly: true,
       updatedAt: 0,
@@ -405,6 +411,7 @@ export function duplicate(
   const {
     source,
     fromApp: _app,
+    over: _over,
     base: _base,
     published: _published,
     ...rest

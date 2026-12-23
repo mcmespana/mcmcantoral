@@ -31,11 +31,18 @@ import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
 import { displayListName, listVocab } from '@/utils/vocab';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useMyChoir } from '@/hooks/useMyChoir';
-import { usePlaylistLink } from '@/hooks/usePlaylistLink';
+import { useRepertorios } from '@/hooks/useRepertorios';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
 import { openCantoral } from '@/utils/cantoralNavigation';
+import {
+  applySelection,
+  isPlaylist,
+  newRepertorio,
+  repertoriosStore,
+} from '@/services/repertorios';
 import { cantoralHref } from '@/utils/cantoralRoutes';
+import { shortDate } from '@/utils/repertorioMeta';
 import { h } from '@/utils/haptics';
 import {
   addDays,
@@ -59,7 +66,7 @@ const TOUCH = 44;
 type Song = React.ComponentProps<typeof SongListItem>['song'];
 
 export default function SundaySongsScreen() {
-  const params = useLocalSearchParams<{ fecha?: string }>();
+  const params = useLocalSearchParams<{ fecha?: string; lista?: string }>();
   const [fecha, setFecha] = useState(() =>
     isIsoDate(params.fecha) ? params.fecha : targetSunday(isoDateLocal()),
   );
@@ -72,17 +79,13 @@ export default function SundaySongsScreen() {
 
   const sunday = useSundaySongs(fecha);
   const { day, mass, change, remove, restore, choose } = sunday;
-  const {
-    selectedSongs,
-    replaceAll,
-    isSongSelected,
-    getSelectedSong,
-    addSong,
-    removeSong,
-    activeRepertorio,
-  } = useSelectedSongs();
+  const { isSongSelected, getSelectedSong, addSong, removeSong } =
+    useSelectedSongs();
+  // La playlist desde la que se ha venido (sin ella, se crea una).
+  const { byId } = useRepertorios();
+  const asked = byId(params.lista);
+  const target = asked && isPlaylist(asked) ? asked : undefined;
   const { choir } = useMyChoir();
-  const { link, setLink } = usePlaylistLink();
   const [choosing, setChoosing] = useState<MomentSuggestion | null>(null);
   const [readingsOpen, setReadingsOpen] = useState(false);
 
@@ -118,56 +121,51 @@ export default function SundaySongsScreen() {
     [mass],
   );
 
-  /** Reemplaza la playlist que se edita con la misa, con 10 s de «Deshacer». */
-  const passToSelection = useCallback(() => {
+  /**
+   * La misa, a su sitio: a la playlist desde la que se ha venido (`lista`,
+   * con 10 s de «Deshacer») o, si no se viene de ninguna, a una NUEVA. Nunca
+   * encima de la que estuviera abierta sin pedirlo.
+   */
+  const pass = (hoja?: string) => {
     const songs = massToSelection(mass);
-    if (songs.length === 0) return false;
-    const prevSongs = selectedSongs;
-    const prevLink = link;
-    replaceAll(songs);
-    setLink(null);
+    if (songs.length === 0) return;
+    const now = Date.now();
+    let id = target?.id;
     h.add();
-    toast.show({
-      label: `Cantos del ${shortDateEs(fecha)} en ${
-        activeRepertorio
-          ? `«${displayListName(activeRepertorio.name, listVocab())}»`
-          : 'tu playlist'
-      }`,
-      variant: 'success',
-      duration: UNDO_MS,
-      actionLabel: 'Deshacer',
-      onActionPress: ({ hide }) => {
-        replaceAll(prevSongs);
-        setLink(prevLink);
-        hide();
-        toast.show({ label: 'Restaurada tu playlist anterior' });
-      },
-    });
-    return true;
-  }, [
-    mass,
-    selectedSongs,
-    link,
-    replaceAll,
-    setLink,
-    toast,
-    fecha,
-    activeRepertorio,
-  ]);
-
-  // Se entra casi siempre DESDE la playlist: `dismissTo` vuelve a ella en vez
-  // de apilar otra; si no está debajo (desde Inicio), la pone en su lugar.
-  const onPass = useCallback(() => {
-    if (passToSelection())
-      router.dismissTo(cantoralHref('SelectedSongs') as never);
-  }, [passToSelection]);
-
-  const onUploadToChoir = useCallback(() => {
-    if (passToSelection())
-      router.dismissTo(
-        cantoralHref('SelectedSongs', { hoja: 'guardar-coro' }) as never,
-      );
-  }, [passToSelection]);
+    if (target) {
+      // Otra misa es otra lista: se suelta del coro y del evento, que se
+      // quedan con la que tenían.
+      repertoriosStore.update(target.id, (r) => ({
+        ...applySelection(r, songs, now),
+        date: fecha,
+        link: null,
+        published: null,
+      }));
+      toast.show({
+        label: `Cantos del ${shortDateEs(fecha)} en «${displayListName(target.name, listVocab())}»`,
+        variant: 'success',
+        duration: UNDO_MS,
+        actionLabel: 'Deshacer',
+        onActionPress: ({ hide }) => {
+          hide();
+          repertoriosStore.update(target.id, () => target);
+        },
+      });
+    } else {
+      id = repertoriosStore.create({
+        ...applySelection(
+          newRepertorio(`Misa · ${shortDate(fecha)}`, now),
+          songs,
+          now,
+        ),
+        date: fecha,
+      }).id;
+    }
+    const href = cantoralHref('Repertorio', { id, hoja }) as never;
+    // Desde la playlist, se vuelve a ella en vez de apilar otra.
+    if (target && !hoja) router.dismissTo(href);
+    else router.replace(href);
+  };
 
   const goTo = useCallback((next: string) => {
     h.select();
@@ -292,16 +290,16 @@ export default function SundaySongsScreen() {
   const footer = (
     <View style={styles.footer}>
       <AppPrimaryButton
-        label="Pasar a la playlist"
+        label={target ? 'Pasar a la playlist' : 'Crear la playlist'}
         icon="playlist-add"
-        onPress={onPass}
+        onPress={() => pass()}
         disabled={chosenCount === 0}
       />
       {choir ? (
         <PressableFeedback
           onPress={() => {
             h.tap();
-            onUploadToChoir();
+            pass('compartir');
           }}
           isDisabled={chosenCount === 0}
           style={[styles.secondary, { borderColor: roles.link }]}

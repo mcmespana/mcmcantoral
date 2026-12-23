@@ -23,6 +23,9 @@ import {
 } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
+import QrScannerModal, {
+  isQrScanSupported,
+} from '@/components/playlist/QrScannerModal';
 import { MaterialIcons } from '@/components/ui/icons';
 import LiveDot from '@/components/live/LiveDot';
 import { InstrumentPicker } from '@/components/live/LivePrefsSettings';
@@ -106,6 +109,9 @@ export default function LiveJoinSheet({
   } | null>(null);
   const waitLive =
     waitState && waitState.key === waitKey ? waitState.live : null;
+  /** La cámara, cuando la hoja ya se ha ido (iOS: un Modal cada vez). */
+  const toScan = useRef(false);
+  const [scanning, setScanning] = useState(false);
   const joinedRef = useRef(false);
   const openedAtRef = useRef(0);
   // Lo que usan los avisos de Bonjour y la suscripción (siempre lo último).
@@ -286,124 +292,90 @@ export default function LiveJoinSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, waitKey]);
 
+  /** Lo entra (y dice si no hay directo) la pantalla de los enlaces. */
+  const joinScanned = (key: string) => {
+    setScanning(false);
+    openCantoral('SelectedSongs', { c: key });
+  };
+
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      title={presetKey ? 'Unirme al directo' : 'Unirme a un directo'}
-    >
-      <SheetScrollView keyboardShouldPersistTaps="handled">
-        {waitKey ? (
-          <View style={styles.wait} accessibilityLiveRegion="polite">
-            <View style={styles.waitRow}>
-              <ActivityIndicator color={t.accentText} />
-              <Text style={[styles.body, styles.flex]}>
-                {waitLive === false
-                  ? WAITING_TEXT
-                  : waitLive
-                    ? 'Ya ha empezado: entrando…'
-                    : 'Buscando el directo…'}
-              </Text>
-            </View>
-            {onLead && waitLive === false ? (
-              <PressableFeedback
-                onPress={() => {
-                  h.tap();
-                  onLead();
-                }}
-                style={styles.textButton}
-                accessibilityRole="button"
-                accessibilityLabel="¿Diriges tú? Dirigir con el código del evento"
-              >
-                <PressableFeedback.Highlight />
-                <Text style={styles.textButtonText}>¿Diriges tú?</Text>
-              </PressableFeedback>
-            ) : null}
-          </View>
-        ) : null}
-
-        {forYou.length && !waitKey ? (
-          <>
-            <Text style={styles.label}>Para ti</Text>
-            {forYou.map((row) => (
-              <PressableFeedback
-                key={row.key}
-                onPress={() => {
-                  if (row.live) void joinByCode(row.key);
-                  else {
-                    h.tap();
-                    setPickedWait(row.key);
-                  }
-                }}
-                style={styles.row}
-                accessibilityRole="button"
-                accessibilityLabel={`Unirme: ${row.title}`}
-              >
-                <PressableFeedback.Highlight />
-                {row.live ? (
-                  <View style={styles.rowIcon}>
-                    <LiveDot />
-                  </View>
-                ) : (
-                  <MaterialIcons name="event" size={24} color={t.accentText} />
-                )}
-                <View style={styles.flex}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {row.title}
-                  </Text>
-                  <Text style={styles.help} numberOfLines={1}>
-                    {row.subtitle}
-                  </Text>
-                </View>
-                <MaterialIcons
-                  name="chevron-right"
-                  size={22}
-                  color={t.textMuted}
-                />
-              </PressableFeedback>
-            ))}
-          </>
-        ) : null}
-
-        {LOCAL_LIVE_AVAILABLE ? (
-          <>
-            <Text style={styles.label}>Cerca de ti (wifi del coro)</Text>
-            {!wifiReady ? (
-              primer.due ? (
-                <LocalNetworkPrimer onContinue={primer.accept} />
-              ) : null
-            ) : nearby.length === 0 ? (
-              <>
-                <View style={styles.searching}>
-                  <ActivityIndicator color={t.textMuted} />
-                  <Text style={styles.help}>
-                    {slow
-                      ? '¿Estás en la wifi del coro? Si no, usa la clave o el QR (va por internet).'
-                      : 'Buscando…'}
-                  </Text>
-                </View>
-                {slow ? <LocalNetworkDeniedHint /> : null}
-              </>
-            ) : (
-              nearby.map((f) => (
+    <>
+      <BottomSheet
+        visible={visible}
+        onClose={onClose}
+        title={presetKey ? 'Unirme al directo' : 'Unirme a un directo'}
+        onCloseComplete={() => {
+          if (!toScan.current) return;
+          toScan.current = false;
+          setScanning(true);
+        }}
+      >
+        <SheetScrollView keyboardShouldPersistTaps="handled">
+          {waitKey ? (
+            <View style={styles.wait} accessibilityLiveRegion="polite">
+              <View style={styles.waitRow}>
+                <ActivityIndicator color={t.accentText} />
+                <Text style={[styles.body, styles.flex]}>
+                  {waitLive === false
+                    ? WAITING_TEXT
+                    : waitLive
+                      ? 'Ya ha empezado: entrando…'
+                      : 'Buscando el directo…'}
+                </Text>
+              </View>
+              {onLead && waitLive === false ? (
                 <PressableFeedback
-                  key={f.service}
-                  onPress={() => joinNearby(f, true)}
-                  style={styles.row}
+                  onPress={() => {
+                    h.tap();
+                    onLead();
+                  }}
+                  style={styles.textButton}
                   accessibilityRole="button"
-                  accessibilityLabel={`Unirme a ${f.title}`}
+                  accessibilityLabel="¿Diriges tú? Dirigir con el código del evento"
                 >
                   <PressableFeedback.Highlight />
-                  <MaterialIcons name="wifi" size={24} color={t.accentText} />
+                  <Text style={styles.textButtonText}>¿Diriges tú?</Text>
+                </PressableFeedback>
+              ) : null}
+            </View>
+          ) : null}
+
+          {forYou.length && !waitKey ? (
+            <>
+              <Text style={styles.label}>Para ti</Text>
+              {forYou.map((row) => (
+                <PressableFeedback
+                  key={row.key}
+                  onPress={() => {
+                    if (row.live) void joinByCode(row.key);
+                    else {
+                      h.tap();
+                      setPickedWait(row.key);
+                    }
+                  }}
+                  style={styles.row}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Unirme: ${row.title}`}
+                >
+                  <PressableFeedback.Highlight />
+                  {row.live ? (
+                    <View style={styles.rowIcon}>
+                      <LiveDot />
+                    </View>
+                  ) : (
+                    <MaterialIcons
+                      name="event"
+                      size={24}
+                      color={t.accentText}
+                    />
+                  )}
                   <View style={styles.flex}>
                     <Text style={styles.rowTitle} numberOfLines={1}>
-                      {f.title}
+                      {row.title}
                     </Text>
-                    {keyOfSessionId(f.sessionId) ? (
-                      <Text style={styles.help}>
-                        Clave {keyOfSessionId(f.sessionId)}
-                      </Text>
-                    ) : null}
+                    <Text style={styles.help} numberOfLines={1}>
+                      {row.subtitle}
+                    </Text>
                   </View>
                   <MaterialIcons
                     name="chevron-right"
@@ -411,113 +383,174 @@ export default function LiveJoinSheet({
                     color={t.textMuted}
                   />
                 </PressableFeedback>
-              ))
-            )}
-          </>
-        ) : null}
+              ))}
+            </>
+          ) : null}
 
-        <Text style={styles.label}>Con la clave</Text>
-        <View style={styles.inputRow}>
-          <TextInput
-            value={code}
-            onChangeText={(v) => {
-              setError(null);
-              setCode(v.trim());
-            }}
-            placeholder="4 cifras"
-            placeholderTextColor={t.textMuted}
-            keyboardType="number-pad"
-            style={[styles.input, styles.flex]}
-            accessibilityLabel="Clave del directo"
-            returnKeyType="go"
-            onSubmitEditing={() => void joinByCode(code)}
-          />
-          <PressableFeedback
-            onPress={() => void joinByCode(code)}
-            isDisabled={busy || !code}
-            style={[styles.go, (busy || !code) && styles.disabled]}
-            accessibilityRole="button"
-            accessibilityLabel={leadPin ? 'Entrar a dirigir' : 'Unirme'}
-          >
-            <PressableFeedback.Highlight />
-            {busy ? (
-              <ActivityIndicator color={t.onAccent} />
-            ) : (
-              <MaterialIcons
-                name="arrow-forward"
-                size={26}
-                color={t.onAccent}
-              />
-            )}
-          </PressableFeedback>
-        </View>
-        {/* El error, junto a la clave (antes, debajo de «Escanear el QR»). */}
-        {error ? (
-          <Text style={styles.error} accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
+          {LOCAL_LIVE_AVAILABLE ? (
+            <>
+              <Text style={styles.label}>Cerca de ti (wifi del coro)</Text>
+              {!wifiReady ? (
+                primer.due ? (
+                  <LocalNetworkPrimer onContinue={primer.accept} />
+                ) : null
+              ) : nearby.length === 0 ? (
+                <>
+                  <View style={styles.searching}>
+                    <ActivityIndicator color={t.textMuted} />
+                    <Text style={styles.help}>
+                      {slow
+                        ? '¿Estás en la wifi del coro? Si no, usa la clave o el QR (va por internet).'
+                        : 'Buscando…'}
+                    </Text>
+                  </View>
+                  {slow ? <LocalNetworkDeniedHint /> : null}
+                </>
+              ) : (
+                nearby.map((f) => (
+                  <PressableFeedback
+                    key={f.service}
+                    onPress={() => joinNearby(f, true)}
+                    style={styles.row}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Unirme a ${f.title}`}
+                  >
+                    <PressableFeedback.Highlight />
+                    <MaterialIcons name="wifi" size={24} color={t.accentText} />
+                    <View style={styles.flex}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>
+                        {f.title}
+                      </Text>
+                      {keyOfSessionId(f.sessionId) ? (
+                        <Text style={styles.help}>
+                          Clave {keyOfSessionId(f.sessionId)}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <MaterialIcons
+                      name="chevron-right"
+                      size={22}
+                      color={t.textMuted}
+                    />
+                  </PressableFeedback>
+                ))
+              )}
+            </>
+          ) : null}
 
-        <PressableFeedback
-          onPress={() => {
-            onClose();
-            openCantoral('SelectedSongs', { hoja: 'unirse' });
-          }}
-          style={styles.row}
-          accessibilityRole="button"
-          accessibilityLabel="Escanear el QR del directo"
-        >
-          <PressableFeedback.Highlight />
-          <MaterialIcons name="qr-code-scanner" size={24} color={t.text} />
-          <Text style={[styles.rowTitle, styles.flex]}>Escanear el QR</Text>
-        </PressableFeedback>
-
-        <Text style={styles.label}>¿Qué tocas?</Text>
-        <InstrumentPicker />
-        <Text style={styles.help}>
-          Para que te lleguen los avisos y apuntes de tu instrumento.
-        </Text>
-
-        <PressableFeedback
-          onPress={() => {
-            h.select();
-            setLeadOpen((o) => !o);
-          }}
-          style={[styles.row, styles.fold]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: leadOpen }}
-          accessibilityLabel="¿Vas a dirigir con alguien?"
-        >
-          <PressableFeedback.Highlight />
-          <Text style={[styles.foldText, styles.flex]}>
-            ¿Vas a dirigir con alguien?
-          </Text>
-          <MaterialIcons
-            name={leadOpen ? 'expand-less' : 'expand-more'}
-            size={24}
-            color={t.textMuted}
-          />
-        </PressableFeedback>
-        {leadOpen ? (
-          <>
-            <Text style={styles.label}>Código para dirigir</Text>
+          <Text style={styles.label}>Con la clave</Text>
+          <View style={styles.inputRow}>
             <TextInput
-              value={pin}
+              value={code}
               onChangeText={(v) => {
                 setError(null);
-                setPin(v.replace(/\D/g, '').slice(0, 4));
+                setCode(v.trim());
               }}
               placeholder="4 cifras"
               placeholderTextColor={t.textMuted}
               keyboardType="number-pad"
-              style={styles.input}
-              accessibilityLabel="Código para dirigir, 4 cifras"
+              style={[styles.input, styles.flex]}
+              accessibilityLabel="Clave del directo"
+              returnKeyType="go"
+              onSubmitEditing={() => void joinByCode(code)}
             />
-            <Text style={styles.help}>{LEAD_CODE_HELP}</Text>
-          </>
-        ) : null}
-      </SheetScrollView>
-    </BottomSheet>
+            <PressableFeedback
+              onPress={() => void joinByCode(code)}
+              isDisabled={busy || !code}
+              style={[styles.go, (busy || !code) && styles.disabled]}
+              accessibilityRole="button"
+              accessibilityLabel={leadPin ? 'Entrar a dirigir' : 'Unirme'}
+            >
+              <PressableFeedback.Highlight />
+              {busy ? (
+                <ActivityIndicator color={t.onAccent} />
+              ) : (
+                <MaterialIcons
+                  name="arrow-forward"
+                  size={26}
+                  color={t.onAccent}
+                />
+              )}
+            </PressableFeedback>
+          </View>
+          {/* El error, junto a la clave (antes, debajo de «Escanear el QR»). */}
+          {error ? (
+            <Text style={styles.error} accessibilityLiveRegion="polite">
+              {error}
+            </Text>
+          ) : null}
+
+          {isQrScanSupported() ? (
+            <PressableFeedback
+              onPress={() => {
+                h.tap();
+                toScan.current = true;
+                onClose();
+              }}
+              style={styles.row}
+              accessibilityRole="button"
+              accessibilityLabel="Escanear el QR del directo"
+            >
+              <PressableFeedback.Highlight />
+              <MaterialIcons name="qr-code-scanner" size={24} color={t.text} />
+              <Text style={[styles.rowTitle, styles.flex]}>Escanear el QR</Text>
+            </PressableFeedback>
+          ) : null}
+
+          <Text style={styles.label}>¿Qué tocas?</Text>
+          <InstrumentPicker />
+          <Text style={styles.help}>
+            Para que te lleguen los avisos y apuntes de tu instrumento.
+          </Text>
+
+          <PressableFeedback
+            onPress={() => {
+              h.select();
+              setLeadOpen((o) => !o);
+            }}
+            style={[styles.row, styles.fold]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: leadOpen }}
+            accessibilityLabel="¿Vas a dirigir con alguien?"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={[styles.foldText, styles.flex]}>
+              ¿Vas a dirigir con alguien?
+            </Text>
+            <MaterialIcons
+              name={leadOpen ? 'expand-less' : 'expand-more'}
+              size={24}
+              color={t.textMuted}
+            />
+          </PressableFeedback>
+          {leadOpen ? (
+            <>
+              <Text style={styles.label}>Código para dirigir</Text>
+              <TextInput
+                value={pin}
+                onChangeText={(v) => {
+                  setError(null);
+                  setPin(v.replace(/\D/g, '').slice(0, 4));
+                }}
+                placeholder="4 cifras"
+                placeholderTextColor={t.textMuted}
+                keyboardType="number-pad"
+                style={styles.input}
+                accessibilityLabel="Código para dirigir, 4 cifras"
+              />
+              <Text style={styles.help}>{LEAD_CODE_HELP}</Text>
+            </>
+          ) : null}
+        </SheetScrollView>
+      </BottomSheet>
+      <QrScannerModal
+        visible={scanning}
+        expected="choir"
+        onClose={() => setScanning(false)}
+        onCode={joinScanned}
+        onChoir={joinScanned}
+      />
+    </>
   );
 }
 

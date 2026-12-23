@@ -2,6 +2,7 @@ import LiveJoinSheet from '@/components/live/LiveJoinSheet';
 import AjustesSheet from '@/components/AjustesSheet';
 import AlphaBadge from '@/components/AlphaBadge';
 import BottomBar, { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import ImportSheet from '@/components/playlist/ImportSheet';
 import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import HomeSections from '@/components/home/HomeSections';
 import {
@@ -248,9 +249,9 @@ export default function CategoriesScreen() {
     toast.show({ variant: 'success', label: 'Sugerencia enviada' });
   };
 
-  // Deep link: si llegamos con algo pendiente de la nube (de /playlist?p=1234,
-  // /playlist?coro=<id> o /coro?coro=<id>), saltamos a la pantalla de
-  // seleccionadas con ese parámetro para que dispare el autoimport o auto-join.
+  // Deep link: si llegamos con algo pendiente (de /playlist?p=1234,
+  // /playlist?coro=<id> o /coro?coro=<id>), lo recoge `PlaylistLinkScreen`,
+  // que lo trae y deja abierta la playlist (o el directo).
   useEffect(() => {
     const pendingPlaylist = consumePendingCloudPlaylistCode();
     const pendingChoir = consumePendingChoirCode();
@@ -276,28 +277,22 @@ export default function CategoriesScreen() {
   // canción, la ayuda— va al «⋯»: se usan menos y cuatro iconos sueltos
   // obligaban a adivinar qué era cada uno. Son bar items del header NATIVO
   // para que iOS 26 les ponga su cápsula liquid-glass (una por lado).
-  const { choir: myChoir, isHydrated: choirHydrated } = useMyChoir();
+  const { choir: myChoir } = useMyChoir();
   const [showMenu, setShowMenu] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [showNewPlaylist, setShowNewPlaylist] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const { isAdmin } = useAdminStatus();
   const hasSongs = sortedCategories.length > 0;
   const headerIconColor = cantoralHeaderTint(isDark);
 
+  // Enseña lo del coro y se elige: antes traía la última sin preguntar y la
+  // ponía en el sitio de la que tenías.
   const onChoirPress = useCallback(() => {
     h.tap();
-    if (myChoir) {
-      // Mismo camino que el enlace `?coro=<id>`: reemplaza la selección con
-      // la última del coro y deja 10 s de «Deshacer».
-      openCantoral('SelectedSongs', { coro: myChoir.id });
-    } else {
-      openCantoral(
-        'SelectedSongs',
-        choirHydrated ? { hoja: 'elegir-coro' } : undefined,
-      );
-    }
-  }, [myChoir, choirHydrated]);
+    setImporting(true);
+  }, []);
 
   const menuActions = useMemo<(ContextMenuAction & { sfSymbol: string })[]>(
     () => [
@@ -341,7 +336,7 @@ export default function CategoriesScreen() {
               label: `${v.Many} de ${myChoir.name}`,
               icon: 'groups' as const,
               sfSymbol: 'person.3',
-              onPress: () => openCantoral('SelectedSongs', { hoja: 'coro' }),
+              onPress: () => setImporting(true),
             },
           ]
         : []),
@@ -794,9 +789,9 @@ export default function CategoriesScreen() {
           },
           {
             key: 'scan',
-            label: `Importar ${v.aOne} (código o QR)`,
-            icon: 'qr-code-scanner',
-            onPress: () => openCantoral('SelectedSongs', { hoja: 'importar' }),
+            label: `Traer ${v.aOne} (coro, código o QR)`,
+            icon: 'file-download',
+            onPress: () => setImporting(true),
           },
         ]}
       />
@@ -806,6 +801,7 @@ export default function CategoriesScreen() {
         visible={showNewPlaylist}
         onClose={() => setShowNewPlaylist(false)}
       />
+      <ImportSheet visible={importing} onClose={() => setImporting(false)} />
       <AjustesSheet
         visible={showSettings}
         onClose={() => setShowSettings(false)}

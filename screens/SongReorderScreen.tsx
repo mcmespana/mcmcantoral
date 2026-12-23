@@ -41,6 +41,7 @@ import {
   extractTrailingEmoji,
   stripCategoryPrefix,
 } from '@/utils/songUtils';
+import { songTitle } from '@/utils/songTitle';
 
 interface Row {
   filename: string;
@@ -85,7 +86,7 @@ export default function SongReorderScreen() {
         .filter((s) => !!s?.filename)
         .map((s) => ({
           filename: s.filename as string,
-          title: cleanSongTitle(s.title || (s.filename as string)),
+          title: cleanSongTitle(songTitle(s.filename as string, s.title)),
         })),
     );
   };

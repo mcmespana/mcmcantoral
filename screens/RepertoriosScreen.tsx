@@ -25,6 +25,7 @@ import {
   type Repertorio,
 } from '@/services/repertorios';
 import { useEventos } from '@/hooks/useEventos';
+import ImportSheet from '@/components/playlist/ImportSheet';
 import NewPlaylistSheet from '@/components/playlist/NewPlaylistSheet';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -68,6 +69,7 @@ export default function RepertoriosScreen() {
   const v = useListVocab();
   const eventos = useEventos();
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const targetId = reps.playlistId;
 
   const sections = useMemo<Section[]>(() => {
@@ -204,6 +206,7 @@ export default function RepertoriosScreen() {
         }
       />
       <NewPlaylistSheet visible={creating} onClose={() => setCreating(false)} />
+      <ImportSheet visible={importing} onClose={() => setImporting(false)} />
       <BottomBar
         items={[
           {
@@ -220,10 +223,10 @@ export default function RepertoriosScreen() {
           },
           {
             key: 'import',
-            icon: 'qr-code-scanner',
-            label: 'Importar',
+            icon: 'file-download',
+            label: 'Traer',
             showLabel: true,
-            onPress: () => openCantoral('SelectedSongs', { hoja: 'importar' }),
+            onPress: () => setImporting(true),
           },
         ]}
       />

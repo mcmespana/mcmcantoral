@@ -11,10 +11,13 @@
 import {
   choirLatestPlaylist,
   fetchChoir,
+  removeChoirPlaylist,
   upsertChoirPlaylist,
 } from '@/services/choirDirectoryService';
 import {
   allocateFreeCode,
+  changeCloudPlaylistCode,
+  deleteCloudPlaylist,
   fetchCloudPlaylist,
   uploadCloudPlaylist,
   type CloudPlaylist,
@@ -27,6 +30,7 @@ import { playlistSignature } from '@/utils/playlistSync';
 import { withTimeout } from '@/utils/withTimeout';
 import {
   fromShared,
+  isPlaylist,
   isSong,
   newId,
   toSelection,
@@ -266,14 +270,28 @@ export class ListSync {
   }
 
   /**
-   * Trae la de un código como playlist NUEVA (la que tenías no se toca).
-   * Lanza un error en castellano si no existe.
+   * Trae la de un código como playlist NUEVA (la que tenías no se toca). Si ya
+   * está aquí y no se ha cambiado —o es la que subió este aparato—, esa
+   * misma, al día: sin dos iguales. Lanza un error en castellano si no existe.
    */
   async importCode(
     code: string,
     who: Who,
     hint: { name?: string; choir?: ChoirRef } = {},
   ): Promise<Repertorio> {
+    const have = this.store
+      .getState()
+      .list.find(
+        (r) =>
+          isPlaylist(r) &&
+          r.link?.code === code &&
+          (r.link.owned || cloudState(r) === 'synced'),
+      );
+    if (have) {
+      await this.pull(have.id, who);
+      this.store.setActive(have.id);
+      return this.store.get(have.id)!;
+    }
     const data = await net(fetchCloudPlaylist(code));
     if (!data) throw new Error('No existe ese código. ¿Está bien escrito?');
     const now = Date.now();
@@ -299,6 +317,49 @@ export class ListSync {
     this.seal(created.id, data);
     importApuntesFrom(data);
     return this.store.get(created.id)!;
+  }
+
+  /** Le pone otro código (y lo cambia en su coro). Errores en castellano. */
+  async changeCode(id: string, code: string): Promise<void> {
+    const link = this.store.get(id)?.link;
+    if (!link || link.code === code) return;
+    const moved = await net(changeCloudPlaylistCode(link.code, code));
+    this.store.update(id, (r) =>
+      r.link
+        ? { ...r, link: { ...r.link, code, remoteAt: moved.updatedAt } }
+        : r,
+    );
+    if (!link.choirId) return;
+    const rep = this.store.get(id)!;
+    const files = toSelection(rep).map((s) => s.filename);
+    await net(
+      upsertChoirPlaylist(
+        link.choirId,
+        {
+          code,
+          name: rep.name,
+          createdAt: moved.createdAt,
+          updatedAt: moved.updatedAt,
+          songCount: files.length,
+          ...(moved.by ? { by: moved.by } : {}),
+          ...(moved.ownerDeviceId
+            ? { ownerDeviceId: moved.ownerDeviceId }
+            : {}),
+        },
+        files,
+        link.loggedAt,
+      ),
+    );
+    await net(removeChoirPlaylist(link.choirId, link.code));
+  }
+
+  /** La quita del coro y de la nube. La de aquí se queda como está. */
+  async takeDown(id: string): Promise<void> {
+    const link = this.store.get(id)?.link;
+    if (!link) return;
+    await net(deleteCloudPlaylist(link.code));
+    if (link.choirId) await net(removeChoirPlaylist(link.choirId, link.code));
+    this.store.update(id, (r) => ({ ...r, link: null }));
   }
 
   /** La última de un coro (el enlace fijo `?coro=`). */

@@ -1,1 +1,1 @@
-export { default } from '@/screens/SelectedSongsScreen';
+export { default } from '@/screens/PlaylistLinkScreen';

@@ -45,7 +45,9 @@ export function shareRev(rep: Repertorio): string {
 /** Lo que se publica de un repertorio de evento (en el formato de `songs/packs`). */
 export function packRev(pack: Record<string, unknown> | Repertorio): string {
   const rep = 'items' in pack && 'source' in pack ? pack : null;
-  const [p] = rep ? [rep as Repertorio] : parsePacks({ x: pack });
+  const p = rep
+    ? (rep as Repertorio)
+    : (parsePacks({ x: pack })[0] ?? { name: '', items: [] });
   return hash(stable({ name: p.name, date: p.date, items: p.items }));
 }
 
