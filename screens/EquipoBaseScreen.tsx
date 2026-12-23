@@ -23,6 +23,7 @@ import { viaLabel, countdownLabel } from '@/components/live/LiveLayer';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { songTitle } from '@/utils/songTitle';
 
 export default function EquipoBaseScreen() {
   useKeepAwakeWhileFocused('equipo-base');
@@ -86,7 +87,9 @@ export default function EquipoBaseScreen() {
         adjustsFontSizeToFit
         minimumFontScale={0.4}
       >
-        {state?.song?.title ?? state?.song?.filename ?? 'Sin canción todavía'}
+        {state?.song
+          ? songTitle(state.song.filename, state.song.title)
+          : 'Sin canción todavía'}
       </Text>
       {state && state.index >= 0 ? (
         <Text style={styles.meta}>
@@ -97,7 +100,7 @@ export default function EquipoBaseScreen() {
       ) : null}
       {next ? (
         <Text style={styles.next} numberOfLines={1}>
-          Siguiente: {next.title ?? next.filename}
+          Siguiente: {songTitle(next.filename, next.title)}
         </Text>
       ) : null}
       {state?.countdown ? (

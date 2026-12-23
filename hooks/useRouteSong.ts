@@ -23,6 +23,7 @@ import {
   type SongNavItem,
   type SongRouteParams,
 } from '@/utils/songNavList';
+import { songTitle } from '@/utils/songTitle';
 
 export interface RouteSong {
   song: SongNavItem | null;
@@ -57,7 +58,7 @@ export function useRouteSong(params: Partial<SongRouteParams>): RouteSong {
     if (!song && remote?.filename === filename && remote.content) {
       song = {
         filename: remote.filename,
-        title: remote.title ?? remote.filename,
+        title: songTitle(remote.filename, remote.title),
         author: remote.author,
         key: remote.songKey,
         capo: remote.capo,

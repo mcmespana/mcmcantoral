@@ -83,10 +83,10 @@ import {
   replacedRepertorio,
   repertorioPlaylist,
   repertorioToLive,
-  withTimeout,
 } from '@/services/live/convert';
 import { toSelection, type Repertorio } from '@/services/repertorios';
-import { useLiveVoicingSync } from '@/hooks/useLiveVoicingSync';
+import { useLiveListSync } from '@/hooks/useLiveListSync';
+import { withTimeout } from '@/utils/withTimeout';
 import { useLiveApuntesSync } from '@/hooks/useLiveApuntesSync';
 import { catalogStore } from '@/services/catalog';
 import { logger } from '@/utils/logger';
@@ -717,19 +717,20 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [role, ensureMasterState, commit, choir],
   );
 
-  useLiveVoicingSync(
-    role === 'master',
-    masterStateRef,
-    ensureMasterState,
+  useLiveListSync({
+    master: role === 'master',
+    started: masterStateRef,
+    seen: view.state,
+    current: ensureMasterState,
     commit,
-    (repertorio) => {
+    onChange: (repertorio) => {
       // Como `editRepertorio`: MCM App lee la playlist del coro.
       if (transportsRef.current.includes('cloud') && choir.mode === 'master')
         void choir.publishPlaylist(
           repertorioPlaylist(repertorio.items, Date.now()),
         );
     },
-  );
+  });
 
   const sendAviso = useCallback<LiveContextValue['sendAviso']>(
     ({ kind, text, to, preset }) => {

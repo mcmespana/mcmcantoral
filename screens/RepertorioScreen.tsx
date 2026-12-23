@@ -76,6 +76,7 @@ import {
 import { useEventos } from '@/hooks/useEventos';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { hasEventLead } from '@/services/live/eventLead';
+import { songTitle } from '@/utils/songTitle';
 import { isoDateLocal, targetSunday } from '@/utils/liturgicalDay';
 import { h } from '@/utils/haptics';
 import {
@@ -556,7 +557,7 @@ export default function RepertorioScreen() {
           }
           const index = songNumbers[itemIndex];
           const song = reps.findSong(item);
-          const title = song?.title ?? item.title ?? item.filename;
+          const title = songTitle(item.filename, song?.title, item.title);
           const vo = voicings.get(item.filename);
           const l = leads.get(item.filename);
           const intro = introMarks(l);

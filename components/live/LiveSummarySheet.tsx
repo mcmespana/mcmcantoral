@@ -26,6 +26,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
 import SheetScrollView from '@/components/sheet/sheetScroll';
+import { songTitle } from '@/utils/songTitle';
 
 /** El resumen como repertorio: lo cantado, en orden, con su categoría. */
 export function summaryToRepertorio(sum: LiveSummary, now: number): Repertorio {
@@ -84,7 +85,7 @@ export default function LiveSummarySheet() {
             <View key={`${e.filename}-${i}`} style={styles.row}>
               <Text style={styles.n}>{i + 1}</Text>
               <Text style={styles.title} numberOfLines={1}>
-                {e.title ?? e.filename}
+                {songTitle(e.filename, e.title)}
               </Text>
               <Text style={styles.time}>
                 {formatDuration(Math.round(e.ms / 1000))}

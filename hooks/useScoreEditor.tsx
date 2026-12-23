@@ -15,6 +15,7 @@ import { placeAbcBlock } from '@/utils/abcCompose';
 import { transposeAbcBlock } from '@/utils/abcToneCheck';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
+import { songTitle } from '@/utils/songTitle';
 
 export function useScoreEditor({
   chordPro,
@@ -56,7 +57,7 @@ export function useScoreEditor({
         saveSongContent({
           filename,
           category,
-          title: title || filename,
+          title: songTitle(filename, title),
           before,
           after,
         }).catch((err) => {
@@ -102,7 +103,7 @@ export function useScoreShiftSave({
     saveSongContent({
       filename,
       category,
-      title: title || filename,
+      title: songTitle(filename, title),
       before,
       after,
     }).catch((err) => {

@@ -10,6 +10,7 @@
 import type { ChoirCurrentSong } from '@/services/choirSessionService';
 import { extractSongMedia } from '@/types/songMedia';
 import { songRouteParams } from '@/utils/songNavList';
+import { songTitle } from '@/utils/songTitle';
 
 /**
  * Los parámetros de ruta para abrir la canción que publica quien dirige
@@ -21,7 +22,7 @@ export function remoteSongRouteParams(remote: ChoirCurrentSong) {
     list: [
       {
         filename: remote.filename,
-        title: remote.title ?? remote.filename,
+        title: songTitle(remote.filename, remote.title),
         author: remote.author,
         key: remote.songKey,
         capo: remote.capo,

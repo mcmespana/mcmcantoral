@@ -23,6 +23,7 @@ import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
 import { retuneContent } from '@/utils/songRetune';
 import { keyLabel } from '@/utils/transposeKey';
+import { songTitle } from '@/utils/songTitle';
 
 export interface SaveKeySong {
   title?: string;
@@ -80,7 +81,7 @@ export function useSaveKeyToCantoral(
       const res = await saveSongEdition({
         filename,
         category,
-        title: title ?? filename,
+        title: songTitle(filename, title),
         changes: {
           keyOld: key ?? '',
           keyNew: r.key,

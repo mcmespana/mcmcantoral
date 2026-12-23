@@ -19,6 +19,7 @@ import {
   type CatalogDiff,
   type CatalogRemoteMeta,
 } from './types';
+import { songTitle } from '@/utils/songTitle';
 
 /** Cada cuánto, como mucho, se mira si hay cantoral nuevo (al volver a primer plano). */
 export const CHECK_INTERVAL_MS = 15 * 60 * 1000;
@@ -178,7 +179,7 @@ export function diffSongs(
     const item = {
       category: song.category,
       filename: song.filename!,
-      title: song.title ?? song.filename!,
+      title: songTitle(song.filename!, song.title),
     };
     if (!old) diff.added.push(item);
     else if (old.content !== song.content || old.title !== song.title) {

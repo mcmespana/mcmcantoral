@@ -16,6 +16,7 @@ import { isSong } from '@/services/repertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songRouteParams } from '@/utils/songNavList';
 import { remoteSongRouteParams } from '@/utils/liveNowPlaying';
+import { songTitle } from '@/utils/songTitle';
 
 export function useOpenLiveNow(): { canOpen: boolean; open: () => void } {
   const live = useLive();
@@ -54,7 +55,7 @@ export function useOpenLiveNow(): { canOpen: boolean; open: () => void } {
         list: [
           {
             filename: song.filename,
-            title: song.title ?? song.filename,
+            title: songTitle(song.filename, song.title),
             author: song.author,
             key: song.key,
             capo: song.capo,

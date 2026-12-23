@@ -31,6 +31,7 @@ import { tramoTamano } from '@/constants/analyticsEvents';
 import AddToHomeBanner from '@/components/AddToHomeBanner';
 import CatalogUpdater from '@/components/CatalogUpdater';
 import CommandPalette from '@/components/CommandPalette';
+import RepertoriosSync from '@/components/RepertoriosSync';
 import LiveSummarySheet from '@/components/live/LiveSummarySheet';
 import { importApuntesFrom } from '@/services/apuntes';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -214,6 +215,7 @@ function InnerLayout() {
         <>
           <AddToHomeBanner />
           <CommandPalette />
+          <RepertoriosSync />
           <LiveSummarySheet />
         </>
       )}

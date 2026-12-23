@@ -23,16 +23,11 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import SongSwipePeek from '@/components/SongSwipePeek';
+import SongSwipePeeks from '@/components/song-detail/SongSwipePeeks';
 import { useGestureHint } from '@/hooks/useGestureHint';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureDetector } from 'react-native-gesture-handler';
-import {
-  SONG_SWIPE_DISTANCE,
-  peekTitle,
-  useSongSwipeGesture,
-  useSwipeHint,
-} from '@/hooks/useSongSwipe';
+import { useSongSwipeGesture, useSwipeHint } from '@/hooks/useSongSwipe';
 import SongDisplay from '@/components/SongDisplay';
 import { useSongProcessor } from '@/hooks/useSongProcessor';
 import { useKeepAwakeWhileFocused } from '@/hooks/useKeepAwakeWhileFocused';
@@ -101,6 +96,7 @@ import { useAbcSheetScores } from '@/hooks/useAbcFoldChoices';
 import SongLinkViewer, {
   type SongLinkSource,
 } from '@/components/song-media/SongLinkViewer';
+import { songTitle } from '@/utils/songTitle';
 
 const availableFonts = SONG_FONTS.map((f) => ({ ...f }));
 // Cambio de canción: la letra vieja se apaga deprisa y la nueva se enciende
@@ -584,7 +580,7 @@ function SongDetailBody({
       : [
           {
             filename,
-            title: _navScreenTitle ?? filename,
+            title: songTitle(filename, _navScreenTitle),
             author,
             key,
             capo,
@@ -871,7 +867,12 @@ function SongDetailBody({
     onNext: () => handleSwipeRight(),
     anchor,
     listCategory: anchor !== undefined ? listCategory : firebaseCategory,
-    currentSong: { filename, title: _navScreenTitle ?? filename, key, capo },
+    currentSong: {
+      filename,
+      title: songTitle(filename, _navScreenTitle),
+      key,
+      capo,
+    },
     onOpen: (params, dir) => animateAndSet(params, dir),
     onRouteParams: (params) => navigation.setParams(params),
     onOtherMessage: extras.onMessage,
@@ -1116,13 +1117,6 @@ function SongDetailBody({
     onNext: handleSwipeRight,
   });
 
-  const prevTitle = hasPrev
-    ? peekTitle(navigationList?.[nb.prev as number]?.title)
-    : '';
-  const nextTitle = hasNext
-    ? peekTitle(navigationList?.[nb.next as number]?.title)
-    : '';
-
   const gestureContent = (
     <View style={[styles.container, { backgroundColor: screenBg }]}>
       {/* En el móvil y el iPad, SIEMPRE dentro del detector (el gesto se
@@ -1146,28 +1140,15 @@ function SongDetailBody({
       {atril.renderWorkspace(gestureContent, pedal.requestPage)}
       <LiveFlash />
       {apuntes.sheets}
-      {hasPrev && (
-        <SongSwipePeek
-          side="prev"
-          title={prevTitle}
-          slide={slideAnim}
-          enabled={peekEnabled}
-          armAt={SONG_SWIPE_DISTANCE}
-          reveal={hintSide === 'prev' ? hintReveal : undefined}
-          isDark={isDark}
-        />
-      )}
-      {hasNext && (
-        <SongSwipePeek
-          side="next"
-          title={nextTitle}
-          slide={slideAnim}
-          enabled={peekEnabled}
-          armAt={SONG_SWIPE_DISTANCE}
-          reveal={hintSide === 'next' ? hintReveal : undefined}
-          isDark={isDark}
-        />
-      )}
+      <SongSwipePeeks
+        prev={hasPrev ? navigationList?.[nb.prev as number]?.title : null}
+        next={hasNext ? navigationList?.[nb.next as number]?.title : null}
+        slide={slideAnim}
+        enabled={peekEnabled}
+        hintSide={hintSide}
+        hintReveal={hintReveal}
+        isDark={isDark}
+      />
       <SongMediaSheet
         visible={showMediaSheet}
         onClose={() => setShowMediaSheet(false)}

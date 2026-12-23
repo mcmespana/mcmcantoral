@@ -87,12 +87,20 @@ async function settle(write: Promise<void>): Promise<WriteResult> {
   }
 }
 
-export const publishEventPack = (
+/** `onSaved`: cuando llega de verdad a la nube, aunque sea más tarde. */
+export function publishEventPack(
   choirId: string,
   id: string,
   pack: Record<string, unknown>,
-) =>
-  settle(setChoirRepertorio(choirId, id, { ...pack, updatedAt: Date.now() }));
+  onSaved?: () => void,
+): Promise<WriteResult> {
+  const write = setChoirRepertorio(choirId, id, {
+    ...pack,
+    updatedAt: Date.now(),
+  });
+  if (onSaved) write.then(onSaved, () => undefined);
+  return settle(write);
+}
 
 export const removeEventPack = (choirId: string, id: string) =>
   settle(removeChoirRepertorio(choirId, id));

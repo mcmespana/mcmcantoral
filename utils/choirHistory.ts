@@ -43,6 +43,17 @@ export function sungLogKey(at: number, code: string): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${code}`;
 }
 
+/** Un retoque a la misma playlist dentro de este plazo es la misma vez. */
+const SAME_TIME_MS = 6 * DAY;
+
+/**
+ * Con qué fecha se apunta una subida. Los cambios suben solos (23/12/2026):
+ * sin esto, retocar el jueves, el viernes y el sábado la lista del domingo
+ * contaría tres veces cada canción.
+ */
+export const logTime = (loggedAt: number | undefined, now: number): number =>
+  loggedAt !== undefined && now - loggedAt < SAME_TIME_MS ? loggedAt : now;
+
 /**
  * Junta el registro con las playlists del índice que no tienen ninguna
  * entrada (las de antes del registro). Quita repetidos por clave.

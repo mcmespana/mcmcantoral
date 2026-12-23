@@ -21,6 +21,7 @@ import {
 import { confirmAsync } from '@/utils/confirmDialog';
 import { h } from '@/utils/haptics';
 import { logger } from '@/utils/logger';
+import { songTitle } from '@/utils/songTitle';
 
 /** La línea tocada y, si es un arreglo, su texto (`null`: uno nuevo). */
 interface Target {
@@ -91,7 +92,7 @@ export function useArrangementEditor({
       const res = await saveSongContent({
         filename,
         category,
-        title: title || filename,
+        title: songTitle(filename, title),
         before,
         after,
       });

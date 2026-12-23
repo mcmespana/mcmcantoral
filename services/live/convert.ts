@@ -14,29 +14,13 @@ import {
 } from '@/services/live/protocol';
 import { isSong, type Repertorio } from '@/services/repertorios';
 import { editList, type ListEdit } from '@/utils/atrilList';
+import { songTitle } from '@/utils/songTitle';
 
 /** La clave del directo dentro de `sessionId` (`<clave>-<instante>`). */
 export function keyOfSessionId(sessionId: string | undefined): string | null {
   if (!sessionId) return null;
   const i = sessionId.lastIndexOf('-');
   return i > 0 ? sessionId.slice(0, i) : null;
-}
-
-/** Una promesa con plazo (la nube sin internet no contesta nunca). */
-export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), ms);
-    p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
-    );
-  });
 }
 
 /** La canción del protocolo con la forma de `current` de siempre. */
@@ -85,7 +69,8 @@ export function repertorioToLive(rep: Repertorio): LiveState['repertorio'] {
     items: rep.items.filter(isSong).map((s) => ({
       category: s.category,
       filename: s.filename,
-      title: s.title,
+      // Siempre con título: quien sigue puede no tenerla en su cantoral.
+      title: songTitle(s.filename, s.title),
       transpose: s.transpose,
       capo: s.capo,
       parts: s.parts,

@@ -214,8 +214,14 @@ export async function upsertChoirPlaylist(
   entry: ChoirPlaylistEntry,
   /** Ficheros de las canciones: si vienen, se apunta en el historial. */
   songs?: string[],
+  /**
+   * Cuándo se apuntó ya (`logTime`): los retoques de la misma semana corrigen
+   * ese apunte en vez de contar otra vez las canciones.
+   */
+  loggedAt?: number,
 ): Promise<void> {
   const now = Date.now();
+  const at = loggedAt ?? now;
   const value = {
     name: entry.name,
     createdAt: entry.createdAt || now,
@@ -230,8 +236,8 @@ export async function upsertChoirPlaylist(
     [`playlists/${entry.code}`]: value,
     ...(songs && songs.length
       ? {
-          [`log/${sungLogKey(now, entry.code)}`]: {
-            at: now,
+          [`log/${sungLogKey(at, entry.code)}`]: {
+            at,
             code: entry.code,
             songs,
           },

@@ -17,6 +17,7 @@
  */
 import { logger } from '@/utils/logger';
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
+import { withTitles } from './merge';
 import {
   duplicate as duplicateModel,
   isPlaylist,
@@ -52,6 +53,8 @@ export interface RepertoriosDeps {
   now?: () => number;
   /** Lo que había en MCM App, para migrarlo la primera vez. */
   legacy?: () => Promise<Repertorio | null>;
+  /** El título del cantoral: cada lista se guarda con los suyos. */
+  titleOf?: (filename: string) => string | undefined;
 }
 
 const fileOf = (id: string) => `${id.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
@@ -67,8 +70,8 @@ export class RepertoriosStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private writes: Promise<void> = Promise.resolve();
-  private readonly deps: Required<Omit<RepertoriosDeps, 'legacy'>> &
-    Pick<RepertoriosDeps, 'legacy'>;
+  private readonly deps: Required<Pick<RepertoriosDeps, 'files' | 'now'>> &
+    RepertoriosDeps;
 
   constructor(deps: RepertoriosDeps) {
     this.deps = { now: () => Date.now(), ...deps };
@@ -86,6 +89,13 @@ export class RepertoriosStore {
   private set(patch: Partial<RepertoriosState>) {
     this.state = { ...this.state, ...patch, version: this.state.version + 1 };
     this.listeners.forEach((l) => l());
+  }
+
+  /** Con sus títulos (una lista que no cambia, la misma). */
+  private titled(rep: Repertorio): Repertorio {
+    const { titleOf } = this.deps;
+    const items = titleOf ? withTitles(rep.items, titleOf) : rep.items;
+    return items === rep.items ? rep : { ...rep, items };
   }
 
   init(): Promise<void> {
@@ -236,10 +246,11 @@ export class RepertoriosStore {
     opts: { activate?: boolean; target?: boolean } = { activate: true },
   ): Repertorio {
     const now = this.deps.now();
-    const rep =
+    const rep = this.titled(
       typeof nameOrRep === 'string'
         ? newRepertorio(nameOrRep, now)
-        : { ...nameOrRep, readOnly: undefined, updatedAt: now };
+        : { ...nameOrRep, readOnly: undefined, updatedAt: now },
+    );
     const list = [rep, ...this.state.list.filter((r) => r.id !== rep.id)];
     const activate = opts.activate !== false;
     this.set({
@@ -263,7 +274,10 @@ export class RepertoriosStore {
   update(id: string, fn: (rep: Repertorio) => Repertorio): void {
     const current = this.get(id);
     if (!current || current.readOnly) return;
-    const next = { ...fn(current), id, updatedAt: this.deps.now() };
+    const edited = fn(current);
+    // Sin cambios no se escribe (ni se avisa a nadie).
+    if (edited === current) return;
+    const next = this.titled({ ...edited, id, updatedAt: this.deps.now() });
     this.set({
       list: this.state.list.map((r) => (r.id === id ? next : r)),
     });

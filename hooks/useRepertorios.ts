@@ -4,12 +4,15 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import {
-  keepPlayedVoicing,
-  materialize,
+  eventCopyOf,
+  freshCopy,
+  newId,
+  ownPlaylistOf,
   parsePacks,
   rebasedToCatalog,
   repertoriosStore,
   repertorioSeconds,
+  updatedCopy,
   withBaseKeys,
   type Repertorio,
   type RepertorioItem,
@@ -133,41 +136,56 @@ export function useRepertorios() {
   );
 
   /**
-   * Deja un repertorio listo para tocar como el ACTIVO. Un bloque del
-   * cantoral no se edita: se usa (o se reutiliza) una copia, con el
-   * transporte calculado hasta el tono del día.
+   * Un repertorio de evento como se ve y se toca en este aparato: tu playlist
+   * si sale de ella, tu copia de trabajo al día o, si aún no lo has tocado,
+   * el publicado. Solo lo calcula: no guarda nada (`editable`). Lo que ya es
+   * tuyo, tal cual.
    */
-  const activate = useCallback(
+  const working = useCallback(
     (rep: Repertorio): Repertorio => {
-      if (!rep.readOnly) {
-        repertoriosStore.setActive(rep.id);
-        return rep;
+      if (!rep.readOnly) return rep;
+      const own = ownPlaylistOf(state.list, rep);
+      if (own) return own;
+      const copy = eventCopyOf(state.list, rep);
+      const keyOf = (it: RepertorioSongItem) => findSong(it)?.key;
+      return copy ? updatedCopy(copy, rep, keyOf) : freshCopy(rep, keyOf);
+    },
+    [state.list, findSong],
+  );
+
+  /**
+   * Lo mismo, guardado: lo que se edita (o se toca). La copia de un
+   * repertorio de evento **no se pisa** con el publicado: conserva lo que has
+   * quitado, añadido y ordenado (`updatedCopy`).
+   */
+  const editable = useCallback(
+    (rep: Repertorio): Repertorio => {
+      if (!rep.readOnly) return rep;
+      const { list } = repertoriosStore.getState();
+      const own = ownPlaylistOf(list, rep);
+      if (own) return own;
+      const keyOf = (it: RepertorioSongItem) => findSong(it)?.key;
+      const copy = eventCopyOf(list, rep);
+      if (copy) {
+        repertoriosStore.update(copy.id, (r) => updatedCopy(r, rep, keyOf));
+        return repertoriosStore.get(copy.id)!;
       }
-      const ready = materialize(rep, (it) => findSong(it)?.key);
-      const existing = repertoriosStore
-        .getState()
-        .list.find(
-          (r) => r.source?.kind === 'pack' && r.source.ref === rep.source?.ref,
-        );
-      if (existing) {
-        repertoriosStore.update(existing.id, (r) => ({
-          ...r,
-          name: ready.name,
-          event: ready.event,
-          date: ready.date,
-          // Lo tocado en los ensayos (tono, cejilla, partes) se queda.
-          items: keepPlayedVoicing(r.items, ready.items),
-        }));
-        repertoriosStore.setActive(existing.id);
-        return repertoriosStore.get(existing.id)!;
-      }
-      return repertoriosStore.create({
-        ...ready,
-        id: `b${Date.now().toString(36)}`,
-        readOnly: undefined,
-      });
+      return repertoriosStore.create(
+        { ...freshCopy(rep, keyOf), id: `b${newId(Date.now())}` },
+        { activate: false },
+      );
     },
     [findSong],
+  );
+
+  /** Lo deja listo para tocar como el ACTIVO. */
+  const activate = useCallback(
+    (rep: Repertorio): Repertorio => {
+      const mine = editable(rep);
+      repertoriosStore.setActive(mine.id);
+      return mine;
+    },
+    [editable],
   );
 
   return {
@@ -180,6 +198,8 @@ export function useRepertorios() {
     byId,
     findSong,
     durationOf,
+    working,
+    editable,
     activate,
     create: (nameOrRep: string | Repertorio) =>
       repertoriosStore.create(nameOrRep),

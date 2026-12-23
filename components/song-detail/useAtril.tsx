@@ -12,10 +12,10 @@
  * fila), ordenar (↑ ↓ ✕), meter una nueva y tocar una **suelta** sin salir
  * de la lista. Se guarda en la ruta (`list` + `currentIndex`/`anchor`), así
  * que «Siguiente» la sigue; si diriges y es la lista del directo, cada cambio
- * va también al directo (`LiveContext.editRepertorio`) y lo ven todos. No
- * toca el repertorio guardado: «Guardar como repertorio nuevo» hace una
- * copia con el orden de ahora (y al acabar un directo, el resumen guarda lo
- * que se tocó).
+ * va también al directo (`LiveContext.editRepertorio`) y lo ven todos. **Y se
+ * guarda sola** en el repertorio o la playlist de donde sale
+ * (`useStoredList`, 23/12/2026): lo que se quita aquí no vuelve. «Guardar
+ * como repertorio nuevo» hace una copia aparte.
  *
  * Las marcas de «empieza» / «solo» (`utils/songLeads.ts`) son de cada
  * canción: salen de su `.cho` y de sus apuntes (`useSongLeads`).
@@ -67,6 +67,8 @@ import {
 import type { IndexedSong } from '@/utils/songIndex';
 import type { LiveRepertorioItem } from '@/services/live/protocol';
 import { useRepertorios } from '@/hooks/useRepertorios';
+import { useStoredList } from '@/hooks/useStoredList';
+import { catalogTitle } from '@/services/catalog/titles';
 import { blockFillLine, blockTimeRange } from '@/utils/liveConsole';
 import { shortDate } from '@/utils/repertorioMeta';
 import { isSong, repertorioFromList } from '@/services/repertorios';
@@ -79,6 +81,7 @@ import SongPickerSheet, {
   type AddWhere,
 } from '@/components/song-detail/SongPickerSheet';
 import spacing from '@/constants/spacing';
+import { songTitle } from '@/utils/songTitle';
 
 export type OverlayPanel = 'list' | 'console' | null;
 
@@ -182,10 +185,23 @@ export function useAtril({
   // Quien sigue ve SIEMPRE la lista del directo, también por libre, y puede
   // tocar cualquiera: tocarla le pasa a «por libre» y se la abre, sin más
   // («Volver a directo» le devuelve con quien dirige; usuario, 10/12/2026).
-  const liveRep =
+  const sentRep =
     live.role === 'follower' && (liveState?.repertorio?.items.length ?? 0) > 1
       ? (liveState?.repertorio ?? null)
       : null;
+  // Con los títulos del cantoral si no los trae (quien dirige puede llevar
+  // una versión vieja, que mandaba solo los archivos).
+  const liveRep = useMemo(
+    () =>
+      sentRep && {
+        ...sentRep,
+        items: sentRep.items.map((it) => ({
+          ...it,
+          title: songTitle(it.filename, it.title, catalogTitle(it.filename)),
+        })),
+      },
+    [sentRep],
+  );
   const showLive = !!liveRep;
   const { data: catalogData } = useCatalogSongs();
   // La lista del directo para pasar de canción por libre (‹ ›, deslizar):
@@ -199,7 +215,7 @@ export function useAtril({
       if (remote?.filename === it.filename && remote.content) {
         out.push({
           filename: remote.filename,
-          title: remote.title ?? remote.filename,
+          title: songTitle(remote.filename, remote.title),
           author: remote.author,
           key: remote.songKey,
           capo: remote.capo,
@@ -386,6 +402,19 @@ export function useAtril({
   // Sin lista (una canción sola), la primera edición la empieza con ella.
   // La del directo no se edita desde aquí (es de quien dirige).
   const editable = !following && !showLive;
+  // El repertorio guardado del que viene la lista: ahí se queda cada cambio.
+  const activeRep =
+    fromSelection && !showLive
+      ? reps.byId(reps.activeId ?? undefined)
+      : undefined;
+  const stored = useStoredList({
+    rep: activeRep,
+    list,
+    current: currentSong.filename,
+    anchor: pos.anchor,
+    catalog: catalogData,
+    onRouteParams,
+  });
   const applyEdit = (
     edit: ListEdit<SongNavItem>,
     liveItem?: LiveRepertorioItem,
@@ -399,17 +428,25 @@ export function useAtril({
       currentIndex: r.pos.current >= 0 ? String(r.pos.current) : undefined,
       anchor: r.pos.anchor >= 0 ? String(r.pos.anchor) : undefined,
     });
-    if (listIsLive) {
+    const undo = stored.write(edit);
+    if (undo && edit.t === 'remove') {
+      const title = bareTitle(base[edit.at].title);
+      toast.show({
+        label: `«${title}» quitada`,
+        actionLabel: 'Deshacer',
+        onActionPress: ({ hide }) => {
+          undo();
+          hide();
+        },
+      });
+    }
+    // Si es la guardada, el directo la copia de ahí (`useLiveListSync`).
+    if (listIsLive && !(undo && activeRep?.id === liveState?.repertorio?.id)) {
       if (edit.t === 'move' || edit.t === 'remove') live.editRepertorio(edit);
       else if (liveItem) live.editRepertorio({ ...edit, item: liveItem });
     }
     return true;
   };
-
-  // El repertorio del que viene la lista (para guardar una copia).
-  const activeRep = fromSelection
-    ? reps.byId(reps.activeId ?? undefined)
-    : undefined;
 
   // Quien dirige se pone a tocar OTRA lista (el bloque de la tarde, o el de
   // la mañana con canciones añadidas en su repertorio): esa pasa a ser la del

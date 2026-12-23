@@ -6,6 +6,7 @@
  */
 import type { SongNavItem } from '@/utils/songNavList';
 import type { ChoirCurrentSong } from '@/services/choirSessionService';
+import { songTitle } from '@/utils/songTitle';
 
 export interface FullscreenInput {
   /** La canción con la que se abrió y el tono con el que se estaba viendo. */
@@ -40,7 +41,7 @@ export function resolveFullscreenSong(i: FullscreenInput): FullscreenSong {
     return {
       song: {
         filename: remote!.filename,
-        title: remote!.title ?? remote!.filename,
+        title: songTitle(remote!.filename, remote!.title),
         author: remote!.author,
         key: remote!.songKey,
         capo: remote!.capo,

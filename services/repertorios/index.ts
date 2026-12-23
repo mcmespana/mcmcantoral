@@ -5,14 +5,20 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { makeFiles } from '@/services/catalog/files';
+import { catalogTitle } from '@/services/catalog/titles';
 import { fromShared } from './model';
 import { RepertoriosStore } from './store';
+import { ListSync } from './sync';
 
 export * from './model';
+export * from './merge';
 export * from './eventos';
 export * from './publicar';
+export * from './eventCopy';
+export * from './share';
 export { RepertoriosStore } from './store';
 export type { RepertoriosState } from './store';
+export type { ListSyncStatus, SyncResult, Who } from './sync';
 
 /**
  * La selección que tenía MCM App (`@mcm_playlist_v2`) y su enlace con la nube
@@ -45,4 +51,8 @@ async function legacySelection() {
 export const repertoriosStore = new RepertoriosStore({
   files: makeFiles('repertorios'),
   legacy: legacySelection,
+  titleOf: catalogTitle,
 });
+
+/** Lo que lleva las listas al coro y al evento (y trae lo de otros). */
+export const listSync = new ListSync(repertoriosStore);

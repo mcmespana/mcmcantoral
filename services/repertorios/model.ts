@@ -74,8 +74,37 @@ export interface PlaylistLink {
   signature: string;
   /** Cuándo se sincronizó por última vez. */
   syncedAt: number;
-  /** ¿La subimos desde este dispositivo? Entonces actualizarla no pide contraseña. */
+  /** ¿La subimos desde este dispositivo? Entonces los cambios suben solos. */
   owned: boolean;
+  /**
+   * Huella de TODO lo subido (`shareRev`: también pausas, notas y nombre). Si
+   * la de ahora es otra, hay algo que subir. Los enlaces de antes del
+   * 23/12/2026 no la llevan: el primer envío se pide a mano.
+   */
+  rev?: string;
+  /** El `updatedAt` que tenía la de la nube: si ya es otro, la cambió alguien. */
+  remoteAt?: number;
+  /** Cuándo se apuntó en «lo cantado» del coro (`logTime`). */
+  loggedAt?: number;
+}
+
+/**
+ * Una playlist puesta en un evento desde este aparato: adónde va y qué se
+ * publicó la última vez. Con ella, los cambios se publican solos
+ * (`services/repertorios/sync.ts`).
+ */
+export interface PublishedAs {
+  /** El coro del evento, donde se escribe. */
+  choirId: string;
+  eventId: string;
+  eventTitle: string;
+  year: number | null;
+  place?: string;
+  /** El coro que canta ese día (se enseña con el repertorio). */
+  choir?: { id?: string; name: string };
+  /** Huella de lo publicado (`packRev`) y sus elementos (`itemKeys`). */
+  rev: string;
+  keys: string[];
 }
 
 export interface Repertorio {
@@ -122,6 +151,14 @@ export interface Repertorio {
   readOnly?: boolean;
   /** Enlace con la nube (repertorio compartido o importado). */
   link?: PlaylistLink | null;
+  /**
+   * Solo en la copia de trabajo de un repertorio de evento: lo que había
+   * publicado cuando se copió (`itemKeys`). Mientras el publicado no cambie,
+   * la copia se queda como la dejaste (`mergeItems`).
+   */
+  base?: string[];
+  /** Puesta en un evento desde este aparato (los cambios se publican solos). */
+  published?: PublishedAs | null;
   updatedAt: number;
 }
 
@@ -365,7 +402,13 @@ export function duplicate(
   now: number,
   id?: string,
 ): Repertorio {
-  const { source, fromApp: _app, ...rest } = rep;
+  const {
+    source,
+    fromApp: _app,
+    base: _base,
+    published: _published,
+    ...rest
+  } = rep;
   return {
     ...rest,
     ...(source && source.kind !== 'pack' ? { source } : {}),

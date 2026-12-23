@@ -30,6 +30,7 @@ import {
   soloMarks,
   type SongLeads,
 } from '@/utils/songLeads';
+import { songTitle } from '@/utils/songTitle';
 
 /** Desde aquí los paneles se acoplan (iPad 11″ horizontal = 1180-1194). */
 export const DOCK_MIN_WIDTH = 1000;
@@ -222,7 +223,7 @@ export function setlistFor(input: {
       selectable: !!input.followedSelectable,
       rows: followed.items.map((it) => ({
         key: it.filename,
-        title: bareTitle(it.title ?? it.filename),
+        title: bareTitle(songTitle(it.filename, it.title)),
         ...voiced(
           it.filename,
           joinSub([
@@ -251,7 +252,7 @@ export function setlistFor(input: {
     selectable: true,
     rows: list.map((it) => ({
       key: it.filename,
-      title: bareTitle(it.title ?? it.filename),
+      title: bareTitle(songTitle(it.filename, it.title)),
       ...voiced(
         it.filename,
         joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),

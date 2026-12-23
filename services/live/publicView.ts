@@ -20,6 +20,7 @@ import type { ChoirCurrentSong } from '@/services/choirSessionService';
 import type { SongsData, SongEntry } from '@/utils/filterSongsData';
 import { isChoirId } from '@/utils/choirIds';
 import { isLiveKey } from '@/utils/liveKeys';
+import { songTitle } from '@/utils/songTitle';
 import {
   effectiveMode,
   type CantoralConfig,
@@ -131,15 +132,6 @@ export function cleanTitle(title: string | null | undefined): string {
   return (title ?? '').replace(/^\s*\d+\s*[.)-]\s*/, '').trim();
 }
 
-function titleFromFilename(filename: string): string {
-  return cleanTitle(
-    filename
-      .replace(/\.cho$/i, '')
-      .replace(/^\d+\./, '')
-      .replace(/_/g, ' '),
-  ).replace(/^./, (c) => c.toUpperCase());
-}
-
 /** Busca una canción del cantoral: primero en su categoría, luego en todas. */
 export function findSong(
   data: SongsData | null | undefined,
@@ -169,10 +161,7 @@ function songFrom(
   data: SongsData | null | undefined,
 ): PublicSong {
   const entry = findSong(data, ref.category, ref.filename);
-  const title =
-    cleanTitle(ref.title) ||
-    cleanTitle(entry?.title) ||
-    titleFromFilename(ref.filename);
+  const title = cleanTitle(songTitle(ref.filename, ref.title, entry?.title));
   return {
     id: `${ref.category ?? ''}/${ref.filename}`,
     title,

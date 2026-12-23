@@ -16,6 +16,7 @@ import {
   stripCategoryPrefix,
 } from '@/utils/songUtils';
 import { songRouteParams, type SongRouteParams } from '@/utils/songNavList';
+import { songTitle } from '@/utils/songTitle';
 
 /** Params de ruta con los que se abre `SongDetail` (`/cancionero/cancion`). */
 export type SongOpenParams = SongRouteParams;
@@ -55,7 +56,7 @@ export function buildSongIndex(data: SongsData | null): IndexedSong[] {
       const filename = entry?.filename;
       if (!filename || seen.has(filename)) continue;
       seen.add(filename);
-      const title = cleanSongTitle(entry.title || filename);
+      const title = cleanSongTitle(songTitle(filename, entry.title));
       out.push({
         filename,
         title,
