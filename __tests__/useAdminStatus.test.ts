@@ -3,6 +3,7 @@
  * marca `users/<uid>/isAdmin` del `uid` anónimo es lo único que cuenta, y el
  * código lo comprueba el servidor (`claimCantoralAdmin`), nunca la app.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { renderHook } from '@testing-library/react-native';
 import { onAuthStateChanged, signInAnonymously } from 'firebase/auth';
 import { onValue } from 'firebase/database';
@@ -56,7 +57,59 @@ describe('AdminStore', () => {
     expect(store.getState()).toEqual({
       uid: 'u1',
       isAdmin: true,
+      lapsed: false,
       loading: false,
+    });
+  });
+
+  // 22/12/2026: «Editar canción» desapareció a mitad del concierto.
+  describe('lo recuerda en el aparato', () => {
+    beforeEach(() => AsyncStorage.clear());
+    const open = async () => {
+      mockOnAuth.mockClear();
+      mockOnValue.mockClear();
+      const store = new AdminStore();
+      store.start();
+      await Promise.resolve();
+      await Promise.resolve();
+      mockOnAuth.mock.calls[0][1]({ uid: 'u1' });
+      const [, onSnap, onError] = mockOnValue.mock.calls[0];
+      return { store, onSnap, onError };
+    };
+
+    it('sin red (o si falla la lectura) sigue siendo admin', async () => {
+      const first = await open();
+      first.onSnap({ val: () => true });
+      const again = await open();
+      expect(again.store.getState().isAdmin).toBe(true);
+      again.onError(new Error('permission_denied'));
+      expect(again.store.getState()).toMatchObject({
+        isAdmin: true,
+        lapsed: false,
+        loading: false,
+      });
+    });
+
+    it('si el servidor dice que ya no, queda «caducado» (se pide el código)', async () => {
+      const first = await open();
+      first.onSnap({ val: () => true });
+      first.onSnap({ val: () => null });
+      expect(first.store.getState()).toMatchObject({
+        isAdmin: false,
+        lapsed: true,
+      });
+      const again = await open();
+      expect(again.store.getState()).toMatchObject({
+        isAdmin: false,
+        lapsed: true,
+      });
+    });
+
+    it('quien nunca lo ha sido no ve nada', async () => {
+      const { store, onSnap } = await open();
+      onSnap({ val: () => null });
+      expect(store.getState()).toMatchObject({ isAdmin: false, lapsed: false });
+      expect(await AsyncStorage.getItem('@cantoral_admin_v1')).toBeNull();
     });
   });
 

@@ -65,11 +65,18 @@ const REASON: Record<
   },
 };
 
-export default function AdminCodeSettings() {
+export default function AdminCodeSettings({
+  startOpen = false,
+  onDone,
+}: {
+  /** Con el campo ya a la vista (`AdminCodeSheet`). */
+  startOpen?: boolean;
+  onDone?: () => void;
+} = {}) {
   const t = useTheme();
   const styles = createStyles(t);
   const { isAdmin } = useAdminStatus();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Reason | null>(null);
@@ -92,7 +99,8 @@ export default function AdminCodeSettings() {
     if (r.ok) {
       h.success();
       setCode('');
-      setOpen(false);
+      setOpen(startOpen);
+      onDone?.();
     } else {
       h.error();
       setError(r.reason);

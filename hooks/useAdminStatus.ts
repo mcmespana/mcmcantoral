@@ -12,7 +12,12 @@ import { adminStore } from '@/services/adminService';
 
 const noopSubscribe = () => () => {};
 
-export function useAdminStatus(): { isAdmin: boolean; loading: boolean } {
+export function useAdminStatus(): {
+  isAdmin: boolean;
+  /** Lo fue y el permiso ha caducado: se le pide el código otra vez. */
+  lapsed: boolean;
+  loading: boolean;
+} {
   // Solo en desarrollo con datos de ejemplo (`EXPO_PUBLIC_FIREBASE_FIXTURES=1`,
   // que no llevan ni las builds de tienda ni la web publicada): hay que poder
   // ver las pantallas de administración sin Firebase de verdad.
@@ -22,6 +27,10 @@ export function useAdminStatus(): { isAdmin: boolean; loading: boolean } {
     adminStore.getState,
     adminStore.getState,
   );
-  if (fixtures) return { isAdmin: true, loading: false };
-  return { isAdmin: state.isAdmin, loading: state.loading };
+  if (fixtures) return { isAdmin: true, lapsed: false, loading: false };
+  return {
+    isAdmin: state.isAdmin,
+    lapsed: state.lapsed && !state.loading,
+    loading: state.loading,
+  };
 }

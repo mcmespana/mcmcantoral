@@ -33,7 +33,9 @@ import SongFontBottomSheet, {
 import TransposeBottomSheet from './TransposeBottomSheet';
 import type { VoicingScopeProps } from '@/components/song-sheet/VoicingScope';
 import ReportBugsModal from './ReportBugsModal';
+import AdminCodeSheet from '@/components/AdminCodeSheet';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { catalogCategory } from '@/services/catalog/titles';
 import { useSaveKeyToCantoral } from '@/hooks/useSaveKeyToCantoral';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useTheme } from '@/hooks/useTheme';
@@ -239,7 +241,18 @@ const SongControls: React.FC<SongControlsProps> = ({
     useState(false);
   const [showFontPanel, setShowFontPanel] = useState(false);
   const [showReportBugsModal, setShowReportBugsModal] = useState(false);
-  const { isAdmin } = useAdminStatus();
+  const { isAdmin, lapsed } = useAdminStatus();
+  const [askCode, setAskCode] = useState(false);
+  // En el directo y en algunas listas la canción llega sin su categoría: se
+  // busca en el cantoral (sin ella, «Editar canción» desaparecía).
+  const editCategory = songFilename
+    ? firebaseCategory || catalogCategory(songFilename)
+    : undefined;
+  const openEditor = () =>
+    openCantoral('SongEditor', {
+      filename: songFilename,
+      firebaseCategory: editCategory,
+    });
   const saveKey = useSaveKeyToCantoral(
     {
       title: songTitle,
@@ -335,7 +348,7 @@ const SongControls: React.FC<SongControlsProps> = ({
   // Web: Esc cierra el menú, como tocar el velo. Si hay una hoja o un modal
   // encima, ese Esc es suyo (lo cierra la pila de overlays): uno cada vez.
   const sheetOpen =
-    showTransposeBottomSheet || showFontPanel || showReportBugsModal;
+    showTransposeBottomSheet || showFontPanel || showReportBugsModal || askCode;
   useKeyboardShortcut('escape', () => setMenuOpen(false), {
     disabled: !showActionButtons || sheetOpen,
     preventDefault: false,
@@ -569,16 +582,14 @@ const SongControls: React.FC<SongControlsProps> = ({
                   }}
                 />
               )}
-              {isAdmin && !!songFilename && !!firebaseCategory && (
+              {(isAdmin || lapsed) && !!editCategory && (
                 <ActionButton
                   icon="edit"
                   label="Editar canción"
                   onPress={() => {
                     setMenuOpen(false);
-                    openCantoral('SongEditor', {
-                      filename: songFilename,
-                      firebaseCategory,
-                    });
+                    if (isAdmin) openEditor();
+                    else setAskCode(true);
                   }}
                 />
               )}
@@ -720,6 +731,11 @@ const SongControls: React.FC<SongControlsProps> = ({
         cantoral={saveKey}
       />
 
+      <AdminCodeSheet
+        visible={askCode}
+        onClose={() => setAskCode(false)}
+        onDone={openEditor}
+      />
       <ReportBugsModal
         visible={showReportBugsModal}
         onClose={() => setShowReportBugsModal(false)}
