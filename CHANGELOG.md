@@ -4,6 +4,12 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-24 17:55 — Web: las listas vuelven a hacer scroll con el dedo
+
+- En el móvil, por web, las filas deslizables (`ReanimatedSwipeable`) quedaban con `touch-action: none` y la lista no se
+  desplazaba (react-native-gesture-handler 3.3.0 pierde el `touchAction` de su detector). Parche
+  `patches/react-native-gesture-handler+3.3.0.patch` y guardarraíl `__tests__/swipeableWebTouchAction.test.ts`, igual que en MCM App.
+
 ## 2026-12-22 15:39 — Fuera el evento anotado en el código
 
 - El «Conciertito Diputación» deja de estar en la app: los eventos son datos y
