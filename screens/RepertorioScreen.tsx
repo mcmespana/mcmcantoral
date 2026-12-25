@@ -234,8 +234,14 @@ export default function RepertorioScreen() {
   // ─── Las filas ─────────────────────────────────────────────────────────────
 
   const keys = itemKeys(rep.items);
+  // Con un `for`, no con `++` dentro de un `map`: eso dejaba la pantalla
+  // entera fuera del React Compiler.
   let count = 0;
-  const numbers = rep.items.map((it) => (isBreak(it) ? 0 : ++count));
+  const numbers: number[] = [];
+  for (const it of rep.items) {
+    if (!isBreak(it)) count += 1;
+    numbers.push(isBreak(it) ? 0 : count);
+  }
   const infoOf = (it: RepertorioSongItem, number: number): SongRowInfo => {
     const song = reps.findSong(it);
     const title = cleanSongTitle(songTitle(it.filename, song?.title, it.title));
