@@ -77,18 +77,6 @@ export const PARTY_COUNTS: Record<
   mega: { rain: 48, radial: 14, ms: 4000 },
 };
 
-/** Un generador con semilla (mulberry32): mismos números, misma fiesta. */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** Un número estable a partir de un texto (para que cada tarjeta tenga «su» gracia). */
 export function hashOf(s: string): number {
   let h = 2166136261;

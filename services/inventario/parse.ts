@@ -3,6 +3,7 @@
  * versión vieja, un dato a mano en la consola): lo que no encaja se ignora.
  * Separado de `model.ts` para que no crezca sin fin.
  */
+import { entries, isObj, num, str } from '@/services/tecnica/leer';
 import { isCatId, parseSpecs, tipoOf } from './taxonomy';
 import {
   ESTADO_IDS,
@@ -22,24 +23,6 @@ import {
   type Visto,
   type ZoneColor,
 } from './model';
-
-type Raw = Record<string, unknown>;
-
-const isObj = (v: unknown): v is Raw =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
-
-function str(v: unknown, max = 500): string | undefined {
-  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
-}
-
-function entries(v: unknown): [string, unknown][] {
-  if (Array.isArray(v)) return v.map((x, i) => [String(i), x]);
-  return isObj(v) ? Object.entries(v) : [];
-}
 
 const opt = <K extends string, V>(k: K, v: V | undefined) =>
   (v === undefined ? {} : { [k]: v }) as { [P in K]?: V };

@@ -80,18 +80,18 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 ## Dónde está cada cosa
 
-| Qué                                     | Dónde                                                                                                                                     |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Rutas (una pila)                        | `app/` — `cancionero/` (categorías → lista → canción → pantalla completa), `cancion.tsx`, `coro.tsx`, `playlist.tsx` (puentes de enlaces) |
-| Pantallas                               | `screens/`                                                                                                                                |
-| Catálogo offline                        | `services/catalog/` + `hooks/useCatalog.ts`                                                                                               |
-| Repertorios y bloques                   | `services/repertorios/`; qué se puede hacer con una playlist y cómo: `docs/planes/fork-cantoral/15`                                       |
-| Directo (protocolo, nube, wifi local)   | `services/live/`                                                                                                                          |
-| Configuración remota y modo Navidad     | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                        |
-| Hoja de canción (zona espejo)           | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                            |
-| Área técnica (material y montaje)       | `services/montaje/`, `screens/Montaje*.tsx`, `components/montaje/` (`10` §0)                                                              |
-| Mapeo de direcciones (escenario ↔ mesa) | `services/mapeo/`, `screens/Mapeo*.tsx`, `components/mapeo/`, IA en `functions/mapeoIa.js` (`14`)                                         |
-| Tokens de diseño                        | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                   |
-| Funcionalidades heredadas               | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                 |
-| Tareas pendientes                       | `TODO.md`                                                                                                                                 |
-| Ideas por definir («me sobran tokens»)  | `docs/planes/fork-cantoral/16-ideas-por-definir.md`                                                                                       |
+| Qué                                     | Dónde                                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rutas (una pila)                        | `app/` — `cancionero/` (categorías → lista → canción → pantalla completa), `cancion.tsx`, `coro.tsx`, `playlist.tsx` (puentes de enlaces)                     |
+| Pantallas                               | `screens/`                                                                                                                                                    |
+| Catálogo offline                        | `services/catalog/` + `hooks/useCatalog.ts`                                                                                                                   |
+| Repertorios y bloques                   | `services/repertorios/`; qué se puede hacer con una playlist y cómo: `docs/planes/fork-cantoral/15`                                                           |
+| Directo (protocolo, nube, wifi local)   | `services/live/`                                                                                                                                              |
+| Configuración remota y modo Navidad     | `utils/cantoralConfig.ts` (`songs/cantoralConfig`)                                                                                                            |
+| Hoja de canción (zona espejo)           | `utils/songSheet*.ts`, `utils/songDocument.ts`                                                                                                                |
+| Área técnica (material y montaje)       | `services/montaje/`, `screens/Montaje*.tsx`, `components/montaje/` (`10` §0); el almacén sin red que comparte con mapeos e inventario, en `services/tecnica/` |
+| Mapeo de direcciones (escenario ↔ mesa) | `services/mapeo/`, `screens/Mapeo*.tsx`, `components/mapeo/`, IA en `functions/mapeoIa.js` (`14`)                                                             |
+| Tokens de diseño                        | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                                       |
+| Funcionalidades heredadas               | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                                     |
+| Tareas pendientes                       | `TODO.md`                                                                                                                                                     |
+| Ideas por definir («me sobran tokens»)  | `docs/planes/fork-cantoral/16-ideas-por-definir.md`                                                                                                           |

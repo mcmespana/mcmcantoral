@@ -1,7 +1,6 @@
 import {
   STICKERS,
   apuntar,
-  applyAciertitoUpdates,
   borrar,
   corregir,
   moverDeAño,
@@ -10,6 +9,7 @@ import {
   pickSticker,
   yearsOf,
 } from '@/services/aciertitos/model';
+import { applyUpdates } from '@/services/fallitos/model';
 
 const NOW = Date.UTC(2026, 11, 20, 20);
 const RAW = {
@@ -69,7 +69,7 @@ describe('aciertitos', () => {
     expect(vals.map((v) => v.t)).toEqual(['Uno', 'Dos']);
     expect(vals.every((v) => v.by === 'IR')).toBe(true);
     expect(vals.every((v) => STICKERS.includes(v.e))).toBe(true);
-    const l = parseAciertitos(applyAciertitoUpdates(RAW, u));
+    const l = parseAciertitos(applyUpdates(RAW, u));
     // El último que se apuntó, el primero de la lista.
     expect(
       ofYear(l, 2026)
@@ -84,10 +84,10 @@ describe('aciertitos', () => {
 
   it('corregir, pasar de año y borrar', () => {
     let raw: unknown = RAW;
-    raw = applyAciertitoUpdates(raw, corregir('a', '  La iglesia, perfecta '));
-    raw = applyAciertitoUpdates(raw, corregir('b', '   '));
-    raw = applyAciertitoUpdates(raw, moverDeAño('v', 2026));
-    raw = applyAciertitoUpdates(raw, borrar('c'));
+    raw = applyUpdates(raw, corregir('a', '  La iglesia, perfecta '));
+    raw = applyUpdates(raw, corregir('b', '   '));
+    raw = applyUpdates(raw, moverDeAño('v', 2026));
+    raw = applyUpdates(raw, borrar('c'));
     const l = parseAciertitos(raw);
     expect(l.find((a) => a.id === 'a')?.text).toBe('La iglesia, perfecta');
     expect(l.find((a) => a.id === 'b')?.text).toBe('Cero cables de menos');

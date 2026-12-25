@@ -11,8 +11,6 @@
  *
  * Lógica PURA: `__tests__/aciertitosModel.test.ts`.
  */
-import { applyUpdates } from '@/services/fallitos/model';
-
 export interface Aciertito {
   id: string;
   year: number;
@@ -27,9 +25,6 @@ export interface Aciertito {
 
 /** Lo que se escribe: `<id>` o `<id>/<campo>` → valor (`null` borra). */
 export type AciertitoUpdates = Record<string, unknown>;
-
-/** Los cambios en local: lo mismo que los fallitos (misma forma plana). */
-export const applyAciertitoUpdates = applyUpdates;
 
 const MAX_TEXT = 500;
 
