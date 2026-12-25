@@ -3,7 +3,7 @@ import { useAllowRotation } from '@/hooks/useAllowRotation';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { readerPillSpace } from '@/components/song-detail/ReaderPill';
 import { useAtril, useAtrilState } from '@/components/song-detail/useAtril';
-import { listNeighbors } from '@/utils/atrilList';
+import { listNeighbors, turnOf } from '@/utils/atrilList';
 import { useSongDuration } from '@/hooks/useSongDuration';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { logger } from '@/utils/logger';
@@ -321,7 +321,10 @@ function SongDetailBody({
   });
   // Si la canción está en la selección, su `transpose` vive en el contexto
   // (single source of truth). Si no, usamos este estado local efímero.
-  const selectedMeta = getSelectedSong(filename);
+  // La que abre y cierra sale dos veces, con su tono cada una: cuál es esta.
+  const turn =
+    source === 'selection' ? turnOf(navigationList, currentIndex) : 0;
+  const selectedMeta = getSelectedSong(filename, turn);
   const [localTranspose, setLocalTranspose] = useState(0);
   const [localCapoOverride, setLocalCapoOverride] = useState<number | null>(
     null,
@@ -398,7 +401,7 @@ function SongDetailBody({
   const songParts = following
     ? masterCurrent?.parts
     : selectedMeta
-      ? getParts(filename)
+      ? getParts(filename, turn)
       : liveToneOf(filename)?.parts;
   const baseCapo =
     following && typeof masterCurrent?.capoOverride === 'number'
@@ -414,7 +417,7 @@ function SongDetailBody({
     prefs: live.prefs,
     editable: !!selectedMeta && !following,
     onSetPart: (inst, v) => {
-      setPart(filename, inst, v);
+      setPart(filename, inst, v, turn);
       if (live.role === 'master')
         publishToChoir(
           currentTranspose,
@@ -654,7 +657,7 @@ function SongDetailBody({
   const publishToChoir = (
     transpose: number = currentTranspose,
     capoOverride: number | null | undefined = currentCapoOverride,
-    parts = selectedMeta ? getParts(filename) : undefined,
+    parts = selectedMeta ? getParts(filename, turn) : undefined,
   ) =>
     live.publishSong(
       choirCurrentForSong(
@@ -676,7 +679,7 @@ function SongDetailBody({
 
   const handleSetCapoOverride = (newCapo: number | null) => {
     if (selectedMeta) {
-      setSelectionCapoOverride(filename, newCapo);
+      setSelectionCapoOverride(filename, newCapo, turn);
     } else {
       setLocalCapoOverride(newCapo);
     }
@@ -715,7 +718,7 @@ function SongDetailBody({
     }
     if (selectedMeta) {
       // Persistir en la selección.
-      setSelectionTranspose(filename, newTranspose);
+      setSelectionTranspose(filename, newTranspose, turn);
     } else {
       setLocalTranspose(newTranspose);
     }

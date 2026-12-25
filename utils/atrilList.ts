@@ -116,3 +116,32 @@ export function listNeighbors(
   }
   return { prev: null, next: null };
 }
+
+// ── La misma canción, dos veces en la lista ──
+// En un bloque, la que abre y la que cierra son el mismo archivo con su tono
+// cada una: el archivo solo no dice cuál es. `turn` es la vez (0, la primera).
+
+type WithFile = { filename?: string };
+
+/** Qué vez es la canción de `index` entre las de su mismo archivo. */
+export function turnOf(
+  items: readonly WithFile[] | null | undefined,
+  index: number | undefined,
+): number {
+  const at = index ?? -1;
+  const filename = items?.[at]?.filename;
+  if (!items || !filename) return 0;
+  return items.slice(0, at).filter((it) => it.filename === filename).length;
+}
+
+/** Dónde está esa vez de esa canción (si no hay tantas, la primera; −1, no está). */
+export function indexOfTurn(
+  items: readonly WithFile[],
+  filename: string | undefined,
+  turn = 0,
+): number {
+  if (!filename) return -1;
+  let n = 0;
+  const at = items.findIndex((it) => it.filename === filename && n++ === turn);
+  return at >= 0 || !turn ? at : indexOfTurn(items, filename);
+}

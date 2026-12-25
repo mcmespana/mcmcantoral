@@ -8,6 +8,7 @@ import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songNavItemFromEntry, songRouteParams } from '@/utils/songNavList';
 import { isSong, type Repertorio } from '@/services/repertorios';
+import { indexOfTurn, turnOf } from '@/utils/atrilList';
 import { h } from '@/utils/haptics';
 
 export function useOpenRepertorio() {
@@ -35,10 +36,11 @@ export function useOpenRepertorio() {
         songRouteParams({
           filename: first.filename,
           list,
-          // Por archivo: las que no están en este cantoral no van en `list`.
+          // Por archivo (las que no están en este cantoral no van en `list`)
+          // y por vez: la que cierra puede ser la misma que abre.
           currentIndex: Math.max(
             0,
-            list.findIndex((x) => x.filename === first.filename),
+            indexOfTurn(list, first.filename, turnOf(songs, fromSong)),
           ),
           source: 'selection',
           firebaseCategory: first.category || undefined,
