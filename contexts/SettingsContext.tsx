@@ -38,6 +38,7 @@ export interface SongSettings {
   /**
    * «Solo la letra»: en páginas (toque en el borde o pedal) o con scroll.
    * `auto`: páginas en pantallas anchas si no cabe; en el móvil, scroll.
+   * En ancho, `scroll` es «Letra grande» (×1,6, para proyectar).
    */
   readerPaging: 'auto' | 'pages' | 'scroll';
   /** Mapa de la canción («1 · E · 2 · E×2») encima de la letra. */

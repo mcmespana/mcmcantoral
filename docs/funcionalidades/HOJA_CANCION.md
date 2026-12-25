@@ -188,9 +188,10 @@ paneles. En MCM App sigue habiendo una pantalla completa aparte; aquí
   manda la velocidad (`hooks/useAutoScroller.ts`, de 1 a 5, se recuerda). En
   marcha salen − y +; tocar la hoja lo para. **No hay ▶ si no hay nada que
   desplazar** (la hoja lo avisa con `sheet-scroll`).
-- **Páginas o scroll** (`readerPaging`): `auto` es páginas en pantallas anchas
-  si la canción no cabe y scroll en el móvil; el botón lo cambia y se
-  recuerda. Solo cuenta en «Solo la letra».
+- **Cómo se reparte** (`readerPaging`, solo en «Solo la letra»; se recuerda).
+  En pantallas anchas, un botón cambia entre la **canción entera** (columnas
+  y páginas) y la **letra grande** (una columna, ×1,6, con scroll y ▶: para
+  proyectar). En el móvil, entre scroll y páginas.
 - **Web**: al entrar pide la pantalla completa **del navegador** (proyector) y
   al salir la quita; Esc sale de las dos (`hooks/useBrowserFullscreen.ts`).
   **F** entra, y dentro pone o quita solo la del navegador; **M**, los menús

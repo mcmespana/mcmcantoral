@@ -34,6 +34,7 @@ import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { BottomBarItem } from '@/components/ui/BottomBar';
 import SetlistPanel from '@/components/song-detail/SetlistPanel';
 import ReaderPill, {
+  type PagingButton,
   type ReaderPillHandle,
 } from '@/components/song-detail/ReaderPill';
 import { useAutoScroller } from '@/hooks/useAutoScroller';
@@ -460,12 +461,27 @@ export function useAtril({
   const [pages, setPages] = useState({ page: 0, count: 1 });
   const paged = pages.count > 1;
   // «Solo la letra»: la píldora que vuelve al tocar y la letra que se
-  // desplaza sola. Páginas o scroll se elige si hay algo que repartir.
+  // desplaza sola. En ancho se elige entre la canción entera (columnas y
+  // páginas) y la letra grande con scroll, para proyectar; en el móvil,
+  // entre scroll y páginas, si hay algo que repartir.
   const pillRef = useRef<ReaderPillHandle>(null);
   const scroller = useAutoScroller(readerMode);
-  const canPage = paged || scroller.canScroll;
-  const togglePaged = () =>
-    setSettings({ readerPaging: paged ? 'scroll' : 'pages' });
+  const wideSheet = layout.isWide && !layout.isShort;
+  const big = wideSheet && settings.readerPaging === 'scroll';
+  const pagingButton: PagingButton | undefined = wideSheet
+    ? {
+        icon: big ? 'view-column' : 'format-size',
+        label: big ? 'Canción entera' : 'Letra grande',
+        onPress: () => setSettings({ readerPaging: big ? 'auto' : 'scroll' }),
+      }
+    : paged || scroller.canScroll
+      ? {
+          icon: paged ? 'swap-vert' : 'auto-stories',
+          label: paged ? 'Ver con scroll' : 'Ver en páginas',
+          onPress: () =>
+            setSettings({ readerPaging: paged ? 'scroll' : 'pages' }),
+        }
+      : undefined;
   const onSheetMessage = (data: unknown) => {
     const d = data as {
       type?: string;
@@ -718,15 +734,14 @@ export function useAtril({
           ref={pillRef}
           keep={isMaster}
           scroller={scroller}
-          paged={paged}
-          onTogglePaged={canPage ? togglePaged : undefined}
+          paging={pagingButton}
           onShowMenus={state.exitReaderMode}
           onPrev={hasPrevSong ? onPrev : undefined}
           onNext={hasNextSong ? onNext : undefined}
           nextTitle={layout.isWide && hasNextSong ? nextSongTitle : undefined}
           // A una columna el número lo pinta la propia hoja (abajo, en medio).
           pageLabel={
-            paged && layout.isWide && !layout.isShort
+            paged && wideSheet
               ? `${pages.page + 1} / ${pages.count}`
               : undefined
           }

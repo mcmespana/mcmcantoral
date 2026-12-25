@@ -275,6 +275,11 @@ function SongDetailBody({
   const atrilState = { ...baseAtrilState, enterReaderMode, exitReaderMode };
   const wideSheet = layout.isWide && !layout.isShort;
   const readerPaging = readerMode ? settings.readerPaging : 'auto';
+  // «Letra grande» (proyectar, leer de lejos): en ancho, con scroll y ×1,6.
+  const sheetFontSizeEm =
+    wideSheet && readerPaging === 'scroll'
+      ? currentFontSizeEm * 1.6
+      : currentFontSizeEm;
 
   // El ChordPro VIVO: el que llega con la canción, salvo que se haya editado
   // aquí mismo (arreglos del admin). La edición se guarda JUNTO al fichero al
@@ -475,7 +480,7 @@ function SongDetailBody({
     chorusLabel,
     airy,
     songMap,
-    currentFontSizeEm,
+    currentFontSizeEm: sheetFontSizeEm,
     currentFontFamily,
     notation,
     author,

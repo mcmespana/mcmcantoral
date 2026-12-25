@@ -36,6 +36,12 @@ export interface ReaderPillHandle {
   poke: () => void;
 }
 
+export interface PagingButton {
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  label: string;
+  onPress: () => void;
+}
+
 export default function ReaderPill({
   ref,
   onShowMenus,
@@ -47,8 +53,7 @@ export default function ReaderPill({
   nav = true,
   keep = false,
   scroller,
-  paged = false,
-  onTogglePaged,
+  paging,
 }: {
   ref?: React.Ref<ReaderPillHandle>;
   onShowMenus: () => void;
@@ -69,10 +74,8 @@ export default function ReaderPill({
   keep?: boolean;
   /** Desplazamiento automático; su ▶ solo sale si hay letra por debajo. */
   scroller?: AutoScroller;
-  /** La hoja va en páginas. */
-  paged?: boolean;
-  /** Cambiar entre páginas y scroll (sin él, no hay botón). */
-  onTogglePaged?: () => void;
+  /** Páginas o scroll, entera o letra grande (sin él, no hay botón). */
+  paging?: PagingButton;
 }) {
   const t = useTheme();
   const { shown, poke, style: fade } = useImmersiveChrome();
@@ -157,11 +160,11 @@ export default function ReaderPill({
                 live={live}
               />
             ) : null}
-            {onTogglePaged ? (
+            {paging ? (
               <Button
-                icon={paged ? 'swap-vert' : 'auto-stories'}
-                label={paged ? 'Ver con scroll' : 'Ver en páginas'}
-                onPress={onTogglePaged}
+                icon={paging.icon}
+                label={paging.label}
+                onPress={paging.onPress}
                 styles={styles}
                 color={t.text}
                 live={live}
