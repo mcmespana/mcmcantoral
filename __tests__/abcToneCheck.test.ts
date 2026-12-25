@@ -132,6 +132,20 @@ describe('abcToneCheck', () => {
     expect(r.text).toContain('revisa solo el K:');
   });
 
+  it('sin notas que lo aclaren, si está justo lo que sube la cejilla, se mueve', () => {
+    // En Sol, subida 5 (lo que suena con la cejilla 5): no lleva ningún Fa,
+    // así que casa igual de bien con Do que con Sol. No es el K:.
+    const up = transposeAbcBlock(
+      `{start_of_abc: X}\n${score('G', 'G2 B2 d2 g2 | f2 e2 d4 |]')}\n{end_of_abc}`,
+      0,
+      5,
+    );
+    const r = abcToneCheck(abcBlocks(up)[0].abc, 'G', 5)!;
+    expect(r.action).toBe('transpose');
+    expect(r.reasons).toEqual(['sonando']);
+    expect(r.fix).toBe(-5);
+  });
+
   it('armadura del {key:} y acordes en otro tono: mirar, sin adivinar', () => {
     const cho = `{key: F}\n${BODY_C}`;
     const r = abcToneCheck(score('F'), 'F', 0, cho)!;
