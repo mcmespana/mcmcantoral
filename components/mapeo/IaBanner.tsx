@@ -252,16 +252,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: { width: 10, height: 10, borderRadius: radii.pillFull },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 32,
-    paddingHorizontal: spacing.sm + 2,
-    borderRadius: radii.pillFull,
-    alignSelf: 'flex-start',
-  },
-  pillText: { ...typography.caption, fontWeight: '700' },
   card: {
     borderRadius: radii.lg,
     padding: spacing.md,

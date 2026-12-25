@@ -2,7 +2,7 @@
  * Datos de prueba de Firebase para DESARROLLO (simulador y capturas).
  *
  * Solo se usan si el build se lanza con `EXPO_PUBLIC_FIREBASE_FIXTURES=1`
- * (ver `hooks/useFirebaseData.ts`). Las builds de tienda y la web publicada no
+ * (ver `services/catalog/index.ts`). Las builds de tienda y la web publicada no
  * llevan la variable: ahí este fichero no se lee y todo sigue yendo a Firebase.
  *
  * Es contenido inventado a propósito (no son canciones reales): sirve
@@ -146,10 +146,6 @@ const CONFIG_NAVIDAD = {
   },
 };
 
-const FIXTURES: Record<string, unknown> = {
-  songs: SONGS,
-};
-
 /**
  * Catálogo offline de prueba (semilla) para capturas y simulador: canciones,
  * Navidad con subcategorías, bloques del evento y modo Navidad encendido.
@@ -162,9 +158,4 @@ export function devCatalogFixture() {
     packs: { updatedAt: at, data: PACKS },
     cantoralConfig: { updatedAt: at, data: CONFIG_NAVIDAD },
   };
-}
-
-/** `undefined` = no hay dato de prueba para ese nodo (se va a Firebase). */
-export function devFixtureFor(path: string): unknown {
-  return FIXTURES[path];
 }

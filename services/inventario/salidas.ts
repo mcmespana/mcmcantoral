@@ -22,7 +22,6 @@ import {
   cajasDe,
   dondeLabel,
   lugarDe,
-  piezaName,
   rutaLugar,
   type Change,
   type Index,
@@ -165,38 +164,4 @@ export function dondeAhora(ix: Index, p: Pieza): string {
     return `${ruta} · ${u.s.t}`;
   }
   return `En ${u.s.t}`;
-}
-
-/** «3 en Villancicos Solidarios», por cada montaje que tiene algo de la ficha. */
-export function fueraDeFicha(
-  ix: Index,
-  fichaId: string,
-): { uso: string; t: string; k: Salida['k']; qty: number }[] {
-  const out = new Map<
-    string,
-    { uso: string; t: string; k: Salida['k']; qty: number }
-  >();
-  for (const p of ix.deFicha.get(fichaId) ?? []) {
-    for (const u of ix.usos.get(p.id) ?? []) {
-      const cur = out.get(u.uso);
-      if (cur) cur.qty += u.qty;
-      else out.set(u.uso, { uso: u.uso, t: u.s.t, k: u.s.k, qty: u.qty });
-    }
-  }
-  return [...out.values()].sort((a, b) => b.qty - a.qty);
-}
-
-/** Lo que tiene un montaje, para su pantalla: pieza y unidades. */
-export function piezasDeSalida(
-  ix: Index,
-  uso: string,
-): { pieza: Pieza; name: string; qty: number }[] {
-  const s = ix.inv.salidas[uso];
-  if (!s) return [];
-  return Object.entries(s.piezas)
-    .map(([pid, qty]) => {
-      const pieza = ix.pieza.get(pid);
-      return pieza ? { pieza, name: piezaName(ix, pieza), qty } : null;
-    })
-    .filter((x): x is { pieza: Pieza; name: string; qty: number } => !!x);
 }

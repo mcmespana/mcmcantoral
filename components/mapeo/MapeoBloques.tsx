@@ -27,7 +27,6 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
-import { h } from '@/utils/haptics';
 
 const useStyles = () => {
   const t = useTheme();
@@ -345,38 +344,6 @@ export function FormaToggle({
       {opcion(false, 'view-agenda', 'Tarjetas')}
       {opcion(true, 'table-chart', 'Tabla')}
     </View>
-  );
-}
-
-/** Una pastilla de la cabecera («2 fallan», «17 por revisar»). */
-export function Pill({
-  icon,
-  color,
-  label,
-  onPress,
-}: {
-  icon: 'report-problem' | 'fact-check' | 'lightbulb-outline';
-  color: string;
-  label: string;
-  onPress: () => void;
-}) {
-  const { t, styles } = useStyles();
-  return (
-    <Pressable
-      onPress={() => {
-        h.tap();
-        onPress();
-      }}
-      accessibilityRole="button"
-      style={({ pressed }) => [
-        styles.pill,
-        { backgroundColor: t.backgroundSunken },
-        pressed && styles.pressed,
-      ]}
-    >
-      <MaterialIcons name={icon} size={16} color={color} />
-      <Text style={styles.pillText}>{label}</Text>
-    </Pressable>
   );
 }
 

@@ -21,19 +21,6 @@ export function generateRandomCode(): string {
   return String(n).padStart(CODE_LENGTH, '0');
 }
 
-/**
- * Sugerencia "fecha de hoy" como código memorable (DDMM con N=4).
- * Si N > 4 añade YY o YYYY al final hasta completar.
- */
-export function todayCode(): string {
-  const now = new Date();
-  const dd = String(now.getDate()).padStart(2, '0');
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const yyyy = String(now.getFullYear());
-  const base = `${dd}${mm}${yyyy}`;
-  return base.slice(0, CODE_LENGTH).padEnd(CODE_LENGTH, '0');
-}
-
 const MONTH_NAMES = [
   'ene',
   'feb',

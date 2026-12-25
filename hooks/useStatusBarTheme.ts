@@ -75,48 +75,4 @@ export function useStatusBarTheme(pathname: string) {
   }, [pathname]);
 }
 
-/**
- * Función para obtener el color del tema de una página específica
- */
-export function getPageThemeColor(pathname: string): string {
-  return PAGE_THEMES[pathname]?.themeColor || PAGE_THEMES['/'].themeColor;
-}
-
-/**
- * Función para actualizar manualmente el theme color
- */
-export function updateThemeColor(
-  color: string,
-  statusBarStyle:
-    | 'default'
-    | 'black'
-    | 'black-translucent' = 'black-translucent',
-) {
-  if (Platform.OS !== 'web') return;
-
-  // Actualizar theme-color
-  const themeColorMeta = document.querySelector(
-    'meta[name="theme-color"]',
-  ) as HTMLMetaElement;
-  if (themeColorMeta) {
-    themeColorMeta.content = color;
-  }
-
-  // Actualizar status bar style
-  const statusBarMeta = document.querySelector(
-    'meta[name="apple-mobile-web-app-status-bar-style"]',
-  ) as HTMLMetaElement;
-  if (statusBarMeta) {
-    statusBarMeta.content = statusBarStyle;
-  }
-
-  // Actualizar nav button color
-  const navButtonMeta = document.querySelector(
-    'meta[name="msapplication-navbutton-color"]',
-  ) as HTMLMetaElement;
-  if (navButtonMeta) {
-    navButtonMeta.content = color;
-  }
-}
-
 export default useStatusBarTheme;

@@ -11,7 +11,6 @@
 import {
   CHOIR_SESSION_TTL_MS,
   choirCurrentForSong,
-  isSameLeader,
   isSessionKey,
   isSessionLive,
   type ChoirSession,
@@ -67,35 +66,6 @@ describe('caducidad a las 12 h', () => {
 
   it('no hay sesión → no está viva', () => {
     expect(isSessionLive(null)).toBe(false);
-  });
-});
-
-describe('quién puede tomar el mando sin contraseña', () => {
-  it('el mismo dispositivo, siempre', () => {
-    expect(isSameLeader(baseSession(), { deviceId: 'dev-1' })).toBe(true);
-  });
-
-  it('el mismo usuario desde otro móvil (mismo nombre de perfil)', () => {
-    expect(
-      isSameLeader(baseSession(), { deviceId: 'otro', name: '  david  ' }),
-    ).toBe(true);
-  });
-
-  it('otra persona, no', () => {
-    expect(isSameLeader(baseSession(), { deviceId: 'otro', name: 'Ana' })).toBe(
-      false,
-    );
-  });
-
-  it('sin nombre en el perfil no basta con que el líder tampoco lo tenga', () => {
-    const anon = baseSession({
-      master: { deviceId: 'dev-1', lastSeen: 0 },
-    });
-    expect(isSameLeader(anon, { deviceId: 'otro' })).toBe(false);
-  });
-
-  it('si no hay sesión, no hay a quién quitarle el mando', () => {
-    expect(isSameLeader(null, { deviceId: 'quien-sea' })).toBe(true);
   });
 });
 

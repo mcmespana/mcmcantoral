@@ -186,25 +186,6 @@ export async function createChoir(
   return { ...payload, id, playlists: {}, log: [] };
 }
 
-/** Renombra un coro (lo usa sobre todo el panel; la app lo deja a mano). */
-export async function renameChoir(
-  choirId: string,
-  rawName: string,
-): Promise<void> {
-  const name = normalizeChoirName(rawName);
-  if (name.length < 3) throw new Error('El nombre del coro es demasiado corto');
-  await update(choirRef(choirId), {
-    name,
-    nameKey: choirNameKey(name),
-    updatedAt: Date.now(),
-  });
-}
-
-/** Borra el coro entero (panel de admin). No toca `/playlistShares`. */
-export async function deleteChoir(choirId: string): Promise<void> {
-  await remove(choirRef(choirId));
-}
-
 /**
  * Da de alta (o actualiza) una playlist en el índice del coro. Se llama justo
  * después de subir el contenido a `/playlistShares/{code}`.

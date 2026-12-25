@@ -59,13 +59,6 @@ export function isChoirLiveFresh(
   return now - last < CHOIR_LIVE_MAX_AGE_MS;
 }
 
-/** «Ensayo del sábado · dirige David». */
-export function choirLiveLine(live: ChoirLive): string {
-  return live.by?.name
-    ? `«${live.title}» · dirige ${live.by.name}`
-    : `«${live.title}»`;
-}
-
 export type HomeLiveCard =
   | { kind: 'mine' }
   | { kind: 'choir'; live: ChoirLive }

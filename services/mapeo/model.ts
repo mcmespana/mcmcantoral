@@ -1092,29 +1092,6 @@ export function iaFallo(id: string, error: string): Change[] {
   ];
 }
 
-export function ponerIa(id: string, ia: RevisionIa | null): Change {
-  if (!ia) return datos(id, ['ia'], null);
-  return datos(id, ['ia'], {
-    ...clean({
-      estado: ia.estado,
-      pedido: ia.pedido,
-      at: ia.at,
-      by: ia.by,
-      resumen: ia.resumen,
-      error: ia.error,
-    }),
-    items: ia.items.map((h) =>
-      clean({
-        id: h.id,
-        nivel: h.nivel,
-        txt: h.txt,
-        canales: h.canales.length ? h.canales : undefined,
-        fix: h.fix,
-      }),
-    ),
-  });
-}
-
 export function cambiarMeta(
   id: string,
   patch: Partial<Omit<MapeoMeta, 'id' | 'pct'>> & Record<string, unknown>,
@@ -1149,5 +1126,3 @@ export function progresoLabel(p: Progreso): string {
   if (p.falla) partes2.push(p.falla === 1 ? '1 falla' : `${p.falla} fallan`);
   return partes2.join(' · ');
 }
-
-export const nuevoId = (now: number) => newId(now);

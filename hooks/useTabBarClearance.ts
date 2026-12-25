@@ -17,18 +17,6 @@ export function useTabBarClearance(extra = 0): number {
   return insets.bottom + extra;
 }
 
-/**
- * `paddingBottom` del final de una lista o scroll: el área segura más el
- * respiro normal de la pantalla. Igual en todas las plataformas.
- */
-export function tabBarPaddingBottom(
-  _os: string,
-  insetBottom: number,
-  padding: number,
-): number {
-  return insetBottom + padding;
-}
-
 /** Hook de `tabBarPaddingBottom` con el área segura actual. */
 export function useTabBarPaddingBottom(padding: number = spacing.lg): number {
   const insets = useSafeAreaInsets();

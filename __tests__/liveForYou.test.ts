@@ -8,7 +8,6 @@ import { runTransaction, set } from 'firebase/database';
 import { __setMockNode } from '@/__mocks__/firebase';
 import {
   CHOIR_LIVE_MAX_AGE_MS,
-  choirLiveLine,
   eventLiveStatus,
   eventWifiNote,
   homeLiveCards,
@@ -32,7 +31,6 @@ import {
 } from '@/services/choirDirectoryService';
 import { parseCantoralConfig } from '@/utils/cantoralConfig';
 import { LEAD_CODE_HELP, WAITING_TEXT } from '@/components/live/LiveJoinSheet';
-import { otherOwnLabel } from '@/components/live/EventLeadSheet';
 
 const NOW = 1_800_000_000_000;
 const coro: ChoirLive = {
@@ -81,13 +79,6 @@ describe('el anuncio del coro', () => {
     expect(
       isChoirLiveFresh(coro, { expiresAt: NOW + 1, stateAt: null }, NOW),
     ).toBe(true);
-  });
-
-  it('«Ensayo del sábado» · dirige David', () => {
-    expect(choirLiveLine(coro)).toBe('«Ensayo del sábado» · dirige David');
-    expect(choirLiveLine({ ...coro, by: undefined })).toBe(
-      '«Ensayo del sábado»',
-    );
   });
 
   it('se anuncia y se borra solo si sigue siendo su clave', async () => {
@@ -287,7 +278,7 @@ describe('el código para dirigir del evento', () => {
     expect(eventLeadStep({ ...base, blocks: 0, own: 1 })).toBe('pick-block');
   });
 
-  it('las listas propias, la activa primero; y «Otra de tus playlists»', () => {
+  it('las listas propias, la activa primero', () => {
     const a = { id: 'a', name: 'A' };
     const b = { id: 'b', name: 'B' };
     const c = { id: 'c', name: 'C' };
@@ -306,12 +297,6 @@ describe('el código para dirigir del evento', () => {
     expect(
       ownListsForLead(list, 'b', (r) => r.id !== 'b').map((r) => r.id),
     ).toEqual(['a', 'c']);
-    expect(otherOwnLabel({ aOne: 'una playlist', many: 'playlists' })).toBe(
-      'Otra de tus playlists',
-    );
-    expect(otherOwnLabel({ aOne: 'un repertorio', many: 'repertorios' })).toBe(
-      'Otro de tus repertorios',
-    );
   });
 });
 

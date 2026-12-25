@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 06:35 — Limpieza: fuera lo que ya nadie usaba
+
+- **`hooks/useFirebaseData.ts` borrado**: ninguna pantalla lo usaba desde que las canciones salen del catálogo (`services/catalog/`).
+  Los reintentos de las escrituras, lo único vivo, están en `utils/withRetry.ts`.
+- Fuera unas 25 funciones sin ningún uso (o que solo usaba su propio test), entre ellas renombrar y borrar coros, y estilos huérfanos.
+  En la zona espejo (`arrangements`, `chordNotation`, `songEditor`, `songTags`) se quita lo mismo en MCM App.
+- La app se comporta igual. Solo JS.
+
 ## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
 
 - **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`

@@ -1,7 +1,6 @@
 /** Convertir una playlist en repertorio del evento (`12` §8). */
 import {
   buildEvents,
-  isPublishedUpToDate,
   materialize,
   parsePacks,
   publishedIdOf,
@@ -66,12 +65,4 @@ it('sale en la edición de ahora aunque la config nombre sus packs', () => {
     'Mañana 1',
   ]);
   expect(groups).toHaveLength(1);
-});
-
-it('sabe si lo publicado se ha quedado viejo', () => {
-  const [out] = parsePacks({ [id]: pack() });
-  expect(isPublishedUpToDate(out, pack())).toBe(true);
-  const changed = { ...rep, items: rep.items.slice(1) };
-  expect(isPublishedUpToDate(out, pack(changed))).toBe(false);
-  expect(publishedIdOf({ ...rep, name: 'Otro' })).toBe(id);
 });
