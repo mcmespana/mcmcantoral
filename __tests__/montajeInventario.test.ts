@@ -167,5 +167,14 @@ describe('instalaciones', () => {
       },
     });
     expect(estadoInstalacion(recogida)).toBe('recogida');
+    // Una nota en algo sin recoger («está en la furgo») no es recogerlo.
+    const conNota = parseMontaje('i', {
+      items,
+      marks: {
+        ida: { a: { s: 'ok', at: 1 } },
+        vuelta: { a: { s: 'pending', note: 'en la furgo', at: 2 } },
+      },
+    });
+    expect(estadoInstalacion(conNota)).toBe('montada');
   });
 });
