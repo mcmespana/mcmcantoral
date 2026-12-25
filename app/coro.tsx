@@ -40,7 +40,7 @@ export default function ChoirDeepLink() {
         // ignore
       }
     }
-    router.replace('/cancionero' as any);
+    router.replace('/cancionero');
   }, [code]);
 
   return (

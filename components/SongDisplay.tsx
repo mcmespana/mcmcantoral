@@ -28,6 +28,13 @@ import {
 } from '@/utils/songDisplayBridge';
 import { logger } from '@/utils/logger';
 
+/** Ejecuta `js` en la página de la hoja (web). `Window` no declara `eval`. */
+function evalInFrame(frame: HTMLIFrameElement | null, js: string) {
+  (
+    frame?.contentWindow as (Window & { eval(js: string): unknown }) | null
+  )?.eval(js);
+}
+
 interface SongDisplayProps {
   songHtml: string;
   isLoading: boolean;
@@ -123,7 +130,7 @@ function runScroll(
   if (iframe) {
     try {
       // srcDoc hereda el origen: el documento del iframe es accesible.
-      (iframe.contentWindow as any)?.eval(js);
+      evalInFrame(iframe, js);
     } catch {
       /* noop */
     }
@@ -209,7 +216,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     const js = pedalPageScript(pageRequest.dir, 'pageEdge');
     if (Platform.OS === 'web') {
       try {
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }
@@ -224,7 +231,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     const js = pedalHintScript(pedalHint.text);
     if (Platform.OS === 'web') {
       try {
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }
@@ -265,7 +272,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     if (Platform.OS === 'web') {
       try {
         // srcDoc hereda el origen: el documento del iframe es accesible.
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }
@@ -282,7 +289,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       liveCueTapScript(liveCueTap);
     if (Platform.OS === 'web') {
       try {
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }
@@ -303,7 +310,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     if (!ready || !overlayScript) return;
     if (Platform.OS === 'web') {
       try {
-        (iframeRef.current?.contentWindow as any)?.eval(overlayScript);
+        evalInFrame(iframeRef.current, overlayScript);
       } catch {
         /* noop */
       }
@@ -321,7 +328,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
     const js = readerScript(reader);
     if (Platform.OS === 'web') {
       try {
-        (iframeRef.current?.contentWindow as any)?.eval(js);
+        evalInFrame(iframeRef.current, js);
       } catch {
         /* noop */
       }

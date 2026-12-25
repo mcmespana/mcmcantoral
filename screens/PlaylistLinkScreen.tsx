@@ -46,7 +46,7 @@ export default function PlaylistLinkScreen() {
   const link = [code, offline, coro, live].join('|');
 
   const open = (id: string) =>
-    router.replace(cantoralHref('Repertorio', { id }) as never);
+    router.replace(cantoralHref('Repertorio', { id }));
 
   const run = async () => {
     setError(null);
@@ -59,7 +59,7 @@ export default function PlaylistLinkScreen() {
           throw new Error('Ese directo aún no ha empezado, o ya ha terminado.');
         await choir.joinAsSlave(live);
         h.success();
-        return router.replace(cantoralHref('Categories') as never);
+        return router.replace(cantoralHref('Categories'));
       }
       if (offline || code || coro || live)
         throw new Error('Este enlace no es de una playlist ni de un directo.');
@@ -68,7 +68,7 @@ export default function PlaylistLinkScreen() {
         cantoralHref(
           mine ? 'Repertorio' : 'Repertorios',
           mine ? { id: mine } : undefined,
-        ) as never,
+        ),
       );
     } catch (e) {
       h.error();

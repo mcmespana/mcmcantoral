@@ -1061,7 +1061,7 @@ export function quitarCanal(id: string, cid: string): Change[] {
 
 export function ponerNota(id: string, n: Nota): Change {
   const { id: nid, ...rest } = n;
-  return datos(id, ['notas', nid], clean(rest as unknown as Raw));
+  return datos(id, ['notas', nid], clean(rest as Raw));
 }
 
 export function quitarNota(id: string, nid: string): Change {

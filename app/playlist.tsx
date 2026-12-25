@@ -58,7 +58,7 @@ export default function PlaylistDeepLink() {
         // ignore
       }
     }
-    router.replace('/cancionero' as any);
+    router.replace('/cancionero');
   }, [code, offline, choirId]);
 
   return (

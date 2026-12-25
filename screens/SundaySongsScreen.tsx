@@ -108,7 +108,7 @@ export default function SundaySongsScreen() {
             author: song.author,
             key: song.key,
             capo: song.capo,
-            media: extractSongMedia(song as never) ?? undefined,
+            media: extractSongMedia(song) ?? undefined,
           },
         ],
         currentIndex: 0,
@@ -164,7 +164,7 @@ export default function SundaySongsScreen() {
         date: fecha,
       }).id;
     }
-    const href = cantoralHref('Repertorio', { id, hoja }) as never;
+    const href = cantoralHref('Repertorio', { id, hoja });
     // Desde la playlist, se vuelve a ella en vez de apilar otra.
     if (target && !hoja) router.dismissTo(href);
     else router.replace(href);
