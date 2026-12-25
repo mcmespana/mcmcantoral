@@ -21,6 +21,7 @@ import type { CatalogFiles } from './filesTypes';
 import {
   countSongs,
   diffSongs,
+  DATA_TIMEOUT_FACTOR,
   DOWNLOAD_TIMEOUT_MS,
   mergeNewest,
   parseCatalog,
@@ -197,10 +198,10 @@ export class CatalogStore {
     await files.write(FILE_META, JSON.stringify(meta));
   }
 
-  private async withTimeout<T>(p: Promise<T>): Promise<T> {
+  private async withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new TimeoutError()), this.deps.timeoutMs);
+      timer = setTimeout(() => reject(new TimeoutError()), ms);
     });
     try {
       return await Promise.race([p, timeout]);
@@ -209,12 +210,20 @@ export class CatalogStore {
     }
   }
 
-  /** Lee una ruta con tiempo máximo y reintentos con espera creciente. */
-  private async readRemote(path: string): Promise<unknown> {
+  /**
+   * Lee una ruta con tiempo máximo y reintentos con espera creciente.
+   *
+   * `heavy` (los `/data`): más tiempo y, si se agota, no se reintenta. Una
+   * lectura de Firebase no se puede cancelar: con cobertura mala, cada
+   * reintento bajaba el cantoral entero OTRA vez encima del que aún venía.
+   */
+  private async readRemote(path: string, heavy = false): Promise<unknown> {
+    const ms = this.deps.timeoutMs * (heavy ? DATA_TIMEOUT_FACTOR : 1);
     for (let attempt = 0; ; attempt += 1) {
       try {
-        return await this.withTimeout(this.deps.remote.read(path));
+        return await this.withTimeout(this.deps.remote.read(path), ms);
       } catch (e) {
+        if (heavy && e instanceof TimeoutError) throw e;
         const delay = retryDelay(attempt);
         if (delay === null) throw e;
         await this.deps.sleep(delay);
@@ -233,7 +242,7 @@ export class CatalogStore {
     if (!shouldCheck(this.state.lastCheckAt, now, again)) {
       return Promise.resolve({ status: 'skipped' });
     }
-    this.refreshPromise = this.doRefresh().finally(() => {
+    this.refreshPromise = this.doRefresh(!!opts.force).finally(() => {
       this.refreshPromise = null;
     });
     return this.refreshPromise;
@@ -267,7 +276,7 @@ export class CatalogStore {
     return this.refresh({ force: true });
   }
 
-  private async doRefresh(): Promise<RefreshResult> {
+  private async doRefresh(force: boolean): Promise<RefreshResult> {
     await this.init();
     this.set({ checking: true });
     try {
@@ -276,8 +285,14 @@ export class CatalogStore {
       const remoteDates = await Promise.all(
         CATALOG_NODES.map((n) => this.readRemote(`${NODE_PATHS[n]}/updatedAt`)),
       );
-      const pending = CATALOG_NODES.filter((n, i) =>
-        shouldDownload(current[n]?.updatedAt ?? 0, remoteDates[i]),
+      const pending = CATALOG_NODES.filter(
+        (n, i) =>
+          shouldDownload(current[n]?.updatedAt ?? 0, remoteDates[i]) &&
+          // Uno rechazado no se vuelve a bajar hasta que publiquen otro (o
+          // hasta que alguien tire para actualizar).
+          (force ||
+            n !== 'songs' ||
+            toMs(remoteDates[i]) !== this.rejectedSongsAt),
       );
       if (pending.length === 0) {
         this.set({
@@ -291,7 +306,7 @@ export class CatalogStore {
       let rejected: string | null = null;
       const applied: CatalogNodeName[] = [];
       for (const node of pending) {
-        const data = await this.readRemote(`${NODE_PATHS[node]}/data`);
+        const data = await this.readRemote(`${NODE_PATHS[node]}/data`, true);
         if (data === null || data === undefined) continue;
         if (node === 'songs') {
           const meta = (await this.readRemote('songs/meta').catch(

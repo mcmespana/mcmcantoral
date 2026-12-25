@@ -25,6 +25,8 @@ import { songTitle } from '@/utils/songTitle';
 export const CHECK_INTERVAL_MS = 15 * 60 * 1000;
 /** Tiempo máximo de una descarga antes de darla por perdida. */
 export const DOWNLOAD_TIMEOUT_MS = 20_000;
+/** Los `/data` (el cantoral son ~460 KB) tienen 6 veces más: 2 minutos. */
+export const DATA_TIMEOUT_FACTOR = 6;
 /** Esperas entre reintentos: 1, 3 y 9 s. */
 export const RETRY_DELAYS_MS = [1000, 3000, 9000];
 /** Un catálogo nuevo con menos de esta fracción de canciones se rechaza. */

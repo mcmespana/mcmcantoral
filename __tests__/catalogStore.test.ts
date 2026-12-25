@@ -380,3 +380,54 @@ describe('cantoral que llega por la wifi del coro', () => {
     expect(store.getState().catalog?.songs?.updatedAt).toBe(T2);
   });
 });
+
+describe('no bajar el cantoral más veces de la cuenta', () => {
+  const reads = (remote: { read: jest.Mock }) =>
+    remote.read.mock.calls.filter(([p]) => p === 'songs/data').length;
+
+  it('uno rechazado no se vuelve a bajar al volver a la app, salvo forzando', async () => {
+    let now = T2;
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2, 'songs/data': {} },
+      now: () => now,
+    });
+    expect((await store.refresh()).status).toBe('rejected');
+    now += 60 * 60_000;
+    expect((await store.refresh()).status).toBe('unchanged');
+    expect(reads(remote)).toBe(1);
+    expect((await store.refresh({ force: true })).status).toBe('rejected');
+    expect(reads(remote)).toBe(2);
+  });
+
+  it('si la descarga no llega a tiempo no se pide otra encima', async () => {
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2 },
+    });
+    const read = remote.read.getMockImplementation()!;
+    remote.read.mockImplementation((p) =>
+      p === 'songs/data' ? new Promise(() => {}) : read(p),
+    );
+    expect((await store.refresh()).status).toBe('offline');
+    expect(reads(remote)).toBe(1);
+  });
+
+  it('un error de red de verdad sí se reintenta', async () => {
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2, 'songs/data': songs(5) },
+    });
+    const read = remote.read.getMockImplementation()!;
+    let failed = false;
+    remote.read.mockImplementation(async (p) => {
+      if (p === 'songs/data' && !failed) {
+        failed = true;
+        throw new Error('red');
+      }
+      return read(p);
+    });
+    expect((await store.refresh()).status).toBe('updated');
+    expect(reads(remote)).toBe(2);
+  });
+});
