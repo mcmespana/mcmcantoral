@@ -923,7 +923,8 @@ export function statsOf(m: Montaje, trip: Trip, items = tripItems(m, trip)) {
   return s;
 }
 
-/** «Faltan 14 · 2 no encontrados · 1 no se lleva»; si no falta nada, «Todo cogido». */
+/** «Faltan 14 · 2 no encontrados · 1 no se lleva»; si no falta nada, «Todo
+ *  cogido» (con algo cogido solo en parte, «1 a medias»). */
 export function summaryLine(s: TripStats, trip: Trip): string {
   if (s.total === 0) return 'Aún no hay material';
   const parts: string[] = [];
@@ -939,7 +940,13 @@ export function summaryLine(s: TripStats, trip: Trip): string {
     );
   }
   if (!s.pending && !s.lost) {
-    parts.unshift(trip === 'ida' ? 'Todo cogido' : 'Todo recogido');
+    parts.unshift(
+      s.partial
+        ? `${s.partial} a medias`
+        : trip === 'ida'
+          ? 'Todo cogido'
+          : 'Todo recogido',
+    );
   }
   return parts.join(' · ');
 }

@@ -5,7 +5,9 @@
  * key UNA sola vez, aunque `set()` se reintente varias.
  */
 import { push, set } from 'firebase/database';
+import { __setNetworkState } from '@/__mocks__/expo-network';
 import { pushWithRetry, setWithRetry } from '@/services/firebaseWrites';
+import { isOfflineError } from '@/utils/networkErrors';
 
 jest.useFakeTimers();
 
@@ -88,5 +90,33 @@ describe('setWithRetry', () => {
     await runAllTimers(setWithRetry('app/config', { enabled: true }));
 
     expect(set).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('sin red', () => {
+  beforeEach(() => {
+    // Así se comporta RTDB sin conexión: la promesa no termina nunca.
+    (set as jest.Mock).mockReturnValue(new Promise(() => {}));
+    __setNetworkState({ isConnected: false, isInternetReachable: false });
+  });
+  afterEach(() =>
+    __setNetworkState({ isConnected: true, isInternetReachable: true }),
+  );
+
+  it.each([
+    ['push', () => pushWithRetry('songs/solicitudes', { a: 1 })],
+    ['set', () => setWithRetry('app/config', { a: 1 })],
+  ])('%s falla al momento, sin dejar la escritura en cola', async (_n, f) => {
+    let error: unknown = null;
+    f().catch((e: unknown) => (error = e));
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(isOfflineError(error)).toBe(true);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('lo que nadie espera (`sinPrisa`) se queda en cola', async () => {
+    void pushWithRetry('songs/fallitos', { a: 1 }, { sinPrisa: true });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(set).toHaveBeenCalledTimes(1);
   });
 });

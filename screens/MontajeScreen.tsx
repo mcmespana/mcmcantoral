@@ -113,7 +113,8 @@ function MontajeBody({ id }: { id: string }) {
   const [ordering, setOrdering] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
-  const { montaje, meta, actions, online, pending, ready } = useMontaje(id);
+  const { montaje, meta, actions, online, synced, pending, ready } =
+    useMontaje(id);
   const list = useMontajes();
   const { me, people: pool, remember, setMe } = useTechMe();
   const [whoOpen, setWhoOpen] = useState(false);
@@ -200,8 +201,10 @@ function MontajeBody({ id }: { id: string }) {
   const title = meta?.title ?? 'Montaje';
   const screenOptions = <Stack.Screen options={{ title }} />;
 
-  if (!montaje) {
-    const gone = ready && online && !meta;
+  // Borrado por otro: sus datos llegan vacíos (no «sin datos»), así que se
+  // mira el índice; si no, se quedaba abierto un montaje en blanco.
+  const gone = ready && online && synced && !meta;
+  if (!montaje || gone) {
     return (
       <View style={styles.center}>
         {screenOptions}

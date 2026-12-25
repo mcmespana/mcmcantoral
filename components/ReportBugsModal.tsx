@@ -61,10 +61,12 @@ export default function ReportBugsModal({
   const [bugDescription, setBugDescription] = useState('');
   const [kind, setKind] = useState<LineFaultKind>('acorde');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const handleSubmit = async () => {
     if (!line && !bugDescription.trim()) return;
     setIsSubmitting(true);
+    setFailed(false);
     try {
       const category = firebaseCategory
         ? getCategoryFromFirebaseCategory(firebaseCategory)
@@ -95,6 +97,7 @@ export default function ReportBugsModal({
       if (onSuccess) onSuccess();
     } catch (error) {
       logger.error('Error submitting bug report:', error);
+      setFailed(true);
     } finally {
       setIsSubmitting(false);
     }
@@ -103,6 +106,7 @@ export default function ReportBugsModal({
   const handleClose = () => {
     setBugDescription('');
     setKind('acorde');
+    setFailed(false);
     onClose();
   };
 
@@ -187,6 +191,15 @@ export default function ReportBugsModal({
           {bugDescription.length}/500
         </Text>
 
+        {failed ? (
+          <Text
+            style={[styles.failed, { color: t.danger }]}
+            accessibilityLiveRegion="polite"
+          >
+            No se pudo enviar. Comprueba la conexión e inténtalo de nuevo.
+          </Text>
+        ) : null}
+
         {/* Botón principal */}
         <AppPrimaryButton
           label={isSubmitting ? 'Enviando…' : 'Enviar'}
@@ -248,6 +261,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
     marginTop: 6,
     marginBottom: 20,
+  },
+  failed: {
+    ...typography.caption,
+    marginBottom: 12,
   },
   submitBtn: {
     marginBottom: 4,
