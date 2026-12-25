@@ -9,11 +9,18 @@ import {
   SelectedSongsProvider,
   useSelectedSongs,
 } from '@/contexts/SelectedSongsContext';
+import { useRowVoicing } from '@/hooks/useRowVoicing';
 import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
 import { repertoriosStore, type Repertorio } from '@/services/repertorios';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 
 jest.mock('@/utils/analytics', () => ({ trackEvent: jest.fn() }));
+jest.mock('@/contexts/SettingsContext', () => ({
+  useSettings: () => ({ settings: { notation: 'EN' } }),
+}));
+jest.mock('@/contexts/LiveContext', () => ({
+  useLive: () => ({ prefs: { inst: [] } }),
+}));
 const mockOpened: { filename: string; currentIndex?: string }[] = [];
 jest.mock('@/utils/cantoralNavigation', () => ({
   openCantoral: (_: string, p: never) => mockOpened.push(p),
@@ -72,15 +79,28 @@ it('subir el tono de la que cierra no toca el de la que abre', async () => {
   expect(tones()).toEqual([2, 0, 0, 7]);
   await act(async () => sel.current.setCapoOverride('a', 3, 0));
   await act(async () =>
-    sel.current.setPart('a', 'piano', { transpose: 1, capo: 0 }, 1),
+    sel.current.setPart('a', 'teclado', { transpose: 1, capo: 0 }, 1),
   );
   expect(sel.current.getSelectedSong('a', 1)?.capoOverride).toBeNull();
   expect(sel.current.getParts('a', 0)).toBeUndefined();
-  expect(sel.current.getParts('a', 1)?.piano?.transpose).toBe(1);
+  expect(sel.current.getParts('a', 1)?.teclado?.transpose).toBe(1);
 });
 
 it('tocar la que cierra abre esa, y no la que abre', async () => {
   const { result } = await renderHook(() => useOpenRepertorio());
   await act(async () => result.current(REP, 3));
   expect(mockOpened.at(-1)).toMatchObject({ filename: 'a', currentIndex: '2' });
+});
+
+it('en la lista, cada fila dice su tono', async () => {
+  const { result } = await renderHook(() =>
+    useRowVoicing(
+      [2, 5].map((transpose) => ({ filename: 'a', key: 'C', transpose })),
+    ),
+  );
+  const labels = Array.from(result.current.values()).map((r) => r?.label);
+  expect(labels).toEqual([
+    expect.stringContaining('D'),
+    expect.stringContaining('F'),
+  ]);
 });

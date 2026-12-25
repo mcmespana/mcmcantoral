@@ -239,7 +239,7 @@ export default function RepertorioScreen() {
   const infoOf = (it: RepertorioSongItem, number: number): SongRowInfo => {
     const song = reps.findSong(it);
     const title = cleanSongTitle(songTitle(it.filename, song?.title, it.title));
-    const vo = voicings.get(it.filename);
+    const vo = voicings[number - 1];
     const l = leads.get(it.filename);
     return {
       number,
