@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 22:20 — Caza de bugs (4): cambios de canciones sin red y tonos raros
+
+- **Los cambios de canciones sin enviar se perdían** con la sesión caducada y sin red, o al guardar dos a la vez: la cola solo descarta lo que el
+  cantoral rechaza de verdad (`services/songEditorService.ts`).
+- **«Quitar de la nube» podía borrar la playlist de otro coro** si el código había caducado y se había vuelto a dar (`codeReused`,
+  `services/repertorios/share.ts`).
+- **Cambiar el tono con un corchete raro** (`[la-]`, `[vamos]`) daba la pantalla de error: ahora se deja como está y se transporta el resto. `[C-D]`
+  mueve todos sus acordes, no solo el primero (`utils/transposeSong.ts`; lo usan la hoja, el PDF y «Dejar este tono en el cantoral»).
+- **El editor repetía la cabecera** (dos `{key:}`) si había una línea en blanco o un comentario por medio, y guardaba «Fadd9» como «Fdd9».
+- «CM7» ya no se lee como Do menor. Partituras: `transposeAbc` conserva el modo (`K:Ddor`) y no toca `[V:…]` ni comentarios, y el aviso de tono
+  acierta con cejilla 5.
+- Solo JS.
+
 ## 2026-12-25 17:45 — Acordes de paso, `[(Em)]`
 
 - Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»

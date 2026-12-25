@@ -20,6 +20,7 @@ import { ListSync } from '@/services/repertorios/sync';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 import {
   fetchCloudPlaylist,
+  deleteCloudPlaylist,
   uploadCloudPlaylist,
 } from '@/services/cloudPlaylistService';
 import {
@@ -185,6 +186,46 @@ describe('la del coro', () => {
     expect(removeChoirPlaylist).toHaveBeenLastCalledWith('castellon', '9999');
     expect(store.get('r1')!.link).toBeNull();
     expect(store.get('r1')!.items).toHaveLength(3);
+  });
+
+  describe('quitarla de la nube cuando el código ya es de otra', () => {
+    const remote = { createdAt: 100, updatedAt: 900, choirId: 'castellon' };
+    beforeEach(async () => {
+      store.create(list());
+      await sync.upload('r1', who, { choir: coro });
+    });
+
+    it('la que puso otro coro al caducar la mía se queda', async () => {
+      fetchRemote.mockResolvedValue({
+        ...remote,
+        choirId: 'burgos',
+        ownerDeviceId: 'otro',
+      });
+      await sync.takeDown('r1', who);
+      expect(deleteCloudPlaylist).not.toHaveBeenCalled();
+      // La del coro propio apuntaba a la de otros: esa sí sobra.
+      expect(removeChoirPlaylist).toHaveBeenCalledWith('castellon', '4321');
+      expect(store.get('r1')!.link).toBeNull();
+    });
+
+    it('una estrenada después de la mía en el mismo coro, también', async () => {
+      fetchRemote.mockResolvedValue({
+        ...remote,
+        createdAt: 800,
+        ownerDeviceId: 'otro',
+      });
+      await sync.takeDown('r1', who);
+      expect(deleteCloudPlaylist).not.toHaveBeenCalled();
+      expect(removeChoirPlaylist).not.toHaveBeenCalled();
+      expect(store.get('r1')!.link).toBeNull();
+    });
+
+    it('la mía, aunque la haya retocado alguien del coro, se quita', async () => {
+      fetchRemote.mockResolvedValue({ ...remote, ownerDeviceId: 'otro' });
+      await sync.takeDown('r1', who);
+      expect(deleteCloudPlaylist).toHaveBeenCalledWith('4321');
+      expect(removeChoirPlaylist).toHaveBeenCalledWith('castellon', '4321');
+    });
   });
 
   it('sin conexión se dice y no se pierde nada', async () => {
