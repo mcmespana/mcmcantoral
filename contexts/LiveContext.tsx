@@ -882,6 +882,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       transportsRef.current.includes('cloud') && choir.mode !== 'off',
     cloudNode: !!choir.session,
     cloudApuntes: extras.apuntes,
+    cloudSessionId: extras.state?.sessionId ?? null,
     deviceId: choir.deviceId,
   });
 
