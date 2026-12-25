@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:46 — Área técnica: dar de alta y revisar, con menos toques
+
+- **Alta**: al elegir el tipo, categorías y tipos se pliegan en una fila
+  («XLR · Cambiar»), y largo y cantidad quedan a la vista. Al añadir sale un
+  aviso con «Deshacer» (antes no se veía que hubiera pasado nada). Sin decir
+  qué es, no deja añadir. El nombre va detrás de la cantidad.
+- **Revisar, elegir sitio**: cada lugar y cada caja dicen cuántas cosas tienen
+  y cuándo se revisaron por última vez.
+- **Revisar un sitio**: «Está todo» / «Lo demás está» marca de golpe lo que
+  queda (con «Deshacer»); un filtro deja solo lo que falta por marcar; con
+  todo marcado, el botón principal pasa a ser «Cerrar».
+
 ## 2026-12-25 15:01 — Editar una canción en la web
 
 - **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
