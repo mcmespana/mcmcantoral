@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 16:10 — Caza de bugs (2): la misma canción dos veces, y los apuntes
+
+- **Una canción que abre y cierra un bloque** ya es dos en todas partes (`turnOf` e `indexOfTurn`, `utils/atrilList.ts`): el Atril enseñaba y
+  cambiaba el tono de la otra, tocar la que cierra abría la primera, saltar de una a otra dejaba la letra en blanco, quitar o mover una se
+  llevaba la otra de la lista guardada, y el coro veía el sitio y el tono de la primera.
+- **Apuntes**: cerrar la app a media escritura o tener otra pestaña abierta ya no los borra (`services/apuntes/store.ts`). Lo que se escribe
+  siguiendo un directo se queda en su canción aunque quien dirige pase a otra. Cambiar el texto de uno perdido no lo cuelga de otra línea, y el
+  segundo en la misma línea no sale con el texto del primero.
+- **«Empezar» con la primera canción fuera de este cantoral** daba error: empieza por la primera que sí está.
+- **«Avisar de un error» en una canción con puntos en el título** no se mandaba (`components/ReportBugsModal.tsx`).
+- **Terminar un directo abierto por un enlace** dejaba puesto «tu coro está en directo» (`services/choirDirectoryService.ts`).
+- Solo JS.
+
 ## 2026-12-25 15:49 — Accesibilidad: contraste, zonas de toque y letra grande
 
 - «Añadir» y «Quitar» al deslizar una canción se leen: con los verdes y rojos
