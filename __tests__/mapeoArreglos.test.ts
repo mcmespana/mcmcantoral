@@ -160,6 +160,49 @@ describe('volver a importar', () => {
   });
 });
 
+describe('volver a importar con nombres repetidos', () => {
+  const doc = (filas: string) =>
+    leerMapeo(`| # | Origen | Destino | Canal Mesa | Medio |
+| - | - | - | - | - |
+${filas}`);
+  const crear = (filas: string) => {
+    const meta = { id: 'm', title: 'M', archived: false };
+    const cambios = crearMapeo(
+      { ...meta, createdAt: 0, updatedAt: 0 },
+      doc(filas),
+    );
+    return aplicar({}, cambios);
+  };
+  const estados = (raw: unknown, filas: string) => {
+    const r = aplicar(
+      raw,
+      reemplazarContenido('m', parseMapeo('m', raw), doc(filas)),
+    );
+    const m = parseMapeo('m', r);
+    return m.canales.map((c) => m.estado[c.id]?.s);
+  };
+
+  it('dos canales que se llaman igual no se quedan los dos con lo del último', () => {
+    const filas = `| 1 | Coro | QU-PAC | IP1 | SM58 |
+| 2 | Coro | QU-PAC | IP2 | SM58 |`;
+    let raw = crear(filas);
+    raw = aplicar(raw, [
+      marcar('m', 's1c1', 'falla', 1, 'DP'),
+      marcar('m', 's1c2', 'ok', 1, 'DP'),
+    ]);
+    expect(estados(raw, filas)).toEqual(['falla', 'ok']);
+    // Si una fila nueva se mete en medio, el nuevo entra sin marca.
+    expect(
+      estados(
+        raw,
+        `| 1 | Coro | QU-PAC | IP1 | SM58 |
+| 2 | Coro | QU-PAC | IP9 | SM58 |
+| 3 | Coro | QU-PAC | IP2 | SM58 |`,
+      ),
+    ).toEqual(['falla', undefined, 'ok']);
+  });
+});
+
 describe('lo que no cuadra', () => {
   const h = (p: Partial<Hallazgo>): Hallazgo => ({
     id: 'x',
