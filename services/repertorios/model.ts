@@ -340,7 +340,8 @@ function parseItem(raw: unknown): RepertorioItem | null {
   if (str(r.title)) item.title = str(r.title);
   if (str(r.key)) item.key = str(r.key);
   if (str(r.baseKey)) item.baseKey = str(r.baseKey);
-  if (typeof r.capo === 'number' && r.capo > 0) item.capo = r.capo;
+  // El 0 cuenta: es «sin cejilla» en una canción que la lleva.
+  if (typeof r.capo === 'number' && r.capo >= 0) item.capo = r.capo;
   if (typeof r.transpose === 'number' && r.transpose !== 0) {
     item.transpose = r.transpose;
   }

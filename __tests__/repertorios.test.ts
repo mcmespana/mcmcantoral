@@ -90,6 +90,18 @@ describe('selección ⇄ repertorio', () => {
   });
 });
 
+it('«sin cejilla» llega también a quien recibe la lista', () => {
+  // La canción lleva cejilla 2 en el cantoral y aquí se toca sin ella.
+  const mine = rep();
+  mine.items = [{ category: 'n', filename: 'b.cho', capo: 0 }];
+  const theirs = fromShared(JSON.parse(JSON.stringify(toShareFields(mine))), {
+    id: 'r2',
+    now: 1,
+    source: undefined,
+  });
+  expect(toSelection(theirs!)[0].capoOverride).toBe(0);
+});
+
 describe('una canción que suena dos veces (abre y cierra el bloque)', () => {
   const twice = (): Repertorio => ({
     ...rep(),
