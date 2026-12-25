@@ -6,10 +6,8 @@
  */
 import { act, renderHook } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
-import {
-  IMMERSIVE_HIDE_MS,
-  useImmersiveChrome,
-} from '@/hooks/useImmersiveChrome';
+import { useImmersiveChrome } from '@/hooks/useImmersiveChrome';
+import { IMMERSIVE_HIDE_MS } from '@/utils/readerScript';
 
 jest.mock('react-native-reanimated', () => ({
   useSharedValue: (v: number) => ({ get: () => v, set: () => {} }),
