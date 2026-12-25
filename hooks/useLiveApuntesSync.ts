@@ -4,10 +4,11 @@
  *  - **Quien dirige** publica al empezar o entrar TODOS los compartibles de
  *    las canciones del repertorio y luego solo lo que cambia (altas, cambios
  *    y bajas), escuchando el almacén. Quitar una canción de la lista no es
- *    una baja: solo lo es borrar el apunte o pasarlo a «Solo yo». También quita del nodo lo que borró
- *    entre un directo y otro (`planApuntesPublish` con lo borrado). A la nube,
- *    solo cuando ya ha llegado el nodo de ESTE directo: antes no se sabe qué
- *    hay, y se pisaba lo más nuevo de otra persona. La wifi no espera.
+ *    una baja: solo lo es borrar el apunte o pasarlo a «Solo yo». También
+ *    quita del nodo lo que borró entre un directo y otro (`planApuntesPublish`
+ *    con lo borrado). A la nube, solo cuando ya ha llegado el nodo de ESTE
+ *    directo: antes no se sabe qué hay, y se pisaba lo más nuevo de otra
+ *    persona. La wifi no espera.
  *  - **Todos** (quien sigue y quien dirige) guardan en su aparato lo que hay
  *    en el directo: lo de otros que dirigen, lo de directos anteriores que el
  *    nodo del coro guarda (`keepsApuntes`). Lo que quien dirige borra
@@ -72,8 +73,9 @@ export function useLiveApuntesSync({
   deviceId,
 }: LiveApuntesSync): void {
   /**
-   * Quien dirige: lo publicado en este directo, por cada camino, y las canciones que han pasado
-   * por su lista (las que se quitan no se llevan sus apuntes).
+   * Quien dirige: lo publicado en este directo, por cada camino, y las
+   * canciones que han pasado por su lista (las que se quitan no se llevan sus
+   * apuntes).
    */
   const publishedRef = useRef<{
     sessionId: string | null;
