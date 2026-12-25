@@ -389,15 +389,15 @@ export const useChoirSession = (): ChoirSessionContextValue => {
       session: null,
       overrideTranspose: null,
       deviceId: '',
-      startAsMaster: noop as any,
-      joinAsSlave: noop as any,
-      joinAsMaster: noop as any,
+      startAsMaster: noop,
+      joinAsSlave: noop,
+      joinAsMaster: noop,
       isOwner: false,
       leave: noop,
       publishCurrent: noop,
       publishPlaylist: noop,
       setOverrideTranspose: () => {},
-      changeCode: noop as any,
+      changeCode: noop,
     };
   }
   return ctx;

@@ -22,5 +22,5 @@ export default function PantallaCompleta() {
     if (!isLoadingSettings) setSettings({ readerMode: true });
   }, [isLoadingSettings, setSettings]);
   if (!settings.readerMode) return null;
-  return <Redirect href={cantoralHref('SongDetail', params) as never} />;
+  return <Redirect href={cantoralHref('SongDetail', params)} />;
 }

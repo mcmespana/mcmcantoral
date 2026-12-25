@@ -355,7 +355,7 @@ export function buildSongList(
     // Las suyas y las que otras categorías le prestan (`alsoIn`), cada una
     // con su categoría de casa (`02-datos-offline.md` §4).
     const inCategory = songsForCategory<Song>(
-      songsData as unknown as Parameters<typeof songsForCategory>[0],
+      songsData as Parameters<typeof songsForCategory>[0],
       categoryKey,
     );
     const songsWithNumericPart = inCategory.map((song) => {

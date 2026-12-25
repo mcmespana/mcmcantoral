@@ -289,7 +289,7 @@ export function watchPublicLive(
     onValue(
       nodeRef(key, 'state'),
       (snap) => {
-        const v = snap.val() as unknown;
+        const v = snap.val();
         feed.state =
           v && typeof v === 'object' && 'seq' in (v as object)
             ? (v as LiveState)
@@ -302,7 +302,7 @@ export function watchPublicLive(
     onValue(
       nodeRef(key, 'current'),
       (snap) => {
-        const v = snap.val() as unknown;
+        const v = snap.val();
         feed.current =
           v && typeof v === 'object' && 'filename' in (v as object)
             ? (v as ChoirCurrentSong)
@@ -315,7 +315,7 @@ export function watchPublicLive(
     onValue(
       nodeRef(key, 'expiresAt'),
       (snap) => {
-        const v = snap.val() as unknown;
+        const v = snap.val();
         feed.expiresAt = typeof v === 'number' ? v : null;
         seen.expiresAt = true;
         emit();
