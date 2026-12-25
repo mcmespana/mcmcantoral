@@ -26,6 +26,7 @@
  * prueba. Lógica PURA (`__tests__/abcToneCheck.test.ts`).
  */
 import { transposeAbc } from '@/utils/abcCompose';
+import { passingChord } from '@/utils/chordNotation';
 
 const LETTER_PC: Record<string, number> = {
   C: 0,
@@ -185,7 +186,7 @@ function chordInfo(
   chord: string,
 ): { root: number; q: 'maj' | 'min' | 'dim' | 'any' } | null {
   const m = /^([A-G])([#b]?)(.*)$/.exec(
-    chord.replace(/♯/g, '#').replace(/♭/g, 'b'),
+    (passingChord(chord) ?? chord).replace(/♯/g, '#').replace(/♭/g, 'b'),
   );
   if (!m) return null;
   const rest = m[3].split('/')[0];
