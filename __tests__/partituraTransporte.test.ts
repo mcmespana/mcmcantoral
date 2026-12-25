@@ -118,13 +118,14 @@ const TUNES = {
 };
 
 describe.each(Object.entries(TUNES))('una partitura %s', (_name, abc) => {
-  // Por el camino corto, para no irse de octava: 7 arriba es 5 abajo.
+  // Por el camino corto, para no irse de octava: 7 arriba es 5 abajo. Seis
+  // son lo mismo por los dos lados: van hacia donde se pide.
   it.each([
     [1, 1],
     [2, 2],
     [3, 3],
     [5, 5],
-    [6, -6],
+    [6, 6],
     [7, -5],
     [-1, -1],
     [-4, -4],
@@ -135,9 +136,7 @@ describe.each(Object.entries(TUNES))('una partitura %s', (_name, abc) => {
     expect(heard(out)).toEqual(heard(abc).map((n) => n + moved));
     expect(chordPcs(out)).toEqual(chordPcs(abc, asked));
     expect(rhythm(out)).toBe(rhythm(abc));
-    // Volver atrás suena como al principio (con ±6, media octava, no
-    // hay camino corto: va siempre hacia abajo).
-    if (moved === -6) return;
+    // Volver atrás suena como al principio.
     expect(heard(transposeAbc(out, -moved))).toEqual(heard(abc));
   });
 
