@@ -12,6 +12,7 @@ utils/songDocumentBundle.ts
 utils/songDisplayBridge.ts
 utils/chordNotation.ts
 utils/transposeKey.ts
+utils/transposeSong.ts
 utils/arrangements.ts
 utils/songTags.ts
 utils/chordProLint.ts

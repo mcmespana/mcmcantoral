@@ -381,7 +381,8 @@ const semis = (n: number) =>
  *
  * Antes de proponer moverla se miran sus **notas**: si ya casan con el tono
  * de los acordes tan bien como con su armadura, lo que está mal es el `K:`
- * (se copió de un `{key:}` equivocado), no la música. Y si su armadura es
+ * (se copió de un `{key:}` equivocado), no la música (salvo que esté justo lo
+ * que sube la cejilla). Y si su armadura es
  * la del `{key:}` pero los acordes dicen otro, no se adivina: se pide mirar.
  */
 export function abcToneCheck(
@@ -403,13 +404,17 @@ export function abcToneCheck(
   let action: ToneAction = 'none';
   if (off !== 0) {
     const pcs = abcNotePcs(abc, wk.major);
-    if (pcs.length && fit(pcs, ref.major) >= fit(pcs, wk.major)) {
+    const better = fit(pcs, ref.major) - fit(pcs, wk.major);
+    // Con pocas notas distintas casa igual con los dos tonos: si está justo
+    // lo que sube la cejilla, está escrita en lo que suena.
+    const sounding = c > 0 && off === wrap12(c);
+    if (pcs.length && (better > 0 || (better === 0 && !sounding))) {
       action = 'armadura';
     } else if (ref.keyMismatch && wk.major === ref.declared) {
       action = 'mirar-tono';
     } else {
       action = 'transpose';
-      if (c && off === wrap12(c)) reasons.push('sonando');
+      if (sounding) reasons.push('sonando');
       if (off === 2) reasons.push('sib');
       if (c && off === wrap12(c + 2)) reasons.push('sonando+sib');
       if (off === -3) reasons.push('mib');

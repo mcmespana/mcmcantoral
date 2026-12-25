@@ -12,6 +12,7 @@ import { formatDuration, parseDuration } from './songCategories';
 import { Key, ChordProParser, Song } from 'chordsheetjs';
 import { logger } from '@/utils/logger';
 import { convertChord, Notation } from './chordNotation';
+import { transposeSong } from './transposeSong';
 import { baseKey, transposeKey } from './transposeKey';
 import { preprocessArrangements } from './arrangements';
 import { markFoldedEnvs } from './songFold';
@@ -672,7 +673,9 @@ export function buildSongDocument(
   const c = themeVarsFor(s.isDark, s.sheetTheme);
 
   const songForFormatting: Song =
-    currentTranspose !== 0 ? baseSong.transpose(currentTranspose) : baseSong;
+    currentTranspose !== 0
+      ? transposeSong(baseSong, currentTranspose)
+      : baseSong;
 
   const model = buildSheet(songForFormatting, { notation });
   // El mapa va siempre en el HTML (oculto si el ajuste está apagado): así
