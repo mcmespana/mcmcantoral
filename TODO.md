@@ -45,13 +45,11 @@
       `/cancionero/pantalla-completa` se queda solo como puente de enlaces
       que abre la canción en «Solo la letra». El ▶ no sale si no hay nada
       que desplazar.
-- [ ] **Directo: mejoras pensadas, no hechas antes de Villancicos** (no se
-      toca el directo a 4 días del 19/12 sin poder probarlo con dos
-      aparatos): (1) una tira «Sin conexión · sigues donde ibas» para quien
-      sigue cuando se cae la red, en vez de que solo cambie el punto;
-      (2) que «Por libre» se vea siempre mientras lo estás, no solo al
-      pulsarlo; (3) cabecera de la consola del maestro en iPad con la
-      siguiente canción y el contador de gente siguiendo a la vista.
+- [x] **Directo: «Sin conexión», «Libre» siempre a la vista y cabecera de la
+      consola** (hecho el 25/12/2026, solo mirado en la web). **Falta
+      probarlo con dos aparatos**: cortar la red a quien sigue y a quien
+      dirige, volver, y llevar la app a segundo plano y traerla (no debe
+      salir un «Sin conexión» falso).
 - [ ] **Próxima build nativa**: barra de estado clara desde el arranque en
       iOS (`ios.infoPlist.UIStatusBarStyle: UIStatusBarStyleLightContent` en
       `app.json`). En JS ya sigue el tema de la app (`Appearance

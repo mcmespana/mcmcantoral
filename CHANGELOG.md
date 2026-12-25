@@ -13,6 +13,20 @@
   pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
 - Solo JS.
 
+## 2026-12-25 11:12 — Directo: si se cae la red, se dice
+
+- Al perder internet en un directo **no avisaba nadie**: la sesión sigue en
+  memoria y la app creía tener nube. Ahora lo dice el propio cliente de
+  Firebase (`hooks/useCloudUp.ts`, `.info/connected`), tras unos segundos para
+  no asustar con un corte de un momento. Quien sigue lee «Sin conexión ·
+  Sigues donde ibas»; quien dirige, «Tus cambios no llegan».
+- **«Libre» y «Sin red» también en «Solo la letra»** y en el iPad de quien
+  dirige: una pestaña en el borde, sin mover la letra. Tocar «Libre» vuelve al
+  directo.
+- **Consola del maestro**: arriba, el código entero (salía «Diriges · cód…»),
+  cuántos te siguen y la siguiente canción.
+- **Equipo base**: el título ya no se parte a media palabra.
+
 ## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
 
 - «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
