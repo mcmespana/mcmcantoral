@@ -3,10 +3,13 @@
 // Sentry el PRIMERO de todos los imports: se arranca como efecto de cargar el
 // módulo, así que cuanto antes se importe, más crashes de arranque captura.
 // Sin `EXPO_PUBLIC_SENTRY_DSN` no hace absolutamente nada (D-15: apagado).
+// Con `inlineRequires` un import con nombre no se ejecuta hasta que se usa, así
+// que lo que corre al arrancar va en `@/utils/arranque`, sin nombre.
+import '@/utils/arranque';
 import { wrapRoot } from '@/utils/sentry';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { registerBackgroundOta } from '@/services/backgroundOta'; // defineTask al cargar el bundle
+import { registerBackgroundOta } from '@/services/backgroundOta';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {

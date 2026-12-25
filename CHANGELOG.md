@@ -4,6 +4,18 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 22:05 — Rendimiento: arranque, listas, directo y datos
+
+- **Arranque**: cada módulo se ejecuta la primera vez que se usa, no al abrir la app (`inlineRequires`, `metro.config.js`). Lo que tiene que
+  correr al arrancar va en `utils/arranque.ts`; lo vigila `__tests__/arranqueImports.test.ts`. En web (móvil simulado), de 3,4 a 3,2 s.
+- **Web**: los bundles con hash ya guardados no se vuelven a pedir en cada visita (`public/sw.js`).
+- **Directo**: cada móvil que sigue late cada 30 s, y cada latido repintaba el directo entero en todos. Ahora los latidos se aplican como
+  mucho cada 15 s y lo demás (canción, avisos, quién entra) al momento (`utils/liveSessionDiff.ts`).
+- **Lista de canciones**: «mi coro» se lee del móvil una vez para toda la app, no una por canción (en web, de 39 lecturas al abrir la lista a 1).
+- **Catálogo**: si la descarga no llega a tiempo ya no se pide otra encima (hasta 4 × 460 KB con mala cobertura): tiene 2 minutos y un
+  intento. Un cantoral publicado roto no se vuelve a bajar hasta que haya otro, salvo tirando para actualizar (`services/catalog/store.ts`).
+- Solo JS.
+
 ## 2026-12-25 22:50 — Caza de bugs (5): apuntes en directo, wifi del coro y metrónomo
 
 - **Quitar una canción de la lista en pleno directo borraba para siempre sus apuntes**, también a quien dirige. Ahora solo se borran al
