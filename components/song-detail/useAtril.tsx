@@ -63,7 +63,7 @@ import {
 } from '@/utils/songNavList';
 import { useCatalogSongs } from '@/hooks/useCatalog';
 import { extractSongMedia } from '@/types/songMedia';
-import { listNeighbors, nextSlot } from '@/utils/atrilList';
+import { listNeighbors, nextSlot, turnOf } from '@/utils/atrilList';
 import type { IndexedSong } from '@/utils/songIndex';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { catalogTitle } from '@/services/catalog/titles';
@@ -247,8 +247,11 @@ export function useAtril({
           capoOverride: it.capo ?? null,
           parts: it.parts,
         }))
-      : list?.map((it) => {
-          const meta = fromSelection ? sel.getSelectedSong(it.filename) : null;
+      : list?.map((it, i) => {
+          const turn = turnOf(list, i);
+          const meta = fromSelection
+            ? sel.getSelectedSong(it.filename, turn)
+            : null;
           return {
             filename: it.filename,
             category: it.category ?? listCategory,
@@ -256,7 +259,7 @@ export function useAtril({
             capo: it.capo,
             transpose: meta?.transpose,
             capoOverride: meta?.capoOverride ?? null,
-            parts: meta ? sel.getParts(it.filename) : undefined,
+            parts: meta ? sel.getParts(it.filename, turn) : undefined,
           };
         }),
   );
@@ -290,7 +293,7 @@ export function useAtril({
         selectionName: v.One,
         fromSelection,
         leadsFor: (f) => leads.get(f),
-        voicingFor: (f) => voicings.get(f),
+        voicingFor: (i) => voicings[i],
       }),
     [
       following,

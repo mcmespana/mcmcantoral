@@ -20,6 +20,7 @@ type P = {
   content: string;
   focused: boolean;
   enabled: boolean;
+  turn?: number;
 };
 
 async function setup(initial: P, onMount = true) {
@@ -80,5 +81,13 @@ it('pantalla completa: la del principio no (ya la mandó el detalle)', async () 
   expect(publish).toHaveBeenCalledTimes(1);
   // Volver a la del principio también avisa.
   await rerender(base);
+  expect(publish).toHaveBeenCalledTimes(2);
+});
+
+it('de la que abre a la que cierra (la misma, en otro tono) también se manda', async () => {
+  const { publish, rerender } = await setup({ ...base, turn: 0 });
+  await rerender({ ...base, turn: 1 });
+  expect(publish).toHaveBeenCalledTimes(2);
+  await rerender({ ...base, turn: 1 });
   expect(publish).toHaveBeenCalledTimes(2);
 });

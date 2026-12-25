@@ -21,6 +21,13 @@ import { arrangementAtLine } from '@/utils/arrangements';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { h } from '@/utils/haptics';
 
+/** Algo abierto sobre una línea, con la canción y la letra de entonces. */
+interface At<T> {
+  it: T;
+  song: ApunteSong;
+  content: string;
+}
+
 export function useSongApuntes({
   song,
   content,
@@ -43,16 +50,27 @@ export function useSongApuntes({
     song,
     content,
   );
-  const [draft, setDraft] = useState<ApunteDraft | null>(null);
+  // Con SU canción: siguiendo un directo, quien dirige puede pasar a otra
+  // mientras se escribe, y el apunte es de la que se tocó.
+  const [draft, setDraftAt] = useState<At<ApunteDraft> | null>(null);
+  const setDraft = (d: ApunteDraft | null) =>
+    setDraftAt(d && song && content ? { it: d, song, content } : null);
   const [listOpen, setListOpen] = useState(false);
   // El apunte que se tocó en la lista: se abre cuando la lista se ha ido del
   // todo. Abrirlo a la vez que se cierra la lista hacía que en iOS no saliera
   // ninguna hoja (usuario, 8/12/2026).
-  const afterList = useRef<ApunteDraft | null>(null);
-  const [adminLine, setAdminLine] = useState<number | null>(null);
+  const afterList = useRef<At<ApunteDraft> | null>(null);
+  const [adminAt, setAdminAt] = useState<At<number> | null>(null);
+  // El menú del admin cambia la canción que se ve: con otra, se cierra.
+  const adminLine =
+    adminAt && adminAt.song.filename === song?.filename ? adminAt.it : null;
+  const setAdminLine = (line: number | null) =>
+    setAdminAt(
+      line !== null && song && content ? { it: line, song, content } : null,
+    );
   const [moving, setMoving] = useState<string | null>(null);
   // Avisar de un fallo desde una línea (`11` §1), con la línea ya puesta.
-  const [reportLine, setReportLine] = useState<number | null>(null);
+  const [report, setReport] = useState<At<number> | null>(null);
 
   const script = useMemo(() => apuntesScript(toPainted(visible)), [visible]);
   // El toque largo del admin cayó en un arreglo: el menú es para él.
@@ -110,24 +128,27 @@ export function useSongApuntes({
     song && content ? (
       <>
         <ApunteSheet
-          draft={draft}
+          draft={draft?.it ?? null}
           onClose={() => setDraft(null)}
-          song={song}
-          content={content}
+          song={draft?.song ?? song}
+          content={draft?.content ?? content}
           onSave={save}
-          onDelete={(id) => remove(id)}
+          onDelete={(id) => remove(id, draft?.song)}
           onMove={(id) => setMoving(id)}
-          onReport={setReportLine}
+          onReport={(line) => setReport(draft && { ...draft, it: line })}
         />
         <ReportBugsModal
-          visible={reportLine !== null}
-          onClose={() => setReportLine(null)}
-          songTitle={titleOf(content)}
-          songFilename={song.filename}
-          firebaseCategory={song.category || undefined}
+          visible={report !== null}
+          onClose={() => setReport(null)}
+          songTitle={titleOf(report?.content ?? content)}
+          songFilename={(report?.song ?? song).filename}
+          firebaseCategory={(report?.song ?? song).category || undefined}
           line={
-            reportLine !== null
-              ? { index: reportLine, text: linePreview(content, reportLine) }
+            report
+              ? {
+                  index: report.it,
+                  text: linePreview(report.content, report.it),
+                }
               : null
           }
         />
@@ -138,7 +159,11 @@ export function useSongApuntes({
           hidden={hidden}
           onHiddenChange={setHidden}
           onEdit={(a) => {
-            afterList.current = { mode: 'edit', apunte: a };
+            afterList.current = {
+              it: { mode: 'edit', apunte: a },
+              song,
+              content,
+            };
             setListOpen(false);
           }}
           onCloseComplete={() => {
@@ -146,7 +171,7 @@ export function useSongApuntes({
             afterList.current = null;
             // Con la hoja de siempre (web, builds sin hojas nativas), un
             // respiro para que el `Modal` anterior termine de irse.
-            if (next) setTimeout(() => setDraft(next), 250);
+            if (next) setTimeout(() => setDraftAt(next), 250);
           }}
         />
         {isAdmin ? (

@@ -13,7 +13,12 @@ import {
   type LiveState,
 } from '@/services/live/protocol';
 import { isSong, type Repertorio } from '@/services/repertorios';
-import { editList, type ListEdit } from '@/utils/atrilList';
+import {
+  editList,
+  indexOfTurn,
+  turnOf,
+  type ListEdit,
+} from '@/utils/atrilList';
 import { songTitle } from '@/utils/songTitle';
 
 /** La clave del directo dentro de `sessionId` (`<clave>-<instante>`). */
@@ -118,7 +123,7 @@ export function replacedRepertorio(
   return {
     repertorio,
     index: playing
-      ? repertorio.items.findIndex((it) => it.filename === playing)
+      ? indexOfTurn(repertorio.items, playing, turnOf(prev.items, state.index))
       : -1,
   };
 }
@@ -133,14 +138,12 @@ export function liveVoicingFrom(
   live: LiveState['repertorio'],
   rep: Repertorio,
 ): LiveState['repertorio'] | null {
-  const byFile = new Map(
-    rep.items.filter(isSong).map((s) => [s.filename, s] as const),
-  );
+  const stored = rep.items.filter(isSong);
   const num = (v: number | null | undefined) => v ?? 0;
   const json = (v: unknown) => JSON.stringify(v ?? null);
   let changed = false;
-  const items = live.items.map((it) => {
-    const s = byFile.get(it.filename);
+  const items = live.items.map((it, i) => {
+    const s = stored[indexOfTurn(stored, it.filename, turnOf(live.items, i))];
     if (!s) return it;
     if (
       num(it.transpose) === num(s.transpose) &&

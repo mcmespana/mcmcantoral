@@ -5,6 +5,7 @@
  */
 import {
   editedRepertorio,
+  liveVoicingFrom,
   replacedRepertorio,
   repertorioPlaylist,
 } from '@/services/live/convert';
@@ -125,5 +126,46 @@ describe('repertorioPlaylist', () => {
         addedAt: 1001,
       },
     ]);
+  });
+});
+
+describe('la que abre y cierra (dos veces en la lista)', () => {
+  const twice = (): ReturnType<typeof state> => {
+    const s = state(2);
+    return {
+      ...s,
+      song: { filename: 'a', title: 'a', category: 'navidad', contentHash: '' },
+      repertorio: {
+        ...s.repertorio,
+        items: [
+          { ...item('a'), transpose: 2 },
+          item('b'),
+          { ...item('a'), transpose: 5 },
+        ],
+      },
+    };
+  };
+
+  it('sonando la que cierra, cambiar la lista no vuelve a la que abre', () => {
+    const s = twice();
+    const next = replacedRepertorio(s, {
+      ...s.repertorio,
+      items: [item('a'), item('b'), item('x'), item('a')],
+    });
+    expect(next?.index).toBe(3);
+  });
+
+  it('cada una lleva al directo su tono', () => {
+    const { repertorio } = twice();
+    const rep = {
+      id: 'r1',
+      name: 'Villancicos',
+      updatedAt: 1,
+      items: repertorio.items.map((it) => ({ ...it })),
+    };
+    expect(liveVoicingFrom(repertorio, rep)).toBeNull();
+    rep.items[2].transpose = 7;
+    const next = liveVoicingFrom(repertorio, rep);
+    expect(next?.items.map((i) => i.transpose ?? 0)).toEqual([2, 0, 7]);
   });
 });

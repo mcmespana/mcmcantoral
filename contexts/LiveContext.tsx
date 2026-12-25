@@ -31,6 +31,7 @@ import React, {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
+import { indexOfTurn } from '@/utils/atrilList';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import {
   fetchLiveChoirSession,
@@ -279,7 +280,11 @@ interface LiveContextValue {
   // ── Quien dirige ──
   start: (opts: StartLiveOptions) => Promise<void>;
   joinWithPin: (code: string, pin: string) => Promise<JoinMasterResult>;
-  publishSong: (current: Omit<ChoirCurrentSong, 'updatedAt'>) => void;
+  /** `turn`: qué vez, si suena dos veces en la lista (`utils/atrilList.ts`). */
+  publishSong: (
+    current: Omit<ChoirCurrentSong, 'updatedAt'>,
+    turn?: number,
+  ) => void;
   /**
    * Cambia el repertorio del directo en marcha (orden, quitar, añadir) sin
    * mover la canción que suena (`utils/atrilList.ts`). Lo ven todos.
@@ -378,9 +383,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const sentAvisosRef = useRef<string[]>([]);
   const songLogRef = useRef<SungEntry[]>([]);
   /** La canción abierta antes de conocer el directo (`publishSong`). */
-  const waitingSongRef = useRef<Omit<ChoirCurrentSong, 'updatedAt'> | null>(
-    null,
-  );
+  const waitingSongRef = useRef<Parameters<
+    LiveContextValue['publishSong']
+  > | null>(null);
   const localRef = useRef<LiveLink | null>(null);
   const transportsRef = useRef<LiveTransport[]>(['cloud']);
 
@@ -678,17 +683,20 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const publishSong = useCallback<LiveContextValue['publishSong']>(
-    (current) => {
+    (current, turn = 0) => {
       if (role !== 'master') return;
       const song = currentToLiveSong(current);
       const prev = ensureMasterState();
       // Sin saber aún cómo va el directo, la canción espera a que llegue.
-      waitingSongRef.current = prev ? null : current;
-      const idx =
-        prev?.repertorio.items.findIndex(
-          (i) => i.filename === current.filename,
-        ) ?? -1;
-      const sameSong = prev?.song?.filename === song.filename;
+      waitingSongRef.current = prev ? null : [current, turn];
+      const idx = indexOfTurn(
+        prev?.repertorio.items ?? [],
+        current.filename,
+        turn,
+      );
+      const sameSong =
+        prev?.song?.filename === song.filename &&
+        (prev.index < 0 || prev.index === idx);
       songLogRef.current = logSong(songLogRef.current, song, Date.now());
       commit({
         song,
@@ -709,7 +717,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const known = !!view.state || !!choir.session;
   useEffect(() => {
     const song = waitingSongRef.current;
-    if (role === 'master' && known && song) publishSong(song);
+    if (role === 'master' && known && song) publishSong(...song);
   }, [role, known, publishSong]);
 
   const editRepertorio = useCallback<LiveContextValue['editRepertorio']>(

@@ -17,7 +17,8 @@ import { useIsFocused } from 'expo-router/react-navigation';
 import { useLive } from '@/contexts/LiveContext';
 
 export function useLiveSongPublish(
-  song: { filename?: string; content?: string },
+  /** `turn`: qué vez, si suena dos veces en la lista (con otro tono). */
+  song: { filename?: string; content?: string; turn?: number },
   send: () => void,
   opts: {
     /** Se está siguiendo a otro (pantalla completa): no se manda nada. */
@@ -26,7 +27,7 @@ export function useLiveSongPublish(
     onMount?: boolean;
   } = {},
 ): void {
-  const { filename, content } = song;
+  const { filename, content, turn } = song;
   const onMount = opts.onMount ?? true;
   const enabled = useLive().role === 'master' && !opts.following;
   const focused = useIsFocused();
@@ -41,7 +42,7 @@ export function useLiveSongPublish(
     mounted.current = true;
     if (first && !onMount) return;
     if (enabled && filename) publish.current();
-  }, [enabled, filename, onMount]);
+  }, [enabled, filename, turn, onMount]);
 
   const sent = useRef({ filename, content });
   useEffect(() => {

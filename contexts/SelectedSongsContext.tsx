@@ -18,6 +18,7 @@ import {
 } from '@/services/repertorios';
 import type { Instrumento } from '@/services/live/protocol';
 import type { Parts, Voicing } from '@/utils/songVoicing';
+import { indexOfTurn } from '@/utils/atrilList';
 
 /**
  * Representa una canción seleccionada por el usuario en su playlist actual.
@@ -54,7 +55,14 @@ interface SelectedSongsContextType {
   isHydrated: boolean;
 
   isSongSelected: (filename: string) => boolean;
-  getSelectedSong: (filename: string) => SelectedSong | undefined;
+  /**
+   * `turn`: qué vez, si suena dos veces en la lista (`utils/atrilList.ts`,
+   * `turnOf`): la que abre y la que cierra llevan su tono cada una.
+   */
+  getSelectedSong: (
+    filename: string,
+    turn?: number,
+  ) => SelectedSong | undefined;
 
   addSong: (
     filename: string,
@@ -62,14 +70,23 @@ interface SelectedSongsContextType {
   ) => void;
   removeSong: (filename: string) => void;
   clearSelection: () => void;
-  setTranspose: (filename: string, transpose: number) => void;
+  setTranspose: (filename: string, transpose: number, turn?: number) => void;
   /** Sobreescribe la cejilla de una canción para esta playlist. null = usar la original. */
-  setCapoOverride: (filename: string, capo: number | null) => void;
+  setCapoOverride: (
+    filename: string,
+    capo: number | null,
+    turn?: number,
+  ) => void;
 
   /** Lo de ciertos instrumentos en esa canción (`utils/songVoicing.ts`). */
-  getParts: (filename: string) => Parts | undefined;
+  getParts: (filename: string, turn?: number) => Parts | undefined;
   /** Pone (o quita, con `null`) lo de un instrumento en esa canción. */
-  setPart: (filename: string, inst: Instrumento, v: Voicing | null) => void;
+  setPart: (
+    filename: string,
+    inst: Instrumento,
+    v: Voicing | null,
+    turn?: number,
+  ) => void;
 
   /** Mueve la canción `filename` a la posición destino `toIndex` (0-based). */
   moveSong: (filename: string, toIndex: number) => void;
@@ -170,25 +187,20 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     repertoriosStore.update(rep.id, (r) => applySelection(r, next, Date.now()));
   }, []);
 
-  const selectedSongsMap = useMemo(() => {
-    const m = new Map<string, SelectedSong>();
-    selectedSongs.forEach((s) => m.set(s.filename, s));
-    return m;
-  }, [selectedSongs]);
-
   const selectedFilenames = useMemo(
     () => selectedSongs.map((s) => s.filename),
     [selectedSongs],
   );
 
   const isSongSelected = useCallback(
-    (filename: string) => selectedSongsMap.has(filename),
-    [selectedSongsMap],
+    (filename: string) => selectedSongs.some((s) => s.filename === filename),
+    [selectedSongs],
   );
 
   const getSelectedSong = useCallback(
-    (filename: string) => selectedSongsMap.get(filename),
-    [selectedSongsMap],
+    (filename: string, turn = 0): SelectedSong | undefined =>
+      selectedSongs[indexOfTurn(selectedSongs, filename, turn)],
+    [selectedSongs],
   );
 
   const addSong = useCallback<SelectedSongsContextType['addSong']>(
@@ -272,42 +284,44 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
   }, [mutate]);
 
   const setTranspose = useCallback(
-    (filename: string, transpose: number) => {
+    (filename: string, transpose: number, turn = 0) => {
       // Normalizamos a (-11..+11). Octavas completas no aportan nada.
       let t = transpose;
       if (t >= 12 || t <= -12) t = t % 12;
-      mutate((prev) =>
-        prev.map((s) => (s.filename === filename ? { ...s, transpose: t } : s)),
-      );
+      mutate((prev) => {
+        const at = indexOfTurn(prev, filename, turn);
+        return prev.map((s, i) => (i === at ? { ...s, transpose: t } : s));
+      });
     },
     [mutate],
   );
 
   const setCapoOverride = useCallback(
-    (filename: string, capo: number | null) => {
-      mutate((prev) =>
-        prev.map((s) =>
-          s.filename === filename ? { ...s, capoOverride: capo } : s,
-        ),
-      );
+    (filename: string, capo: number | null, turn = 0) => {
+      mutate((prev) => {
+        const at = indexOfTurn(prev, filename, turn);
+        return prev.map((s, i) =>
+          i === at ? { ...s, capoOverride: capo } : s,
+        );
+      });
     },
     [mutate],
   );
 
   const getParts = useCallback(
-    (filename: string) =>
-      activeRepertorio?.items
-        .filter(isSong)
-        .find((it) => it.filename === filename)?.parts,
+    (filename: string, turn = 0) => {
+      const songs = activeRepertorio?.items.filter(isSong) ?? [];
+      return songs[indexOfTurn(songs, filename, turn)]?.parts;
+    },
     [activeRepertorio],
   );
 
   const setPart = useCallback(
-    (filename: string, inst: Instrumento, v: Voicing | null) => {
+    (filename: string, inst: Instrumento, v: Voicing | null, turn = 0) => {
       const rep = activeRepertorio;
       if (!rep) return;
       repertoriosStore.update(rep.id, (r) =>
-        setItemPart(r, filename, inst, v, Date.now()),
+        setItemPart(r, filename, inst, v, Date.now(), turn),
       );
     },
     [activeRepertorio],

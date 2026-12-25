@@ -18,6 +18,7 @@ import {
 } from '@/utils/songVoicing';
 import type { Instrumento } from '@/services/live/protocol';
 import { shiftAfterRetune } from '@/utils/songRetune';
+import { indexOfTurn } from '@/utils/atrilList';
 
 export type RepertorioSongItem = {
   type?: 'song';
@@ -850,10 +851,17 @@ export function setItemPart(
   inst: Instrumento,
   v: Voicing | null,
   now: number,
+  /** Qué vez, si suena dos veces (`utils/atrilList.ts`, `turnOf`). */
+  turn = 0,
 ): Repertorio {
   let changed = false;
-  const items = rep.items.map((it) => {
-    if (!isSong(it) || it.filename !== filename) return it;
+  const at = indexOfTurn(
+    rep.items.map((it) => (isSong(it) ? it : {})),
+    filename,
+    turn,
+  );
+  const items = rep.items.map((it, i) => {
+    if (!isSong(it) || i !== at) return it;
     changed = true;
     const { parts: _old, ...rest } = it;
     const parts = withPart(it.parts, inst, v);

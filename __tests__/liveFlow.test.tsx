@@ -449,3 +449,28 @@ describe('quien dirige reabre la app', () => {
     expect(state.index).toBe(0);
   });
 });
+
+it('dirigiendo la que cierra (la misma que abre), quien sigue ve su sitio en la lista', async () => {
+  const items = ['a.cho', 'b.cho', 'a.cho'].map((filename) => ({
+    category: 'x',
+    filename,
+    title: filename,
+  }));
+  const hub = openHub(
+    '10.0.0.1:1',
+    remoteState({ repertorio: { id: 'otro', name: 'Ensayo', items } }),
+  );
+  const r = await mount();
+  await act(async () => {
+    r.current.live.joinLocal(
+      { sessionId: SESSION, host: '10.0.0.1', port: 1 },
+      PIN,
+    );
+  });
+  await tick(100);
+  await act(async () => {
+    r.current.live.publishSong(song('a.cho') as any, 1);
+  });
+  await tick(100);
+  expect(hub.getState()?.index).toBe(2);
+});
