@@ -108,6 +108,7 @@ export function offlineListUrl(
 ): string | undefined {
   const songs = toSelection(rep);
   if (!songs.length) return undefined;
+  const byNumber = offlineResolver(data).resolveCategory;
   const info = new Map<
     string,
     { categoryKey: string; number: number | null }
@@ -115,10 +116,12 @@ export function offlineListUrl(
   for (const [categoryKey, cat] of Object.entries(data ?? {})) {
     for (const s of cat?.songs ?? []) {
       if (!s?.filename) continue;
-      info.set(s.filename, {
-        categoryKey,
-        number: parseSongNumber(s.title, s.filename),
-      });
+      const number = parseSongNumber(s.title, s.filename);
+      // Dos con el mismo número: quien lo abra encontraría la primera. Esa va
+      // con su archivo.
+      const unique =
+        number !== null && byNumber(categoryKey, number) === s.filename;
+      info.set(s.filename, { categoryKey, number: unique ? number : null });
     }
   }
   const payload = encodeOfflinePlaylist(songs, (f) => info.get(f) ?? null);
