@@ -4,7 +4,7 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-25 23:30 — Ordenar canciones no pierde lo movido
+## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
 
 - Volver a tocar la categoría ya elegida deshacía, sin avisar, lo movido sin guardar (`screens/SongReorderScreen.tsx`). También en MCM App.
 - Solo JS.
@@ -29,7 +29,7 @@
   intento. Un cantoral publicado roto no se vuelve a bajar hasta que haya otro, salvo tirando para actualizar (`services/catalog/store.ts`).
 - Solo JS.
 
-## 2026-12-25 22:50 — Caza de bugs (5): apuntes en directo, wifi del coro y metrónomo
+## 2026-12-25 21:50 — Caza de bugs (5): apuntes en directo, wifi del coro y metrónomo
 
 - **Quitar una canción de la lista en pleno directo borraba para siempre sus apuntes**, también a quien dirige. Ahora solo se borran al
   borrarlos o al pasarlos a «Solo yo» (`hooks/useLiveApuntesSync.ts`). Un aparato sin actualizar que dirija los sigue borrando.
@@ -42,7 +42,7 @@
   la tabla.
 - Solo JS.
 
-## 2026-12-25 22:20 — Caza de bugs (4): cambios de canciones sin red y tonos raros
+## 2026-12-25 21:20 — Caza de bugs (4): cambios de canciones sin red y tonos raros
 
 - **Los cambios de canciones sin enviar se perdían** con la sesión caducada y sin red, o al guardar dos a la vez: la cola solo descarta lo que el
   cantoral rechaza de verdad (`services/songEditorService.ts`).
