@@ -30,3 +30,5 @@ utils/liturgicalDay.ts
 utils/sundayMatch.ts
 utils/sundaySongs.ts
 utils/songDuration.ts
+utils/liveSessionDiff.ts
+hooks/useMyChoir.ts
