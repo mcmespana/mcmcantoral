@@ -207,6 +207,69 @@ describe('refresco', () => {
     expect((await store.refresh({ force: true })).status).toBe('unchanged');
   });
 
+  it('si falló la red, al volver a la app se mira otra vez sin esperar', async () => {
+    let now = T2;
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T2, 'songs/data': songs(5) },
+      now: () => now,
+    });
+    const read = remote.read.getMockImplementation()!;
+    remote.read.mockRejectedValue(new Error('timeout'));
+    expect((await store.refresh()).status).toBe('offline');
+    remote.read.mockImplementation(read);
+    now += 60_000;
+    expect((await store.refresh()).status).toBe('updated');
+  });
+
+  it('un cantoral rechazado no deja sin llegar la configuración ni los bloques', async () => {
+    const { store } = make({
+      seed: seedCatalog,
+      db: {
+        'songs/updatedAt': T2,
+        'songs/data': {},
+        'songs/cantoralConfig/updatedAt': T2,
+        'songs/cantoralConfig/data': { mode: 'navidad' },
+      },
+    });
+    expect((await store.refresh()).status).toBe('updated');
+    const { catalog } = store.getState();
+    expect(catalog?.songs?.updatedAt).toBe(T1);
+    expect(catalog?.cantoralConfig?.data).toEqual({ mode: 'navidad' });
+  });
+
+  it('lo que cambia aquí mientras se baja no se pierde al acabar', async () => {
+    const { store, remote, files } = make({
+      seed: seedCatalog,
+      db: { 'songs/updatedAt': T1, 'songs/tags/updatedAt': T2 },
+    });
+    await store.init();
+    const read = remote.read.getMockImplementation()!;
+    let arrive: (tags: unknown) => void = () => {};
+    remote.read.mockImplementation((path) =>
+      path === 'songs/tags/data'
+        ? new Promise((r) => (arrive = r))
+        : read(path),
+    );
+    const going = store.refresh();
+    await new Promise((r) => setTimeout(r, 5));
+    // Entretanto, un bloque por la wifi del coro y una canción editada aquí.
+    await store.applyExternal({
+      v: 1,
+      packs: { updatedAt: T2, data: { a: 1 } },
+    });
+    store.patchSongs(() => songs(3, ' editada') as never);
+    arrive({ t: 1 });
+    expect((await going).status).toBe('updated');
+    const { catalog } = store.getState();
+    expect(catalog?.tags?.data).toEqual({ t: 1 });
+    expect(catalog?.packs?.data).toEqual({ a: 1 });
+    expect(catalog?.songs?.data.entrada.songs[0].content).toContain('editada');
+    expect(JSON.parse(files.files.get(FILE_CURRENT)!).packs.data).toEqual({
+      a: 1,
+    });
+  });
+
   it('en directo: la canción que se ve cambia de contenido pero no de sitio', async () => {
     const { store } = make({
       seed: seedCatalog,
@@ -246,6 +309,22 @@ describe('escucha en vivo de songs/updatedAt', () => {
     expect(remote.read).not.toHaveBeenCalled();
   });
 
+  it('sin red al abrir: en cuanto contesta la nube, se mira lo demás', async () => {
+    const db = { 'songs/updatedAt': T1, 'songs/packs/updatedAt': T2 };
+    const { store, remote } = make({
+      seed: seedCatalog,
+      db: { ...db, 'songs/packs/data': { a: 1 } },
+    });
+    const read = remote.read.getMockImplementation()!;
+    remote.read.mockRejectedValue(new Error('timeout'));
+    await store.refresh();
+    remote.read.mockImplementation(read);
+    // Vuelve la conexión con el mismo cantoral, pero hay un bloque nuevo.
+    expect((await store.remoteSongsChanged(T1)).status).toBe('updated');
+    expect(store.getState().offline).toBe(false);
+    expect(store.getState().catalog?.packs?.data).toEqual({ a: 1 });
+  });
+
   it('un cantoral rechazado no se vuelve a bajar en cada aviso', async () => {
     const { store, remote } = make({
       seed: seedCatalog,
@@ -272,6 +351,18 @@ describe('escucha en vivo de songs/updatedAt', () => {
 });
 
 describe('cantoral que llega por la wifi del coro', () => {
+  it('sin internet, recibirlo no hace creer que ya se ha mirado la nube', async () => {
+    const { store, remote } = make({ seed: seedCatalog });
+    remote.read.mockRejectedValue(new Error('timeout'));
+    await store.refresh();
+    await store.applyExternal({
+      v: 1,
+      songs: { updatedAt: T2, data: songs(5) },
+    });
+    expect(store.getState().offline).toBe(true);
+    expect((await store.refresh()).status).toBe('offline');
+  });
+
   it('se aplica si es más nuevo y no si es igual o más viejo', async () => {
     const { store } = make({ seed: seedCatalog });
     expect(

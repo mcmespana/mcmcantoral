@@ -9,6 +9,7 @@ import {
   fromShared,
   isEventCopy,
   isPlaylist,
+  keepPlayedVoicing,
   newRepertorio,
   parsePacks,
   repertorioFromList,
@@ -86,6 +87,55 @@ describe('selección ⇄ repertorio', () => {
     expect(
       next.items.find((i) => i.type !== 'break' && i.filename === 'b.cho'),
     ).not.toHaveProperty('capo');
+  });
+});
+
+it('«sin cejilla» llega también a quien recibe la lista', () => {
+  // La canción lleva cejilla 2 en el cantoral y aquí se toca sin ella.
+  const mine = rep();
+  mine.items = [{ category: 'n', filename: 'b.cho', capo: 0 }];
+  const theirs = fromShared(JSON.parse(JSON.stringify(toShareFields(mine))), {
+    id: 'r2',
+    now: 1,
+    source: undefined,
+  });
+  expect(toSelection(theirs!)[0].capoOverride).toBe(0);
+});
+
+describe('una canción que suena dos veces (abre y cierra el bloque)', () => {
+  const twice = (): Repertorio => ({
+    ...rep(),
+    items: [
+      { type: 'break', title: 'Saludo' },
+      { category: 'n', filename: 'x.cho', title: 'X' },
+      { category: 'n', filename: 'b.cho' },
+      { type: 'break', title: 'Despedida' },
+      { category: 'n', filename: 'x.cho', title: 'X fin', key: 'Bm', capo: 1 },
+    ],
+  });
+
+  it('cambiar el tono de otra no le pone a la primera lo de la última', () => {
+    const sel = toSelection(twice()).map((s) =>
+      s.filename === 'b.cho' ? { ...s, transpose: 2 } : s,
+    );
+    const { items } = applySelection(twice(), sel, 2);
+    const [hello, first, b, bye, last] = twice().items;
+    expect(items).toEqual([hello, first, { ...b, transpose: 2 }, bye, last]);
+  });
+
+  it('al guardarla desde el Atril, cada una con lo suyo', () => {
+    const base = twice();
+    const songs = base.items
+      .filter((i) => i.type !== 'break')
+      .map((i) => ({ filename: (i as RepertorioSongItem).filename }));
+    const out = repertorioFromList(base, songs, { name: 'Copia', now: 5 });
+    expect(out.items).toEqual(base.items);
+  });
+
+  it('volver a abrir el bloque conserva el tono tocado en la primera', () => {
+    const fresh = twice().items;
+    const copy = fresh.map((it, i) => (i === 1 ? { ...it, transpose: 3 } : it));
+    expect(keepPlayedVoicing(copy, fresh)).toEqual(copy);
   });
 });
 

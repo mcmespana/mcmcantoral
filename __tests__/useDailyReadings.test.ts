@@ -158,6 +158,21 @@ describe('errores y casos límite', () => {
     expect(result.current.error).toBeInstanceOf(Error);
   });
 
+  it('al cambiar de fecha sin red no se quedan las lecturas de la anterior', async () => {
+    (get as jest.Mock).mockResolvedValueOnce(
+      snapshot({ salmo: { vidaNuevaSalmoTexto: 'El Señor es mi pastor' } }),
+    );
+    const { result, rerender } = await renderHook(
+      ({ day }: { day: string }) => useDailyReadings(day),
+      { initialProps: { day: '2026-12-27' } },
+    );
+    await waitFor(() => expect(result.current.readings?.salmo).toBeTruthy());
+    (get as jest.Mock).mockRejectedValueOnce(new Error('sin red'));
+    await rerender({ day: '2027-01-03' });
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect(result.current.readings).toBeNull();
+  });
+
   it('con dateStr vacío no intenta nada (y se queda cargando)', async () => {
     const { result } = await renderHook(() => useDailyReadings(''));
     expect(get).not.toHaveBeenCalled();

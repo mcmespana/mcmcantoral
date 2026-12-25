@@ -162,8 +162,12 @@ export default function LocalLiveBridge() {
   // ── Buscar el servidor (si no se sabe ya dónde está) ──
   const [found, setFound] = useState<FoundLive | null>(null);
   const directHost = localSession?.host;
+  const directAt = directHost ? `${directHost}:${localSession?.port}` : null;
+  // El servidor por el que se entró ha dejado de contestar: se busca el relevo.
+  const [lostAt, setLostAt] = useState<string | null>(null);
+  const searching = !directAt || lostAt === directAt;
   useEffect(() => {
-    if (!wantsLocal || serving || directHost || !key) return;
+    if (!wantsLocal || serving || !searching || !key) return;
     const stop = discoverLive(
       (f) => {
         if (keyOfSessionId(f.sessionId) !== key) return;
@@ -182,22 +186,26 @@ export default function LocalLiveBridge() {
       },
     );
     return stop;
-  }, [wantsLocal, serving, directHost, key]);
+  }, [wantsLocal, serving, searching, key]);
 
+  const relay =
+    searching && found?.sessionId && keyOfSessionId(found.sessionId) === key
+      ? found
+      : null;
   const target =
-    directHost && localSession?.port && localSession.sessionId
+    !relay && directHost && localSession?.port && localSession.sessionId
       ? {
           host: directHost,
           port: localSession.port,
           sessionId: localSession.sessionId,
           serverId: undefined as string | undefined,
         }
-      : found?.sessionId
+      : relay?.sessionId
         ? {
-            host: found.host,
-            port: found.port,
-            sessionId: found.sessionId,
-            serverId: found.serverId,
+            host: relay.host,
+            port: relay.port,
+            sessionId: relay.sessionId,
+            serverId: relay.serverId,
           }
         : null;
 
@@ -217,7 +225,10 @@ export default function LocalLiveBridge() {
       getCatalogUpdatedAt: catalogUpdatedAt,
       autoAcceptCatalog: autoRef.current,
       onView: (v) => receiveLocal(viewToMessages(v)),
-      onStatus: (s) => setLocalAlive(s === 'online'),
+      onStatus: (s) => {
+        setLocalAlive(s === 'online');
+        if (s === 'reconnecting') setLostAt(directAt);
+      },
       // Un co-maestro publica sus apuntes en cuanto el servidor le reconoce
       // (lo de antes de conectar no pudo salir, `09` §6).
       onWelcome: (info) => {
@@ -251,7 +262,6 @@ export default function LocalLiveBridge() {
         if (code === 'pin') reportLocalError('Código para dirigir incorrecto');
       },
     });
-    connectLocal(target.host, target.port, client);
     attachLocal({
       send: (msg) => {
         if (msg.type === 'state') {
@@ -263,6 +273,9 @@ export default function LocalLiveBridge() {
       stop: () => client.stop(),
       acceptCatalog: () => client.acceptCatalog(),
     });
+    // Aún no hay nadie al otro lado: «por la wifi» lo dice `onStatus`.
+    setLocalAlive(false);
+    connectLocal(target.host, target.port, client);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') client.reconnectNow();
     });

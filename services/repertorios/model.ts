@@ -219,6 +219,26 @@ export function toSelection(rep: Repertorio, now = 0): SelectedSong[] {
 }
 
 /**
+ * Lo que tenía cada canción, por orden de aparición: en un bloque, la que
+ * abre y cierra sale dos veces, y cada una lleva su tono, su nota y su título.
+ */
+function inTurn(
+  items: RepertorioItem[],
+  keyOf: (it: RepertorioSongItem) => string = (it) => it.filename,
+) {
+  const all = new Map<string, RepertorioSongItem[]>();
+  for (const it of items.filter(isSong))
+    all.set(keyOf(it), [...(all.get(keyOf(it)) ?? []), it]);
+  const times = new Map<string, number>();
+  return (key: string): RepertorioSongItem | undefined => {
+    const n = times.get(key) ?? 0;
+    times.set(key, n + 1);
+    return all.get(key)?.[n];
+  };
+}
+const sameDayKey = (it: RepertorioSongItem) => `${it.filename}|${it.key ?? ''}`;
+
+/**
  * Aplica una selección editada al repertorio SIN perder lo que la selección
  * no sabe guardar: pausas (en su sitio relativo), notas, tono y duración.
  * Las canciones nuevas se añaden; las quitadas, fuera; el orden de las
@@ -231,29 +251,30 @@ export function applySelection(
   now: number,
 ): Repertorio {
   const sorted = [...selection].sort((a, b) => a.order - b.order);
-  const old = new Map(
-    rep.items.filter(isSong).map((s) => [s.filename, s] as const),
-  );
+  const old = inTurn(rep.items);
   // Pausas ancladas a la canción que las sigue (o al final).
-  const breaksBefore = new Map<string | null, RepertorioBreakItem[]>();
+  const breaksBefore = new Map<
+    RepertorioSongItem | null,
+    RepertorioBreakItem[]
+  >();
   let pending: RepertorioBreakItem[] = [];
   for (const item of rep.items) {
     if (isBreak(item)) pending.push(item);
     else {
-      if (pending.length) breaksBefore.set(item.filename, pending);
+      if (pending.length) breaksBefore.set(item, pending);
       pending = [];
     }
   }
   if (pending.length) breaksBefore.set(null, pending);
 
   const items: RepertorioItem[] = [];
-  const placed = new Set<string>();
+  const placed = new Set<RepertorioSongItem>();
   for (const sel of sorted) {
-    const prev = old.get(sel.filename);
-    const anchored = breaksBefore.get(sel.filename);
+    const prev = old(sel.filename);
+    const anchored = prev && breaksBefore.get(prev);
     if (anchored) {
       items.push(...anchored);
-      placed.add(sel.filename);
+      placed.add(prev);
     }
     items.push({
       ...(prev ?? {}),
@@ -319,7 +340,8 @@ function parseItem(raw: unknown): RepertorioItem | null {
   if (str(r.title)) item.title = str(r.title);
   if (str(r.key)) item.key = str(r.key);
   if (str(r.baseKey)) item.baseKey = str(r.baseKey);
-  if (typeof r.capo === 'number' && r.capo > 0) item.capo = r.capo;
+  // El 0 cuenta: es «sin cejilla» en una canción que la lleva.
+  if (typeof r.capo === 'number' && r.capo >= 0) item.capo = r.capo;
   if (typeof r.transpose === 'number' && r.transpose !== 0) {
     item.transpose = r.transpose;
   }
@@ -450,13 +472,14 @@ export function repertorioFromList(
   const start = base
     ? { ...duplicate(base, now, opts.id), source: undefined }
     : newRepertorio(opts.name, now, opts.id);
-  const old = new Map(
-    (base?.items ?? []).filter(isSong).map((s) => [s.filename, s] as const),
+  const old = inTurn(base?.items ?? []);
+  const had = new Set(
+    (base?.items ?? []).filter(isSong).map((s) => s.filename),
   );
   const applied = applySelection(
     start,
     songs.map((s, order) => {
-      const prev = old.get(s.filename);
+      const prev = old(s.filename);
       return {
         filename: s.filename,
         transpose: prev?.transpose ?? 0,
@@ -471,7 +494,7 @@ export function repertorioFromList(
   // Las metidas en marcha, con su título (para pintarlas sin catálogo).
   const titles = new Map(songs.map((s) => [s.filename, s.title] as const));
   const items = applied.items.map((it) =>
-    isSong(it) && !it.title && titles.get(it.filename) && !old.has(it.filename)
+    isSong(it) && !it.title && titles.get(it.filename) && !had.has(it.filename)
       ? { ...it, title: titles.get(it.filename) }
       : it,
   );
@@ -722,13 +745,12 @@ export function keepPlayedVoicing(
   copy: RepertorioItem[],
   fresh: RepertorioItem[],
 ): RepertorioItem[] {
-  const mine = new Map(
-    copy.filter(isSong).map((s) => [s.filename, s] as const),
-  );
+  const mine = inTurn(copy, sameDayKey);
   return fresh.map((it) => {
     if (!isSong(it)) return it;
-    const prev = mine.get(it.filename);
-    if (!prev || (prev.key ?? '') !== (it.key ?? '')) return it;
+    // Solo la que tiene el mismo tono del día: si ha cambiado, manda el nuevo.
+    const prev = mine(sameDayKey(it));
+    if (!prev) return it;
     const { transpose: _t, capo: _c, parts: _p, ...rest } = it;
     const moved =
       prev.baseKey && it.baseKey

@@ -65,6 +65,28 @@
 - El desplazamiento automático corre dentro de la hoja en las tres
   plataformas (`utils/readerScript.ts`).
 
+## 2026-12-25 11:12 — Caza de bugs (1): listas, wifi del coro y tonos raros
+
+- **Abrir la app con un archivo `.mcm` borraba las listas del aparato**: la nueva se guardaba antes de haber leído el disco y el índice
+  pisaba al que había (`services/repertorios/store.ts`). Test: `__tests__/repertoriosDisco.test.ts`.
+- **Seguir (o dirigir) por la wifi del coro no conectaba**: al tocar un directo de «Cerca de ti» el camino seguía siendo solo la nube. Si quien
+  servía se cae, ahora se busca y se sigue a quien toma el relevo, y no se dice «por la wifi» hasta que alguien contesta
+  (`contexts/LiveContext.tsx`, `components/live/LocalLiveBridge.tsx`). Test de punta a punta: `__tests__/liveFlow.test.tsx`.
+- **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
+  con la nota («A»; sin nota, la canción va sin tono) y `transposeKey` ya sabe transportar «Aadd9». Test: `__tests__/songDocumentRareKey.test.ts`.
+- **Reabrir la app dirigiendo podía borrar el repertorio de todos**: abrir una canción antes de que contestara la nube publicaba un directo
+  nuevo y vacío. Ahora la canción espera (`LiveContext.publishSong`).
+- **Cerrar la app a media escritura podía borrar todas las listas**: sin índice, se rehace con los ficheros del disco; una lista a medias se lee
+  de su `.tmp`. En la web, **dos pestañas ya no se pisan las listas** (`CatalogFiles.list` y `watch`). Test: `repertoriosDisco`.
+- **Una canción que suena dos veces en un bloque** guarda cada vez su tono, nota y título (`services/repertorios/model.ts`, `inTurn`), y «sin
+  cejilla» (0) ya no se pierde al recibir una lista.
+- **Catálogo**: tras un fallo de red se reintentan también bloques y configuración sin esperar 15 minutos, un cantoral rechazado no deja fuera lo
+  demás y lo que llega por la wifi durante una descarga no se pierde (`services/catalog/store.ts`).
+- **Enlace sin conexión**: con dos canciones con el mismo número en una categoría llegaba la otra (`utils/listShare.ts`).
+- **Cantos del domingo**: al cambiar de fecha sin red no salen las lecturas del domingo anterior. **Modo Navidad**: entra y sale en su día con
+  la app abierta.
+- Solo JS.
+
 ## 2026-12-25 11:15 — iPad y escritorio: Inicio y las listas aprovechan el ancho
 
 - **Inicio**: las categorías van en tarjetas bajas, con el icono al lado del

@@ -286,6 +286,22 @@ describe('el «+» va siempre a una PLAYLIST (D-24)', () => {
     await act(async () => result.current.removeFromPlaylist('a.txt'));
     expect(result.current.isInPlaylist('a.txt')).toBe(false);
   });
+
+  it('quitar una canción no se lleva otra que suena dos veces', async () => {
+    const { result } = await mountHydrated();
+    await act(async () => {
+      repertoriosStore.create({
+        id: 'copia',
+        name: 'Copia de la mañana',
+        updatedAt: 1,
+        items: ['x', 'a', 'b', 'x'].map((f) => ({ category: '', filename: f })),
+      });
+    });
+    await act(async () => result.current.removeFromPlaylist('a'));
+    expect(result.current.selectedFilenames).toEqual(['x', 'b', 'x']);
+    await act(async () => result.current.removeSong('b'));
+    expect(result.current.selectedFilenames).toEqual(['x', 'x']);
+  });
 });
 
 describe('useSelectedSongs fuera del provider', () => {

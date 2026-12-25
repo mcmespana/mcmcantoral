@@ -104,6 +104,8 @@ export class CatalogStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private refreshPromise: Promise<RefreshResult> | null = null;
+  /** Los catálogos nuevos se guardan en fila (`apply`). */
+  private applying: Promise<unknown> = Promise.resolve();
   /** Fecha del último cantoral de la nube rechazado: ese no se reintenta. */
   private rejectedSongsAt: number | null = null;
   private readonly deps: Required<CatalogDeps>;
@@ -222,12 +224,13 @@ export class CatalogStore {
 
   /**
    * Mira la nube y aplica lo que sea más nuevo. Como mucho cada 15 min salvo
-   * `force` (tirar para actualizar). Nunca rechaza: devuelve qué pasó.
+   * `force` (tirar para actualizar) o que la última vez no hubiera red. Nunca rechaza: devuelve qué pasó.
    */
   refresh(opts: { force?: boolean } = {}): Promise<RefreshResult> {
     if (this.refreshPromise) return this.refreshPromise;
     const now = this.deps.now();
-    if (!shouldCheck(this.state.lastCheckAt, now, opts.force)) {
+    const again = opts.force || this.state.offline;
+    if (!shouldCheck(this.state.lastCheckAt, now, again)) {
       return Promise.resolve({ status: 'skipped' });
     }
     this.refreshPromise = this.doRefresh().finally(() => {
@@ -246,7 +249,13 @@ export class CatalogStore {
   async remoteSongsChanged(updatedAt: unknown): Promise<RefreshResult> {
     await this.init();
     const local = this.state.catalog?.songs?.updatedAt ?? 0;
-    if (!shouldDownload(local, updatedAt)) return { status: 'unchanged' };
+    if (!shouldDownload(local, updatedAt)) {
+      // El mismo cantoral, pero la nube contesta: si la última vez no hubo
+      // red, falta mirar lo demás (bloques, configuración…).
+      await this.refreshPromise;
+      if (this.state.offline) return this.refresh();
+      return { status: 'unchanged' };
+    }
     // Uno roto (vacío, a medias) no se vuelve a bajar en cada aviso.
     if (toMs(updatedAt) === this.rejectedSongsAt)
       return { status: 'unchanged' };
@@ -278,7 +287,8 @@ export class CatalogStore {
         });
         return { status: 'unchanged' };
       }
-      const next: Catalog = { ...current };
+      const next: Catalog = { v: 1 };
+      let rejected: string | null = null;
       const applied: CatalogNodeName[] = [];
       for (const node of pending) {
         const data = await this.readRemote(`${NODE_PATHS[node]}/data`);
@@ -297,8 +307,9 @@ export class CatalogStore {
             this.rejectedSongsAt = toMs(
               remoteDates[CATALOG_NODES.indexOf('songs')],
             );
-            this.set({ checking: false, lastCheckAt: this.deps.now() });
-            return { status: 'rejected', reason: check.reason };
+            rejected = check.reason;
+            // Los bloques y la configuración sí pueden entrar.
+            continue;
           }
         }
         const idx = CATALOG_NODES.indexOf(node);
@@ -314,7 +325,9 @@ export class CatalogStore {
           offline: false,
           lastCheckAt: this.deps.now(),
         });
-        return { status: 'unchanged' };
+        return rejected
+          ? { status: 'rejected', reason: rejected }
+          : { status: 'unchanged' };
       }
       return await this.apply(next, applied, 'cloud');
     } catch (e) {
@@ -330,12 +343,37 @@ export class CatalogStore {
     }
   }
 
-  /** Guarda (atómico) y publica un catálogo nuevo; calcula qué cambió. */
-  private async apply(
-    next: Catalog,
+  /**
+   * Lo que hay AHORA con los nodos nuevos encima: mientras bajaban ha podido
+   * llegar otra cosa por la wifi o editarse una canción aquí.
+   */
+  private withNodes(fresh: Catalog, nodes: CatalogNodeName[]): Catalog {
+    const out: Catalog = { ...(this.state.catalog ?? { v: 1 as const }) };
+    for (const node of nodes) {
+      if ((fresh[node]?.updatedAt ?? 0) > (out[node]?.updatedAt ?? 0))
+        (out as unknown as Record<string, unknown>)[node] = fresh[node];
+    }
+    return out;
+  }
+
+  /** De uno en uno: dos a la vez se pisarían el fichero temporal. */
+  private apply(
+    fresh: Catalog,
     nodes: CatalogNodeName[],
     source: CatalogMeta['source'],
   ): Promise<RefreshResult> {
+    const mine = this.applying.then(() => this.applyNow(fresh, nodes, source));
+    this.applying = mine.catch(() => undefined);
+    return mine;
+  }
+
+  /** Guarda (atómico) y publica un catálogo nuevo; calcula qué cambió. */
+  private async applyNow(
+    fresh: Catalog,
+    nodes: CatalogNodeName[],
+    source: CatalogMeta['source'],
+  ): Promise<RefreshResult> {
+    const next = this.withNodes(fresh, nodes);
     const prev = this.state.catalog;
     const diff = nodes.includes('songs')
       ? diffSongs(prev?.songs?.data, next.songs?.data as SongsData | undefined)
@@ -347,11 +385,12 @@ export class CatalogStore {
       logger.warn('[catálogo] no se pudo guardar; queda en memoria', e);
     }
     this.set({
-      catalog: next,
-      checking: false,
-      offline: false,
-      lastCheckAt: this.deps.now(),
+      catalog: this.withNodes(fresh, nodes),
       lastDiff: diff,
+      // Lo que llega por la wifi del coro no dice nada de la nube.
+      ...(source === 'cloud'
+        ? { checking: false, offline: false, lastCheckAt: this.deps.now() }
+        : {}),
     });
     return { status: 'updated', nodes, diff };
   }
@@ -364,7 +403,7 @@ export class CatalogStore {
   async applyExternal(incoming: Catalog): Promise<boolean> {
     await this.init();
     const current = this.state.catalog ?? { v: 1 as const };
-    const next: Catalog = { ...current };
+    const next: Catalog = { v: 1 };
     const nodes: CatalogNodeName[] = [];
     for (const node of CATALOG_NODES) {
       const inc = incoming[node];
