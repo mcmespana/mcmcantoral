@@ -111,7 +111,7 @@ const DEVICES = {
 };
 
 // ── Pantallas: lo que pone la app (`screens/SongDetailScreen.tsx`,
-//    `screens/SongFullscreenScreen.tsx`, `hooks/useSongProcessor.ts`) ──
+//    `hooks/useSongProcessor.ts`) ──
 const BAR = 44 + 16 * 2; // BOTTOM_BAR_SPACE
 const SCENES = {
   // El detalle: la cabecera encima (la hoja empieza debajo) y la barra de
@@ -133,7 +133,8 @@ const SCENES = {
       opts: { ...s.opts, bottomPadding: s.opts.bottomPadding + 72 },
     };
   },
-  // Pantalla completa: letra ×1,6 y con scroll (lo de siempre)…
+  // La hoja de pantalla completa (aquí ya no se usa desde el 25/12/2026;
+  // en MCM App sí, y la hoja es de las dos): letra ×1,6 y con scroll…
   completa: (d) => ({
     viewH: d.h,
     opts: {
@@ -143,7 +144,7 @@ const SCENES = {
       fontSize: 1.25 * 1.6,
     },
   }),
-  // …o en páginas, con el ajuste «Pantalla completa en páginas» (el pedal).
+  // …o en páginas (el pedal).
   'completa-pag': (d) => {
     const s = SCENES.completa(d);
     return { ...s, opts: { ...s.opts, paged: true } };

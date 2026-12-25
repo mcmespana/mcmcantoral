@@ -10,6 +10,7 @@ import {
   pedalHintScript,
   pedalPageScript,
 } from '@/utils/pedalPage';
+import { readerScript } from '@/utils/readerScript';
 import { liveCueTapScript, liveSectionScript } from '@/utils/liveSections';
 import { View, StyleSheet, Platform } from 'react-native';
 import { WebView } from 'react-native-webview';
@@ -101,6 +102,11 @@ interface SongDisplayProps {
    * tras pintar otra versión dentro (apuntes, `utils/apuntesScript.ts`).
    */
   overlayScript?: string | null;
+  /**
+   * «Solo la letra» (`utils/readerScript.ts`): px/s del desplazamiento
+   * automático (0 = en pausa) o `null` con los menús puestos.
+   */
+  reader?: number | null;
 }
 
 /**
@@ -151,6 +157,7 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
   liveAutoPage = true,
   liveSectionRing = true,
   overlayScript = null,
+  reader = null,
 }) => {
   const scheme = useColorScheme();
   const isDark = scheme === 'dark';
@@ -304,6 +311,24 @@ const SongDisplay: React.FC<SongDisplayProps> = ({
       webViewRef.current?.injectJavaScript(overlayScript);
     }
   }, [overlayScript, ready, view.swaps]);
+
+  // «Solo la letra»: desplazamiento automático y aviso de toques. Una hoja
+  // que nunca ha estado en ese modo no carga nada.
+  const readerUsed = useRef(false);
+  useEffect(() => {
+    if (!ready || (reader === null && !readerUsed.current)) return;
+    readerUsed.current = true;
+    const js = readerScript(reader);
+    if (Platform.OS === 'web') {
+      try {
+        (iframeRef.current?.contentWindow as any)?.eval(js);
+      } catch {
+        /* noop */
+      }
+    } else {
+      webViewRef.current?.injectJavaScript(js);
+    }
+  }, [reader, ready, view.loaded]);
 
   // Lo último al cargar, detrás del estilo, el directo y los apuntes: la
   // hoja ya no espera nada más y se enseña en cuanto acaba de maquetar (sin

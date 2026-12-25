@@ -6,6 +6,10 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+> **★ ¿«Me sobran tokens» o «quiero hacer algo y no sé qué»?** Las ideas que
+> hay que definir antes de programar, con las preguntas ya escritas, están en
+> [`docs/planes/fork-cantoral/16-ideas-por-definir.md`](docs/planes/fork-cantoral/16-ideas-por-definir.md).
+
 ## ▶▶▶ Mapeo de direcciones (15/12/2026, `14`)
 
 - [ ] **Usuario**: guardar la clave de Claude y desplegar `revisarMapeo`
@@ -27,9 +31,11 @@
 - [ ] **Usuario**: probar en el móvil «Canción nueva» con una foto y con un
       PDF. El fallo del 15/12 (la foto no salía del móvil) está arreglado
       desde el 25/12; falta verlo con la IA de verdad.
-- [ ] **Repaso a fondo de Alta y Revisar** (área técnica) en otra sesión: el
-      repaso del 15/12 solo pasó por encima (son las pantallas más largas).
-- [ ] **Unificar «Solo la letra» y «Pantalla completa»** (visto bueno del
+- [x] **Repaso a fondo de Alta y Revisar** (hecho el 25/12/2026, mirado en
+      la web). Falta usarlo de pie delante de una estantería. Idea sin hacer:
+      en un lote, poder decir «hay 8 de 9».
+- [x] **Unificar «Solo la letra» y «Pantalla completa»** (hecho el
+      25/12/2026; falta probarlo en el iPad) (visto bueno del
       usuario, 15/12; le gusta mucho «Solo la letra»: esconde los menús y
       todo sigue igual). Propuesta: un solo modo dentro del Atril, «Solo la
       letra», que se queda con lo bueno de la pantalla completa sin sacarte
@@ -40,13 +46,11 @@
       `/cancionero/pantalla-completa` se queda solo como puente de enlaces
       que abre la canción en «Solo la letra». El ▶ no sale si no hay nada
       que desplazar.
-- [ ] **Directo: mejoras pensadas, no hechas antes de Villancicos** (no se
-      toca el directo a 4 días del 19/12 sin poder probarlo con dos
-      aparatos): (1) una tira «Sin conexión · sigues donde ibas» para quien
-      sigue cuando se cae la red, en vez de que solo cambie el punto;
-      (2) que «Por libre» se vea siempre mientras lo estás, no solo al
-      pulsarlo; (3) cabecera de la consola del maestro en iPad con la
-      siguiente canción y el contador de gente siguiendo a la vista.
+- [x] **Directo: «Sin conexión», «Libre» siempre a la vista y cabecera de la
+      consola** (hecho el 25/12/2026, solo mirado en la web). **Falta
+      probarlo con dos aparatos**: cortar la red a quien sigue y a quien
+      dirige, volver, y llevar la app a segundo plano y traerla (no debe
+      salir un «Sin conexión» falso).
 - [ ] **Próxima build nativa**: barra de estado clara desde el arranque en
       iOS (`ios.infoPlist.UIStatusBarStyle: UIStatusBarStyleLightContent` en
       `app.json`). En JS ya sigue el tema de la app (`Appearance
@@ -254,8 +258,8 @@
       (`DEFAULT_LIVE_PRESETS`); con el editor, cada evento tendría los suyos
       (`livePresets` en `songs/cantoralConfig`), editables desde el área de
       admin del Cantoral. Propón hacerlo ahí (encaja con lo de arriba).
-- [ ] **E2. «Pantalla completa» vs «Solo la letra»**: el usuario lo quiere
-      **debatir en breve** (ver «Aparcado»). Llévale la propuesta, no lo hagas.
+- [x] **E2. «Pantalla completa» vs «Solo la letra»**: fundidas en «Solo la
+      letra» (25/12/2026).
 
 ### Más adelante (el usuario lo dijo: no ahora)
 
@@ -397,8 +401,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       usuario (4/12), sencilla: al **unirse a un directo**, si no ha dicho
       qué toca, se le pregunta; si **canta** → letra en grande y **acordes
       ocultos por defecto** (los puede enseñar). Quien toca ve lo suyo (p.
-      ej. el violín, su partitura) sin más lío. De paso, ¿se funden las dos
-      vistas en una?
+      ej. el violín, su partitura) sin más lío. (Las dos vistas ya son una.)
 - [ ] **QR con `ip:puerto`** para entrar por la wifi cuando Bonjour falla
       (`04` §5.1). No corre prisa.
 - [ ] Pasar las **skills de diseño** externas que ya se usaron en otros

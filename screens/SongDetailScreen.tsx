@@ -42,17 +42,13 @@ import {
   type ParamListBase,
 } from 'expo-router/react-navigation';
 import { useLocalSearchParams } from 'expo-router';
+import { useBrowserFullscreen } from '@/hooks/useBrowserFullscreen';
 import { useSongKeyboard } from '@/hooks/useSongKeyboard';
 import { useReportFallito } from '@/hooks/useReportFallito';
 import { useArrangementEditor } from '@/hooks/useArrangementEditor';
 import { useRouteSong } from '@/hooks/useRouteSong';
 import { openCantoral } from '@/utils/cantoralNavigation';
-import {
-  songRouteParams,
-  type SongFullscreenRouteParams,
-  type SongNavItem,
-  type SongRouteParams,
-} from '@/utils/songNavList';
+import { type SongRouteParams } from '@/utils/songNavList';
 import type { SongDetailParams } from '@/screens/song-detail/params';
 import EmptyState from '@/components/ui/EmptyState';
 import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
@@ -262,9 +258,28 @@ function SongDetailBody({
   // El sitio que hay (iPad, Split View, móvil): decide columnas y paneles.
   const layout = useResponsiveLayout();
   // «Solo la letra» y el panel que flota (la cabecera lo usa).
-  const atrilState = useAtrilState(layout.isShort);
-  const { readerMode, overlayPanel, setOverlayPanel } = atrilState;
-  const { enterReaderMode, exitReaderMode } = atrilState;
+  // En la web, entrar pide además la pantalla completa del navegador (el
+  // proyector) y salir la quita; un Esc sale de las dos.
+  const baseAtrilState = useAtrilState(layout.isShort);
+  const { readerMode, overlayPanel, setOverlayPanel } = baseAtrilState;
+  const browserFs = useBrowserFullscreen(baseAtrilState.exitReaderMode);
+  const enterReaderMode = () => {
+    trackEvent('modo_presentacion');
+    baseAtrilState.enterReaderMode();
+    if (!browserFs.active) browserFs.toggle();
+  };
+  const exitReaderMode = () => {
+    baseAtrilState.exitReaderMode();
+    if (browserFs.active) browserFs.toggle();
+  };
+  const atrilState = { ...baseAtrilState, enterReaderMode, exitReaderMode };
+  const wideSheet = layout.isWide && !layout.isShort;
+  const readerPaging = readerMode ? settings.readerPaging : 'auto';
+  // «Letra grande» (proyectar, leer de lejos): en ancho, con scroll y ×1,6.
+  const sheetFontSizeEm =
+    wideSheet && readerPaging === 'scroll'
+      ? currentFontSizeEm * 1.6
+      : currentFontSizeEm;
 
   // El ChordPro VIVO: el que llega con la canción, salvo que se haya editado
   // aquí mismo (arreglos del admin). La edición se guarda JUNTO al fichero al
@@ -465,7 +480,7 @@ function SongDetailBody({
     chorusLabel,
     airy,
     songMap,
-    currentFontSizeEm,
+    currentFontSizeEm: sheetFontSizeEm,
     currentFontFamily,
     notation,
     author,
@@ -479,7 +494,9 @@ function SongDetailBody({
     // el ancho del iPad no se tira en una columna con scroll. En una
     // pantalla baja (el móvil girado) no: serían páginas de tres líneas.
     columns: sheetColumns,
-    flow: layout.isWide && !layout.isShort,
+    flow: wideSheet && readerPaging !== 'scroll',
+    // En el móvil, páginas solo en «Solo la letra» y si se piden.
+    paged: !wideSheet && readerPaging === 'pages',
     // La barra inferior (o la píldora de «Solo la letra») y la fila del
     // directo flotan encima: el final de la letra queda por encima. Antes,
     // en directo, la fila iba en el flujo (la hoja ya acababa encima de la
@@ -563,61 +580,6 @@ function SongDetailBody({
   if (lastSong.filename !== filename || lastSong.content !== content) {
     setLastSong({ filename, content });
   }
-
-  // Pantalla completa: desde el menú «⋯» y, más a mano, desde la cabecera.
-  const openFullscreen = useCallback(() => {
-    // La letra viva (con los arreglos que el admin acabe de añadir) y el tono
-    // con el que se está viendo: antes la pantalla completa volvía siempre al
-    // tono original. La letra no cabe en la ruta: viaja en la lista
-    // (`utils/songNavList`), que sin lista es solo esta canción.
-    const live = originalChordPro ?? content ?? '';
-    const inList =
-      navigationList && typeof currentIndex === 'number'
-        ? navigationList
-        : null;
-    const list: SongNavItem[] = inList
-      ? inList.map((s, i) => (i === currentIndex ? { ...s, content: live } : s))
-      : [
-          {
-            filename,
-            title: songTitle(filename, _navScreenTitle),
-            author,
-            key,
-            capo,
-            content: live,
-            media: routeMedia,
-          },
-        ];
-    const params: SongFullscreenRouteParams = {
-      ...songRouteParams({
-        filename,
-        list,
-        currentIndex: inList ? currentIndex : 0,
-        source,
-        firebaseCategory,
-      }),
-      transpose: String(currentTranspose),
-      ...(currentCapoOverride !== null && {
-        capoOverride: String(currentCapoOverride),
-      }),
-    };
-    openCantoral('SongFullscreen', params);
-  }, [
-    filename,
-    _navScreenTitle,
-    author,
-    key,
-    capo,
-    routeMedia,
-    originalChordPro,
-    content,
-    currentTranspose,
-    currentCapoOverride,
-    navigationList,
-    currentIndex,
-    source,
-    firebaseCategory,
-  ]);
 
   // Header NATIVO transparente, HEREDANDO la config del stack del cantoral
   // (headerTransparent + glass en iOS 26), igual que Categorías y dentro de una
@@ -881,8 +843,7 @@ function SongDetailBody({
 
   // ── Teclado (web, `hooks/useSongKeyboard.ts`) y pedal ──
   // Solo con la
-  // pantalla delante (la pantalla completa se apila ENCIMA y este detalle
-  // sigue montado) y sin nada abierto por encima: el menú del FAB, sus hojas
+  // pantalla delante (lo que se apila encima la deja montada) y sin nada abierto por encima: el menú del FAB, sus hojas
   // y modales, la ficha de multimedia, el visor de enlaces o el de arreglos.
   // Con el foco dentro de la letra también llegan: el iframe las reenvía.
   const isFocused = useIsFocused();
@@ -920,8 +881,16 @@ function SongDetailBody({
     onNext: () => handleSwipeRight(),
     onTranspose: (d) => handleSetTranspose(currentTranspose + d),
     onToggleChords: handleToggleChords,
-    onFullscreen: openFullscreen,
-    onToggleMenus: () => (readerMode ? exitReaderMode() : enterReaderMode()),
+    // F: «Solo la letra» con el navegador a pantalla completa; dentro, solo
+    // pone o quita la del navegador. M: los menús, sin tocar el navegador.
+    onFullscreen: () => {
+      if (!readerMode) enterReaderMode();
+      else if (browserFs.supported) browserFs.toggle();
+      else exitReaderMode();
+    },
+    onToggleMenus: () =>
+      readerMode ? exitReaderMode() : baseAtrilState.enterReaderMode(),
+    scroller: readerMode ? atril.scroller : undefined,
     onEscape: () => {
       // Primero se cierra lo abierto y vuelven los menús; luego, atrás.
       if (overlayPanel) setOverlayPanel(null);
@@ -960,6 +929,7 @@ function SongDetailBody({
           atril.onSheetMessage(data);
         }}
         overlayScript={extras.overlayScript}
+        reader={atril.scroller.sheetSpeed}
         // Misma canción → transponer o cambiar la notación se pinta sin
         // recargar la hoja (ni volver arriba).
         docKey={filename}
@@ -1008,6 +978,8 @@ function SongDetailBody({
         compact={
           readerMode || (isMaster && (atril.consoleOpen || layout.isWide))
         }
+        reader={readerMode}
+        consoleOpen={isMaster && atril.consoleOpen}
         paged={paged}
         onHeight={(hgt) => onLiveHeight(hgt, paged)}
         onPrev={() => handleSwipeLeft()}
@@ -1034,7 +1006,6 @@ function SongDetailBody({
         onSetFontSize={(fontSize) => setSettings({ fontSize })}
         onSetFontFamily={(fontFamily) => setSettings({ fontFamily })}
         onToggleNotation={handleToggleNotation}
-        onNavigateToFullscreen={openFullscreen}
         onCopyLyrics={handleCopyLyrics}
         onOpenNotes={apuntes.openList}
         notesCount={apuntes.count}

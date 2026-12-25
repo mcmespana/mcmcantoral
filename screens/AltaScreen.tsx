@@ -8,8 +8,11 @@
  *   tomas…). El nombre sale solo («XLR 10 m»); se puede cambiar.
  * - **Cuántos** (− n +) y **en lote o uno a uno** (cables en lote, micros
  *   uno a uno: lo dice el tipo).
+ * - Elegido el tipo, categorías y tipos **se pliegan** en una fila («XLR ·
+ *   Cambiar»): lo que cambia de una a otra (largo, cuántos) queda a la vista.
  * - «Añadir» y el formulario **se queda** con lo mismo para la siguiente
- *   («y ahora ×6 de 5 m»). Lo recién añadido, abajo, con «Deshacer».
+ *   («y ahora ×6 de 5 m»). Lo recién añadido, abajo y en un
+ *   aviso, con «Deshacer».
  * - Si ya hay una ficha igual, se suma a ella (y a su lote, si está en el
  *   mismo sitio): no se duplica.
  *
@@ -76,6 +79,7 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { useToast } from '@/contexts/AppToastContext';
 import { h } from '@/utils/haptics';
 
 /** El último sitio usado (mientras la app siga abierta). */
@@ -83,6 +87,10 @@ let lastDestino: Destino = null;
 const recordar = (d: Destino) => {
   lastDestino = d;
 };
+
+/** Clave de cada fila de «Recién añadido». */
+let serie = 0;
+const claveHecho = () => `h${++serie}`;
 
 const ESTADOS_ALTA: { id: Estado; label: string }[] = [
   { id: 'bien', label: 'Bien' },
@@ -145,6 +153,7 @@ function AltaBody() {
   const state = useInventarioState();
   const ix = useInventarioIndex();
   const actions = useInventarioActions();
+  const { toast } = useToast();
 
   const preset = params.ficha ? ix.ficha.get(params.ficha) : undefined;
   const [fichaId, setFichaId] = useState<string | undefined>(params.ficha);
@@ -159,6 +168,8 @@ function AltaBody() {
     preset?.cat ?? (isCatId(params.cat) ? params.cat : 'cables'),
   );
   const [tipo, setTipo] = useState<string | undefined>(preset?.tipo);
+  // Eligiendo qué es: las categorías y los tipos, desplegados.
+  const [eligiendo, setEligiendo] = useState(!preset?.tipo);
   const [specs, setSpecs] = useState<Specs>(preset?.specs ?? {});
   const [marca, setMarca] = useState(preset?.marca ?? '');
   const [modelo, setModelo] = useState(preset?.modelo ?? '');
@@ -218,14 +229,12 @@ function AltaBody() {
     setIndividual(null);
   };
   const pickTipo = (id: string) => {
+    setEligiendo(false);
+    // El que ya estaba: solo se pliega, sin perder lo elegido.
+    if (tipo === id) return;
     soltarModelo();
-    if (tipo === id) {
-      setTipo(undefined);
-      setSpecs({});
-    } else {
-      setTipo(id);
-      setSpecs({ ...(catDef.tipos.find((x) => x.id === id)?.defaults ?? {}) });
-    }
+    setTipo(id);
+    setSpecs({ ...(catDef.tipos.find((x) => x.id === id)?.defaults ?? {}) });
     setIndividual(null);
   };
 
@@ -264,17 +273,26 @@ function AltaBody() {
       : alias.trim() && qn === 1
         ? alias.trim()
         : shownName;
-    setHechos((list) => [
-      {
-        key: `${Date.now()}-${code ?? ''}`,
-        text: `${qn > 1 ? `${qn} × ` : ''}${label}${code ? ` · ${code}` : ''}`,
-        done,
-        ...(caja && done.piezaIds.length === 1
-          ? { caja: done.piezaIds[0] }
-          : {}),
-      },
-      ...list.slice(0, 19),
-    ]);
+    const hecho: Hecho = {
+      key: claveHecho(),
+      text: `${qn > 1 ? `${qn} × ` : ''}${label}${code ? ` · ${code}` : ''}`,
+      done,
+      ...(caja && done.piezaIds.length === 1 ? { caja: done.piezaIds[0] } : {}),
+    };
+    setHechos((list) => [hecho, ...list.slice(0, 19)]);
+    // «Recién añadido» queda abajo, fuera de la vista: sin esto, el botón
+    // parecía no hacer nada y se daba dos veces.
+    if (!quiet) {
+      toast.show({
+        label: `Añadido: ${hecho.text}`,
+        variant: 'success',
+        actionLabel: 'Deshacer',
+        onActionPress: ({ hide }) => {
+          hide();
+          undo(hecho);
+        },
+      });
+    }
     // Lo propio de esta (nombre, mote, nota) no se arrastra a la siguiente.
     setName('');
     setAlias('');
@@ -282,8 +300,12 @@ function AltaBody() {
     return label;
   };
 
+  // Sin decir qué es, saldría una ficha «Cables de señal» que no sirve.
+  const vacio =
+    !ficha && !tipo && !name.trim() && !marca.trim() && !modelo.trim();
+
   const addMain = () => {
-    if (codigo && codigoDe) {
+    if (vacio || (codigo && codigoDe)) {
       h.error();
       return;
     }
@@ -365,29 +387,55 @@ function AltaBody() {
           </View>
         ) : (
           <>
-            <BlockTitle title="Qué es" />
-            <View style={styles.wrap}>
-              {CATEGORIES.map((c) => (
-                <Choice
-                  key={c.id}
-                  label={c.label}
-                  icon={c.icon}
-                  selected={cat === c.id}
-                  onPress={() => pickCat(c.id)}
-                />
-              ))}
-            </View>
-            <BlockTitle title="Tipo" />
-            <View style={styles.wrap}>
-              {catDef.tipos.map((x) => (
-                <Choice
-                  key={x.id}
-                  label={x.label}
-                  selected={tipo === x.id}
-                  onPress={() => pickTipo(x.id)}
-                />
-              ))}
-            </View>
+            {tipo && !eligiendo ? (
+              <Pressable
+                onPress={() => {
+                  h.select();
+                  setEligiendo(true);
+                }}
+                style={({ pressed }) => [
+                  styles.preset,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Qué es: ${tipoOf(cat, tipo)?.label ?? ''}, ${catDef.label}. Cambiar`}
+              >
+                <CatIcon cat={cat} />
+                <View style={styles.flex}>
+                  <Text style={styles.presetKicker}>{catDef.label}</Text>
+                  <Text style={styles.presetName} numberOfLines={2}>
+                    {tipoOf(cat, tipo)?.label}
+                  </Text>
+                </View>
+                <Text style={styles.change}>Cambiar</Text>
+              </Pressable>
+            ) : (
+              <>
+                <BlockTitle title="Qué es" />
+                <View style={styles.wrap}>
+                  {CATEGORIES.map((c) => (
+                    <Choice
+                      key={c.id}
+                      label={c.label}
+                      icon={c.icon}
+                      selected={cat === c.id}
+                      onPress={() => pickCat(c.id)}
+                    />
+                  ))}
+                </View>
+                <BlockTitle title="Tipo" />
+                <View style={styles.wrap}>
+                  {catDef.tipos.map((x) => (
+                    <Choice
+                      key={x.id}
+                      label={x.label}
+                      selected={tipo === x.id}
+                      onPress={() => pickTipo(x.id)}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
             {tipo ? (
               <View style={styles.specs}>
                 <SpecsEditor
@@ -419,27 +467,6 @@ function AltaBody() {
                 </View>
               </>
             ) : null}
-            <BlockTitle title="Nombre" />
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder={auto}
-              placeholderTextColor={t.textSecondary}
-              style={styles.input}
-              autoCapitalize="sentences"
-              maxLength={120}
-              accessibilityLabel={`Nombre. Si no escribes nada: ${auto}`}
-            />
-            {igual ? (
-              <Text style={styles.hint}>
-                Se suma a «{igual.name}», que ya está (hay{' '}
-                {totalFicha(ix, igual.id)}).
-              </Text>
-            ) : (
-              <Text style={styles.hint}>
-                Si lo dejas así, se llama «{auto}».
-              </Text>
-            )}
           </>
         )}
 
@@ -492,6 +519,33 @@ function AltaBody() {
               : `Un lote de ${qty}: se cuentan, no se etiquetan una a una (se puede separar luego).`}
           </Text>
         ) : null}
+
+        {/* Después de cuántos: el número cambia en cada una, el nombre casi nunca. */}
+        {ficha ? null : (
+          <>
+            <BlockTitle title="Nombre" />
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={auto}
+              placeholderTextColor={t.textSecondary}
+              style={styles.input}
+              autoCapitalize="sentences"
+              maxLength={120}
+              accessibilityLabel={`Nombre. Si no escribes nada: ${auto}`}
+            />
+            {igual ? (
+              <Text style={styles.hint}>
+                Se suma a «{igual.name}», que ya está (hay{' '}
+                {totalFicha(ix, igual.id)}).
+              </Text>
+            ) : (
+              <Text style={styles.hint}>
+                Si lo dejas así, se llama «{auto}».
+              </Text>
+            )}
+          </>
+        )}
 
         <Pressable
           onPress={() => setMore((v) => !v)}
@@ -643,12 +697,14 @@ function AltaBody() {
           {
             key: 'add',
             icon: 'add',
-            label: `Añadir${n > 1 ? ` ${n}` : ''}: ${shownName}`,
+            label: vacio
+              ? 'Elige qué es'
+              : `Añadir${n > 1 ? ` ${n}` : ''}: ${shownName}`,
             primary: true,
             grow: true,
             strong: true,
             live: true,
-            disabled: !!codigoDe,
+            disabled: vacio || !!codigoDe,
             onPress: addMain,
           },
           {

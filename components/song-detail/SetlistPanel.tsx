@@ -447,7 +447,7 @@ function CaptionLine({
       : null;
   if (!clock && !caption) return null;
   return (
-    <Text style={style} numberOfLines={1}>
+    <Text style={style} numberOfLines={2}>
       {clock ? <Text style={TABULAR}>{clock}</Text> : null}
       {clock && caption ? ' · ' : ''}
       {caption}

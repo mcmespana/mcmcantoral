@@ -4,6 +4,80 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:49 — Accesibilidad: contraste, zonas de toque y letra grande
+
+- «Añadir» y «Quitar» al deslizar una canción se leen: con los verdes y rojos
+  de iOS, el blanco se quedaba en 2,2:1 y 3,4:1; ahora pasan de 4,5:1
+  (`__tests__/swipeContrast.test.ts`). El ✓ de «ya está» también se ve en
+  claro.
+- **Afinador**: sin permiso de micrófono sale solo la tarjeta, sin el icono de
+  fondo asomando por detrás.
+- Mapeo: los botones pequeños llegan a 44 pt de toque. Con la letra del
+  sistema grande, «Conectados» y «Por probar» ya no se parten ni se cortan.
+
+## 2026-12-25 15:46 — Área técnica: dar de alta y revisar, con menos toques
+
+- **Alta**: al elegir el tipo, categorías y tipos se pliegan en una fila
+  («XLR · Cambiar»), y largo y cantidad quedan a la vista. Al añadir sale un
+  aviso con «Deshacer» (antes no se veía que hubiera pasado nada). Sin decir
+  qué es, no deja añadir. El nombre va detrás de la cantidad.
+- **Revisar, elegir sitio**: cada lugar y cada caja dicen cuántas cosas tienen
+  y cuándo se revisaron por última vez.
+- **Revisar un sitio**: «Está todo» / «Lo demás está» marca de golpe lo que
+  queda (con «Deshacer»); un filtro deja solo lo que falta por marcar; con
+  todo marcado, el botón principal pasa a ser «Cerrar».
+
+## 2026-12-25 15:01 — Editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
+## 2026-12-25 11:12 — Directo: si se cae la red, se dice
+
+- Al perder internet en un directo **no avisaba nadie**: la sesión sigue en
+  memoria y la app creía tener nube. Ahora lo dice el propio cliente de
+  Firebase (`hooks/useCloudUp.ts`, `.info/connected`), tras unos segundos para
+  no asustar con un corte de un momento. Quien sigue lee «Sin conexión ·
+  Sigues donde ibas»; quien dirige, «Tus cambios no llegan».
+- **«Libre» y «Sin red» también en «Solo la letra»** y en el iPad de quien
+  dirige: una pestaña en el borde, sin mover la letra. Tocar «Libre» vuelve al
+  directo.
+- **Consola del maestro**: arriba, el código entero (salía «Diriges · cód…»),
+  cuántos te siguen y la siguiente canción.
+- **Equipo base**: el título ya no se parte a media palabra.
+
+## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
+
+- «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
+  sin sacarte de la canción. La píldora se esconde sola y vuelve al tocar (a
+  quien dirige un directo no se le esconde); lleva **▶ desplazar la letra
+  sola**, con − y + para la velocidad mientras corre, y **páginas o scroll**. En iPad y
+  escritorio, **canción entera o letra grande** (×1,6, para proyectar). El ▶ no sale si la canción cabe entera.
+- **Web, para proyectar**: entrar en «Solo la letra» pone el navegador a
+  pantalla completa y esconde el cursor; Esc sale de todo y la F alterna.
+- El ajuste guardado «Pantalla completa en páginas» pasa a `readerPaging`. Los
+  enlaces a `/cancionero/pantalla-completa` abren la canción en «Solo la
+  letra».
+- El desplazamiento automático corre dentro de la hoja en las tres
+  plataformas (`utils/readerScript.ts`).
+
+## 2026-12-25 11:15 — iPad y escritorio: Inicio y las listas aprovechan el ancho
+
+- **Inicio**: las categorías van en tarjetas bajas, con el icono al lado del
+  nombre: en el iPad en vertical se ven casi todas sin desplazarse.
+- **La tarjeta del evento** pone sus botones en una fila en pantalla ancha y,
+  pasado el día (hasta las 6 de la mañana siguiente), «Unirme al directo»
+  deja de ser el botón ámbar de Inicio.
+- **Playlists, la playlist y el evento** se centran a un ancho que se lee, como
+  el resto de listas; antes cada fila cruzaba el iPad entero.
+- «24 canciones · 110 min» ya no sale cortado en las tarjetas de Inicio.
+- En Android y web, la barra de abajo lleva un borde fino: encima de una lista
+  no se distinguía de las tarjetas.
+
 ## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
 
 - **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`

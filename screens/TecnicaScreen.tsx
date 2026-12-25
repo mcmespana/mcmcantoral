@@ -225,7 +225,7 @@ function TecnicaBody() {
                     <PressableFeedback.Highlight />
                     <MaterialIcons name={icon} size={22} color={color} />
                     <Text style={styles.alertN}>{a.n}</Text>
-                    <Text style={styles.alertLabel} numberOfLines={1}>
+                    <Text style={styles.alertLabel} numberOfLines={2}>
                       {a.label}
                     </Text>
                   </PressableFeedback>

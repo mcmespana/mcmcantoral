@@ -9,7 +9,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
 import { MaterialIcons } from '@/components/ui/icons';
-import { SwipeColors, themeColors } from '@/constants/colors';
+import { SelectedTick, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -270,7 +270,11 @@ function Content({
                       <MaterialIcons
                         name={selected ? 'check-circle' : 'add-circle-outline'}
                         size={26}
-                        color={selected ? SwipeColors.add : theme.link}
+                        color={
+                          selected
+                            ? SelectedTick[isDark ? 'dark' : 'light']
+                            : theme.link
+                        }
                       />
                     </PressableFeedback>
                   </View>

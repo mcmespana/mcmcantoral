@@ -35,6 +35,21 @@ export interface ResponsiveLayout {
 }
 
 /**
+ * El ancho de una lista en pantalla ancha: centrada y con renglones que se
+ * leen de un vistazo (va en `contentContainerStyle`). En el móvil, nada.
+ */
+export function listWidthStyle(
+  layout: Pick<ResponsiveLayout, 'isWide' | 'readableMaxWidth'>,
+) {
+  if (!layout.isWide) return null;
+  return {
+    width: '100%',
+    maxWidth: layout.readableMaxWidth,
+    alignSelf: 'center',
+  } as const;
+}
+
+/**
  * Hook único para resolver breakpoints en toda la app.
  *
  * Pensado para que las pantallas no se estiren de forma desproporcionada
