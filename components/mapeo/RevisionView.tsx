@@ -349,6 +349,7 @@ export function HallazgoCard({
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={`Ir al canal ${n}`}
+                hitSlop={spacing.xs}
                 style={({ pressed }) => [
                   styles.chip,
                   pressed && styles.pressed,

@@ -269,131 +269,143 @@ function TunerPanel({ onMount }: { onMount: () => void }) {
 
   return (
     <>
-      <View style={styles.stage}>
-        <TunerGauge
-          width={gaugeWidth}
-          cents={reading.cents}
-          active={listening}
-          inTune={inTuneNow}
-          colors={{
-            track: isDark ? SystemGray.dark.gray4 : SystemGray.light.gray5,
-            tick: isDark ? SystemGray.dark.gray2 : SystemGray.light.gray3,
-            tickStrong: theme.textMuted,
-            zone: tc.inTuneFill,
-            inTune: tc.inTune,
-            near: tc.near,
-            idle: isDark ? SystemGray.dark.gray2 : SystemGray.light.gray3,
-            puckCore: theme.background,
-          }}
-        />
-
-        {/* La nota, dentro del cuenco del arco */}
-        <View
-          style={[styles.center, { top: gaugeH * 0.38, width: gaugeWidth }]}
-          accessible
-          accessibilityRole="text"
-          accessibilityLiveRegion="polite"
-          accessibilityLabel={
-            listening
-              ? `${noteLabel}${octave ?? ''}. ${hint}. ${formatCents(
-                  reading.cents,
-                )} cents`
-              : hint
-          }
-        >
-          <Animated.View
-            style={[styles.halo, { backgroundColor: tc.inTuneFill }, haloStyle]}
+      {/* Sin micrófono no hay nota: solo la tarjeta (el icono de fondo asomaba
+          por detrás de ella). */}
+      {blocked ? null : (
+        <View style={styles.stage}>
+          <TunerGauge
+            width={gaugeWidth}
+            cents={reading.cents}
+            active={listening}
+            inTune={inTuneNow}
+            colors={{
+              track: isDark ? SystemGray.dark.gray4 : SystemGray.light.gray5,
+              tick: isDark ? SystemGray.dark.gray2 : SystemGray.light.gray3,
+              tickStrong: theme.textMuted,
+              zone: tc.inTuneFill,
+              inTune: tc.inTune,
+              near: tc.near,
+              idle: isDark ? SystemGray.dark.gray2 : SystemGray.light.gray3,
+              puckCore: theme.background,
+            }}
           />
-          <Animated.View style={[styles.noteRow, noteStyle]}>
-            {targetMidi === null ? (
-              // En reposo, ni una nota inventada ni un guion: el icono de
-              // «sonido», a la altura de la nota para que nada salte.
-              <View style={styles.idleGlyph}>
+
+          {/* La nota, dentro del cuenco del arco */}
+          <View
+            style={[styles.center, { top: gaugeH * 0.38, width: gaugeWidth }]}
+            accessible
+            accessibilityRole="text"
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              listening
+                ? `${noteLabel}${octave ?? ''}. ${hint}. ${formatCents(
+                    reading.cents,
+                  )} cents`
+                : hint
+            }
+          >
+            <Animated.View
+              style={[
+                styles.halo,
+                { backgroundColor: tc.inTuneFill },
+                haloStyle,
+              ]}
+            />
+            <Animated.View style={[styles.noteRow, noteStyle]}>
+              {targetMidi === null ? (
+                // En reposo, ni una nota inventada ni un guion: el icono de
+                // «sonido», a la altura de la nota para que nada salte.
+                <View style={styles.idleGlyph}>
+                  <MaterialIcons
+                    name="graphic-eq"
+                    size={IDLE_GLYPH}
+                    color={theme.separator}
+                  />
+                </View>
+              ) : (
+                <Text
+                  style={[
+                    styles.note,
+                    {
+                      color: inTuneNow
+                        ? tc.inTune
+                        : listening
+                          ? theme.text
+                          : theme.textMuted,
+                    },
+                  ]}
+                  maxFontSizeMultiplier={1.3}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {noteLabel}
+                </Text>
+              )}
+              {octave !== null && (
+                <Text
+                  style={[styles.octave, { color: theme.textMuted }]}
+                  maxFontSizeMultiplier={1.3}
+                >
+                  {octave}
+                </Text>
+              )}
+            </Animated.View>
+            <View style={styles.readout}>
+              {inTuneNow ? (
                 <MaterialIcons
-                  name="graphic-eq"
-                  size={IDLE_GLYPH}
-                  color={theme.separator}
+                  name="check-circle"
+                  size={20}
+                  color={tc.inTune}
                 />
-              </View>
-            ) : (
+              ) : direction ? (
+                <MaterialIcons
+                  name={direction === 'up' ? 'arrow-upward' : 'arrow-downward'}
+                  size={20}
+                  color={tc.near}
+                />
+              ) : (
+                <Animated.View
+                  style={[
+                    styles.levelDot,
+                    {
+                      backgroundColor: listening
+                        ? theme.textMuted
+                        : theme.separator,
+                    },
+                    levelStyle,
+                  ]}
+                />
+              )}
               <Text
                 style={[
-                  styles.note,
+                  styles.hint,
                   {
                     color: inTuneNow
                       ? tc.inTune
-                      : listening
-                        ? theme.text
-                        : theme.textMuted,
+                      : offTune
+                        ? tc.near
+                        : theme.textSecondary,
                   },
                 ]}
-                maxFontSizeMultiplier={1.3}
-                numberOfLines={1}
-                adjustsFontSizeToFit
               >
-                {noteLabel}
+                {hint}
               </Text>
-            )}
-            {octave !== null && (
-              <Text
-                style={[styles.octave, { color: theme.textMuted }]}
-                maxFontSizeMultiplier={1.3}
-              >
-                {octave}
-              </Text>
-            )}
-          </Animated.View>
-          <View style={styles.readout}>
-            {inTuneNow ? (
-              <MaterialIcons name="check-circle" size={20} color={tc.inTune} />
-            ) : direction ? (
-              <MaterialIcons
-                name={direction === 'up' ? 'arrow-upward' : 'arrow-downward'}
-                size={20}
-                color={tc.near}
-              />
-            ) : (
-              <Animated.View
-                style={[
-                  styles.levelDot,
-                  {
-                    backgroundColor: listening
-                      ? theme.textMuted
-                      : theme.separator,
-                  },
-                  levelStyle,
-                ]}
-              />
-            )}
-            <Text
-              style={[
-                styles.hint,
-                {
-                  color: inTuneNow
-                    ? tc.inTune
-                    : offTune
-                      ? tc.near
-                      : theme.textSecondary,
-                },
-              ]}
-            >
-              {hint}
+            </View>
+            <Text style={[styles.cents, { color: theme.textMuted }]}>
+              {listening ? `${formatCents(reading.cents)} cents` : ' '}
             </Text>
           </View>
-          <Text style={[styles.cents, { color: theme.textMuted }]}>
-            {listening ? `${formatCents(reading.cents)} cents` : ' '}
-          </Text>
-        </View>
 
-        {allTuned && (
-          <View
-            style={[styles.burst, { top: gaugeH * 0.45 }]}
-            pointerEvents="none"
-          >
-            <CelebrationBurst visible emoji="🎸" />
-          </View>
-        )}
-      </View>
+          {allTuned && (
+            <View
+              style={[styles.burst, { top: gaugeH * 0.45 }]}
+              pointerEvents="none"
+            >
+              <CelebrationBurst visible emoji="🎸" />
+            </View>
+          )}
+        </View>
+      )}
 
       {blocked ? (
         <PermissionCard status={status} onStart={tuner.start} isDark={isDark} />

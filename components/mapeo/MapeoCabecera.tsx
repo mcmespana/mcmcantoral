@@ -179,6 +179,8 @@ export default function MapeoCabecera({
                   </Text>
                 </View>
                 <Text
+                  // A cuatro columnas, más letra partía «Conecta-dos».
+                  maxFontSizeMultiplier={1.15}
                   style={[styles.cifraLabel, on && styles.cifraLabelOn]}
                   numberOfLines={2}
                 >

@@ -217,6 +217,7 @@ export function DcaCards({
                   <Pressable
                     key={c.id}
                     onPress={() => onCanal(c.id)}
+                    hitSlop={spacing.xs}
                     style={({ pressed }) => [
                       styles.dcaCanal,
                       pressed && styles.pressed,
@@ -368,6 +369,7 @@ export function Pill({
         onPress();
       }}
       accessibilityRole="button"
+      hitSlop={6}
       style={({ pressed }) => [
         styles.pill,
         { backgroundColor: t.backgroundSunken },
