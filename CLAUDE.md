@@ -94,3 +94,4 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 | Tokens de diseño                        | `constants/theme.ts` (+ `constants/colors.ts` heredado)                                                                                   |
 | Funcionalidades heredadas               | `docs/funcionalidades/` (coros, hoja, arreglos, etiquetas, afinador, editor, enlaces, cantos del domingo)                                 |
 | Tareas pendientes                       | `TODO.md`                                                                                                                                 |
+| Ideas por definir («me sobran tokens»)  | `docs/planes/fork-cantoral/16-ideas-por-definir.md`                                                                                       |

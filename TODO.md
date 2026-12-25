@@ -6,6 +6,10 @@
 > **★ Lo que falta frente a la maqueta —y sobre todo la consola del maestro en
 > iPad— está en [`docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md`](docs/planes/fork-cantoral/08-pendiente-vs-maqueta.md).**
 
+> **★ ¿«Me sobran tokens» o «quiero hacer algo y no sé qué»?** Las ideas que
+> hay que definir antes de programar, con las preguntas ya escritas, están en
+> [`docs/planes/fork-cantoral/16-ideas-por-definir.md`](docs/planes/fork-cantoral/16-ideas-por-definir.md).
+
 ## ▶▶▶ Mapeo de direcciones (15/12/2026, `14`)
 
 - [ ] **Usuario**: guardar la clave de Claude y desplegar `revisarMapeo`
