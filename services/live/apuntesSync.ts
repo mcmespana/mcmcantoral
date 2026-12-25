@@ -82,6 +82,10 @@ export interface PublishPlan {
  * se quita de ahí lo que este aparato ya no comparte: lo que borró (`gone`:
  * id → versión borrada; esa versión o una anterior) y lo que ha pasado a
  * «Solo yo» después. Si no, volvería a quien se une.
+ *
+ * Una baja se lo borra a todos, y también a quien dirige: `current` tiene que
+ * traer los de TODAS las canciones que han pasado por este directo, no solo
+ * las de la lista de ahora. Los que no caben en el tope siguen publicados.
  */
 export function planApuntesPublish(
   published: Record<string, string>,
@@ -89,10 +93,12 @@ export function planApuntesPublish(
   remote: Map<string, number> = new Map(),
   gone: Record<string, number> = {},
 ): PublishPlan {
-  const wanted = current
-    .filter((a) => isShareable(a) && isDbKey(a.id))
-    .slice(0, MAX_APUNTES);
+  const shareable = current.filter((a) => isShareable(a) && isDbKey(a.id));
+  const wanted = shareable.slice(0, MAX_APUNTES);
   const next: Record<string, string> = {};
+  for (const a of shareable.slice(MAX_APUNTES)) {
+    if (published[a.id] !== undefined) next[a.id] = published[a.id];
+  }
   const upserts: Apunte[] = [];
   for (const a of wanted) {
     const sig = apunteSignature(a);

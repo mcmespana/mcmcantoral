@@ -3,7 +3,8 @@
  *
  *  - **Quien dirige** publica al empezar o entrar TODOS los compartibles de
  *    las canciones del repertorio y luego solo lo que cambia (altas, cambios
- *    y bajas), escuchando el almacén. También quita del nodo lo que borró
+ *    y bajas), escuchando el almacén. Quitar una canción de la lista no es
+ *    una baja: solo lo es borrar el apunte o pasarlo a «Solo yo». También quita del nodo lo que borró
  *    entre un directo y otro (`planApuntesPublish` con lo borrado).
  *  - **Todos** (quien sigue y quien dirige) guardan en su aparato lo que hay
  *    en el directo: lo de otros que dirigen, lo de directos anteriores que el
@@ -15,6 +16,7 @@
  */
 import { useEffect, useMemo, useRef } from 'react';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
+import type { ApunteSong } from '@/services/apuntes/model';
 import {
   apunteBaja,
   apunteEvento,
@@ -63,11 +65,15 @@ export function useLiveApuntesSync({
   cloudApuntes,
   deviceId,
 }: LiveApuntesSync): void {
-  /** Quien dirige: lo publicado en este directo. */
+  /**
+   * Quien dirige: lo publicado en este directo y las canciones que han pasado
+   * por su lista (las que se quitan no se llevan sus apuntes).
+   */
   const publishedRef = useRef<{
     sessionId: string | null;
     map: Record<string, string>;
-  }>({ sessionId: null, map: {} });
+    songs: ApunteSong[];
+  }>({ sessionId: null, map: {}, songs: [] });
   /** Lo guardado de este directo (para borrar solo eso). */
   const importedRef = useRef<{ key: string | null; map: ImportedApuntes }>({
     key: null,
@@ -107,12 +113,13 @@ export function useLiveApuntesSync({
   useEffect(() => {
     if (role !== 'master' || !code || !liveSessionId) return;
     if (publishedRef.current.sessionId !== liveSessionId) {
-      publishedRef.current = { sessionId: liveSessionId, map: {} };
+      publishedRef.current = { sessionId: liveSessionId, map: {}, songs: [] };
     }
-    const songs = JSON.parse(songsKey) as {
-      category: string;
-      filename: string;
-    }[];
+    const songs = liveSongs([
+      ...(JSON.parse(songsKey) as ApunteSong[]),
+      ...publishedRef.current.songs,
+    ]);
+    publishedRef.current.songs = songs;
     let cancelled = false;
     let running = false;
     let dirty = false;
