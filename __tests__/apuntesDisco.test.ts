@@ -122,3 +122,86 @@ describe('dos pestañas (web)', () => {
     expect(ids(await new ApuntesStore(disk).load(song))).toEqual(['dos']);
   });
 });
+
+describe('apuntar antes de tener lo del disco', () => {
+  const conUno = () =>
+    memoryFiles({ [fileFor(song)]: JSON.stringify([apunte('uno')]) });
+  /** Un disco cuya primera lectura de `name` falla. */
+  const falla = (disk: CatalogFiles, name: string): CatalogFiles => {
+    let left = 1;
+    return {
+      ...disk,
+      read: async (n) => {
+        if (n === name && left-- > 0) throw new Error('ocupado');
+        return disk.read(n);
+      },
+    };
+  };
+
+  it('mientras se lee la canción, los de antes no se pierden', async () => {
+    const disk = conUno();
+    const a = new ApuntesStore(disk);
+    const loading = a.load(song);
+    a.upsert(apunte('dos'));
+    await loading;
+    await a.flush();
+    expect(ids(a.get(song))).toEqual(['dos', 'uno']);
+    expect(ids(await new ApuntesStore(disk).load(song))).toEqual([
+      'dos',
+      'uno',
+    ]);
+  });
+
+  it('si la lectura falla una vez, lo siguiente no borra los de antes', async () => {
+    const disk = conUno();
+    const a = new ApuntesStore(falla(disk, fileFor(song)));
+    await a.load(song);
+    a.upsert(apunte('dos'));
+    await a.flush();
+    expect(ids(a.get(song))).toEqual(['dos', 'uno']);
+    expect(ids(await new ApuntesStore(disk).load(song))).toEqual([
+      'dos',
+      'uno',
+    ]);
+  });
+
+  it('si no hay manera de leer, no se escribe encima', async () => {
+    const disk = conUno();
+    const a = new ApuntesStore({
+      ...disk,
+      read: async () => {
+        throw new Error('ocupado');
+      },
+    });
+    await a.load(song);
+    a.upsert(apunte('dos'));
+    await a.flush();
+    expect(ids(a.get(song))).toEqual(['dos']);
+    expect(ids(await new ApuntesStore(disk).load(song))).toEqual(['uno']);
+  });
+
+  it('lo borrado mientras se lee no vuelve', async () => {
+    const disk = conUno();
+    const a = new ApuntesStore(disk);
+    const loading = a.load(song);
+    a.remove(song, 'uno');
+    await loading;
+    await a.flush();
+    expect(a.get(song)).toEqual([]);
+    expect(await new ApuntesStore(disk).load(song)).toEqual([]);
+  });
+
+  it('si falla la lectura de los borrados, los de antes se siguen recordando', async () => {
+    const disk = memoryFiles({ 'borrados.json': JSON.stringify({ viejo: 5 }) });
+    const a = new ApuntesStore(falla(disk, 'borrados.json'));
+    await a.loadDeleted();
+    a.upsert(apunte('uno', { layer: 'todos' }));
+    a.remove(song, 'uno');
+    await new Promise((r) => setTimeout(r, 0));
+    await a.flush();
+    expect(await new ApuntesStore(disk).loadDeleted()).toEqual({
+      viejo: 5,
+      uno: 1,
+    });
+  });
+});

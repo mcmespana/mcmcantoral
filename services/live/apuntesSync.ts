@@ -82,6 +82,10 @@ export interface PublishPlan {
  * se quita de ahí lo que este aparato ya no comparte: lo que borró (`gone`:
  * id → versión borrada; esa versión o una anterior) y lo que ha pasado a
  * «Solo yo» después. Si no, volvería a quien se une.
+ *
+ * Una baja se lo borra a todos, y también a quien dirige: `current` tiene que
+ * traer los de TODAS las canciones que han pasado por este directo, no solo
+ * las de la lista de ahora. Los que no caben en el tope siguen publicados.
  */
 export function planApuntesPublish(
   published: Record<string, string>,
@@ -89,10 +93,12 @@ export function planApuntesPublish(
   remote: Map<string, number> = new Map(),
   gone: Record<string, number> = {},
 ): PublishPlan {
-  const wanted = current
-    .filter((a) => isShareable(a) && isDbKey(a.id))
-    .slice(0, MAX_APUNTES);
+  const shareable = current.filter((a) => isShareable(a) && isDbKey(a.id));
+  const wanted = shareable.slice(0, MAX_APUNTES);
   const next: Record<string, string> = {};
+  for (const a of shareable.slice(MAX_APUNTES)) {
+    if (published[a.id] !== undefined) next[a.id] = published[a.id];
+  }
   const upserts: Apunte[] = [];
   for (const a of wanted) {
     const sig = apunteSignature(a);
@@ -126,6 +132,24 @@ export function remoteApuntes(list: ApunteEvento[]): Map<string, number> {
     if (a) out.set(a.id, a.updatedAt);
   }
   return out;
+}
+
+/**
+ * Los del nodo de la nube con una versión más nueva que la de la vista. La
+ * vista se queda con lo último que se mandó (`at`), y quien dirige manda por
+ * la wifi lo suyo sin esperar a la nube: su copia vieja tapaba la nueva.
+ */
+export function newerInCloud(
+  view: ApunteEvento[],
+  cloud: ApunteEvento[],
+): Apunte[] {
+  const seen = remoteApuntes(view);
+  return cloud
+    .map((ev) => (ev.deleted ? null : parseApunte(ev.apunte)))
+    .filter(
+      (a): a is Apunte =>
+        !!a && isShareable(a) && a.updatedAt > (seen.get(a.id) ?? Infinity),
+    );
 }
 
 /** Lo que quien sigue ha guardado de este directo (id → canción y versión). */

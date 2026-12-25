@@ -40,9 +40,14 @@ export class ApuntesStore {
   private state: ApuntesState = { bySong: {}, hidden: [], version: 0 };
   private listeners = new Set<() => void>();
   private loading = new Map<string, Promise<Apunte[]>>();
+  /** Canciones cuyo fichero ya se ha leído (y juntado con lo de aquí). */
+  private loaded = new Set<string>();
+  /** Lo borrado de una canción antes de leer su fichero (por `songKey`). */
+  private dropped = new Map<string, Set<string>>();
   private layersLoaded: Promise<void> | null = null;
   private deleted: Record<string, number> | null = null;
   private deletedLoaded: Promise<Record<string, number>> | null = null;
+  private deletedRead = false;
   private writes: Promise<void> = Promise.resolve();
   /** Algo no se ha podido guardar: el disco no tiene lo que se ve. */
   private unsaved = false;
@@ -79,10 +84,12 @@ export class ApuntesStore {
    * antes sigue entero (antes quedaba cortado y se perdían los apuntes).
    */
   private save(name: string, value: unknown): Promise<void> {
-    return this.enqueue(async () => {
-      await this.files.write(`${name}.tmp`, JSON.stringify(value));
-      await this.files.move(`${name}.tmp`, name);
-    });
+    return this.enqueue(() => this.write(name, value));
+  }
+
+  private async write(name: string, value: unknown): Promise<void> {
+    await this.files.write(`${name}.tmp`, JSON.stringify(value));
+    await this.files.move(`${name}.tmp`, name);
   }
 
   /** Un fichero o, si se cortó al ponerlo, su temporal (si es JSON entero). */
@@ -117,6 +124,8 @@ export class ApuntesStore {
       const next = { ...before };
       let changed = false;
       for (const key of Object.keys(before)) {
+        // Lo aún sin leer se junta al leerlo (`load`).
+        if (!this.loaded.has(key)) continue;
         const list = parseList(await this.readText(fileForKey(key)));
         if (JSON.stringify(list) === JSON.stringify(before[key])) continue;
         next[key] = list;
@@ -145,21 +154,25 @@ export class ApuntesStore {
       this.files.watch?.(() => void this.syncTabs());
     }
     const key = songKey(song);
-    if (this.state.bySong[key]) return Promise.resolve(this.state.bySong[key]);
+    if (this.loaded.has(key)) return Promise.resolve(this.get(song));
     let p = this.loading.get(key);
     if (!p) {
       p = this.readText(fileFor(song))
         .then((text) => {
-          const list = parseList(text);
-          // Si mientras tanto se añadió algo, se juntan.
-          const now = this.state.bySong[key] ?? [];
-          const merged = mergeById(list, now);
+          // Si mientras tanto se añadió o se borró algo, cuenta.
+          const dropped = this.dropped.get(key);
+          const list = parseList(text).filter((a) => !dropped?.has(a.id));
+          const merged = mergeById(list, this.get(song));
+          this.dropped.delete(key);
+          this.loaded.add(key);
           this.set({ bySong: { ...this.state.bySong, [key]: merged } });
           return merged;
         })
         .catch((e) => {
           logger.warn('[apuntes] leer', e);
-          return [];
+          // La próxima vez se vuelve a intentar.
+          this.loading.delete(key);
+          return this.get(song);
         });
       this.loading.set(key, p);
     }
@@ -167,21 +180,43 @@ export class ApuntesStore {
   }
 
   private persist(song: ApunteSong) {
-    const list = this.get(song);
+    if (this.loaded.has(songKey(song))) {
+      const list = this.get(song);
+      void this.enqueue(() => this.writeSong(song, list));
+      return;
+    }
+    // Sin haber leído lo de antes, escribir lo de ahora lo borraría.
+    void this.enqueue(async () => {
+      await this.load(song);
+      if (!this.loaded.has(songKey(song))) {
+        throw new Error('sin leer lo que había');
+      }
+      await this.writeSong(song, this.get(song));
+    });
+  }
+
+  private async writeSong(song: ApunteSong, list: Apunte[]): Promise<void> {
     const name = fileFor(song);
-    if (list.length) void this.save(name, list);
-    else
-      void this.enqueue(async () => {
-        await this.files.remove(`${name}.tmp`);
-        await this.files.remove(name);
-      });
+    if (list.length) return this.write(name, list);
+    await this.files.remove(`${name}.tmp`);
+    await this.files.remove(name);
   }
 
   /** Sustituye los de una canción (p. ej. tras recolocarlos). */
   replace(song: ApunteSong, list: Apunte[]): void {
     const key = songKey(song);
+    if (!this.loaded.has(key)) {
+      const kept = new Set(list.map((a) => a.id));
+      const gone = this.get(song).filter((a) => !kept.has(a.id));
+      gone.forEach((a) => this.drop(key, a.id));
+    }
     this.set({ bySong: { ...this.state.bySong, [key]: list } });
     this.persist(song);
+  }
+
+  private drop(key: string, id: string): void {
+    const ids = this.dropped.get(key) ?? new Set<string>();
+    this.dropped.set(key, ids.add(id));
   }
 
   upsert(a: Apunte): void {
@@ -196,6 +231,7 @@ export class ApuntesStore {
     const list = this.get(song);
     const gone = list.find((x) => x.id === id);
     if (gone && isShareable(gone)) this.markDeleted({ [id]: gone.updatedAt });
+    if (!this.loaded.has(songKey(song))) this.drop(songKey(song), id);
     this.replace(
       song,
       list.filter((x) => x.id !== id),
@@ -273,13 +309,19 @@ export class ApuntesStore {
   loadDeleted(): Promise<Record<string, number>> {
     if (!this.deletedLoaded) {
       this.deletedLoaded = this.readText(DELETED_FILE)
-        .then((text) => parseDeleted(text))
-        .catch(() => ({}))
-        .then((map) => {
+        .then((text) => {
+          const map = parseDeleted(text);
           // Lo marcado mientras se leía también cuenta.
           addDeleted(map, this.deleted ?? {});
           this.deleted = map;
+          this.deletedRead = true;
           return map;
+        })
+        .catch((e) => {
+          logger.warn('[apuntes] leer borrados', e);
+          // La próxima vez se vuelve a intentar.
+          this.deletedLoaded = null;
+          return (this.deleted ??= {});
         });
     }
     return this.deletedLoaded;
@@ -294,6 +336,8 @@ export class ApuntesStore {
       .then((map) => {
         addDeleted(map, entries);
         capDeleted(map);
+        // Sin haber leído los de antes, guardar estos los borraría.
+        if (!this.deletedRead) return undefined;
         return this.save(DELETED_FILE, map);
       })
       .catch((e) => logger.warn('[apuntes] borrados', e));

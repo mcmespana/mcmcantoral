@@ -133,6 +133,67 @@ export function parseWire(raw: unknown): WireMessage | null {
   return raw as unknown as WireMessage;
 }
 
+/** Bytes de un socket: `Buffer` de Node o el de `react-native-tcp-socket`. */
+interface ByteChunk {
+  readonly length: number;
+  readonly [i: number]: number;
+  toString(encoding: 'utf8', start: number, end: number): string;
+}
+
+/** Cuántos bytes ocupa en UTF-8 el carácter que empieza por `lead`. */
+const utf8Length = (lead: number) =>
+  lead >= 0xf0 ? 4 : lead >= 0xe0 ? 3 : lead >= 0xc0 ? 2 : 1;
+const isContinuation = (b: number) => (b & 0xc0) === 0x80;
+
+function decodeChar(bytes: number[]): string {
+  try {
+    return decodeURIComponent(
+      bytes.map((b) => `%${b.toString(16).padStart(2, '0')}`).join(''),
+    );
+  } catch {
+    return '\uFFFD';
+  }
+}
+
+/**
+ * Bytes del socket → texto, con memoria: una «ó» son dos bytes y pueden llegar
+ * en dos lecturas. `setEncoding` de `react-native-tcp-socket` decodifica cada
+ * lectura por su cuenta (el de Node, no) y la dejaba en dos `\uFFFD`.
+ */
+export class Utf8Decoder {
+  /** Los bytes de un carácter que aún no ha llegado entero (1 a 3). */
+  private pending: number[] = [];
+
+  push(chunk: ByteChunk): string {
+    let start = 0;
+    let head = '';
+    if (this.pending.length) {
+      const need = utf8Length(this.pending[0]);
+      while (
+        this.pending.length < need &&
+        start < chunk.length &&
+        isContinuation(chunk[start])
+      ) {
+        this.pending.push(chunk[start++]);
+      }
+      const whole = this.pending.length === need;
+      if (!whole && start === chunk.length) return '';
+      head = whole ? decodeChar(this.pending) : '\uFFFD';
+      this.pending = [];
+    }
+    let end = chunk.length;
+    let last = end - 1;
+    while (last > start && last > end - 3 && isContinuation(chunk[last])) {
+      last--;
+    }
+    if (last >= start && last + utf8Length(chunk[last]) > end) {
+      for (let i = last; i < end; i++) this.pending.push(chunk[i]);
+      end = last;
+    }
+    return head + chunk.toString('utf8', start, end);
+  }
+}
+
 export interface DecodeResult {
   messages: WireMessage[];
   /** Líneas que no eran un mensaje (JSON roto, forma desconocida). */
