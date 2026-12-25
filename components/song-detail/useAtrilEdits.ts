@@ -17,8 +17,14 @@ import { useStoredList } from '@/hooks/useStoredList';
 import { duplicate, repertorioFromList } from '@/services/repertorios';
 import { repertorioToLive } from '@/services/live/convert';
 import type { LiveRepertorioItem } from '@/services/live/protocol';
-import { editList, type ListEdit, type ListPos } from '@/utils/atrilList';
+import {
+  editList,
+  turnOf,
+  type ListEdit,
+  type ListPos,
+} from '@/utils/atrilList';
 import type { SongsData } from '@/utils/filterSongsData';
+import { isoDateLocal } from '@/utils/liturgicalDay';
 import { shortDate } from '@/utils/repertorioMeta';
 import { bareTitle } from '@/utils/songWorkspace';
 import {
@@ -71,6 +77,7 @@ export function useAtrilEdits({
     rep: activeRep,
     list,
     current: currentSong.filename,
+    index: pos.current,
     anchor: pos.anchor,
     catalog,
     onRouteParams,
@@ -130,15 +137,16 @@ export function useAtrilEdits({
     live.setRepertorio({
       id: 'directo',
       name: liveList?.name ?? 'Directo',
-      items: list.map((it): LiveRepertorioItem => {
-        const meta = sel.getSelectedSong(it.filename);
+      items: list.map((it, i): LiveRepertorioItem => {
+        const turn = turnOf(list, i);
+        const meta = sel.getSelectedSong(it.filename, turn);
         return {
           category: it.category ?? listCategory ?? '',
           filename: it.filename,
           title: it.title,
           transpose: meta?.transpose,
           capo: meta?.capoOverride ?? undefined,
-          parts: meta ? sel.getParts(it.filename) : undefined,
+          parts: meta ? sel.getParts(it.filename, turn) : undefined,
         };
       }),
     });
@@ -151,7 +159,7 @@ export function useAtrilEdits({
   const saveCopy = () => {
     if (!list) return;
     const base = activeRep ?? null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = isoDateLocal();
     const name = base
       ? base.readOnly
         ? base.name

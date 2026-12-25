@@ -201,11 +201,11 @@ export function setlistFor(input: {
   fromSelection: boolean;
   /** Las marcas de «empieza» / «solo» de cada canción (`useSongLeads`). */
   leadsFor?: (filename: string) => SongLeads | undefined;
-  /** Tono y cejilla de cada una como los ve este aparato. */
-  voicingFor?: (filename: string) => RowVoicing | undefined;
+  /** Tono y cejilla de cada fila como los ve este aparato. */
+  voicingFor?: (index: number) => RowVoicing | undefined;
 }): Setlist | null {
-  const voiced = (filename: string, sub: string | undefined) => {
-    const v = input.voicingFor?.(filename);
+  const voiced = (index: number, sub: string | undefined) => {
+    const v = input.voicingFor?.(index);
     return v ? { tokens: v.tokens, tokensLabel: v.label } : { sub };
   };
   const { followed } = input;
@@ -221,11 +221,11 @@ export function setlistFor(input: {
           ? bareTitle(input.followedSongTitle)
           : undefined,
       selectable: !!input.followedSelectable,
-      rows: followed.items.map((it) => ({
+      rows: followed.items.map((it, i) => ({
         key: it.filename,
         title: bareTitle(songTitle(it.filename, it.title)),
         ...voiced(
-          it.filename,
+          i,
           joinSub([
             it.transpose ? transposeLabel(it.transpose) : null,
             it.capo ? `cejilla ${it.capo}` : null,
@@ -250,13 +250,10 @@ export function setlistFor(input: {
         ? bareTitle(input.looseTitle)
         : undefined,
     selectable: true,
-    rows: list.map((it) => ({
+    rows: list.map((it, i) => ({
       key: it.filename,
       title: bareTitle(songTitle(it.filename, it.title)),
-      ...voiced(
-        it.filename,
-        joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null]),
-      ),
+      ...voiced(i, joinSub([it.key, it.capo ? `cejilla ${it.capo}` : null])),
       ...rowLeads(input.leadsFor?.(it.filename)),
     })),
   };

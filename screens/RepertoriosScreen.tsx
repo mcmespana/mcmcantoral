@@ -16,6 +16,10 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useListVocab } from '@/hooks/useListVocab';
 import { displayListName } from '@/utils/vocab';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  listWidthStyle,
+  useResponsiveLayout,
+} from '@/hooks/useResponsiveLayout';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { repertorioMeta, shortDate } from '@/utils/repertorioMeta';
@@ -65,6 +69,7 @@ export default function RepertoriosScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const reps = useRepertorios();
   const v = useListVocab();
   const eventos = useEventos();
@@ -100,6 +105,7 @@ export default function RepertoriosScreen() {
         }
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
+          ...listWidthStyle(layout),
           padding: spacing.md,
           paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
         }}

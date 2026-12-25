@@ -72,6 +72,9 @@ export function useDailyReadings(dateStr: string) {
             setReadings(JSON.parse(cached));
             setIsLoading(false); // We can show cached data while we might re-fetch
           }
+        } else if (isMounted) {
+          // Las de la fecha anterior no son las de esta (sin red se quedaban).
+          setReadings(null);
         }
 
         // 2. Fetch from Firebase

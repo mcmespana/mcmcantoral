@@ -216,6 +216,7 @@ export function DcaCards({
                   <Pressable
                     key={c.id}
                     onPress={() => onCanal(c.id)}
+                    hitSlop={spacing.xs}
                     style={({ pressed }) => [
                       styles.dcaCanal,
                       pressed && styles.pressed,
@@ -416,15 +417,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       borderRadius: radii.sm,
     },
     segText: { ...typography.button },
-    pill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      minHeight: 32,
-      paddingHorizontal: spacing.sm + 2,
-      borderRadius: radii.pillFull,
-    },
-    pillText: { ...typography.caption, fontWeight: '700', color: t.text },
     groupHead: {
       flexDirection: 'row',
       alignItems: 'center',

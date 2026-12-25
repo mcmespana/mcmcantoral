@@ -917,24 +917,35 @@ export function reemplazarContenido(
     `${secT2.get(c.s)}|${fold(c.origen)}`;
   const key2 = (secT2: Map<string, string>, c: Canal) =>
     `${secT2.get(c.s)}|${c.n ?? ''}|${fold(sinDuda(c.mesa))}`;
-  const old1 = new Map<string, string>();
-  const old2 = new Map<string, string>();
-  for (const c of m.canales) {
-    if (esLibre(c)) continue;
-    if (c.origen) old1.set(key1(secT, c), c.id);
-    old2.set(key2(secT, c), c.id);
-  }
-  const est: Raw = {};
   /** Canal viejo → el nuevo que es «el mismo». */
   const nuevoDe = new Map<string, string>();
-  for (const c of doc.canales) {
-    if (esLibre(c)) continue;
-    const prev =
-      (c.origen ? old1.get(key1(newSecT, c)) : undefined) ??
-      old2.get(key2(newSecT, c));
-    if (prev && !nuevoDe.has(prev)) nuevoDe.set(prev, c.id);
-    const mk = prev ? m.estado[prev] : undefined;
-    if (mk) est[c.id] = clean({ s: mk.s, at: mk.at, by: mk.by });
+  const casados = new Set<string>();
+  // Cada uno con uno solo, de lo más seguro a lo menos: dos que se llaman
+  // igual («Coro» y «Coro») se distinguen por su canal de mesa.
+  for (const key of [
+    (t: Map<string, string>, c: Canal) =>
+      c.origen && `${key1(t, c)}|${fold(sinDuda(c.mesa))}`,
+    (t: Map<string, string>, c: Canal) => c.origen && key1(t, c),
+    key2,
+  ]) {
+    const viejos = new Map<string, string[]>();
+    for (const c of m.canales) {
+      const k = key(secT, c);
+      if (!k || esLibre(c) || nuevoDe.has(c.id)) continue;
+      viejos.set(k, [...(viejos.get(k) ?? []), c.id]);
+    }
+    for (const c of doc.canales) {
+      if (esLibre(c) || casados.has(c.id)) continue;
+      const prev = viejos.get(key(newSecT, c))?.shift();
+      if (!prev) continue;
+      nuevoDe.set(prev, c.id);
+      casados.add(c.id);
+    }
+  }
+  const est: Raw = {};
+  for (const [prev, id2] of nuevoDe) {
+    const mk = m.estado[prev];
+    if (mk) est[id2] = clean({ s: mk.s, at: mk.at, by: mk.by });
   }
   // Los ids son de la posición (`s1c19`): si se mete una fila, el s1c19 de
   // antes es otro canal. Las notas siguen a su canal (o se quedan sueltas)

@@ -9,10 +9,11 @@
  */
 import { SheetPalette, type SheetThemeId } from '@/constants/theme';
 import { formatDuration, parseDuration } from './songCategories';
-import { ChordProParser, Song } from 'chordsheetjs';
+import { Key, ChordProParser, Song } from 'chordsheetjs';
 import { logger } from '@/utils/logger';
 import { convertChord, Notation } from './chordNotation';
-import { transposeKey } from './transposeKey';
+import { transposeSong } from './transposeSong';
+import { baseKey, transposeKey } from './transposeKey';
 import { preprocessArrangements } from './arrangements';
 import { markFoldedEnvs } from './songFold';
 import {
@@ -144,7 +145,14 @@ export function parseChordPro(chordPro: string): ParsedResult {
         (_m, label?: string) =>
           `{comment: ${CHORUS_REF_SENTINEL}${(label ?? '').trim()}}`,
       )
-      .replace(/\{transpose:.*\}/gi, ''),
+      .replace(/\{transpose:.*\}/gi, '')
+      // `{key: Aadd9}` (un acorde donde va el tono) no se puede transportar;
+      // si no hay quien lo entienda, la canción va sin tono.
+      .replace(/\{\s*key\s*:([^}]*)\}/gi, (whole, value: string) => {
+        if (Key.parse(value.trim())) return whole;
+        const base = baseKey(value);
+        return base ? `{key: ${base}}` : '{x_key: }';
+      }),
   );
   // `HtmlDivFormatter` de ChordSheetJS NO escapa el texto libre al formatear:
   // título, autor, comentarios y letra se emiten tal cual dentro del HTML
@@ -665,7 +673,9 @@ export function buildSongDocument(
   const c = themeVarsFor(s.isDark, s.sheetTheme);
 
   const songForFormatting: Song =
-    currentTranspose !== 0 ? baseSong.transpose(currentTranspose) : baseSong;
+    currentTranspose !== 0
+      ? transposeSong(baseSong, currentTranspose)
+      : baseSong;
 
   const model = buildSheet(songForFormatting, { notation });
   // El mapa va siempre en el HTML (oculto si el ajuste está apagado): así

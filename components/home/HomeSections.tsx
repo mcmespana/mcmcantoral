@@ -33,6 +33,7 @@ import {
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { useTheme } from '@/hooks/useTheme';
+import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useListVocab } from '@/hooks/useListVocab';
@@ -51,6 +52,7 @@ import { liveBannerText } from '@/utils/liveNowPlaying';
 import {
   blockFocusIndex,
   blockSchedule,
+  eventIsPast,
   localDay,
   type BlockSlot,
 } from '@/utils/eventBlocks';
@@ -105,7 +107,11 @@ export default function HomeSections({
   gutter?: number;
 } = {}) {
   const t = useTheme();
-  const styles = useMemo(() => createStyles(t, gutter), [t, gutter]);
+  const { isWide } = useResponsiveLayout();
+  const styles = useMemo(
+    () => createStyles(t, gutter, isWide),
+    [t, gutter, isWide],
+  );
   const config = useCantoralConfig();
   const v = useListVocab();
   const choir = useChoirSession();
@@ -260,6 +266,7 @@ export default function HomeSections({
               byVia: card.mine ? presence?.byVia : null,
             })}
             canLead={hasEventLead(event) && !inLive}
+            past={eventIsPast(event.date, new Date(now))}
             leaveLabel={card.mine ? leaveLive.label : undefined}
             onLeave={() => void leaveLive.leave()}
             onJoin={() => {
@@ -415,6 +422,7 @@ function EventCard({
   status,
   wifi,
   canLead,
+  past,
   leaveLabel,
   onJoin,
   onOpenLive,
@@ -429,6 +437,8 @@ function EventCard({
   status: string | null;
   wifi: string | null;
   canLead: boolean;
+  /** El día del evento ya pasó: unirse deja de ser lo principal de Inicio. */
+  past: boolean;
   /** Estás en el directo del evento: cómo se sale (discreto, debajo). */
   leaveLabel?: string;
   onJoin: () => void;
@@ -442,6 +452,7 @@ function EventCard({
     ? { label: 'Volver al directo', icon: 'play-arrow' as const }
     : { label: 'Unirme al directo', icon: 'sensors' as const };
   const showAction = mine || !!event.liveKey;
+  const quiet = past && !mine && !status;
   return (
     <View style={[styles.card, styles.eventCard]}>
       <Text style={styles.context} numberOfLines={1}>
@@ -473,51 +484,60 @@ function EventCard({
           </Text>
         </View>
       ) : null}
-      {showAction ? (
-        <PressableFeedback
-          onPress={mine ? onOpenLive : onJoin}
-          style={styles.joinButton}
-          accessibilityRole="button"
-          accessibilityLabel={
-            mine
-              ? 'Volver al directo del evento'
-              : 'Unirme al directo del evento'
-          }
-        >
-          <PressableFeedback.Highlight />
-          <MaterialIcons name={action.icon} size={22} color={t.onAccent} />
-          <Text style={styles.joinText}>{action.label}</Text>
-        </PressableFeedback>
-      ) : null}
-      {canLead ? (
-        <PressableFeedback
-          onPress={onLead}
-          style={styles.leadButton}
-          accessibilityRole="button"
-          accessibilityLabel="Dirigir el directo del evento (pide su código)"
-        >
-          <PressableFeedback.Highlight />
-          <Text style={styles.leadText}>Dirigir</Text>
-        </PressableFeedback>
-      ) : null}
-      {/* Se ve, pero no compite con «Volver al directo» (usuario, 5/12:
+      <View style={styles.eventActions}>
+        {showAction ? (
+          <PressableFeedback
+            onPress={mine ? onOpenLive : onJoin}
+            style={[styles.joinButton, quiet && styles.joinQuiet]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              mine
+                ? 'Volver al directo del evento'
+                : 'Unirme al directo del evento'
+            }
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons
+              name={action.icon}
+              size={22}
+              color={quiet ? t.accentText : t.onAccent}
+            />
+            <Text style={[styles.joinText, quiet && styles.joinTextQuiet]}>
+              {action.label}
+            </Text>
+          </PressableFeedback>
+        ) : null}
+        {canLead ? (
+          <PressableFeedback
+            onPress={onLead}
+            style={styles.leadButton}
+            accessibilityRole="button"
+            accessibilityLabel="Dirigir el directo del evento (pide su código)"
+          >
+            <PressableFeedback.Highlight />
+            <Text style={styles.leadText}>Dirigir</Text>
+          </PressableFeedback>
+        ) : null}
+        {/* Se ve, pero no compite con «Volver al directo» (usuario, 5/12:
           «que se vea bien pero no hace falta que esté súper a la vista»). */}
-      {leaveLabel ? (
-        <PressableFeedback
-          onPress={onLeave}
-          style={styles.leadButton}
-          accessibilityRole="button"
-          accessibilityLabel={leaveLabel}
-        >
-          <PressableFeedback.Highlight />
-          <Text style={styles.leaveText}>{leaveLabel}</Text>
-        </PressableFeedback>
-      ) : null}
+        {leaveLabel ? (
+          <PressableFeedback
+            onPress={onLeave}
+            style={styles.leadButton}
+            accessibilityRole="button"
+            accessibilityLabel={leaveLabel}
+          >
+            <PressableFeedback.Highlight />
+            <Text style={styles.leaveText}>{leaveLabel}</Text>
+          </PressableFeedback>
+        ) : null}
+      </View>
     </View>
   );
 }
 
-const BLOCK_CARD_W = 168;
+/** Cabe «24 canciones · 110 min» entero. */
+const BLOCK_CARD_W = 192;
 
 /**
  * «Repertorios de hoy»: un carrusel con la hora de cada uno, el que está
@@ -653,7 +673,11 @@ function EventBlocks({
   );
 }
 
-const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
+const createStyles = (
+  t: ReturnType<typeof useTheme>,
+  gutter: number,
+  isWide: boolean,
+) =>
   StyleSheet.create({
     flex: { flex: 1 },
     card: {
@@ -731,6 +755,15 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       flex: 1,
       fontVariant: ['tabular-nums'],
     },
+    // En el iPad, en una fila y a su tamaño: el botón a lo ancho medía 900 pt.
+    eventActions: {
+      marginTop: spacing.md,
+      gap: spacing.xs,
+      ...(isWide ? { flexDirection: 'row', alignItems: 'center' } : null),
+    },
+    // Pasado el día, sin relleno: el ámbar vuelve al «+» de la barra.
+    joinQuiet: { backgroundColor: t.accentSoft },
+    joinTextQuiet: { color: t.accentText },
     joinButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -739,8 +772,7 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       backgroundColor: t.accent,
       borderRadius: radii.pillFull,
       minHeight: TouchTarget.live,
-      marginTop: spacing.md,
-      marginBottom: spacing.xs,
+      ...(isWide ? { width: 320 } : null),
       overflow: 'hidden',
     },
     joinText: {
@@ -754,7 +786,6 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       paddingHorizontal: spacing.lg,
       justifyContent: 'center',
       borderRadius: radii.pillFull,
-      marginBottom: spacing.xs,
       overflow: 'hidden',
     },
     leadText: {
@@ -807,7 +838,7 @@ const createStyles = (t: ReturnType<typeof useTheme>, gutter: number) =>
       paddingHorizontal: gutter,
     },
     repCard: {
-      width: 168,
+      width: BLOCK_CARD_W,
       minHeight: 88,
       backgroundColor: t.card,
       borderRadius: radii.lg,

@@ -414,7 +414,7 @@ export default function ShareSheet({
                     busy={busy === 'down'}
                     onPress={() =>
                       void run('down', async () => {
-                        await listSync.takeDown(rep.id);
+                        await listSync.takeDown(rep.id, who);
                         if (link.choirId) invalidateChoirHistory(link.choirId);
                       })
                     }

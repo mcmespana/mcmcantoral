@@ -84,3 +84,20 @@ it('el nombre del archivo vale en cualquier sitio', () => {
   expect(safeFileName('Misa · 27/12: niños')).toBe('Misa  2712 niños');
   expect(safeFileName('///')).toBe('Playlist');
 });
+
+it('el enlace sin conexión no cambia una canción por otra con su mismo número', () => {
+  const songs = [
+    { filename: 'firmes.cho', title: '20. Firmes en la fe' },
+    { filename: 'voz.cho', title: '20. Voz de consuelo' },
+  ];
+  const himnos = { himnos: { categoryTitle: 'H. Himnos', songs } } as never;
+  const mine: Repertorio = {
+    ...rep,
+    items: [{ category: 'himnos', filename: 'voz.cho' }],
+  };
+  const payload = decodeURIComponent(
+    offlineListUrl(mine, himnos)!.split('?d=')[1],
+  );
+  const read = decodeOfflinePlaylist(payload, offlineResolver(himnos));
+  expect(read.songs.map((s) => s.filename)).toEqual(['voz.cho']);
+});

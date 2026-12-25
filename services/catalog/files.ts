@@ -41,6 +41,10 @@ export function makeFiles(dir: string): CatalogFiles {
       await ensureDir();
       await FileSystem.deleteAsync(DIR + name, { idempotent: true });
     },
+    async list() {
+      await ensureDir();
+      return FileSystem.readDirectoryAsync(DIR);
+    },
   };
 }
 

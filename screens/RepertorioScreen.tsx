@@ -66,6 +66,10 @@ import { useRepertorios } from '@/hooks/useRepertorios';
 import { useRowVoicing } from '@/hooks/useRowVoicing';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  listWidthStyle,
+  useResponsiveLayout,
+} from '@/hooks/useResponsiveLayout';
 import { hasEventLead } from '@/services/live/eventLead';
 import {
   cloudState,
@@ -103,6 +107,7 @@ export default function RepertorioScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const headerHeight = useHeaderHeight();
   const { id, hoja } = useLocalSearchParams<{ id?: string; hoja?: string }>();
   const reps = useRepertorios();
@@ -192,7 +197,7 @@ export default function RepertorioScreen() {
   }
 
   const name = displayListName(rep.name, v);
-  const start = (fromSong = 0) => openRep(pack ?? rep, fromSong);
+  const start = (fromSong?: number) => openRep(pack ?? rep, fromSong);
   const direct = () => {
     h.tap();
     if (eventLeadable) return setLeadingEvent(true);
@@ -229,12 +234,18 @@ export default function RepertorioScreen() {
   // ─── Las filas ─────────────────────────────────────────────────────────────
 
   const keys = itemKeys(rep.items);
+  // Con un `for`, no con `++` dentro de un `map`: eso dejaba la pantalla
+  // entera fuera del React Compiler.
   let count = 0;
-  const numbers = rep.items.map((it) => (isBreak(it) ? 0 : ++count));
+  const numbers: number[] = [];
+  for (const it of rep.items) {
+    if (!isBreak(it)) count += 1;
+    numbers.push(isBreak(it) ? 0 : count);
+  }
   const infoOf = (it: RepertorioSongItem, number: number): SongRowInfo => {
     const song = reps.findSong(it);
     const title = cleanSongTitle(songTitle(it.filename, song?.title, it.title));
-    const vo = voicings.get(it.filename);
+    const vo = voicings[number - 1];
     const l = leads.get(it.filename);
     return {
       number,
@@ -433,6 +444,7 @@ export default function RepertorioScreen() {
     ListEmptyComponent: empty,
     showsVerticalScrollIndicator: false,
     contentContainerStyle: {
+      ...listWidthStyle(layout),
       padding: spacing.md,
       paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
     },
@@ -466,7 +478,7 @@ export default function RepertorioScreen() {
           primary: true,
           showLabel: true,
           disabled: !count,
-          onPress: () => start(0),
+          onPress: () => start(),
         },
         ...(live.role === 'off'
           ? [
@@ -637,7 +649,7 @@ export default function RepertorioScreen() {
         // evento (si el evento no tiene código para dirigir: panel viejo).
         // Una playlist o un año anterior abren SIEMPRE un directo tuyo.
         eventBlock={ofCurrentEdition}
-        onStarted={() => start(0)}
+        onStarted={() => start()}
       />
       {eventLeadable && event?.liveKey ? (
         <EventLeadSheet

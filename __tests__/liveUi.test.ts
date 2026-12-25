@@ -46,6 +46,10 @@ describe('controles de directo ≥ 56 pt', () => {
     expect(read('components/song-detail/useAtril.tsx')).toMatch(
       /<ReaderPill[\s\S]*?live=\{live\.role !== 'off'\}/,
     );
+    // Y a quien dirige no se le esconde: pasar de canción es UN toque.
+    expect(read('components/song-detail/useAtril.tsx')).toMatch(
+      /<ReaderPill[\s\S]*?keep=\{isMaster\}/,
+    );
   });
 });
 

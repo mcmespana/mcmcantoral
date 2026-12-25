@@ -31,6 +31,7 @@ import React, {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
+import { indexOfTurn } from '@/utils/atrilList';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import {
   fetchLiveChoirSession,
@@ -86,6 +87,7 @@ import {
 } from '@/services/live/convert';
 import { toSelection, type Repertorio } from '@/services/repertorios';
 import { useLiveListSync } from '@/hooks/useLiveListSync';
+import { useCloudUp } from '@/hooks/useCloudUp';
 import { withTimeout } from '@/utils/withTimeout';
 import { useLiveApuntesSync } from '@/hooks/useLiveApuntesSync';
 import { catalogStore } from '@/services/catalog';
@@ -278,7 +280,11 @@ interface LiveContextValue {
   // ── Quien dirige ──
   start: (opts: StartLiveOptions) => Promise<void>;
   joinWithPin: (code: string, pin: string) => Promise<JoinMasterResult>;
-  publishSong: (current: Omit<ChoirCurrentSong, 'updatedAt'>) => void;
+  /** `turn`: qué vez, si suena dos veces en la lista (`utils/atrilList.ts`). */
+  publishSong: (
+    current: Omit<ChoirCurrentSong, 'updatedAt'>,
+    turn?: number,
+  ) => void;
   /**
    * Cambia el repertorio del directo en marcha (orden, quitar, añadir) sin
    * mover la canción que suena (`utils/atrilList.ts`). Lo ven todos.
@@ -376,6 +382,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const masterStateRef = useRef<LiveState | null>(null);
   const sentAvisosRef = useRef<string[]>([]);
   const songLogRef = useRef<SungEntry[]>([]);
+  /** La canción abierta antes de conocer el directo (`publishSong`). */
+  const waitingSongRef = useRef<Parameters<
+    LiveContextValue['publishSong']
+  > | null>(null);
   const localRef = useRef<LiveLink | null>(null);
   const transportsRef = useRef<LiveTransport[]>(['cloud']);
 
@@ -440,6 +450,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (role !== 'off') return;
     masterStateRef.current = null;
+    waitingSongRef.current = null;
+    transportsRef.current = ['cloud'];
     sentAvisosRef.current = [];
     localRef.current?.stop();
     localRef.current = null;
@@ -505,12 +517,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       transportsRef.current = view.state.transports;
       return view.state;
     }
-    const playlist = choir.session?.playlist ?? [];
+    // Recién abierta la app (o recién entrado a dirigir) aún no se sabe qué
+    // hay: inventarse uno vacío pisaría el repertorio de todos.
+    if (!choir.session) return null;
+    const playlist = choir.session.playlist ?? [];
     const s = initialState({
       sessionId: `${code}-${Date.now().toString(36)}`,
       repertorio: {
         id: 'directo',
-        name: choir.session?.choirName || 'Directo',
+        name: choir.session.choirName || 'Directo',
         items: playlist.map((p) => ({
           category: p.categoryHint ?? '',
           filename: p.filename,
@@ -652,8 +667,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     reportLocalError(null);
     setMasterPin(pin?.trim() || null);
     rememberLeadCode(key, pin?.trim() || null);
-    setOwnPinHash(null);
+    // Con su código: si este maestro toma el relevo, los demás lo reconocen.
+    setOwnPinHash(pin?.trim() ? pinHash(pin, found.sessionId ?? '') : null);
     setRelayServing(false);
+    // Hasta que llegue el estado, por la wifi: sin esto nadie llama al servidor.
+    transportsRef.current = ['local'];
+    setTransportsChoice(['local']);
     setLocalSession({
       key,
       role: pin ? 'master' : 'follower',
@@ -664,15 +683,20 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const publishSong = useCallback<LiveContextValue['publishSong']>(
-    (current) => {
+    (current, turn = 0) => {
       if (role !== 'master') return;
       const song = currentToLiveSong(current);
       const prev = ensureMasterState();
-      const idx =
-        prev?.repertorio.items.findIndex(
-          (i) => i.filename === current.filename,
-        ) ?? -1;
-      const sameSong = prev?.song?.filename === song.filename;
+      // Sin saber aún cómo va el directo, la canción espera a que llegue.
+      waitingSongRef.current = prev ? null : [current, turn];
+      const idx = indexOfTurn(
+        prev?.repertorio.items ?? [],
+        current.filename,
+        turn,
+      );
+      const sameSong =
+        prev?.song?.filename === song.filename &&
+        (prev.index < 0 || prev.index === idx);
       songLogRef.current = logSong(songLogRef.current, song, Date.now());
       commit({
         song,
@@ -689,6 +713,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     },
     [role, ensureMasterState, commit, choir],
   );
+
+  const known = !!view.state || !!choir.session;
+  useEffect(() => {
+    const song = waitingSongRef.current;
+    if (role === 'master' && known && song) publishSong(...song);
+  }, [role, known, publishSong]);
 
   const editRepertorio = useCallback<LiveContextValue['editRepertorio']>(
     (edit) => {
@@ -831,6 +861,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     setLocalOffer(false);
     setLocalPresence({});
     setLocalSession(null);
+    setTransportsChoice(['cloud']);
     setRelayServing(false);
     setMasterPin(null);
     rememberLeadCode('', null);
@@ -851,6 +882,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       transportsRef.current.includes('cloud') && choir.mode !== 'off',
     cloudNode: !!choir.session,
     cloudApuntes: extras.apuntes,
+    cloudSessionId: extras.state?.sessionId ?? null,
     deviceId: choir.deviceId,
   });
 
@@ -951,12 +983,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     }
   }, [role, catalogNewer, prefs.autoCatalog, updateCatalog]);
 
+  // La sesión sigue en memoria sin red: por sí sola no dice que haya nube.
+  const cloudUp = useCloudUp(role !== 'off' && !!choir.session);
   const via = useMemo<LiveTransport[]>(() => {
     const out: LiveTransport[] = [];
     if (localAlive) out.push('local');
-    if (choir.session) out.push('cloud');
+    if (choir.session && cloudUp) out.push('cloud');
     return out;
-  }, [localAlive, choir.session]);
+  }, [localAlive, choir.session, cloudUp]);
 
   const serving =
     role === 'master' &&

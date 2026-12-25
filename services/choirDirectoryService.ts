@@ -270,7 +270,9 @@ export async function clearChoirLive(
 ): Promise<void> {
   await runTransaction(choirLiveRef(choirId), (cur: unknown) => {
     const parsed = parseChoirLive(cur);
-    if (!parsed) return cur === null ? undefined : cur;
+    // Sin nada en caché, el SDK pregunta primero con `null`: abortar ahí
+    // dejaba el anuncio puesto. Devolverlo tal cual le hace leer el de verdad.
+    if (!parsed) return cur;
     return parsed.key === key ? null : undefined;
   });
 }

@@ -4,13 +4,179 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2026-12-25 06:35 — Limpieza: fuera lo que ya nadie usaba
+## 2026-12-25 22:07 — Limpieza: fuera lo que ya nadie usaba
 
 - **`hooks/useFirebaseData.ts` borrado**: ninguna pantalla lo usaba desde que las canciones salen del catálogo (`services/catalog/`).
   Los reintentos de las escrituras, lo único vivo, están en `utils/withRetry.ts`.
 - Fuera unas 25 funciones sin ningún uso (o que solo usaba su propio test), entre ellas renombrar y borrar coros, y estilos huérfanos.
   En la zona espejo (`arrangements`, `chordNotation`, `songEditor`, `songTags`) se quita lo mismo en MCM App.
 - La app se comporta igual. Solo JS.
+
+## 2026-12-25 22:05 — Rendimiento: arranque, listas, directo y datos
+
+- **Arranque**: cada módulo se ejecuta la primera vez que se usa, no al abrir la app (`inlineRequires`, `metro.config.js`). Lo que tiene que
+  correr al arrancar va en `utils/arranque.ts`; lo vigila `__tests__/arranqueImports.test.ts`. En web (móvil simulado), de 3,4 a 3,2 s.
+- **Web**: los bundles con hash ya guardados no se vuelven a pedir en cada visita (`public/sw.js`).
+- **Directo**: cada móvil que sigue late cada 30 s, y cada latido repintaba el directo entero en todos. Ahora los latidos se aplican como
+  mucho cada 15 s y lo demás (canción, avisos, quién entra) al momento (`utils/liveSessionDiff.ts`).
+- **Lista de canciones**: «mi coro» se lee del móvil una vez para toda la app, no una por canción (en web, de 39 lecturas al abrir la lista a 1).
+- **Catálogo**: si la descarga no llega a tiempo ya no se pide otra encima (hasta 4 × 460 KB con mala cobertura): tiene 2 minutos y un
+  intento. Un cantoral publicado roto no se vuelve a bajar hasta que haya otro, salvo tirando para actualizar (`services/catalog/store.ts`).
+- Solo JS.
+
+## 2026-12-25 22:50 — Caza de bugs (5): apuntes en directo, wifi del coro y metrónomo
+
+- **Quitar una canción de la lista en pleno directo borraba para siempre sus apuntes**, también a quien dirige. Ahora solo se borran al
+  borrarlos o al pasarlos a «Solo yo» (`hooks/useLiveApuntesSync.ts`). Un aparato sin actualizar que dirija los sigue borrando.
+- **Al abrir un directo, los apuntes viejos de quien dirige pisaban los más nuevos de la nube**: se espera a leerla antes de escribir.
+- **Apuntar mientras se leía el disco**, o si la lectura fallaba, borraba los apuntes anteriores de esa canción (`services/apuntes/store.ts`).
+- **Wifi del coro**: una tilde o una eñe partida entre dos lecturas llegaba rota y el cantoral no se actualizaba (`Utf8Decoder`,
+  `services/live/local/framing.ts`); una orden atrasada ya no corta la descarga del cantoral.
+- «Tu coro está en directo» ya no se queda puesto al terminar, y el metrónomo no arranca solo después de pararlo o de salir.
+- **Mapeo**: guardar la ficha de un canal ya no deshace lo que otra persona cambió con la ficha abierta, y cerrar el lápiz guarda el nombre de
+  la tabla.
+- Solo JS.
+
+## 2026-12-25 22:20 — Caza de bugs (4): cambios de canciones sin red y tonos raros
+
+- **Los cambios de canciones sin enviar se perdían** con la sesión caducada y sin red, o al guardar dos a la vez: la cola solo descarta lo que el
+  cantoral rechaza de verdad (`services/songEditorService.ts`).
+- **«Quitar de la nube» podía borrar la playlist de otro coro** si el código había caducado y se había vuelto a dar (`codeReused`,
+  `services/repertorios/share.ts`).
+- **Cambiar el tono con un corchete raro** (`[la-]`, `[vamos]`) daba la pantalla de error: ahora se deja como está y se transporta el resto. `[C-D]`
+  mueve todos sus acordes, no solo el primero (`utils/transposeSong.ts`; lo usan la hoja, el PDF y «Dejar este tono en el cantoral»).
+- **El editor repetía la cabecera** (dos `{key:}`) si había una línea en blanco o un comentario por medio, y guardaba «Fadd9» como «Fdd9».
+- «CM7» ya no se lee como Do menor. Partituras: `transposeAbc` conserva el modo (`K:Ddor`) y no toca `[V:…]` ni comentarios, y el aviso de tono
+  acierta con cejilla 5.
+- Solo JS.
+
+## 2026-12-25 17:45 — Acordes de paso, `[(Em)]`
+
+- Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»
+  (`passingChord` y `convertChord`, `utils/chordNotation.ts`). El editor ya no lo marca como error, traduce «(lam)» y la revisión del tono de
+  las partituras lo cuenta. Transportar ya iba bien; ahora hay un test que lo vigila.
+- Solo JS.
+
+## 2026-12-25 17:10 — Caza de bugs (3): material y montaje sin red
+
+- **Al volver la red, lo marcado sin cobertura pisaba lo que otra persona había marcado después** (montajes, mapeos e inventario): la cola se
+  mandaba con la copia de antes del corte. Ahora se pide antes la del servidor (hasta 10 s). Tampoco se borra ya el % de la lista ni sale sin
+  marcar lo mandado al abrirlo otra vez sin red (`services/{montaje,mapeo,inventario}/store.ts`).
+- **Si otra persona borra el montaje o el mapeo que tienes abierto**, se dice, en vez de quedarse en blanco.
+- **Una nota en algo sin recoger** ya no cuenta como recogido, y con cosas cogidas en parte pone «1 a medias» y no «Todo cogido».
+- **Reimportar un mapeo con dos canales del mismo nombre**: cada uno conserva su estado.
+- **«Avisar de un error» y «Sugerir canción» sin red** lo dicen al momento en vez de quedarse en «Enviando…» (`services/firebaseWrites.ts`).
+- «Guardar como playlist nueva» de madrugada ya no lleva la fecha de ayer.
+- Solo JS.
+
+## 2026-12-25 16:10 — Caza de bugs (2): la misma canción dos veces, y los apuntes
+
+- **Una canción que abre y cierra un bloque** ya es dos en todas partes (`turnOf` e `indexOfTurn`, `utils/atrilList.ts`): el Atril enseñaba y
+  cambiaba el tono de la otra, tocar la que cierra abría la primera, saltar de una a otra dejaba la letra en blanco, quitar o mover una se
+  llevaba la otra de la lista guardada, y el coro veía el sitio y el tono de la primera.
+- **Apuntes**: cerrar la app a media escritura o tener otra pestaña abierta ya no los borra (`services/apuntes/store.ts`). Lo que se escribe
+  siguiendo un directo se queda en su canción aunque quien dirige pase a otra. Cambiar el texto de uno perdido no lo cuelga de otra línea, y el
+  segundo en la misma línea no sale con el texto del primero.
+- **«Empezar» con la primera canción fuera de este cantoral** daba error: empieza por la primera que sí está.
+- **«Avisar de un error» en una canción con puntos en el título** no se mandaba (`components/ReportBugsModal.tsx`).
+- **Terminar un directo abierto por un enlace** dejaba puesto «tu coro está en directo» (`services/choirDirectoryService.ts`).
+- Solo JS.
+
+## 2026-12-25 15:49 — Accesibilidad: contraste, zonas de toque y letra grande
+
+- «Añadir» y «Quitar» al deslizar una canción se leen: con los verdes y rojos
+  de iOS, el blanco se quedaba en 2,2:1 y 3,4:1; ahora pasan de 4,5:1
+  (`__tests__/swipeContrast.test.ts`). El ✓ de «ya está» también se ve en
+  claro.
+- **Afinador**: sin permiso de micrófono sale solo la tarjeta, sin el icono de
+  fondo asomando por detrás.
+- Mapeo: los botones pequeños llegan a 44 pt de toque. Con la letra del
+  sistema grande, «Conectados» y «Por probar» ya no se parten ni se cortan.
+
+## 2026-12-25 15:46 — Área técnica: dar de alta y revisar, con menos toques
+
+- **Alta**: al elegir el tipo, categorías y tipos se pliegan en una fila
+  («XLR · Cambiar»), y largo y cantidad quedan a la vista. Al añadir sale un
+  aviso con «Deshacer» (antes no se veía que hubiera pasado nada). Sin decir
+  qué es, no deja añadir. El nombre va detrás de la cantidad.
+- **Revisar, elegir sitio**: cada lugar y cada caja dicen cuántas cosas tienen
+  y cuándo se revisaron por última vez.
+- **Revisar un sitio**: «Está todo» / «Lo demás está» marca de golpe lo que
+  queda (con «Deshacer»); un filtro deja solo lo que falta por marcar; con
+  todo marcado, el botón principal pasa a ser «Cerrar».
+
+## 2026-12-25 15:01 — Editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
+## 2026-12-25 11:12 — Directo: si se cae la red, se dice
+
+- Al perder internet en un directo **no avisaba nadie**: la sesión sigue en
+  memoria y la app creía tener nube. Ahora lo dice el propio cliente de
+  Firebase (`hooks/useCloudUp.ts`, `.info/connected`), tras unos segundos para
+  no asustar con un corte de un momento. Quien sigue lee «Sin conexión ·
+  Sigues donde ibas»; quien dirige, «Tus cambios no llegan».
+- **«Libre» y «Sin red» también en «Solo la letra»** y en el iPad de quien
+  dirige: una pestaña en el borde, sin mover la letra. Tocar «Libre» vuelve al
+  directo.
+- **Consola del maestro**: arriba, el código entero (salía «Diriges · cód…»),
+  cuántos te siguen y la siguiente canción.
+- **Equipo base**: el título ya no se parte a media palabra.
+
+## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
+
+- «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
+  sin sacarte de la canción. La píldora se esconde sola y vuelve al tocar (a
+  quien dirige un directo no se le esconde); lleva **▶ desplazar la letra
+  sola**, con − y + para la velocidad mientras corre, y **páginas o scroll**. En iPad y
+  escritorio, **canción entera o letra grande** (×1,6, para proyectar). El ▶ no sale si la canción cabe entera.
+- **Web, para proyectar**: entrar en «Solo la letra» pone el navegador a
+  pantalla completa y esconde el cursor; Esc sale de todo y la F alterna.
+- El ajuste guardado «Pantalla completa en páginas» pasa a `readerPaging`. Los
+  enlaces a `/cancionero/pantalla-completa` abren la canción en «Solo la
+  letra».
+- El desplazamiento automático corre dentro de la hoja en las tres
+  plataformas (`utils/readerScript.ts`).
+
+## 2026-12-25 11:12 — Caza de bugs (1): listas, wifi del coro y tonos raros
+
+- **Abrir la app con un archivo `.mcm` borraba las listas del aparato**: la nueva se guardaba antes de haber leído el disco y el índice
+  pisaba al que había (`services/repertorios/store.ts`). Test: `__tests__/repertoriosDisco.test.ts`.
+- **Seguir (o dirigir) por la wifi del coro no conectaba**: al tocar un directo de «Cerca de ti» el camino seguía siendo solo la nube. Si quien
+  servía se cae, ahora se busca y se sigue a quien toma el relevo, y no se dice «por la wifi» hasta que alguien contesta
+  (`contexts/LiveContext.tsx`, `components/live/LocalLiveBridge.tsx`). Test de punta a punta: `__tests__/liveFlow.test.tsx`.
+- **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
+  con la nota («A»; sin nota, la canción va sin tono) y `transposeKey` ya sabe transportar «Aadd9». Test: `__tests__/songDocumentRareKey.test.ts`.
+- **Reabrir la app dirigiendo podía borrar el repertorio de todos**: abrir una canción antes de que contestara la nube publicaba un directo
+  nuevo y vacío. Ahora la canción espera (`LiveContext.publishSong`).
+- **Cerrar la app a media escritura podía borrar todas las listas**: sin índice, se rehace con los ficheros del disco; una lista a medias se lee
+  de su `.tmp`. En la web, **dos pestañas ya no se pisan las listas** (`CatalogFiles.list` y `watch`). Test: `repertoriosDisco`.
+- **Una canción que suena dos veces en un bloque** guarda cada vez su tono, nota y título (`services/repertorios/model.ts`, `inTurn`), y «sin
+  cejilla» (0) ya no se pierde al recibir una lista.
+- **Catálogo**: tras un fallo de red se reintentan también bloques y configuración sin esperar 15 minutos, un cantoral rechazado no deja fuera lo
+  demás y lo que llega por la wifi durante una descarga no se pierde (`services/catalog/store.ts`).
+- **Enlace sin conexión**: con dos canciones con el mismo número en una categoría llegaba la otra (`utils/listShare.ts`).
+- **Cantos del domingo**: al cambiar de fecha sin red no salen las lecturas del domingo anterior. **Modo Navidad**: entra y sale en su día con
+  la app abierta.
+- Solo JS.
+
+## 2026-12-25 11:15 — iPad y escritorio: Inicio y las listas aprovechan el ancho
+
+- **Inicio**: las categorías van en tarjetas bajas, con el icono al lado del
+  nombre: en el iPad en vertical se ven casi todas sin desplazarse.
+- **La tarjeta del evento** pone sus botones en una fila en pantalla ancha y,
+  pasado el día (hasta las 6 de la mañana siguiente), «Unirme al directo»
+  deja de ser el botón ámbar de Inicio.
+- **Playlists, la playlist y el evento** se centran a un ancho que se lee, como
+  el resto de listas; antes cada fila cruzaba el iPad entero.
+- «24 canciones · 110 min» ya no sale cortado en las tarjetas de Inicio.
+- En Android y web, la barra de abajo lleva un borde fino: encima de una lista
+  no se distinguía de las tarjetas.
 
 ## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
 

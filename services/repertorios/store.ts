@@ -70,6 +70,8 @@ export class RepertoriosStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private writes: Promise<void> = Promise.resolve();
+  /** Algo no se ha podido guardar: el disco no tiene lo que se ve. */
+  private unsaved = false;
   private readonly deps: Required<Pick<RepertoriosDeps, 'files' | 'now'>> &
     RepertoriosDeps;
 
@@ -99,12 +101,51 @@ export class RepertoriosStore {
   }
 
   init(): Promise<void> {
-    if (!this.initPromise) this.initPromise = this.load();
+    if (!this.initPromise)
+      this.initPromise = this.load().then(() =>
+        this.deps.files.watch?.(() => void this.syncTabs()),
+      );
     return this.initPromise;
+  }
+
+  /**
+   * Otra pestaña ha guardado algo: entran sus listas y sus cambios. Si no,
+   * lo siguiente que se guardase aquí escribiría el índice sin las suyas, o
+   * una lista tal como era antes. Lo activo es de cada pestaña.
+   */
+  private syncTabs(): Promise<void> {
+    return this.enqueue(async () => {
+      // Con algo de aquí sin guardar, lo que se ve vale más que el disco.
+      if (this.unsaved) return;
+      const before = this.state;
+      const raw = await this.deps.files.read(INDEX);
+      if (!raw) return;
+      const list: Repertorio[] = [];
+      for (const id of (JSON.parse(raw) as StoredIndex).ids) {
+        const rep = await this.readOne(fileOf(id));
+        const mine = this.get(id);
+        const same = mine && JSON.stringify(mine) === JSON.stringify(rep);
+        if (rep) list.push(same ? mine : rep);
+      }
+      // Mientras se leía se ha tocado algo aquí: otra vez, tras guardarlo.
+      if (this.state !== before) return void this.syncTabs();
+      if (
+        !list.length ||
+        (list.length === before.list.length &&
+          list.every((r, i) => r === before.list[i]))
+      )
+        return;
+      const activeId = list.some((r) => r.id === before.activeId)
+        ? before.activeId
+        : (list.find(isPlaylist) ?? list[0]).id;
+      const playlistId = this.pickPlaylist(list, before.playlistId, activeId);
+      this.set({ list, activeId, playlistId });
+    });
   }
 
   private async load(): Promise<void> {
     const { files } = this.deps;
+    let rebuilt = false;
     let index: StoredIndex | null = null;
     try {
       const raw = await files.read(INDEX);
@@ -113,23 +154,35 @@ export class RepertoriosStore {
       logger.warn('[repertorios] índice ilegible', e);
     }
     const list: Repertorio[] = [];
-    for (const id of index?.ids ?? []) {
-      try {
-        const raw = await files.read(fileOf(id));
-        if (raw) list.push(JSON.parse(raw) as Repertorio);
-      } catch (e) {
-        logger.warn(`[repertorios] ${id} ilegible`, e);
+    if (index) {
+      for (const id of index.ids ?? []) {
+        const rep = await this.readOne(fileOf(id));
+        if (rep) list.push(rep);
+      }
+    } else {
+      // Sin índice (la app se cerró mientras se escribía), las listas siguen
+      // en sus ficheros: se rehace con ellos en vez de empezar de cero.
+      const own = new Set(this.state.list.map((r) => r.id));
+      const found = (await this.readAll()).filter((r) => !own.has(r.id));
+      if (found.length) {
+        list.push(...found);
+        index = { v: 1, ids: [], activeId: found[0].id };
+        rebuilt = true;
       }
     }
-    let activeId = index?.activeId ?? null;
+    // Lo que ha entrado mientras se leía el disco (un `.mcm` que abre la app).
+    const early = this.state;
+    list.unshift(...early.list);
+    let activeId = early.activeId ?? index?.activeId ?? null;
     if (!index) {
       // Primera vez: lo de MCM App (o uno vacío) pasa a ser la playlist activa.
       const legacy = (await this.deps.legacy?.().catch(() => null)) ?? null;
       const first =
         legacy ?? newRepertorio(DEFAULT_PLAYLIST_NAME, this.deps.now());
-      list.push(first);
-      activeId = first.id;
-      this.set({ list, activeId, playlistId: first.id, ready: true });
+      if (legacy || !list.some(isPlaylist)) list.push(first);
+      activeId ??= first.id;
+      const playlistId = this.pickPlaylist(list, early.playlistId, activeId);
+      this.set({ list, activeId, playlistId, ready: true });
       this.persistAll();
       return;
     }
@@ -148,10 +201,58 @@ export class RepertoriosStore {
     if (activeId && !list.some((r) => r.id === activeId)) {
       activeId = list[0]?.id ?? null;
     }
-    const playlistId = this.pickPlaylist(list, index.playlistId, activeId);
+    const playlistId = this.pickPlaylist(
+      list,
+      early.playlistId ?? index.playlistId,
+      activeId,
+    );
     this.set({ list, activeId, playlistId, ready: true });
     migrated.forEach((r) => void this.persistOne(r));
-    if (playlistId !== (index.playlistId ?? null)) void this.persistIndex();
+    if (
+      rebuilt ||
+      early.list.length ||
+      playlistId !== (index.playlistId ?? null)
+    )
+      void this.persistIndex();
+  }
+
+  /**
+   * Una lista del disco. Si se cortó justo entre quitar la vieja y poner la
+   * nueva (`persistOne`), la nueva está entera en el temporal.
+   */
+  private async readOne(name: string): Promise<Repertorio | null> {
+    for (const file of [name, `${name}.tmp`]) {
+      try {
+        const raw = await this.deps.files.read(file);
+        if (!raw) continue;
+        const rep = JSON.parse(raw) as Repertorio | null;
+        if (rep?.id && Array.isArray(rep.items)) return rep;
+      } catch (e) {
+        logger.warn(`[repertorios] ${file} ilegible`, e);
+      }
+    }
+    return null;
+  }
+
+  /** Todas las listas que hay en el disco, la más reciente primero. */
+  private async readAll(): Promise<Repertorio[]> {
+    let names: string[] = [];
+    try {
+      names = (await this.deps.files.list()) ?? [];
+    } catch (e) {
+      logger.warn('[repertorios] no se pudo mirar qué listas hay', e);
+    }
+    const lists = new Set(
+      names
+        .map((n) => n.replace(/\.tmp$/, ''))
+        .filter((n) => n.endsWith('.json') && n !== INDEX),
+    );
+    const out: Repertorio[] = [];
+    for (const name of lists) {
+      const rep = await this.readOne(name);
+      if (rep) out.push(rep);
+    }
+    return out.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   }
 
   /** La playlist destino: la guardada si sigue siendo una, la activa o la primera. */
@@ -170,12 +271,15 @@ export class RepertoriosStore {
   /** Escrituras en cola: nunca dos a la vez sobre el mismo fichero. */
   private enqueue(job: () => Promise<void>) {
     this.writes = this.writes.then(job).catch((e) => {
+      this.unsaved = true;
       logger.warn('[repertorios] no se pudo guardar', e);
     });
     return this.writes;
   }
 
   private persistIndex() {
+    // Sin haber leído las que hay, el índice las borraría: lo guarda `load`.
+    if (!this.state.ready) return this.init();
     const index: StoredIndex = {
       v: 1,
       ids: this.state.list.map((r) => r.id),
@@ -329,6 +433,7 @@ export class RepertoriosStore {
   __reset(files?: CatalogFiles): void {
     if (files) (this.deps as { files: CatalogFiles }).files = files;
     this.initPromise = null;
+    this.unsaved = false;
     this.writes = Promise.resolve();
     this.state = {
       ready: false,

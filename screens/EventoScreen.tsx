@@ -20,6 +20,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@/components/ui/icons';
 import EmptyState from '@/components/ui/EmptyState';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  listWidthStyle,
+  useResponsiveLayout,
+} from '@/hooks/useResponsiveLayout';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useEventos } from '@/hooks/useEventos';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -54,6 +58,7 @@ export default function EventoScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const reps = useRepertorios();
   const { groups, current } = useEventos();
@@ -98,7 +103,7 @@ export default function EventoScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack.Screen options={{ title: group.title }} />
+      <Stack.Screen options={{ title: 'Evento' }} />
       <SectionList
         sections={sections}
         keyExtractor={(row, i) =>
@@ -106,6 +111,7 @@ export default function EventoScreen() {
         }
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={{
+          ...listWidthStyle(layout),
           padding: spacing.md,
           paddingBottom: insets.bottom + spacing.xl,
         }}

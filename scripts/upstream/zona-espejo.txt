@@ -12,6 +12,7 @@ utils/songDocumentBundle.ts
 utils/songDisplayBridge.ts
 utils/chordNotation.ts
 utils/transposeKey.ts
+utils/transposeSong.ts
 utils/arrangements.ts
 utils/songTags.ts
 utils/chordProLint.ts
@@ -29,3 +30,5 @@ utils/liturgicalDay.ts
 utils/sundayMatch.ts
 utils/sundaySongs.ts
 utils/songDuration.ts
+utils/liveSessionDiff.ts
+hooks/useMyChoir.ts

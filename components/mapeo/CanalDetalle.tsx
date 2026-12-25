@@ -105,21 +105,18 @@ export default function CanalDetalle({
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const c = mapeo.canales.find((x) => x.id === cid);
-  const inicial = () =>
-    c
-      ? (Object.fromEntries(CAMPOS.map((f) => [f.id, c[f.id] ?? ''])) as Record<
-          CampoCanal,
-          string
-        >)
-      : {};
   const [editando, setEditando] = useState(!!editar);
   const [motivo, setMotivo] = useState('');
   const [nota, setNota] = useState('');
-  const [draft, setDraft] =
-    useState<Partial<Record<CampoCanal, string>>>(inicial);
-  const [draftExtra, setDraftExtra] = useState<Record<string, string>>(() => ({
-    ...(c?.extra ?? {}),
-  }));
+  // Solo lo que se ha tocado: el resto se ve (y se guarda) como esté ahora.
+  // Con una copia entera, «Guardar» deshacía lo cambiado mientras tanto (un
+  // arreglo de un toque, una celda de la tabla, otra persona).
+  const [draft, setDraft] = useState<Partial<Record<CampoCanal, string>>>({});
+  const [draftExtra, setDraftExtra] = useState<Record<string, string>>({});
+  const limpiar = () => {
+    setDraft({});
+    setDraftExtra({});
+  };
   const canales = useMemo(
     () => new Map(mapeo.canales.map((x) => [x.id, x])),
     [mapeo.canales],
@@ -234,19 +231,19 @@ export default function CanalDetalle({
 
   const empezarEdicion = () => {
     h.tap();
-    setDraft(inicial());
-    setDraftExtra({ ...(c.extra ?? {}) });
+    limpiar();
     setEditando(true);
   };
   const guardar = () => {
     const next: Canal = { ...c };
     for (const f of CAMPOS) {
-      const v = (draft[f.id] ?? '').trim();
+      const v = draft[f.id]?.trim();
+      if (v === undefined) continue;
       if (f.id === 'origen') next.origen = v;
       else next[f.id] = v || undefined;
     }
     const extra = Object.fromEntries(
-      Object.entries(draftExtra)
+      Object.entries({ ...c.extra, ...draftExtra })
         .map(([kk, v]) => [kk, v.trim()] as const)
         .filter(([, v]) => v),
     );
@@ -254,6 +251,7 @@ export default function CanalDetalle({
     else delete next.extra;
     h.success();
     actions.editarCanal(next);
+    limpiar();
     if (!editar) setEditando(false);
   };
 
@@ -272,7 +270,7 @@ export default function CanalDetalle({
             <View key={f.id} style={styles.field}>
               <Text style={styles.fieldLabel}>{f.label}</Text>
               <TextInput
-                value={draft[f.id] ?? ''}
+                value={draft[f.id] ?? c[f.id] ?? ''}
                 onChangeText={(v) => setDraft((d) => ({ ...d, [f.id]: v }))}
                 style={styles.input}
                 autoCorrect={false}
@@ -280,11 +278,11 @@ export default function CanalDetalle({
               />
             </View>
           ))}
-          {Object.keys(draftExtra).map((kk) => (
+          {Object.keys({ ...c.extra, ...draftExtra }).map((kk) => (
             <View key={kk} style={styles.field}>
               <Text style={styles.fieldLabel}>{kk}</Text>
               <TextInput
-                value={draftExtra[kk] ?? ''}
+                value={draftExtra[kk] ?? c.extra?.[kk] ?? ''}
                 onChangeText={(v) => setDraftExtra((d) => ({ ...d, [kk]: v }))}
                 style={styles.input}
                 autoCorrect={false}
@@ -298,8 +296,7 @@ export default function CanalDetalle({
           <View style={styles.editActions}>
             <Pressable
               onPress={() => {
-                setDraft(inicial());
-                setDraftExtra({ ...(c.extra ?? {}) });
+                limpiar();
                 if (!editar) setEditando(false);
               }}
               style={({ pressed }) => [

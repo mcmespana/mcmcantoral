@@ -2,7 +2,8 @@
  * La segunda línea de cada canción de una lista («SOL · C/3 · +5») como la
  * ve ESTE aparato (`utils/songVoicing.ts`): su instrumento, su cejilla y su
  * transporte. El tono y la cejilla de la canción salen del catálogo si la
- * lista no los trae.
+ * lista no los trae. Una por fila y en su orden: la misma canción puede salir
+ * dos veces, con un tono cada una.
  */
 import { useMemo } from 'react';
 import { useCatalogSongs } from '@/hooks/useCatalog';
@@ -25,19 +26,18 @@ export interface RowSong {
 
 export function useRowVoicing(
   songs: readonly RowSong[] | null | undefined,
-): Map<string, RowVoicing> {
+): (RowVoicing | undefined)[] {
   const { data } = useCatalogSongs();
   const { prefs } = useLive();
   const { notation } = useSettings().settings;
   const sig = JSON.stringify(songs ?? []);
   return useMemo(() => {
-    const map = new Map<string, RowVoicing>();
-    for (const s of songs ?? []) {
+    return (songs ?? []).map((s) => {
       const song =
         s.key === undefined
           ? findCatalogSong(data, s.filename, s.category)?.song
           : undefined;
-      const r = rowVoicing({
+      return rowVoicing({
         key: s.key ?? song?.key,
         songCapo: s.capo ?? song?.capo,
         transpose: s.transpose,
@@ -46,9 +46,7 @@ export function useRowVoicing(
         prefs,
         notation,
       });
-      if (r) map.set(s.filename, r);
-    }
-    return map;
+    });
     // `songs` cambia de identidad en cada render: manda su firma.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, data, prefs, notation]);

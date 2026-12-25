@@ -40,7 +40,13 @@ import {
   type Repertorio,
 } from './model';
 import { publishedIdOf } from './publicar';
-import { changedByOthers, cloudState, publishedMark, shareRev } from './share';
+import {
+  changedByOthers,
+  cloudState,
+  codeReused,
+  publishedMark,
+  shareRev,
+} from './share';
 import type { RepertoriosStore } from './store';
 
 /** Quién sube (el aparato y, si lo ha puesto, su nombre). */
@@ -443,14 +449,20 @@ export class ListSync {
     await net(removeChoirPlaylist(link.choirId, link.code));
   }
 
-  /** La quita del coro y de la nube. La de aquí se queda como está. */
-  takeDown(id: string): Promise<void> {
+  /**
+   * La quita del coro y de la nube. La de aquí se queda como está, y la de
+   * otros que ahora viva en el mismo código, también.
+   */
+  takeDown(id: string, who?: Who): Promise<void> {
     // Después de lo que esté subiendo: si no, la volvería a poner.
     return this.inTurn(id, 'cloud', async () => {
       const link = this.store.get(id)?.link;
       if (!link) return;
-      await net(deleteCloudPlaylist(link.code));
-      if (link.choirId) await net(removeChoirPlaylist(link.choirId, link.code));
+      const remote = await net(fetchCloudPlaylist(link.code));
+      const taken = !!remote && codeReused(link, remote, who?.deviceId);
+      if (!taken) await net(deleteCloudPlaylist(link.code));
+      if (link.choirId && !(taken && remote.choirId === link.choirId))
+        await net(removeChoirPlaylist(link.choirId, link.code));
       if (this.store.get(id)?.link?.code === link.code)
         this.release(id, { cloud: true });
     });

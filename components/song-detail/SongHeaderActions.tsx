@@ -1,13 +1,8 @@
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { SwipeColors } from '@/constants/colors';
+import { useTheme } from '@/hooks/useTheme';
 import spacing from '@/constants/spacing';
-
-// Apple iOS system green — used as a "selected/done" tint inside the
-// add/remove song button. Not part of the MCM brand palette: it's an
-// intentional native iOS convention preserved for visual consistency.
-const APPLE_SYSTEM_GREEN = SwipeColors.add;
 
 const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
 
@@ -30,6 +25,7 @@ export default function SongHeaderActions({
   onMedia: () => void;
   onToggleSelected: () => void;
 }) {
+  const { success } = useTheme();
   return (
     <View style={styles.row}>
       {hasMedia && (
@@ -55,9 +51,7 @@ export default function SongHeaderActions({
           size={24}
           // El estado ya lo dice la forma (✓ relleno frente a +). El verde de
           // iOS no se lee sobre la barra amarilla de Android/web.
-          color={
-            isSelected && Platform.OS === 'ios' ? APPLE_SYSTEM_GREEN : color
-          }
+          color={isSelected && Platform.OS === 'ios' ? success : color}
         />
       </TouchableOpacity>
     </View>
@@ -67,6 +61,12 @@ export default function SongHeaderActions({
 const styles = StyleSheet.create({
   // Separados más que lo que suman sus `hitSlop` (2 × 10): las zonas de
   // toque no se pisan.
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    // En la web nadie le pone margen: el «+» salía pegado al borde.
+    marginRight: Platform.OS === 'web' ? spacing.sm : 0,
+  },
   btn: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
 });

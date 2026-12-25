@@ -76,6 +76,10 @@ export class MontajeStore {
   private docs = new Map<string, unknown>();
   private queue: MontajeOp[] = [];
   private watchers = new Map<string, { n: number; off: () => void }>();
+  /** Los abiertos cuya copia ha llegado del servidor desde que hay conexión. */
+  private alDia = new Set<string>();
+  /** Escuchas de un momento, de los que no están abiertos (`refrescar`). */
+  private sueltos: (() => void)[] = [];
   private flushing = false;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private seq = 0;
@@ -133,6 +137,8 @@ export class MontajeStore {
       this.bump({ synced: true });
     });
     remote.watchConnected((online) => {
+      // Lo que otros hicieron mientras no había red aún no ha llegado.
+      this.alDia.clear();
       this.bump({ online });
       if (online) void this.flush();
     });
@@ -210,12 +216,7 @@ export class MontajeStore {
         },
         () => {},
       );
-      const off = this.deps.remote.watchDoc(id, (raw) => {
-        this.docs.set(id, raw ?? {});
-        this.save(fileOf(id), raw ?? {});
-        this.bump();
-      });
-      this.watchers.set(id, { n: 1, off });
+      this.watchers.set(id, { n: 1, off: this.escuchar(id) });
     }
     return () => {
       const cur = this.watchers.get(id);
@@ -224,8 +225,81 @@ export class MontajeStore {
       if (cur.n <= 0) {
         cur.off();
         this.watchers.delete(id);
+        this.alDia.delete(id);
       }
     };
+  }
+
+  private escuchar(id: string, alLlegar?: (raw: unknown) => void): () => void {
+    return this.deps.remote.watchDoc(id, (raw) => {
+      this.docs.set(id, raw ?? {});
+      this.save(fileOf(id), raw ?? {});
+      if (this.watchers.has(id)) this.alDia.add(id);
+      this.bump();
+      alLlegar?.(raw);
+    });
+  }
+
+  /**
+   * Traer del servidor lo que va a tocar la cola: al volver la red, la copia
+   * es la de antes del corte y con ella ni se sabe si otro ha marcado
+   * después ni cuánto hay hecho. Volver a escuchar lo pide de nuevo (un
+   * `get` de Firebase devolvería la copia vieja). Devuelve los que ya valen;
+   * si uno no contesta en `retryMs`, se sigue sin él.
+   */
+  private async refrescar(): Promise<Set<string>> {
+    const ids = new Set<string>();
+    const enteros = new Set<string>();
+    for (const op of this.queue) {
+      if (!op.path.length) enteros.add(op.id);
+      if (op.scope === 'datos') ids.add(op.id);
+    }
+    const listos = new Set<string>();
+    await Promise.all(
+      [...ids].map((id) => {
+        // Recién creado (o borrado): está entero en la cola.
+        if (this.alDia.has(id) || enteros.has(id)) {
+          listos.add(id);
+          return undefined;
+        }
+        return new Promise<void>((resolve) => {
+          const timer = setTimeout(resolve, this.deps.retryMs);
+          const llega = (raw: unknown) => {
+            if (raw) listos.add(id);
+            clearTimeout(timer);
+            resolve();
+          };
+          const abierto = this.watchers.get(id);
+          if (abierto) {
+            abierto.off();
+            abierto.off = this.escuchar(id, llega);
+          } else {
+            const off = this.escuchar(id, llega);
+            this.sueltos.push(off);
+          }
+        });
+      }),
+    );
+    this.sueltos.splice(0).forEach((off) => off());
+    return listos;
+  }
+
+  /**
+   * Lo mandado, también en la copia de los que están cerrados: nadie los
+   * escucha, y al abrirlos otra vez sin red saldrían sin esos cambios.
+   */
+  private guardarMandado(ops: MontajeOp[]) {
+    const ids = new Set<string>();
+    for (const op of ops) {
+      if (op.scope !== 'datos' || this.watchers.has(op.id)) continue;
+      if (op.path.length && !this.docs.has(op.id)) continue;
+      this.docs.set(
+        op.id,
+        setIn(this.docs.get(op.id), op.path, op.value) ?? {},
+      );
+      ids.add(op.id);
+    }
+    for (const id of ids) this.save(fileOf(id), this.docs.get(id));
   }
 
   // ─── Escritura ───────────────────────────────────────────────────────────
@@ -274,12 +348,19 @@ export class MontajeStore {
       clearTimeout(this.retry);
       this.retry = null;
     }
+    const alDia = await this.refrescar();
+    if (!this.state.online) {
+      this.flushing = false;
+      return;
+    }
     const batch = [...this.queue];
+    const mandados: MontajeOp[] = [];
     const updates: Record<string, unknown> = {};
     const touched = new Set<string>();
     const deleted = new Set<string>();
     for (const op of batch) {
       if (this.stale(op)) continue;
+      mandados.push(op);
       const key = [op.scope, op.id, ...op.path].join('/');
       // Una ruta y otra que cuelga de ella no pueden ir en la misma
       // escritura: la de dentro manda sobre lo que se escribió antes.
@@ -311,11 +392,14 @@ export class MontajeStore {
         continue;
       }
       updates[`lista/${id}/updatedAt`] = now;
-      const m = this.montaje(id);
+      // Lo hecho, solo con la copia al día: con la cola sola (tras reiniciar)
+      // o una copia vieja, pisaría el bueno.
+      const m = alDia.has(id) ? this.montaje(id) : null;
       if (m) updates[`lista/${id}/pct`] = progressOf(m);
     }
     try {
       if (Object.keys(updates).length) await this.deps.remote.write(updates);
+      this.guardarMandado(mandados);
       const sent = new Set(batch.map((o) => o.op));
       this.queue = this.queue.filter((o) => !sent.has(o.op));
       this.persistQueue();

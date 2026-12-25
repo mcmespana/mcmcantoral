@@ -6,6 +6,10 @@ export interface CatalogFiles {
   /** Mueve `from` a `to`, sustituyendo lo que hubiera en `to`. */
   move(from: string, to: string): Promise<void>;
   remove(name: string): Promise<void>;
+  /** Los nombres de los ficheros que hay. */
+  list(): Promise<string[]>;
+  /** Avisa si otra pestaña ha cambiado algo (solo la web comparte disco). */
+  watch?(onChange: () => void): void;
 }
 
 /** Disco en memoria, para tests (y para simular cortes a mitad). */
@@ -30,5 +34,6 @@ export function memoryFiles(
     remove: async (name) => {
       files.delete(name);
     },
+    list: async () => [...files.keys()],
   };
 }

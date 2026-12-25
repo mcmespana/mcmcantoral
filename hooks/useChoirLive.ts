@@ -23,15 +23,19 @@ export function useChoirLive(enabled = true): ChoirLive | null {
     if (!choirId) return;
     let cancelled = false;
     let unsub: (() => void) | null = null;
+    // Solo cuenta la comprobación del último anuncio: la de uno anterior
+    // puede contestar cuando ese directo ya ha terminado.
+    let turn = 0;
     try {
       unsub = subscribeChoirLive(choirId, (live) => {
+        const mine = ++turn;
         if (!live) {
           if (!cancelled) setFound(null);
           return;
         }
         fetchLiveness(live.key)
           .then((session) => {
-            if (cancelled) return;
+            if (cancelled || mine !== turn) return;
             setFound(
               isChoirLiveFresh(live, session, Date.now())
                 ? { choirId, live }
@@ -40,7 +44,7 @@ export function useChoirLive(enabled = true): ChoirLive | null {
           })
           .catch((e) => {
             logger.warn('[directo] comprobar el directo del coro', e);
-            if (!cancelled) setFound(null);
+            if (!cancelled && mine === turn) setFound(null);
           });
       });
     } catch (e) {

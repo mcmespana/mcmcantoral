@@ -210,11 +210,16 @@ export const StateColors = {
   pressedOverlayDark: 'rgba(255, 255, 255, 0.10)',
 } as const;
 
-// Swipe action colors en SongListItem — Apple system colors
+// Fondo de las acciones al deslizar una canción (con letra blanca encima).
+// Los verdes y rojos de iOS no llegaban: «Añadir» se quedaba en 2,2:1 y
+// «Quitar» en 3,4:1. Lo vigila `__tests__/swipeContrast.test.ts`.
 export const SwipeColors = {
-  add: '#34C759', // Apple system green — swipe derecho "Seleccionar"
-  remove: '#FF453A', // Apple system red — swipe izquierdo "Quitar"
+  add: '#1B7F45', // swipe derecho «Añadir»
+  remove: '#C93028', // swipe izquierdo «Quitar»
 } as const;
+
+/** El ✓ de «ya está en tu playlist», sobre el fondo de cada tema. */
+export const SelectedTick = { light: L.success, dark: D.success } as const;
 
 // Key pill background en SongListItem
 export const KeyPillColors = {

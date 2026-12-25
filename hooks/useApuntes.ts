@@ -52,7 +52,9 @@ export function useApuntes(song: ApunteSong | null, content: string | null) {
 
   const save = useCallback((a: Apunte) => apuntesStore.upsert(a), []);
   const remove = useCallback(
-    (id: string) => filename && apuntesStore.remove({ category, filename }, id),
+    /** `from`: la canción del apunte, si ya no es la que se ve. */
+    (id: string, from: ApunteSong = { category, filename }) =>
+      from.filename && apuntesStore.remove(from, id),
     [category, filename],
   );
   const setHidden = useCallback(

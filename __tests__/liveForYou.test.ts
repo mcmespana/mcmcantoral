@@ -100,6 +100,17 @@ describe('el anuncio del coro', () => {
   });
 });
 
+it('terminar lo borra aunque el nodo no esté en caché (el SDK pregunta antes con null)', async () => {
+  (runTransaction as jest.Mock).mockImplementationOnce(async (_, apply) => {
+    if (apply(null) === undefined) return { committed: false };
+    expect(apply(coro)).toBeNull();
+    return { committed: true };
+  });
+  await clearChoirLive('coro-castellon', '4321');
+  const res = await (runTransaction as jest.Mock).mock.results.at(-1)?.value;
+  expect(res.committed).toBe(true);
+});
+
 describe('orden en Inicio: el mío, el de mi coro, el del evento', () => {
   it('los tres, en ese orden', () => {
     expect(

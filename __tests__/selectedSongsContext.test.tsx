@@ -286,6 +286,89 @@ describe('el «+» va siempre a una PLAYLIST (D-24)', () => {
     await act(async () => result.current.removeFromPlaylist('a.txt'));
     expect(result.current.isInPlaylist('a.txt')).toBe(false);
   });
+
+  it('quitar una canción no se lleva otra que suena dos veces', async () => {
+    const { result } = await mountHydrated();
+    await act(async () => {
+      repertoriosStore.create({
+        id: 'copia',
+        name: 'Copia de la mañana',
+        updatedAt: 1,
+        items: ['x', 'a', 'b', 'x'].map((f) => ({ category: '', filename: f })),
+      });
+    });
+    await act(async () => result.current.removeFromPlaylist('a'));
+    expect(result.current.selectedFilenames).toEqual(['x', 'b', 'x']);
+    await act(async () => result.current.removeSong('b'));
+    expect(result.current.selectedFilenames).toEqual(['x', 'x']);
+  });
+
+  /** Una playlist ya trabajada: pausa, notas, tono y lo del teclado. */
+  const TRABAJADA = [
+    { category: 'x', filename: 'a.txt', title: 'A', transpose: 2 },
+    { type: 'break' as const, title: 'Lectura', minutes: 3 },
+    {
+      category: 'x',
+      filename: 'b.txt',
+      title: 'B',
+      capo: 3,
+      notes: 'solo voces',
+      parts: { teclado: { transpose: 4, capo: 0 } },
+    },
+  ];
+  const conTrabajada = () =>
+    act(async () => {
+      repertoriosStore.create({
+        id: 'mia',
+        name: 'Misa',
+        items: TRABAJADA,
+        updatedAt: 1,
+      });
+    });
+
+  it('añadir y quitar no toca nada de lo que ya había', async () => {
+    const { result } = await mountHydrated();
+    await conTrabajada();
+    await act(async () => {
+      result.current.addToPlaylist('c.txt', { transpose: 1 });
+    });
+    expect(repertoriosStore.get('mia')!.items).toEqual([
+      ...TRABAJADA,
+      { category: '', filename: 'c.txt', transpose: 1 },
+    ]);
+    await act(async () => result.current.removeFromPlaylist('c.txt'));
+    expect(repertoriosStore.get('mia')!.items).toEqual(TRABAJADA);
+  });
+
+  it('varias seguidas, sin esperar a que se pinte: entran todas y en orden', async () => {
+    const { result } = await mountHydrated();
+    await conTrabajada();
+    await act(async () => {
+      for (const f of ['c.txt', 'd.txt', 'c.txt', 'e.txt'])
+        result.current.addToPlaylist(f);
+    });
+    expect(result.current.selectedFilenames).toEqual([
+      'a.txt',
+      'b.txt',
+      'c.txt',
+      'd.txt',
+      'e.txt',
+    ]);
+  });
+
+  it('el tono de un instrumento se cambia solo en esa canción, y queda guardado', async () => {
+    const { result } = await mountHydrated();
+    await conTrabajada();
+    const viento = { transpose: -2, capo: 0 };
+    await act(async () => result.current.setPart('a.txt', 'viento', viento));
+    expect(result.current.getParts('a.txt')).toEqual({ viento });
+    await act(async () => result.current.setPart('b.txt', 'teclado', null));
+    expect(result.current.getParts('b.txt')).toBeUndefined();
+    await repertoriosStore.flush();
+    const guardado = JSON.parse(disk.files.get('mia.json')!);
+    expect(guardado.items[0].parts).toEqual({ viento });
+    expect(guardado.items[2]).toMatchObject({ capo: 3, notes: 'solo voces' });
+  });
 });
 
 describe('useSelectedSongs fuera del provider', () => {
