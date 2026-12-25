@@ -6,6 +6,8 @@
  * - Con sitio: lo que se espera encontrar, de una mano: ✓ está · ✗ no
  *   aparece · ↪ está en otro sitio. Escanear marca ✓; lo escaneado que no es
  *   de aquí se apunta como «está aquí». «Hay algo más» busca sin código.
+ * - «Lo demás está» marca ✓ de golpe lo que queda (se mira la estantería y
+ *   se apunta lo que falla), con «Deshacer».
  * - Nada cambia en el inventario hasta **cerrar**: entonces se apunta lo
  *   visto, se mueve lo de otro sitio y lo encontrado, y lo que quede sin
  *   marcar puede pasar a «no aparece» (o quedarse como estaba).
@@ -18,13 +20,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomSheet from '@/components/BottomSheet';
-import SheetScrollView from '@/components/sheet/sheetScroll';
+import BuscarSheet from '@/components/inventario/BuscarSheet';
 import TechGate from '@/components/montaje/KeyPrompt';
 import CodeScanner, {
   type ScanFeedback,
@@ -52,13 +54,13 @@ import {
   colorDe,
   dondeAhora,
   esperado,
-  fold,
   lugarLabel,
   piezaName,
   porCodigo,
   recuento,
   sitioDeRevision,
   sitioRevisionLabel,
+  ultimaRevision,
   type Index,
   type Lugar,
   type Marca,
@@ -71,6 +73,8 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { useToast } from '@/contexts/AppToastContext';
+import { formatRelativeDate } from '@/utils/playlistSync';
 import { h } from '@/utils/haptics';
 
 type Glyph = keyof typeof MaterialIcons.glyphMap;
@@ -113,6 +117,19 @@ function arbol(ix: Index): { lugar: Lugar; depth: number }[] {
 }
 
 const irA = (s: SitioRevision) => openCantoral('Revisar', s);
+
+/** «24 cosas · revisado hace 3 d», «vacío», «sin revisar nunca». */
+function resumenSitio(ix: Index, s: SitioRevision, donde?: string): string {
+  const n = esperado(ix, s).length;
+  const last = ultimaRevision(ix, s);
+  return [
+    donde ?? '',
+    n ? `${n} ${n === 1 ? 'cosa' : 'cosas'}` : 'vacío',
+    last ? `revisado ${formatRelativeDate(last)}` : n ? 'sin revisar' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 function ElegirSitio() {
   const t = useTheme();
@@ -172,6 +189,7 @@ function ElegirSitio() {
               key={l.id}
               dot={colorDe(ix, l.id)}
               title={l.name}
+              sub={resumenSitio(ix, { lugar: l.id })}
               depth={depth}
               onPress={() => irA({ lugar: l.id })}
               styles={styles}
@@ -189,7 +207,7 @@ function ElegirSitio() {
                 key={p.id}
                 icon="work-outline"
                 title={piezaName(ix, p)}
-                sub={dondeAhora(ix, p)}
+                sub={resumenSitio(ix, { dentro: p.id }, dondeAhora(ix, p))}
                 onPress={() => irA({ dentro: p.id })}
                 styles={styles}
               />
@@ -245,7 +263,7 @@ function SitioRow({
           {title}
         </Text>
         {sub ? (
-          <Text style={styles.meta} numberOfLines={1}>
+          <Text style={styles.meta} numberOfLines={2}>
             {sub}
           </Text>
         ) : null}
@@ -304,6 +322,8 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
       };
 
   const [extra, setExtra] = useState<Extra>({});
+  const { toast } = useToast();
+  const [soloPendientes, setSoloPendientes] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [otroFor, setOtroFor] = useState<Pieza | null>(null);
   const [buscar, setBuscar] = useState(false);
@@ -343,6 +363,28 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
     };
   };
 
+  /** Todo lo que queda, ✓: se mira la estantería y se apunta lo que falla. */
+  const lodemasEsta = () => {
+    const quedan = exp.filter((p) => !rev?.m[p.id]);
+    if (!quedan.length) return;
+    const id = actions.revisar(sitio);
+    for (const p of quedan) actions.marcar(id, p.id, { s: 'ok', ...extra });
+    setSoloPendientes(false);
+    h.success();
+    toast.show({
+      label:
+        quedan.length === 1
+          ? '1 marcada como que está'
+          : `${quedan.length} marcadas como que están`,
+      variant: 'success',
+      actionLabel: 'Deshacer',
+      onActionPress: ({ hide }) => {
+        hide();
+        for (const p of quedan) actions.marcar(id, p.id, null);
+      },
+    });
+  };
+
   const cerrarYa = (sinMarcarFalta: boolean) => {
     if (!rev) return;
     actions.cerrarRevision(rev.id, sinMarcarFalta);
@@ -378,6 +420,10 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
 
   const dot = 'lugar' in sitio ? colorDe(ix, sitio.lugar) : undefined;
   const hechas = c.total - c.sinMarcar;
+  const todo = !!rev && c.total > 0 && c.sinMarcar === 0;
+  // Al marcar la última, el filtro ya no tiene qué enseñar.
+  const filtrando = soloPendientes && c.sinMarcar > 0;
+  const lista = filtrando ? exp.filter((p) => !rev?.m[p.id]) : exp;
 
   return (
     <View style={styles.screen}>
@@ -438,9 +484,30 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
           })}
         </View>
 
+        {hechas > 0 && c.sinMarcar > 0 ? (
+          <Pressable
+            onPress={() => {
+              h.select();
+              setSoloPendientes((v) => !v);
+            }}
+            style={[styles.chip, styles.filtro, filtrando && styles.chipOn]}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: filtrando }}
+          >
+            <MaterialIcons
+              name="filter-list"
+              size={18}
+              color={filtrando ? t.accentText : t.textSecondary}
+            />
+            <Text style={[styles.chipText, filtrando && styles.chipTextOn]}>
+              Solo lo que queda por marcar
+            </Text>
+          </Pressable>
+        ) : null}
+
         {exp.length ? (
           <View style={styles.list}>
-            {exp.map((p) => (
+            {lista.map((p) => (
               <PiezaRevision
                 key={p.id}
                 ix={ix}
@@ -462,6 +529,21 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
             Aquí no se espera nada. Escanea o busca lo que encuentres.
           </Text>
         )}
+
+        {c.sinMarcar > 1 ? (
+          <Pressable
+            onPress={lodemasEsta}
+            style={({ pressed }) => [styles.demas, pressed && styles.pressed]}
+            accessibilityRole="button"
+          >
+            <MaterialIcons name="done-all" size={22} color={t.success} />
+            <Text style={[styles.rowTitle, styles.flex]}>
+              {hechas
+                ? `Lo demás está (${c.sinMarcar})`
+                : `Está todo (${c.sinMarcar})`}
+            </Text>
+          </Pressable>
+        ) : null}
 
         {encontrados.length ? (
           <>
@@ -592,7 +674,8 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
             key: 'scan',
             icon: 'qr-code-scanner',
             label: 'Escanear',
-            primary: true,
+            // Todo marcado: lo que toca es cerrar.
+            primary: !todo,
             showLabel: true,
             live: true,
             onPress: () => {
@@ -614,6 +697,7 @@ function Revision({ sitio }: { sitio: SitioRevision }) {
             key: 'cerrar',
             icon: 'done-all',
             label: rev ? 'Cerrar' : 'Salir',
+            primary: todo,
             showLabel: true,
             live: true,
             onPress: pedirCierre,
@@ -662,6 +746,7 @@ function PiezaRevision({
   styles: Styles;
 }) {
   const t = useTheme();
+  const { width } = useWindowDimensions();
   const f = ix.ficha.get(p.f);
   const name = piezaName(ix, p);
   const contenido = p.caja ? (ix.dentroDe.get(p.id)?.length ?? 0) : 0;
@@ -692,9 +777,12 @@ function PiezaRevision({
         accessibilityRole="button"
         accessibilityLabel={`${name}${sub ? `, ${sub}` : ''}. ${p.caja ? 'Revisar lo de dentro' : 'Abrir su ficha'}`}
       >
-        <CatIcon cat={f?.cat ?? 'otros'} dim={s === 'falta'} />
+        {/* En el móvil, ese ancho es para el nombre. */}
+        {width >= 600 ? (
+          <CatIcon cat={f?.cat ?? 'otros'} dim={s === 'falta'} />
+        ) : null}
         <View style={styles.flex}>
-          <Text style={styles.rowTitle} numberOfLines={2}>
+          <Text style={styles.rowTitle} numberOfLines={3}>
             {name}
           </Text>
           {destino ? (
@@ -772,88 +860,6 @@ function MarkBtn({
   );
 }
 
-/** Buscar a mano lo que no lleva código y está aquí sin ser de aquí. */
-function BuscarSheet({
-  visible,
-  ix,
-  excluir,
-  onClose,
-  onPick,
-}: {
-  visible: boolean;
-  ix: Index;
-  excluir: Set<string>;
-  onClose: () => void;
-  onPick: (p: Pieza) => void;
-}) {
-  const t = useTheme();
-  const styles = createStyles(t);
-  const [q, setQ] = useState('');
-  const [lastVisible, setLastVisible] = useState(visible);
-  if (visible !== lastVisible) {
-    setLastVisible(visible);
-    if (visible) setQ('');
-  }
-  const needle = fold(q.trim());
-  const shown = needle
-    ? ix.inv.piezas
-        .filter(
-          (p) =>
-            p.st !== 'baja' &&
-            !excluir.has(p.id) &&
-            fold(
-              `${piezaName(ix, p)} ${ix.ficha.get(p.f)?.name ?? ''} ${p.code ?? ''}`,
-            ).includes(needle),
-        )
-        .slice(0, 30)
-    : [];
-  return (
-    <BottomSheet visible={visible} onClose={onClose} title="¿Qué más hay aquí?">
-      <View style={styles.sheet}>
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          placeholder="Buscar: sm58, regleta, ricky…"
-          placeholderTextColor={t.textMuted}
-          style={styles.input}
-          autoFocus
-          autoCorrect={false}
-        />
-        <SheetScrollView
-          style={styles.results}
-          keyboardShouldPersistTaps="handled"
-        >
-          {shown.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => onPick(p)}
-              style={({ pressed }) => [
-                styles.option,
-                pressed && styles.pressed,
-              ]}
-              accessibilityRole="button"
-            >
-              <CatIcon cat={ix.ficha.get(p.f)?.cat ?? 'otros'} />
-              <View style={styles.flex}>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {piezaName(ix, p)}
-                  {p.qty > 1 ? ` ×${p.qty}` : ''}
-                </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {dondeAhora(ix, p)}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-          {needle && !shown.length ? (
-            <Text style={styles.meta}>Nada con «{q.trim()}».</Text>
-          ) : null}
-        </SheetScrollView>
-      </View>
-    </BottomSheet>
-  );
-}
-
 const MARK = 52;
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
@@ -905,6 +911,16 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       paddingHorizontal: spacing.md,
       minHeight: TouchTarget.min,
     },
+    filtro: { alignSelf: 'flex-start' },
+    demas: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      backgroundColor: t.card,
+      borderRadius: radii.lg,
+      paddingHorizontal: spacing.md,
+      minHeight: TouchTarget.live,
+    },
     chipOn: { backgroundColor: t.accentSoft },
     chipText: { ...typography.subhead, color: t.textSecondary },
     chipTextOn: { color: t.accentText },
@@ -928,7 +944,7 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingLeft: spacing.sm,
+      paddingLeft: spacing.md,
       paddingVertical: spacing.xs,
       minHeight: TouchTarget.live,
     },
@@ -962,13 +978,4 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       minHeight: TouchTarget.live,
       paddingVertical: spacing.xs,
     },
-    input: {
-      ...typography.body,
-      color: t.text,
-      backgroundColor: t.cardRaised,
-      borderRadius: radii.md,
-      paddingHorizontal: spacing.md,
-      minHeight: TouchTarget.live,
-    },
-    results: { maxHeight: 360 },
   });

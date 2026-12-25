@@ -11,6 +11,7 @@ import {
   parseInventario,
   probada,
   sitioRevisionLabel,
+  ultimaRevision,
   recuento,
   type Change,
   type Ctx,
@@ -151,4 +152,21 @@ describe('F5: mover a una caja y probar', () => {
     expect(sitioRevisionLabel(ix, { lugar: 'coro' })).toBe('Iglesia › Coro');
     expect(sitioRevisionLabel(ix, { lugar: 'zz' })).toBeUndefined();
   });
+});
+
+it('la última revisión de un sitio: la última cerrada, no la abierta', () => {
+  const ix = ixOf({
+    inventario: {
+      ...BASE.inventario,
+      revisiones: {
+        a: { lugar: 'igl', at: 1, fin: 50, u: 50 },
+        b: { lugar: 'igl', at: 60, fin: 90, u: 90 },
+        c: { lugar: 'igl', at: 100, u: 100 },
+        d: { dentro: 'r', at: 1, fin: 200, u: 200 },
+      },
+    },
+  });
+  expect(ultimaRevision(ix, { lugar: 'igl' })).toBe(90);
+  expect(ultimaRevision(ix, { dentro: 'r' })).toBe(200);
+  expect(ultimaRevision(ix, { lugar: 'alm' })).toBeUndefined();
 });

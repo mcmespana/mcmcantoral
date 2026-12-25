@@ -31,8 +31,9 @@
 - [ ] **Usuario**: probar en el móvil «Canción nueva» con una foto y con un
       PDF. El fallo del 15/12 (la foto no salía del móvil) está arreglado
       desde el 25/12; falta verlo con la IA de verdad.
-- [ ] **Repaso a fondo de Alta y Revisar** (área técnica) en otra sesión: el
-      repaso del 15/12 solo pasó por encima (son las pantallas más largas).
+- [x] **Repaso a fondo de Alta y Revisar** (hecho el 25/12/2026, mirado en
+      la web). Falta usarlo de pie delante de una estantería. Idea sin hacer:
+      en un lote, poder decir «hay 8 de 9».
 - [x] **Unificar «Solo la letra» y «Pantalla completa»** (hecho el
       25/12/2026; falta probarlo en el iPad) (visto bueno del
       usuario, 15/12; le gusta mucho «Solo la letra»: esconde los menús y
