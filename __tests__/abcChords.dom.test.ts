@@ -63,7 +63,10 @@ describe('acordes de las partituras en notación ES', () => {
     (window as any).ABCJS.renderAbc(box, 'X:1\nK:G\n"G"GA|', {
       add_classes: true,
     });
-    await new Promise((r) => setTimeout(r, 5));
+    // Lo traduce un observador: se espera a que pase, no unos ms a ciegas (en
+    // una máquina cargada 5 ms no bastan).
+    for (let i = 0; i < 100 && chords()[0] === 'G'; i++)
+      await new Promise((r) => setTimeout(r, 5));
     expect(chords()).toEqual(['SOL']);
   });
 
