@@ -66,6 +66,10 @@ import { useRepertorios } from '@/hooks/useRepertorios';
 import { useRowVoicing } from '@/hooks/useRowVoicing';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { useTheme } from '@/hooks/useTheme';
+import {
+  listWidthStyle,
+  useResponsiveLayout,
+} from '@/hooks/useResponsiveLayout';
 import { hasEventLead } from '@/services/live/eventLead';
 import {
   cloudState,
@@ -103,6 +107,7 @@ export default function RepertorioScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
+  const layout = useResponsiveLayout();
   const headerHeight = useHeaderHeight();
   const { id, hoja } = useLocalSearchParams<{ id?: string; hoja?: string }>();
   const reps = useRepertorios();
@@ -433,6 +438,7 @@ export default function RepertorioScreen() {
     ListEmptyComponent: empty,
     showsVerticalScrollIndicator: false,
     contentContainerStyle: {
+      ...listWidthStyle(layout),
       padding: spacing.md,
       paddingBottom: BOTTOM_BAR_SPACE + insets.bottom + spacing.lg,
     },

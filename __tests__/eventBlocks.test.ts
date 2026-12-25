@@ -3,7 +3,12 @@
  * cuáles han pasado y qué pone encima de cada título. Y la hora de los
  * bloques en `songs/packs` (`parsePacks`), opcional.
  */
-import { blockFocusIndex, blockSchedule, localDay } from '@/utils/eventBlocks';
+import {
+  blockFocusIndex,
+  blockSchedule,
+  eventIsPast,
+  localDay,
+} from '@/utils/eventBlocks';
 import { parseClock, parsePacks } from '@/services/repertorios';
 import { subcategoryChipLabels } from '@/utils/songCategories';
 
@@ -158,5 +163,19 @@ describe('chips de subcategoría', () => {
         { slug: 'b', title: 'Entrada solemne' },
       ]),
     ).toEqual({ a: 'Entrada', b: 'Entrada solemne' });
+  });
+});
+
+describe('eventIsPast', () => {
+  const at = (h: number, day = 19) => new Date(2026, 11, day, h, 30);
+  it('el día del evento y su madrugada aún no ha pasado', () => {
+    expect(eventIsPast('2026-12-19', at(9))).toBe(false);
+    expect(eventIsPast('2026-12-19', at(1, 20))).toBe(false);
+  });
+  it('a la mañana siguiente, sí', () => {
+    expect(eventIsPast('2026-12-19', at(9, 20))).toBe(true);
+  });
+  it('sin fecha no se da por pasado', () => {
+    expect(eventIsPast(undefined, at(9))).toBe(false);
   });
 });
