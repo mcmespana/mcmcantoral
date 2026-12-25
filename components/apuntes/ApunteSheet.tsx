@@ -108,19 +108,19 @@ export default function ApunteSheet({
   const editing = draft?.mode === 'edit' ? draft.apunte : null;
   const line = editing ? editing.line : draft?.mode === 'new' ? draft.line : 0;
 
-  // Estado del formulario, reiniciado al abrir otro apunte (clave = draft).
-  const draftKey = editing ? editing.id : `new-${line}`;
+  // Estado del formulario, reiniciado cada vez que se abre: dos apuntes nuevos
+  // en la misma línea no comparten texto.
   const [form, setForm] = useState<{
-    key: string;
+    draft: ApunteDraft | null;
     text: string;
     kind: ApunteKind;
     layer: ApunteLayer;
   } | null>(null);
   const f =
-    form && form.key === draftKey
+    form && form.draft === draft
       ? form
       : {
-          key: draftKey,
+          draft,
           text: editing?.text ?? '',
           kind: editing?.kind ?? ('texto' as ApunteKind),
           layer: editing?.layer ?? ('yo' as ApunteLayer),
@@ -146,8 +146,8 @@ export default function ApunteSheet({
       ...(editing ?? {
         id: `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         song,
+        ...anchorFor(content, line),
       }),
-      ...anchorFor(content, line),
       layer: f.layer,
       kind: f.kind,
       text: text.slice(0, 200),
@@ -156,7 +156,6 @@ export default function ApunteSheet({
         name: settings.choirName?.trim() || undefined,
       },
       updatedAt: now,
-      orphan: false,
     };
     h.success();
     onSave(apunte);

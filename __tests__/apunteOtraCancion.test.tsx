@@ -108,3 +108,37 @@ it('si quien dirige pasa de canción mientras escribes, el apunte es de la que t
     { text: 'respira', line: 1, lineText: 'y canta la tierra' },
   ]);
 });
+
+it('otro apunte en la misma línea empieza en blanco', async () => {
+  const at = await atril('a2.cho', A);
+  await at.send({ type: 'line-longpress', line: 1 });
+  await at.write('respira');
+  await at.save();
+  await at.send({ type: 'line-longpress', line: 1 });
+  expect(at.text()).toBe('');
+});
+
+it('cambiar el texto de uno perdido no lo cuelga de una línea cualquiera', async () => {
+  await apuntesStore.upsert({
+    id: 'x',
+    song: song('a3.cho'),
+    line: 1,
+    lineHash: 'otra',
+    lineText: 'una frase que ya no existe',
+    layer: 'yo',
+    kind: 'texto',
+    text: 'respira',
+    updatedAt: 1,
+  });
+  const at = await atril('a3.cho', A);
+  await at.send({ type: 'apunte-tap', id: 'x' });
+  await at.write('respira aquí');
+  await at.save();
+  expect(await load('a3.cho')).toMatchObject([
+    {
+      text: 'respira aquí',
+      orphan: true,
+      lineText: 'una frase que ya no existe',
+    },
+  ]);
+});
