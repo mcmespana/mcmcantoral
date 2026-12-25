@@ -32,7 +32,7 @@ function boot(stored: Record<string, string>) {
     addEventListener: (t: string, h: Handler) => (handlers[t] = h),
     location: { origin: ORIGIN },
   };
-   
+
   new Function('self', 'caches', 'fetch', 'Request', 'Response', source)(
     self,
     { open: async () => cache },
