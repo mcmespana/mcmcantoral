@@ -215,7 +215,7 @@ describe('quien dirige', () => {
 
   it('reparte los de «Todos» y los de instrumento; «Solo yo» no sale del aparato', async () => {
     apuntesStore.upsert(apunte('todos'));
-    apuntesStore.upsert(apunte('guitarra', { layer: 'guitarra' }));
+    apuntesStore.upsert(apunte('guitarra', { layer: 'inst:guitarra' }));
     apuntesStore.upsert(apunte('secreto', { layer: 'yo' }));
     await dirige();
     expect(nodo()).toEqual(['guitarra', 'todos']);
