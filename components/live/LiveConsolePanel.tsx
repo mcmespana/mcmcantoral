@@ -46,6 +46,9 @@ import {
   mastersLine,
   viaBreakdown,
 } from '@/utils/liveConsole';
+import { followersLine } from '@/utils/liveMando';
+import { songTitle } from '@/utils/songTitle';
+import { bareTitle } from '@/utils/songWorkspace';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { useSongLeads } from '@/hooks/useSongLeads';
 import { abcInstruments } from '@/utils/abcParts';
@@ -82,8 +85,21 @@ export default function LiveConsolePanel({
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const live = useLive();
+  // La presencia caduca: se recuenta cada 15 s, como en el mando.
+  const now = useNow(live.role === 'master', 15_000);
 
   if (live.role !== 'master') return null;
+
+  const state = live.view.state;
+  // Sin conexión, la cuenta de quién sigue es la de antes: se dice lo otro.
+  const offline = live.via.length === 0;
+  const status = offline
+    ? 'Sin conexión'
+    : followersLine(presenceSummary(live.presence, now).total);
+  const next =
+    state && state.index >= 0
+      ? state.repertorio.items[state.index + 1]
+      : undefined;
 
   return (
     <View
@@ -94,13 +110,22 @@ export default function LiveConsolePanel({
       ]}
     >
       <View style={styles.header}>
-        <View style={styles.pill}>
-          <View style={styles.liveDot} />
-          <Text style={styles.pillText} numberOfLines={1}>
-            Diriges{live.masterPin ? ` · código ${live.masterPin}` : ''}
+        <View style={styles.liveDot} />
+        <View
+          style={styles.flex}
+          accessible
+          accessibilityLabel={`Diriges. ${status}${live.masterPin ? `. Código para dirigir, ${live.masterPin}` : ''}`}
+        >
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {live.masterPin ? `Diriges · ${live.masterPin}` : 'Diriges'}
+          </Text>
+          <Text
+            style={[styles.headerMeta, offline && styles.statWarn]}
+            numberOfLines={1}
+          >
+            {status}
           </Text>
         </View>
-        <View style={styles.flex} />
         {onExpand ? (
           <PressableFeedback
             onPress={() => {
@@ -135,6 +160,12 @@ export default function LiveConsolePanel({
           <MaterialIcons name="close" size={22} color={t.textSecondary} />
         </PressableFeedback>
       </View>
+
+      {next ? (
+        <Text style={styles.next} numberOfLines={1}>
+          Siguiente · {bareTitle(songTitle(next.filename, next.title))}
+        </Text>
+      ) : null}
 
       <LiveConsoleBody bottomInset={bottomInset} />
     </View>
@@ -548,17 +579,19 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.sm,
       paddingBottom: spacing.xs,
     },
-    pill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      minHeight: TouchTarget.min - spacing.sm,
-      paddingHorizontal: spacing.md,
-      borderRadius: radii.pillFull,
-      backgroundColor: t.cardRaised,
-      flexShrink: 1,
+    headerTitle: { ...typography.subhead, fontWeight: '700', color: t.text },
+    headerMeta: {
+      ...typography.caption,
+      color: t.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
-    pillText: { ...typography.subhead, fontWeight: '600', color: t.text },
+    next: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.accentText,
+      paddingBottom: spacing.sm,
+      flexShrink: 0,
+    },
     liveDot: {
       width: 8,
       height: 8,

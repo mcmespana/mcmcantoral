@@ -19,7 +19,7 @@
  * El destello (`kind: 'destello'`) late además el borde de la pantalla
  * (`LiveFlash`, montado por la pantalla): nunca tapa la letra.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -85,6 +85,8 @@ export default function LiveLayer({
   hasNext = false,
   bottomOffset = 0,
   compact = false,
+  reader = false,
+  consoleOpen = false,
   paged = false,
   onHeight,
 }: {
@@ -96,6 +98,10 @@ export default function LiveLayer({
   bottomOffset?: number;
   /** Pantalla completa: solo cintas y reacciones, sin fila de controles. */
   compact?: boolean;
+  /** «Solo la letra»: el aviso va en el hueco de la píldora. */
+  reader?: boolean;
+  /** La consola está a la vista y ya dice si no hay conexión. */
+  consoleOpen?: boolean;
   /** La hoja va en páginas: quien sigue ve «Pasar página solo». */
   paged?: boolean;
   /**
@@ -119,6 +125,15 @@ export default function LiveLayer({
   // La píldora de información: abierta al empezar, plegada al minuto.
   const fold = useLiveRowFold(live.role !== 'off');
   const askChords = useChordsAsk();
+  // Al entrar en un directo hay un momento sin camino: no es «sin conexión».
+  const noVia = live.role !== 'off' && live.via.length === 0;
+  const [off, setOff] = useState(false);
+  if (!noVia && off) setOff(false);
+  useEffect(() => {
+    if (!noVia) return;
+    const id = setTimeout(() => setOff(true), 2_000);
+    return () => clearTimeout(id);
+  }, [noVia]);
 
   const { role, view, prefs } = live;
   const state = view.state;
@@ -182,6 +197,54 @@ export default function LiveLayer({
   ) : null;
   const spacer = <View style={styles.spacer} />;
 
+  // Sin la fila de abajo («Solo la letra», la consola del iPad) también se
+  // ve que no hay conexión o que se va por libre: una pestaña en el borde
+  // izquierdo, sin mover la letra.
+  const edgeTab =
+    compact && !consoleOpen && (off || live.free) ? (
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.edgeTab,
+          {
+            bottom: reader
+              ? bottomOffset - TouchTarget.live - spacing.sm
+              : bottomOffset,
+          },
+        ]}
+      >
+        {off ? (
+          <View
+            style={styles.edgeTabBox}
+            accessible
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              isMaster
+                ? 'Sin conexión: tus cambios no llegan'
+                : 'Sin conexión: sigues donde ibas'
+            }
+          >
+            <MaterialIcons name="wifi-off" size={20} color={t.danger} />
+            <Text style={styles.edgeTabText}>Sin red</Text>
+          </View>
+        ) : (
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              live.setFree(false);
+            }}
+            style={styles.edgeTabBox}
+            accessibilityRole="button"
+            accessibilityLabel="Vas por libre. Volver al directo"
+          >
+            <PressableFeedback.Highlight />
+            <MaterialIcons name="sensors" size={20} color={t.accentText} />
+            <Text style={styles.edgeTabText}>Libre</Text>
+          </PressableFeedback>
+        )}
+      </View>
+    ) : null;
+
   // «Ahora: Estrofa 2»: también AISLADA, flotando encima de la capa de
   // abajo, algo transparente, y se va suave. No cuenta en su alto
   // (`onHeight`): antes cada sección marcada movía la canción entera
@@ -215,6 +278,7 @@ export default function LiveLayer({
     <>
       {incoming}
       {cueBand}
+      {edgeTab}
       <View
         pointerEvents="box-none"
         style={[styles.wrap, { bottom: bottomOffset }]}
@@ -285,22 +349,29 @@ export default function LiveLayer({
           <>
             <View style={styles.row} pointerEvents="box-none">
               <StatusPill
-                open={fold.open}
+                // Sin conexión se abre sola y se queda: es lo que importa.
+                open={fold.open || off}
                 onToggle={fold.toggle}
                 short=""
                 shortIcon="chevron-right"
                 // Plegada, solo la pestañita «›» en rojo: «estás dirigiendo».
-                title={followersLine(presence?.total ?? 0)}
-                off={live.via.length === 0}
-                meta={`${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
-                  // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
-                  // por dónde vas tú.
-                  presence?.total && live.via.length
-                    ? viaBreakdown(presence.byVia, { short: true })
-                    : masterViaLabel(live.via)
-                }`}
+                title={
+                  off ? 'Sin conexión' : followersLine(presence?.total ?? 0)
+                }
+                off={off}
+                meta={
+                  off
+                    ? 'Tus cambios no llegan'
+                    : `${live.masterCount > 1 ? `${live.masterCount} dirigen · ` : ''}${
+                        // Por dónde te siguen («34 wifi · 4 nube»); sin nadie aún,
+                        // por dónde vas tú.
+                        presence?.total && live.via.length
+                          ? viaBreakdown(presence.byVia, { short: true })
+                          : masterViaLabel(live.via)
+                      }`
+                }
               />
-              {fold.open ? null : spacer}
+              {fold.open || off ? null : spacer}
               <LiveButton
                 icon="chevron-left"
                 label="Canción anterior"
@@ -365,7 +436,7 @@ export default function LiveLayer({
         ) : (
           <>
             <View style={styles.row} pointerEvents="box-none">
-              {tray && !state?.reactionsOff ? (
+              {tray && !state?.reactionsOff && !off ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -392,19 +463,21 @@ export default function LiveLayer({
               ) : (
                 <>
                   <StatusPill
-                    open={fold.open}
+                    open={fold.open || off}
                     onToggle={fold.toggle}
-                    off={live.via.length === 0}
+                    off={off}
                     short={live.free ? 'Libre' : ''}
                     shortIcon={live.free ? undefined : 'chevron-right'}
                     title={
-                      live.free
-                        ? 'Vas por libre'
-                        : `Sigues a ${masterName || 'quien dirige'}`
+                      off
+                        ? 'Sin conexión'
+                        : live.free
+                          ? 'Vas por libre'
+                          : `Sigues a ${masterName || 'quien dirige'}`
                     }
-                    meta={viaLabel(live.via)}
+                    meta={off ? 'Sigues donde ibas' : viaLabel(live.via)}
                   />
-                  {fold.open ? null : spacer}
+                  {fold.open || off ? null : spacer}
                 </>
               )}
               {choir.overrideTranspose !== null ? (
@@ -414,7 +487,7 @@ export default function LiveLayer({
                   onPress={() => choir.setOverrideTranspose(null)}
                 />
               ) : null}
-              {!state?.reactionsOff ? (
+              {!state?.reactionsOff && !off ? (
                 <LiveButton
                   icon={tray ? 'close' : 'add-reaction'}
                   label={tray ? 'Cerrar reacciones' : 'Reaccionar'}
@@ -503,7 +576,7 @@ function StatusPill({
 }) {
   const t = useTheme();
   const reducedMotion = useReducedMotion();
-  const tint = off ? t.textMuted : t.live;
+  const tint = t.live;
   return (
     <Animated.View
       layout={
@@ -518,6 +591,7 @@ function StatusPill({
           h.tap();
           onToggle();
         }}
+        isDisabled={off}
         // Plegada es una pestañita pegada al borde: el toque sigue siendo de
         // 56 pt (caja transparente), pero lo que se ve apenas tapa letra.
         style={
@@ -528,12 +602,19 @@ function StatusPill({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${title}. ${meta}`}
-        accessibilityHint={open ? 'Toca para plegarlo' : 'Toca para verlo'}
+        accessibilityHint={
+          off ? undefined : open ? 'Toca para plegarlo' : 'Toca para verlo'
+        }
+        accessibilityLiveRegion={off ? 'polite' : 'none'}
       >
         {open ? (
           <>
             <PressableFeedback.Highlight />
-            <View style={[pillStyles.dot, { backgroundColor: tint }]} />
+            {off ? (
+              <MaterialIcons name="wifi-off" size={20} color={t.danger} />
+            ) : (
+              <View style={[pillStyles.dot, { backgroundColor: tint }]} />
+            )}
             <View style={pillStyles.texts}>
               <Text
                 style={[pillStyles.title, { color: t.text }]}
@@ -557,8 +638,7 @@ function StatusPill({
               </Text>
             ) : (
               <MaterialIcons
-                // Sin conexión se ve plegada, sin tocar nada: «wifi tachada».
-                name={off ? 'wifi-off' : (shortIcon ?? 'chevron-right')}
+                name={shortIcon ?? 'chevron-right'}
                 size={22}
                 color={tint}
               />
@@ -586,8 +666,8 @@ const pillStyles = StyleSheet.create({
   },
   tab: {
     height: TAB_HEIGHT,
-    paddingLeft: 2,
-    paddingRight: 4,
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.xs,
     alignItems: 'center',
     justifyContent: 'center',
     borderTopRightRadius: radii.pillFull,
@@ -696,6 +776,20 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       gap: spacing.xs,
     },
     spacer: { flex: 1 },
+    // Como la pestañita plegada: pegada al borde, toque de 56 pt.
+    edgeTab: { position: 'absolute', left: 0, zIndex: 21 },
+    edgeTabBox: {
+      minWidth: TouchTarget.live,
+      height: TouchTarget.live,
+      paddingHorizontal: spacing.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.cardRaised,
+      borderTopRightRadius: radii.lg,
+      borderBottomRightRadius: radii.lg,
+      overflow: 'hidden',
+    },
+    edgeTabText: { ...typography.caption, fontWeight: '700', color: t.text },
     cueFloat: {
       position: 'absolute',
       left: 0,
