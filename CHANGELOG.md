@@ -4,6 +4,13 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 17:45 — Acordes de paso, `[(Em)]`
+
+- Un acorde entre paréntesis es un acorde de paso (la forma de ChordPro): en Do Re Mi se lee «(mim)» y «(FA)», cuando antes salía «(em)» y «(F)»
+  (`passingChord` y `convertChord`, `utils/chordNotation.ts`). El editor ya no lo marca como error, traduce «(lam)» y la revisión del tono de
+  las partituras lo cuenta. Transportar ya iba bien; ahora hay un test que lo vigila.
+- Solo JS.
+
 ## 2026-12-25 17:10 — Caza de bugs (3): material y montaje sin red
 
 - **Al volver la red, lo marcado sin cobertura pisaba lo que otra persona había marcado después** (montajes, mapeos e inventario): la cola se
