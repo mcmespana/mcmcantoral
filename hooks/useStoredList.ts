@@ -24,7 +24,7 @@ import {
   type ItemEdit,
   type Repertorio,
 } from '@/services/repertorios';
-import type { ListEdit } from '@/utils/atrilList';
+import { indexOfTurn, turnOf, type ListEdit } from '@/utils/atrilList';
 import {
   findCatalogSong,
   putSongNavList,
@@ -33,6 +33,15 @@ import {
 } from '@/utils/songNavList';
 import type { SongsData } from '@/utils/filterSongsData';
 
+const nth = (list: SongNavItem[], at: number) =>
+  turnOf(list, at) ? { turn: turnOf(list, at) } : null;
+
+/** La canción `at` de la lista, por archivo y por vez (−1 = al principio). */
+const behind = (list: SongNavItem[], at: number) => ({
+  after: list[at]?.filename ?? null,
+  ...(turnOf(list, at) && { afterTurn: turnOf(list, at) }),
+});
+
 /** La edición del Atril (por posición) dicha por archivo. */
 export function toItemEdit(
   list: SongNavItem[],
@@ -40,7 +49,9 @@ export function toItemEdit(
 ): ItemEdit | null {
   if (edit.t === 'remove') {
     const it = list[edit.at];
-    return it ? { t: 'remove', filename: it.filename } : null;
+    return it
+      ? { t: 'remove', filename: it.filename, ...nth(list, edit.at) }
+      : null;
   }
   if (edit.t === 'insert') {
     return {
@@ -50,7 +61,7 @@ export function toItemEdit(
         filename: edit.item.filename,
         title: edit.item.title,
       },
-      after: list[edit.at - 1]?.filename ?? null,
+      ...behind(list, edit.at - 1),
     };
   }
   const it = list[edit.from];
@@ -59,7 +70,8 @@ export function toItemEdit(
   return {
     t: 'move',
     filename: it.filename,
-    after: rest[edit.to - 1]?.filename ?? null,
+    ...nth(list, edit.from),
+    ...behind(rest, edit.to - 1),
   };
 }
 
@@ -67,6 +79,7 @@ export function useStoredList({
   rep,
   list,
   current,
+  index,
   anchor,
   catalog,
   onRouteParams,
@@ -76,6 +89,8 @@ export function useStoredList({
   list: SongNavItem[] | null;
   /** La que suena. */
   current: string;
+  /** Su sitio en la lista (−1, suelta). */
+  index: number;
   /** Con una suelta sonando: dónde se dejó la lista. */
   anchor: number;
   catalog: SongsData | null | undefined;
@@ -110,15 +125,14 @@ export function useStoredList({
     });
     // Lo de aquí mismo (`write`) ya está puesto.
     if (!next.length || next.map((s) => s.filename).join('|') === files) return;
-    const at = (f: string | undefined) =>
-      f ? next.findIndex((s) => s.filename === f) : -1;
-    const now = at(current);
+    const at = (f: string | undefined, i: number) =>
+      indexOfTurn(next, f, turnOf(list, i));
+    const now = at(current, index);
     // La que suena ya no está: sigue sonando, suelta, y «Siguiente» va detrás
     // de la que tenía delante.
-    const was_ = list.findIndex((s) => s.filename === current);
-    let back = was_ >= 0 ? was_ - 1 : anchor;
-    while (back >= 0 && at(list[back]?.filename) < 0) back -= 1;
-    const left = back >= 0 ? at(list[back].filename) : -1;
+    let back = index >= 0 ? index - 1 : anchor;
+    while (back >= 0 && at(list[back]?.filename, back) < 0) back -= 1;
+    const left = back >= 0 ? at(list[back].filename, back) : -1;
     seen.current = { id: rep.id, storedKey, backed: true };
     onRouteParams({
       list: putSongNavList(next),

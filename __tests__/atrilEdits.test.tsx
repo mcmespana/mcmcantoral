@@ -65,10 +65,18 @@ const catalog = {
 } as unknown as SongsData;
 
 /** El Atril con `a b c` abiertas y, dirigiendo, con r1 en el directo. */
-function useAtril({ master }: { master: boolean }) {
+function useAtril({
+  master,
+  files = ['a', 'b', 'c'],
+  at = 0,
+}: {
+  master: boolean;
+  files?: string[];
+  at?: number;
+}) {
   const [route, setRoute] = useState({
-    list: ['a', 'b', 'c'].map(song) as SongNavItem[],
-    at: 0,
+    list: files.map(song) as SongNavItem[],
+    at,
   });
   const [seen, setSeen] = useState(
     master
@@ -99,7 +107,7 @@ function useAtril({ master }: { master: boolean }) {
     } as unknown as Parameters<typeof useAtrilEdits>[0]['live'],
     list: route.list,
     pos: { current: route.at, anchor: -1 },
-    currentSong: route.list[0],
+    currentSong: route.list[route.at] ?? route.list[0],
     fromSelection: true,
     listIsLive:
       items?.map((i) => i.filename).join() ===
@@ -111,7 +119,7 @@ function useAtril({ master }: { master: boolean }) {
         at: Number(p.currentIndex ?? -1),
       })),
   });
-  return { ...edits, list: route.list, live: seen?.repertorio };
+  return { ...edits, list: route.list, at: route.at, live: seen?.repertorio };
 }
 
 const names = (items: object[] = []) =>
@@ -119,8 +127,8 @@ const names = (items: object[] = []) =>
 const stored = (id = 'r1') => names(repertoriosStore.get(id)!.items);
 const outside = (fn: (r: Repertorio) => Repertorio) =>
   act(async () => repertoriosStore.update('r1', fn));
-const mount = async (master: boolean) => {
-  const view = await renderHook(() => useAtril({ master }));
+const mount = async (master: boolean, files?: string[], at?: number) => {
+  const view = await renderHook(() => useAtril({ master, files, at }));
   await act(async () => {});
   return {
     now: () => view.result.current,
@@ -209,5 +217,50 @@ describe('dirigiendo', () => {
     );
     expect(repertoriosStore.get('r1')!.items.filter(isSong)).toHaveLength(0);
     expect(names(atril.now().live?.items)).toBe('a b c');
+  });
+});
+
+describe('la que abre y cierra un bloque (dos veces en la lista)', () => {
+  const twice = ['a', 'b', 'c', 'a'];
+  beforeEach(() => {
+    repertoriosStore.update('r1', (r) => ({
+      ...r,
+      items: [
+        { ...song('a'), notes: 'abre' },
+        song('b'),
+        song('c'),
+        { ...song('a'), notes: 'cierra' },
+      ],
+    }));
+  });
+  const notes = () =>
+    repertoriosStore
+      .get('r1')!
+      .items.map(
+        (i) => ('notes' in i && i.notes) || ('filename' in i && i.filename),
+      )
+      .join(' ');
+
+  it('quitar la que cierra no quita la que abre', async () => {
+    const atril = await mount(false, twice);
+    await atril.edit({ t: 'remove', at: 3 });
+    expect(notes()).toBe('abre b c');
+    expect(names(atril.now().list)).toBe('a b c');
+  });
+
+  it('mover la que cierra, y meter otra detrás de ella', async () => {
+    const atril = await mount(false, twice);
+    await atril.edit({ t: 'move', from: 3, to: 2 });
+    expect(notes()).toBe('abre b cierra c');
+    await atril.edit({ t: 'insert', item: song('x') as SongNavItem, at: 3 });
+    expect(notes()).toBe('abre b cierra x c');
+    expect(names(atril.now().list)).toBe('a b a x c');
+  });
+
+  it('sonando la que cierra, un cambio de fuera no lleva al principio', async () => {
+    const atril = await mount(false, twice, 3);
+    await outside((r) => ({ ...r, items: [...r.items, song('x')] as never }));
+    expect(names(atril.now().list)).toBe('a b c a x');
+    expect(atril.now().at).toBe(3);
   });
 });

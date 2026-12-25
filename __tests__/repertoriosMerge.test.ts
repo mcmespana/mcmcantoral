@@ -176,6 +176,14 @@ describe('editar por archivo', () => {
     );
   });
 
+  it('withSongs: la que abre y cierra conserva la pausa de cada vez', () => {
+    const a = { category: 'n', filename: 'a' };
+    const b = { category: 'n', filename: 'b' };
+    const pausa = (title: string) => ({ type: 'break' as const, title });
+    const items = [pausa('Hola'), a, b, pausa('Adiós'), a];
+    expect(withSongs(items, [a, b, a])).toEqual(items);
+  });
+
   it('withSongs: las pausas siguen a la canción que tenían detrás', () => {
     const songs = ['b', 'raro', 'a'].map((f) => song(f)) as Parameters<
       typeof withSongs
