@@ -363,21 +363,65 @@ function transposeChord(chord: string, semis: number, flats: boolean): string {
   });
 }
 
+/** La armadura de cada modo, en quintas desde la de su mayor (`Ddor` = Re − 2). */
+const MODES: Record<string, number> = {
+  lyd: 1,
+  ion: 0,
+  mix: -1,
+  dor: -2,
+  aeo: -3,
+  phr: -4,
+  loc: -5,
+};
+/** Las notas naturales por quintas, desde Fa (−1). */
+const BY_FIFTHS = 'FCGDAEB';
+
+/** El `K:` de antes y el de `n` semitonos más arriba, con sus armaduras. */
+function moveKey(kVal: string, n: number) {
+  const modal =
+    /^([A-G])([#b]?)(\s*)((lyd|ion|mix|dor|aeo|phr|loc)[a-z]*)/i.exec(kVal);
+  if (!modal) {
+    const { pc, minor } = tonicOf(kVal);
+    const name = (minor ? MINOR_AT : MAJOR_AT)[mod12(pc + n)];
+    // «D minor»: el modo va suelto, y el nombre nuevo ya lo lleva.
+    const head =
+      /^\S+(?:\s+(?:maj[a-z]*|min[a-z]*|m\b))?/i.exec(kVal)?.[0] ?? '';
+    return { head, name, old: keySpelling(kVal), neu: keySpelling(name) };
+  }
+  const [head, letter, acc, gap, word] = modal;
+  const mode = MODES[modal[5].toLowerCase()];
+  const fifths =
+    BY_FIFTHS.indexOf(letter) -
+    1 +
+    (acc === '#' ? 7 : acc === 'b' ? -7 : 0) +
+    mode;
+  // Cada semitono son siete quintas; la armadura, la de menos alteraciones.
+  const next = wrap(fifths + 7 * n);
+  const tonic = next - mode + 1;
+  const name =
+    BY_FIFTHS[((tonic % 7) + 7) % 7] +
+    (tonic >= 7 ? '#' : tonic < 0 ? 'b' : '') +
+    gap +
+    word;
+  return { head, name, old: { fifths }, neu: { fifths: next } };
+}
+
 /**
  * La partitura `semis` semitonos más arriba (o abajo): armadura, notas (con
  * las alteraciones de la armadura y del compás) y cifrados. Para lo que
  * escribe el teclado o la grabación; lo raro (`[K:…]` en medio) se queda.
  */
 export function transposeAbc(src: string, semis: number): string {
-  const n = wrap(semis);
+  // Seis arriba son seis arriba: por el camino corto bajaban, y subir y volver
+  // a bajar la dejaba una octava más abajo.
+  const n = semis % 12 === 6 ? 6 : wrap(semis);
   if (!n) return src;
   const lines = src.split('\n');
   const kLine = lines.findIndex((l) => /^K:/.test(l.trim()));
   const kVal = kLine >= 0 ? headerValue(src, 'K') : 'C';
-  const old = keySpelling(kVal);
-  const { pc, minor } = tonicOf(kVal);
-  const newKey = (minor ? MINOR_AT : MAJOR_AT)[mod12(pc + n)];
-  const neu = keySpelling(newKey);
+  const { head, name: newKey, old, neu: spelling } = moveKey(kVal, n);
+  // Sin `K:` se lee como Do, también después de moverla.
+  const neu = kLine >= 0 ? spelling : keySpelling('C');
   const sigOf = (letter: string) =>
     old.fifths > 0 && 'FCGDAEB'.slice(0, old.fifths).includes(letter)
       ? 1
@@ -393,9 +437,11 @@ export function transposeAbc(src: string, semis: number): string {
   };
   let oldBar: Record<string, number> = {};
   let newBar: Record<string, number> = {};
-  const token = /("[^"]*")|(![^!]*!)|(\|)|(\^\^|\^|__|_|=)?([A-Ga-g])([,']*)/g;
+  // Con las notas no van los adornos, ni `[V:1 name=Flauta]`, ni lo de tras un %.
+  const token =
+    /("[^"]*")|(![^!]*!|\[[A-Za-z]:[^\]]*\]|%.*)|(\|)|(\^\^|\^|__|_|=)?([A-Ga-g])([,']*)/g;
   const out = lines.map((line, i) => {
-    if (i === kLine) return line.replace(/^(\s*K:\s*)\S+/, `$1${newKey}`);
+    if (i === kLine) return head ? line.replace(head, newKey) : line;
     if (isHeader(line) || /^\s*%/.test(line)) return line;
     return line.replace(token, (m, q, deco, bar, acc, letter, oct) => {
       if (q) return `"${transposeChord(q.slice(1, -1), n, neu.fifths < 0)}"`;

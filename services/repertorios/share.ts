@@ -90,6 +90,21 @@ export function changedByOthers(
   );
 }
 
+/**
+ * ¿Vive ya OTRA lista en el código de esta? Los códigos caducan y se vuelven a
+ * dar: será de otro coro, o estrenada después de lo último que se supo de la
+ * mía (volver a subir una conserva su `createdAt`).
+ */
+export function codeReused(
+  link: NonNullable<Repertorio['link']>,
+  remote: { createdAt?: number; choirId?: string; ownerDeviceId?: string },
+  deviceId?: string,
+): boolean {
+  if (deviceId && remote.ownerDeviceId === deviceId) return false;
+  if (remote.choirId && remote.choirId !== link.choirId) return true;
+  return (remote.createdAt ?? 0) > (link.remoteAt ?? link.syncedAt);
+}
+
 export type EventSync = 'none' | 'synced' | 'push' | 'pull' | 'merge';
 
 /**
