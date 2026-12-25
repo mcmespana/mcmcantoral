@@ -215,9 +215,8 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
 
   const removeSong = useCallback(
     (filename: string) => {
-      mutate((prev) =>
-        normalizeOrder(prev.filter((s) => s.filename !== filename)),
-      );
+      // Sin `normalizeOrder`: quitaría también la que suena dos veces.
+      mutate((prev) => prev.filter((s) => s.filename !== filename));
     },
     [mutate],
   );
@@ -262,7 +261,7 @@ export const SelectedSongsProvider: React.FC<SelectedSongsProviderProps> = ({
     repertoriosStore.update(rep.id, (r) =>
       applySelection(
         r,
-        normalizeOrder(prev.filter((s) => s.filename !== filename)),
+        prev.filter((s) => s.filename !== filename),
         Date.now(),
       ),
     );
