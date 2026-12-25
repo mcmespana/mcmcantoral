@@ -182,6 +182,42 @@ describe('en qué tono está escrita', () => {
     );
     expect(transposeAbc('X:1\nK:G\nG2 |]', 0)).toBe('X:1\nK:G\nG2 |]');
   });
+  it.each([
+    ['Ddor', 2, 'D E F B', 'Edor', 'E F G c'],
+    ['D dor', 2, 'F', 'E dor', 'G'],
+    ['Gmix', -2, 'G F B', 'Fmix', 'F E A'],
+    ['Dbmix', 2, 'D C', 'Ebmix', 'E D'],
+    ['D minor', 2, 'D F', 'Em', 'E G'],
+  ])('un modo sigue siendo el mismo: K:%s %i', (k, n, was, newK, now) => {
+    expect(transposeAbc(`X:1\nK:${k}\n${was} |]`, n)).toBe(
+      `X:1\nK:${newK}\n${now} |]`,
+    );
+  });
+
+  it('solo se mueven las notas: ni el nombre de la voz ni los comentarios', () => {
+    expect(
+      transposeAbc(
+        'X:1\nK:C\n[V:1 name=Flauta] C "100%"D | E % Repetir a coda\n[r: Canta] F |]',
+        2,
+      ),
+    ).toBe(
+      'X:1\nK:D\n[V:1 name=Flauta] D "100%"E | F % Repetir a coda\n[r: Canta] G |]',
+    );
+    // Un acorde de notas sí es música.
+    expect(transposeAbc('X:1\nK:C\n[CEG]2 |]', 2)).toBe('X:1\nK:D\n[DFA]2 |]');
+  });
+
+  it('subir 6 y bajar 6 la deja como estaba', () => {
+    const abc = 'X:1\nK:C\nC E G c |]';
+    const up = transposeAbc(abc, 6);
+    expect(up).toBe('X:1\nK:F#\nF A c f |]');
+    expect(transposeAbc(up, -6)).toBe(abc);
+  });
+
+  it('sin K: las alteraciones van escritas (se lee como Do)', () => {
+    expect(transposeAbc('X:1\nC E |]', 2)).toBe('X:1\nD ^F |]');
+  });
+
   it('cuánto se baja y cómo se llama el tono', () => {
     expect(storeShift('sonando', 2)).toBe(-2);
     expect(storeShift('sonando', 7)).toBe(5);
