@@ -24,6 +24,7 @@ import {
   type ListPos,
 } from '@/utils/atrilList';
 import type { SongsData } from '@/utils/filterSongsData';
+import { isoDateLocal } from '@/utils/liturgicalDay';
 import { shortDate } from '@/utils/repertorioMeta';
 import { bareTitle } from '@/utils/songWorkspace';
 import {
@@ -158,7 +159,7 @@ export function useAtrilEdits({
   const saveCopy = () => {
     if (!list) return;
     const base = activeRep ?? null;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = isoDateLocal();
     const name = base
       ? base.readOnly
         ? base.name
