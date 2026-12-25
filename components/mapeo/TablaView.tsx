@@ -145,12 +145,11 @@ function TablaSeccion({
   return (
     <View style={styles.block}>
       {editando ? (
-        <TextInput
-          defaultValue={s.t}
-          onEndEditing={(e) => onRenombrar(s.id, e.nativeEvent.text)}
-          onSubmitEditing={(e) => onRenombrar(s.id, e.nativeEvent.text)}
+        <CeldaInput
+          valor={s.t}
+          label="Nombre de la tabla"
           style={[styles.title, styles.titleInput]}
-          accessibilityLabel="Nombre de la tabla"
+          onCommit={(v) => onRenombrar(s.id, v)}
         />
       ) : (
         <Text style={styles.title} accessibilityRole="header">

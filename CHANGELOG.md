@@ -4,6 +4,19 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 22:50 — Caza de bugs (5): apuntes en directo, wifi del coro y metrónomo
+
+- **Quitar una canción de la lista en pleno directo borraba para siempre sus apuntes**, también a quien dirige. Ahora solo se borran al
+  borrarlos o al pasarlos a «Solo yo» (`hooks/useLiveApuntesSync.ts`). Un aparato sin actualizar que dirija los sigue borrando.
+- **Al abrir un directo, los apuntes viejos de quien dirige pisaban los más nuevos de la nube**: se espera a leerla antes de escribir.
+- **Apuntar mientras se leía el disco**, o si la lectura fallaba, borraba los apuntes anteriores de esa canción (`services/apuntes/store.ts`).
+- **Wifi del coro**: una tilde o una eñe partida entre dos lecturas llegaba rota y el cantoral no se actualizaba (`Utf8Decoder`,
+  `services/live/local/framing.ts`); una orden atrasada ya no corta la descarga del cantoral.
+- «Tu coro está en directo» ya no se queda puesto al terminar, y el metrónomo no arranca solo después de pararlo o de salir.
+- **Mapeo**: guardar la ficha de un canal ya no deshace lo que otra persona cambió con la ficha abierta, y cerrar el lápiz guarda el nombre de
+  la tabla.
+- Solo JS.
+
 ## 2026-12-25 22:20 — Caza de bugs (4): cambios de canciones sin red y tonos raros
 
 - **Los cambios de canciones sin enviar se perdían** con la sesión caducada y sin red, o al guardar dos a la vez: la cola solo descarta lo que el

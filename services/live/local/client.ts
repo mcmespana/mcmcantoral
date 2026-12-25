@@ -339,8 +339,9 @@ export class LocalClient {
         if (m.masters) this.o.onMasters?.(m.masters);
         break;
       case 'error':
-        if (m.code === 'stale' && this.partial) {
-          // El servidor cambió de cantoral: se descarta lo acumulado.
+        if (m.code === 'stale' && m.id === undefined) {
+          // El servidor cambió de cantoral: se descarta lo acumulado. Con `id`
+          // es una orden de quien dirige que llegó tarde: nada que ver.
           this.partial = null;
         }
         this.o.onError?.(m.code, m.id);
