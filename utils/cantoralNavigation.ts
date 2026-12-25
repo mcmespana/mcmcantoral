@@ -28,11 +28,3 @@ export function openCantoral(
     fromOutside ? { withAnchor: true } : undefined,
   );
 }
-
-/** El buscador de todas las canciones (lo de «Buscar canción» de Inicio). */
-export function openSongSearch(): void {
-  openCantoral('SongsList', {
-    categoryId: '__ALL__',
-    categoryName: 'Buscar una canción',
-  });
-}

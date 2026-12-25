@@ -73,8 +73,8 @@ app ──► admin del cantoral (NAS) ──► GitHub (commit + push) ──�
   Las apps lo bajan **la próxima vez que se abren** (un par de minutos después
   del guardado).
 - **Quien edita ve su cambio al momento**, en todas las pantallas: al guardar
-  se cambia la caché del catálogo en su móvil (`patchCachedNode` de
-  `hooks/useFirebaseData.ts`). Y no hace falta cerrar la app: durante unos
+  se cambia la caché del catálogo en su móvil (`catalogStore.patchSongs`,
+  `services/catalog/`). Y no hace falta cerrar la app: durante unos
   minutos se pregunta a Firebase cada 20 s si ha cambiado `songs/updatedAt`
   (`watchPublish`) y, en cuanto el cantoral publica, se baja el catálogo nuevo
   solo. Los demás lo reciben la próxima vez que abran la app.

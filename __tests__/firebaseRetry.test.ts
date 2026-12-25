@@ -1,4 +1,4 @@
-import { withRetry } from '@/hooks/useFirebaseData';
+import { withRetry } from '@/utils/withRetry';
 
 // Los reintentos esperan de verdad (0,4 s y 1,2 s). Con timers falsos el test
 // es instantáneo y además comprueba que la espera existe.

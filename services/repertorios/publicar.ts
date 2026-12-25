@@ -6,7 +6,6 @@
 import { transposeKey } from '@/utils/transposeKey';
 import {
   isBreak,
-  parsePacks,
   semitonesBetween,
   type Repertorio,
   type RepertorioItem,
@@ -73,17 +72,5 @@ export function toEventPack(
       items,
       fromApp: true,
     }),
-  );
-}
-
-/** ¿Lo publicado es exactamente lo que hay ahora en la playlist? */
-export function isPublishedUpToDate(
-  published: Repertorio,
-  pack: Record<string, unknown>,
-): boolean {
-  const [fresh] = parsePacks({ x: pack });
-  return (
-    fresh.name === published.name &&
-    JSON.stringify(fresh.items) === JSON.stringify(published.items)
   );
 }

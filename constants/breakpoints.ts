@@ -39,12 +39,6 @@ export const SHORT_HEIGHT = 560;
  * verlo en un dispositivo — está anotado en `docs/planes/PLAN_DISENO.md` §F.
  */
 
-/** Max-width estándar para pantallas internas (`PageContainer`). */
-export const maxContentWidth = 960;
-
-/** Max-width para dashboards / Home con layouts más densos. */
-export const maxContentWidthWide = 1200;
-
 /**
  * Ancho máximo de una hoja inferior (`BottomSheet`) en pantalla ancha
  * (≥ `breakpoints.md`: web de escritorio, iPad). Por debajo ocupa todo el

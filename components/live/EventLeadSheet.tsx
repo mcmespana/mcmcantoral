@@ -310,11 +310,6 @@ export default function EventLeadSheet({
   );
 }
 
-/** «Otra de tus playlists» / «Otro de tus repertorios». */
-export function otherOwnLabel(v: { aOne: string; many: string }): string {
-  return `${v.aOne.startsWith('una') ? 'Otra' : 'Otro'} de tus ${v.many}`;
-}
-
 function PickRow({
   rep,
   label,

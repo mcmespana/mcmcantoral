@@ -26,7 +26,6 @@ const ALLOWED_PREFIXES = [
 
 /** Ficheros que pueden hablar con Firebase directamente. */
 const ALLOWED_FILES = new Set([
-  'hooks/useFirebaseData.ts',
   'hooks/useDailyReadings.ts',
   'hooks/useAdminStatus.ts',
   'services/catalog/index.ts',

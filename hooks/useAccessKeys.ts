@@ -1,7 +1,6 @@
 /**
  * Lo que este móvil tiene abierto con una llave (`utils/accessKeys.ts`): el
- * área del equipo técnico, la edición rápida y el código del evento. Se
- * guarda la HUELLA con la que se abrió (`@cantoral_llaves_v1`): si alguien
+ * área del equipo técnico y la edición rápida. Se guarda la HUELLA con la que se abrió (`@cantoral_llaves_v1`): si alguien
  * cambia la llave en la configuración, se vuelve a pedir.
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
@@ -12,7 +11,7 @@ import { logger } from '@/utils/logger';
 
 const STORAGE_KEY = '@cantoral_llaves_v1';
 
-type Stored = Partial<Record<AccessScope | 'evento', string>>;
+type Stored = Partial<Record<AccessScope, string>>;
 
 let stored: Stored = {};
 let loaded = false;
@@ -49,11 +48,6 @@ function save(next: Stored) {
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch((e) =>
     logger.warn('[llaves] no se guardaron', e),
   );
-}
-
-/** Apuntar que se puso bien el código del evento (su huella del panel). */
-export function rememberEventCode(leadPinHash: string) {
-  void load().then(() => save({ ...stored, evento: leadPinHash }));
 }
 
 const snapshot = () => state;
@@ -100,13 +94,10 @@ export function useAccessKeys() {
     save(next);
   }, []);
 
-  const eventHash = config.event?.leadPinHash;
   return {
     ready,
     tecnico: isOpen('tecnico'),
     edicion: isOpen('edicion'),
-    /** Puso el código del evento vigente. */
-    evento: !!eventHash && keys.evento === eventHash,
     tryKey,
     forget,
   };

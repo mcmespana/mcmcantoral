@@ -1,7 +1,6 @@
 import {
   buildIndex,
   dondeAhora,
-  fueraDeFicha,
   parseInventario,
   salidaCambia,
   salidaDeMontaje,
@@ -87,12 +86,6 @@ describe('salidas de un montaje', () => {
     const m = montaje(ITEMS, { ida: { a: { s: 'ok', at: 1 } } });
     const s = salidaDeMontaje(ix, { id: 'm1', title: 'V' }, m, 5);
     expect(s?.piezas).toEqual({ s2: 1, s3: 1 });
-    expect(
-      fueraDeFicha(ixWith({ m1: s, otro: ix.inv.salidas.otro }), 'sm'),
-    ).toEqual([
-      { uso: 'm1', t: 'V', k: 'evento', qty: 2 },
-      { uso: 'otro', t: 'Misa', k: 'evento', qty: 1 },
-    ]);
   });
 
   it('nada cogido = sin salida', () => {

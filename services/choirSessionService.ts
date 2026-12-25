@@ -208,26 +208,6 @@ export async function extendChoirSession(
   await update(getRef(key), updatePayload);
 }
 
-/**
- * ¿Es `deviceId`/`name` la misma persona que lidera la sesión?
- *
- * El mismo dispositivo siempre lo es. Y si el usuario tiene nombre en su
- * perfil, también cuenta como "el mismo" desde otro móvil: es justo el caso de
- * "quiero dirigir desde la tablet", que no debería pedir contraseña.
- */
-export function isSameLeader(
-  session: ChoirSession | null | undefined,
-  who: { deviceId: string; name?: string },
-): boolean {
-  if (!session) return true;
-  if (session.master?.deviceId && session.master.deviceId === who.deviceId) {
-    return true;
-  }
-  const leaderName = (session.master?.name ?? '').trim().toLowerCase();
-  const myName = (who.name ?? '').trim().toLowerCase();
-  return !!leaderName && leaderName === myName;
-}
-
 /** ¿Existe ya una sesión de coro con esa clave? */
 export async function choirSessionExists(key: string): Promise<boolean> {
   const snap = await get(getRef(key));

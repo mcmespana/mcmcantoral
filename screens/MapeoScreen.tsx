@@ -934,7 +934,6 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    pressed: { opacity: 0.7 },
     screen: { flex: 1, backgroundColor: t.background },
     lapiz: {
       width: TouchTarget.min,

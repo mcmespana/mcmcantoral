@@ -399,12 +399,6 @@ export function subLugares(ix: Index, id: string): Set<string> {
   return out;
 }
 
-/** ¿Está la pieza (o su caja) en ese lugar o debajo? */
-export function estaEn(ix: Index, p: Pieza, lugarId: string): boolean {
-  const l = lugarDe(ix, p);
-  return !!l && subLugares(ix, lugarId).has(l.id);
-}
-
 /** Todo lo que lleva una caja, también lo de sus cajas de dentro. */
 export function contenido(ix: Index, cajaId: string): Pieza[] {
   const out: Pieza[] = [];

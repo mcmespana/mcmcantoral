@@ -11,7 +11,6 @@ import {
   CODE_REGEX,
   isValidCode,
   generateRandomCode,
-  todayCode,
   nextChoirDate,
   defaultPlaylistName,
 } from '@/utils/playlistCodes';
@@ -53,25 +52,6 @@ describe('generateRandomCode', () => {
     for (let i = 0; i < 20; i++) {
       expect(isValidCode(generateRandomCode())).toBe(true);
     }
-  });
-});
-
-describe('todayCode', () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-  });
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it('usa DDMM recortado/rellenado a CODE_LENGTH', () => {
-    jest.setSystemTime(new Date(2026, 3, 7)); // 7 de abril de 2026
-    expect(todayCode()).toBe('0704');
-  });
-
-  it('rellena con ceros si la fecha compone menos de CODE_LENGTH', () => {
-    jest.setSystemTime(new Date(2026, 0, 1)); // 1 de enero
-    expect(todayCode()).toBe('0101');
   });
 });
 

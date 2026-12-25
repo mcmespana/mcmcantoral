@@ -83,13 +83,6 @@ export const createDialogStyles = (isDark: boolean) => {
       ...typography.button,
       color: t.text,
     },
-    // Rojo solo en la letra: de relleno, el rojo es del directo.
-    btnDanger: { backgroundColor: t.cardRaised },
-    btnDangerText: {
-      ...typography.button,
-      fontWeight: '700',
-      color: t.danger,
-    },
     btnDisabled: { opacity: 0.45 },
     btnPressed: { opacity: 0.85 },
   });
