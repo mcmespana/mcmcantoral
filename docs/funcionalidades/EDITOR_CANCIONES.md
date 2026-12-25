@@ -10,11 +10,11 @@ Solo los **administradores**: quien ha entrado en la app (Google/Apple) y tiene
 Los demás no ven ninguna de las dos entradas. Se designan desde el Panel (o a
 mano en la consola de Firebase).
 
-| Entrada | Qué abre |
-| ------- | -------- |
-| Menú de una canción (botón flotante) → **Editar canción** | El editor con esa canción |
+| Entrada                                                                          | Qué abre                                                 |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Menú de una canción (botón flotante) → **Editar canción**                        | El editor con esa canción                                |
 | MCM Cantoral: **toque largo en una línea** de la hoja → **Corregir los acordes** | El editor en Acordes, con esa línea marcada y a la vista |
-| Cantoral → **⋯** → **Nueva canción** | El editor en blanco, tras elegir de dónde sale la letra |
+| Cantoral → **⋯** → **Nueva canción**                                             | El editor en blanco, tras elegir de dónde sale la letra  |
 
 Ruta: `/cancionero/editar` (`screens/SongEditorScreen.tsx`), a pantalla
 completa con su X y su «Guardar».
@@ -75,12 +75,12 @@ app ──► admin del cantoral (NAS) ──► GitHub (commit + push) ──�
 
 ## Qué se puede hacer
 
-| Acción | Dónde | Sin NAS |
-| ------ | ----- | ------- |
-| Editar letra, acordes y datos | Menú de la canción → Editar canción | Se queda en el móvil y se envía luego |
-| Enlaces y ficha: vídeo, más vídeos, audios, Spotify, Drive, otros enlaces, álbum, ritmo, tiempo litúrgico, fuente, etiquetas | Pestaña Datos | Igual |
-| Canción nueva (foto con IA, texto pegado o en blanco) | Cantoral → ⋯ → Nueva canción | La foto y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
-| **Ordenar las canciones de una categoría** | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No: necesita el NAS |
+| Acción                                                                                                                       | Dónde                                                  | Sin NAS                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| Editar letra, acordes y datos                                                                                                | Menú de la canción → Editar canción                    | Se queda en el móvil y se envía luego                                              |
+| Enlaces y ficha: vídeo, más vídeos, audios, Spotify, Drive, otros enlaces, álbum, ritmo, tiempo litúrgico, fuente, etiquetas | Pestaña Datos                                          | Igual                                                                              |
+| Canción nueva (foto o PDF con IA, texto pegado o en blanco)                                                                  | Cantoral → ⋯ → Nueva canción                           | La foto, el PDF y el texto pegado necesitan el NAS; en blanco se queda en el móvil |
+| **Ordenar las canciones de una categoría**                                                                                   | Cantoral → ⋯ → Ordenar canciones (`SongReorderScreen`) | No: necesita el NAS                                                                |
 
 Ordenar renumera los ficheros de la categoría (`/api/app/category/reorder`),
 igual que arrastrar en el admin: las playlists guardadas que apunten al nombre
@@ -99,13 +99,13 @@ workflow del cantoral, o un segundo camino directo a GitHub) está en
 
 ## Piezas
 
-| Archivo | Qué es |
-| ------- | ------ |
-| `utils/songEditor.ts` | Puro y con tests: línea ↔ letra + acordes, mover/añadir/quitar, partir en filas, cabecera ↔ cuerpo, «Sol7» → `G7`, y la edición (`…Old`/`…New`) |
-| `services/songEditorService.ts` | Las llamadas al NAS y la cola en el móvil (`flushOutbox`) |
-| `components/song-editor/` | `ChordGrid`, `ChordPickerSheet`, `NewSongStart`, `LinksField`, `SavedPanel` |
-| `screens/SongReorderScreen.tsx` | Ordenar una categoría |
-| `mcmapp-cantoral/scripts/admin/server.py` | `/api/app/*` (contrato en su README) |
+| Archivo                                   | Qué es                                                                                                                                          |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utils/songEditor.ts`                     | Puro y con tests: línea ↔ letra + acordes, mover/añadir/quitar, partir en filas, cabecera ↔ cuerpo, «Sol7» → `G7`, y la edición (`…Old`/`…New`) |
+| `services/songEditorService.ts`           | Las llamadas al NAS y la cola en el móvil (`flushOutbox`)                                                                                       |
+| `components/song-editor/`                 | `ChordGrid`, `ChordPickerSheet`, `NewSongStart`, `LinksField`, `SavedPanel`                                                                     |
+| `screens/SongReorderScreen.tsx`           | Ordenar una categoría                                                                                                                           |
+| `mcmapp-cantoral/scripts/admin/server.py` | `/api/app/*` (contrato en su README)                                                                                                            |
 
 ## Pendiente
 

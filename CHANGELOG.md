@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
+
+- **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`
+  de React Native. Lanzaba antes de enviar nada y se leía «El cantoral no contesta». Ahora se manda el archivo de `expo-file-system`
+  (`services/songEditorService.ts`), y el motivo de verdad de un fallo queda en el registro. Guardarraíl: `__tests__/songEditorUpload.test.ts`.
+- **«Elegir un PDF»** en «Canción nueva» (el servidor ya los leía; la app no dejaba elegirlos). Se espera a la IA hasta 8 minutos.
+- Solo JS.
+
 ## 2026-12-24 17:55 — Web: las listas vuelven a hacer scroll con el dedo
 
 - En el móvil, por web, las filas deslizables (`ReanimatedSwipeable`) quedaban con `touch-action: none` y la lista no se

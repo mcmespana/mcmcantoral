@@ -24,13 +24,9 @@
 > El repaso entero está en `DSB-REPASO.md` y en el CHANGELOG del 15/12.
 > Esto es lo que quedó fuera, hablado con el usuario.
 
-- [ ] **La carga de canciones con IA no funciona** (lo dice el usuario,
-      15/12): «Canción nueva» → foto / PDF / otra web, que lee la IA del
-      admin del cantoral (`components/song-editor/NewSongStart.tsx`,
-      `services/songEditorService.ts`: `songs/editor/url` → NAS, trabajos
-      largos con espera). Sin diagnosticar: mirar primero si el NAS responde
-      y si `ping` dice que tiene la IA activada; luego el trabajo en segundo
-      plano.
+- [ ] **Usuario**: probar en el móvil «Canción nueva» con una foto y con un
+      PDF. El fallo del 15/12 (la foto no salía del móvil) está arreglado
+      desde el 25/12; falta verlo con la IA de verdad.
 - [ ] **Repaso a fondo de Alta y Revisar** (área técnica) en otra sesión: el
       repaso del 15/12 solo pasó por encima (son las pantallas más largas).
 - [ ] **Unificar «Solo la letra» y «Pantalla completa»** (visto bueno del
