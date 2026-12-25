@@ -21,7 +21,6 @@ import {
   pinHash,
   type LiveState,
 } from '@/services/live/protocol';
-import type { Repertorio } from '@/services/repertorios';
 
 // ─── La nube ─────────────────────────────────────────────────────────────────
 
@@ -194,6 +193,7 @@ jest.mock('@/services/live/local/native', () => ({
 
 // ─── Lo demás ────────────────────────────────────────────────────────────────
 
+jest.mock('@/utils/firebaseApp', () => ({ getFirebaseApp: () => ({}) }));
 jest.mock('expo-keep-awake', () => ({
   activateKeepAwakeAsync: jest.fn(async () => {}),
   deactivateKeepAwake: jest.fn(async () => {}),
@@ -217,15 +217,6 @@ const KEY = '1234';
 const PIN = '4321';
 const SESSION = `${KEY}-abc`;
 const node = `choirSessions/${KEY}`;
-
-const REP = {
-  id: 'r1',
-  name: 'Ensayo',
-  items: [
-    { kind: 'song', id: 'a', category: 'x', filename: 'a.cho', title: 'A' },
-    { kind: 'song', id: 'b', category: 'x', filename: 'b.cho', title: 'B' },
-  ],
-} as unknown as Repertorio;
 
 const song = (filename: string) => ({
   filename,
@@ -404,5 +395,57 @@ describe('seguir por la wifi del coro («Cerca de ti»)', () => {
     await tick(100);
     expect(hub.getState()?.song?.filename).toBe('b.cho');
     expect(r.current.live.masterPinHash).toBe(pinHash(PIN, SESSION));
+  });
+});
+
+it('a quien entra a dirigir por la wifi no se le pierde la canción de antes de conectar', async () => {
+  const hub = openHub('10.0.0.1:1');
+  const r = await mount();
+  await act(async () => {
+    r.current.live.joinLocal(
+      { sessionId: SESSION, host: '10.0.0.1', port: 1 },
+      PIN,
+    );
+  });
+  await act(async () => {
+    r.current.live.publishSong(song('b.cho') as any);
+  });
+  await tick(100);
+  await tick(100);
+  expect(hub.getState()?.song?.filename).toBe('b.cho');
+  expect(hub.getState()?.repertorio.name).toBe('Ensayo');
+});
+
+describe('quien dirige reabre la app', () => {
+  const reopen = async () => {
+    await AsyncStorage.setItem(
+      '@mcm_choir_session_v1',
+      JSON.stringify({ mode: 'master', code: KEY, owner: true }),
+    );
+    cloud.write(node, {
+      expiresAt: Date.now() + 3_600_000,
+      master: { deviceId: 'yo' },
+      playlist: [{ filename: 'a.cho', transpose: 0 }],
+      state: remoteState({ transports: ['cloud'], seq: 5 }),
+    });
+  };
+
+  it('abrir una canción antes de que conteste la nube no borra el repertorio', async () => {
+    await reopen();
+    cloud.offline();
+    const r = await mount();
+    await tick();
+    expect(r.current.live.role).toBe('master');
+    await act(async () => {
+      r.current.live.publishSong(song('a.cho') as any);
+    });
+    await act(async () => cloud.online());
+    await tick(100);
+    const state = cloud.read(`${node}/state`);
+    expect(state.sessionId).toBe(SESSION);
+    expect(state.repertorio.name).toBe('Ensayo');
+    // Y la canción llega, con su sitio en la lista.
+    expect(state.song.filename).toBe('a.cho');
+    expect(state.index).toBe(0);
   });
 });

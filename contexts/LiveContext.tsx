@@ -376,6 +376,10 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const masterStateRef = useRef<LiveState | null>(null);
   const sentAvisosRef = useRef<string[]>([]);
   const songLogRef = useRef<SungEntry[]>([]);
+  /** La canción abierta antes de conocer el directo (`publishSong`). */
+  const waitingSongRef = useRef<Omit<ChoirCurrentSong, 'updatedAt'> | null>(
+    null,
+  );
   const localRef = useRef<LiveLink | null>(null);
   const transportsRef = useRef<LiveTransport[]>(['cloud']);
 
@@ -440,6 +444,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (role !== 'off') return;
     masterStateRef.current = null;
+    waitingSongRef.current = null;
     transportsRef.current = ['cloud'];
     sentAvisosRef.current = [];
     localRef.current?.stop();
@@ -506,12 +511,15 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       transportsRef.current = view.state.transports;
       return view.state;
     }
-    const playlist = choir.session?.playlist ?? [];
+    // Recién abierta la app (o recién entrado a dirigir) aún no se sabe qué
+    // hay: inventarse uno vacío pisaría el repertorio de todos.
+    if (!choir.session) return null;
+    const playlist = choir.session.playlist ?? [];
     const s = initialState({
       sessionId: `${code}-${Date.now().toString(36)}`,
       repertorio: {
         id: 'directo',
-        name: choir.session?.choirName || 'Directo',
+        name: choir.session.choirName || 'Directo',
         items: playlist.map((p) => ({
           category: p.categoryHint ?? '',
           filename: p.filename,
@@ -673,6 +681,8 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (role !== 'master') return;
       const song = currentToLiveSong(current);
       const prev = ensureMasterState();
+      // Sin saber aún cómo va el directo, la canción espera a que llegue.
+      waitingSongRef.current = prev ? null : current;
       const idx =
         prev?.repertorio.items.findIndex(
           (i) => i.filename === current.filename,
@@ -694,6 +704,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     },
     [role, ensureMasterState, commit, choir],
   );
+
+  const known = !!view.state || !!choir.session;
+  useEffect(() => {
+    const song = waitingSongRef.current;
+    if (role === 'master' && known && song) publishSong(song);
+  }, [role, known, publishSong]);
 
   const editRepertorio = useCallback<LiveContextValue['editRepertorio']>(
     (edit) => {
