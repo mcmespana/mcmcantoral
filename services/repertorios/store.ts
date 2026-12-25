@@ -121,15 +121,19 @@ export class RepertoriosStore {
         logger.warn(`[repertorios] ${id} ilegible`, e);
       }
     }
-    let activeId = index?.activeId ?? null;
+    // Lo que ha entrado mientras se leía el disco (un `.mcm` que abre la app).
+    const early = this.state;
+    list.unshift(...early.list);
+    let activeId = early.activeId ?? index?.activeId ?? null;
     if (!index) {
       // Primera vez: lo de MCM App (o uno vacío) pasa a ser la playlist activa.
       const legacy = (await this.deps.legacy?.().catch(() => null)) ?? null;
       const first =
         legacy ?? newRepertorio(DEFAULT_PLAYLIST_NAME, this.deps.now());
-      list.push(first);
-      activeId = first.id;
-      this.set({ list, activeId, playlistId: first.id, ready: true });
+      if (legacy || !list.some(isPlaylist)) list.push(first);
+      activeId ??= first.id;
+      const playlistId = this.pickPlaylist(list, early.playlistId, activeId);
+      this.set({ list, activeId, playlistId, ready: true });
       this.persistAll();
       return;
     }
@@ -148,10 +152,15 @@ export class RepertoriosStore {
     if (activeId && !list.some((r) => r.id === activeId)) {
       activeId = list[0]?.id ?? null;
     }
-    const playlistId = this.pickPlaylist(list, index.playlistId, activeId);
+    const playlistId = this.pickPlaylist(
+      list,
+      early.playlistId ?? index.playlistId,
+      activeId,
+    );
     this.set({ list, activeId, playlistId, ready: true });
     migrated.forEach((r) => void this.persistOne(r));
-    if (playlistId !== (index.playlistId ?? null)) void this.persistIndex();
+    if (early.list.length || playlistId !== (index.playlistId ?? null))
+      void this.persistIndex();
   }
 
   /** La playlist destino: la guardada si sigue siendo una, la activa o la primera. */
@@ -176,6 +185,8 @@ export class RepertoriosStore {
   }
 
   private persistIndex() {
+    // Sin haber leído las que hay, el índice las borraría: lo guarda `load`.
+    if (!this.state.ready) return this.init();
     const index: StoredIndex = {
       v: 1,
       ids: this.state.list.map((r) => r.id),
