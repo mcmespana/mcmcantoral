@@ -197,7 +197,7 @@ export default function RepertorioScreen() {
   }
 
   const name = displayListName(rep.name, v);
-  const start = (fromSong = 0) => openRep(pack ?? rep, fromSong);
+  const start = (fromSong?: number) => openRep(pack ?? rep, fromSong);
   const direct = () => {
     h.tap();
     if (eventLeadable) return setLeadingEvent(true);
@@ -239,7 +239,7 @@ export default function RepertorioScreen() {
   const infoOf = (it: RepertorioSongItem, number: number): SongRowInfo => {
     const song = reps.findSong(it);
     const title = cleanSongTitle(songTitle(it.filename, song?.title, it.title));
-    const vo = voicings.get(it.filename);
+    const vo = voicings[number - 1];
     const l = leads.get(it.filename);
     return {
       number,
@@ -472,7 +472,7 @@ export default function RepertorioScreen() {
           primary: true,
           showLabel: true,
           disabled: !count,
-          onPress: () => start(0),
+          onPress: () => start(),
         },
         ...(live.role === 'off'
           ? [
@@ -643,7 +643,7 @@ export default function RepertorioScreen() {
         // evento (si el evento no tiene código para dirigir: panel viejo).
         // Una playlist o un año anterior abren SIEMPRE un directo tuyo.
         eventBlock={ofCurrentEdition}
-        onStarted={() => start(0)}
+        onStarted={() => start()}
       />
       {eventLeadable && event?.liveKey ? (
         <EventLeadSheet

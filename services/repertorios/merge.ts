@@ -12,6 +12,7 @@
  *
  * Lógica pura. Tests: `__tests__/repertoriosMerge.test.ts`.
  */
+import { indexOfTurn } from '@/utils/atrilList';
 import { isFilename } from '@/utils/songTitle';
 import {
   isBreak,
@@ -108,9 +109,15 @@ export const undoItems = (
 
 /** `after: null` = la primera canción. */
 export type ItemEdit =
-  | { t: 'remove'; filename: string }
-  | { t: 'move'; filename: string; after: string | null }
-  | { t: 'insert'; song: RepertorioSongItem; after: string | null };
+  | { t: 'remove'; filename: string; turn?: number }
+  | ({ t: 'move'; filename: string; turn?: number } & After)
+  | ({ t: 'insert'; song: RepertorioSongItem } & After);
+
+/**
+ * `turn` / `afterTurn`: qué vez, si suena dos veces (`utils/atrilList.ts`). En
+ * «mover», la de delante se cuenta sin la que se mueve.
+ */
+type After = { after: string | null; afterTurn?: number };
 
 /**
  * Aplica una edición por archivo y no por número: las pausas y las canciones
@@ -121,11 +128,16 @@ export function editItems(
   items: RepertorioItem[],
   edit: ItemEdit,
 ): RepertorioItem[] {
-  const at = (list: RepertorioItem[], f: string) =>
-    list.findIndex((it) => isSong(it) && it.filename === f);
+  const at = (list: RepertorioItem[], f: string, turn = 0) =>
+    indexOfTurn(
+      list.map((it) => (isSong(it) ? it : {})),
+      f,
+      turn,
+    );
   const place = (list: RepertorioItem[], song: RepertorioSongItem) => {
     if (edit.t === 'remove') return list;
-    const prev = edit.after === null ? -1 : at(list, edit.after);
+    const prev =
+      edit.after === null ? -1 : at(list, edit.after, edit.afterTurn);
     const first = list.findIndex(isSong);
     // Sin esa canción delante (ya no está): al final.
     const to =
@@ -139,11 +151,11 @@ export function editItems(
   if (edit.t === 'insert') {
     return at(items, edit.song.filename) >= 0 ? items : place(items, edit.song);
   }
-  const from = at(items, edit.filename);
-  if (from < 0 || (edit.t === 'move' && edit.after === edit.filename))
-    return items;
+  const from = at(items, edit.filename, edit.turn);
+  if (from < 0) return items;
   const rest = items.filter((_, i) => i !== from);
   if (edit.t === 'remove') return rest;
+  if (edit.after === edit.filename && at(rest, edit.after) < 0) return items;
   const next = place(rest, items[from] as RepertorioSongItem);
   return next.every((it, i) => it === items[i]) ? items : next;
 }
@@ -156,22 +168,21 @@ export function withSongs(
   items: RepertorioItem[],
   songs: RepertorioSongItem[],
 ): RepertorioItem[] {
-  const stays = new Set(songs.map((s) => s.filename));
+  // Por vez, no solo por archivo: la que abre y cierra lleva su pausa cada una.
+  const kept = itemKeys(songs);
+  const keys = itemKeys(items);
+  const stays = new Set(kept);
   const before = new Map<string, RepertorioItem[]>();
   let pending: RepertorioItem[] = [];
-  for (const it of items) {
+  items.forEach((it, i) => {
     if (isBreak(it)) pending.push(it);
-    else if (stays.has(it.filename) && pending.length) {
-      before.set(it.filename, pending);
+    else if (stays.has(keys[i]) && pending.length) {
+      before.set(keys[i], pending);
       pending = [];
     }
-  }
+  });
   return [
-    ...songs.flatMap((s) => {
-      const breaks = before.get(s.filename) ?? [];
-      before.delete(s.filename);
-      return [...breaks, s];
-    }),
+    ...songs.flatMap((s, i) => [...(before.get(kept[i]) ?? []), s]),
     ...pending,
   ];
 }
