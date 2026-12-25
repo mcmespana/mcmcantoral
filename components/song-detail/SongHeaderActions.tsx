@@ -67,6 +67,12 @@ export default function SongHeaderActions({
 const styles = StyleSheet.create({
   // Separados más que lo que suman sus `hitSlop` (2 × 10): las zonas de
   // toque no se pisan.
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.lg,
+    // En la web nadie le pone margen: el «+» salía pegado al borde.
+    marginRight: Platform.OS === 'web' ? spacing.sm : 0,
+  },
   btn: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
 });

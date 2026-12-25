@@ -14,6 +14,18 @@
 - **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
   con la nota («A»; sin nota, la canción va sin tono) y `transposeKey` ya sabe transportar «Aadd9». Test: `__tests__/songDocumentRareKey.test.ts`.
 - Solo JS.
+## 2026-12-25 11:15 — iPad y escritorio: Inicio y las listas aprovechan el ancho
+
+- **Inicio**: las categorías van en tarjetas bajas, con el icono al lado del
+  nombre: en el iPad en vertical se ven casi todas sin desplazarse.
+- **La tarjeta del evento** pone sus botones en una fila en pantalla ancha y,
+  pasado el día (hasta las 6 de la mañana siguiente), «Unirme al directo»
+  deja de ser el botón ámbar de Inicio.
+- **Playlists, la playlist y el evento** se centran a un ancho que se lee, como
+  el resto de listas; antes cada fila cruzaba el iPad entero.
+- «24 canciones · 110 min» ya no sale cortado en las tarjetas de Inicio.
+- En Android y web, la barra de abajo lleva un borde fino: encima de una lista
+  no se distinguía de las tarjetas.
 
 ## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
 

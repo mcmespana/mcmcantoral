@@ -12,6 +12,7 @@ import {
   subcategoryChipLabels,
 } from '@/utils/songCategories';
 import FilterChip from '@/components/ui/FilterChip';
+import { eventIsPast } from '@/utils/eventBlocks';
 import { useCantoralConfig } from '@/hooks/useCantoralConfig';
 import { useListVocab } from '@/hooks/useListVocab';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
@@ -79,6 +80,7 @@ const ALL_SONGS_CATEGORY_ID = '__ALL__';
 const ALL_SONGS_CATEGORY_NAME = 'Buscar una canción';
 
 const isIOS = Platform.OS === 'ios';
+const isWeb = Platform.OS === 'web';
 /** Respiro tras elegir en el menú nativo, antes de abrir una hoja. */
 const NATIVE_MENU_SETTLE_MS = 300;
 
@@ -133,7 +135,9 @@ export default function CategoriesScreen() {
   const config = useCantoralConfig();
   // La tarjeta del evento lleva su propio botón ámbar (`HomeSections`).
   const eventJoinShown =
-    config.effectiveMode === 'navidad' && !!config.event?.liveKey;
+    config.effectiveMode === 'navidad' &&
+    !!config.event?.liveKey &&
+    !eventIsPast(config.event.date, new Date());
   const v = useListVocab();
   const { sortedCategories, baseCategoryItems, featuredSubs } = useMemo(() => {
     // Orden: `order` del generador si lo trae, si no la letra del título; en
@@ -500,7 +504,7 @@ export default function CategoriesScreen() {
           categoryName: item.name,
         });
 
-      // ── Layout iPad: tarjeta cuadrada tipo dashboard ────────────────
+      // ── Layout iPad: tarjeta baja, icono y nombre ────────────────
       if (isWideLayout) {
         return (
           <PressableFeedback
@@ -512,13 +516,20 @@ export default function CategoriesScreen() {
             <PressableFeedback.Highlight />
             {emoji ? (
               <View style={styles.gridCardEmojiWrap}>
-                <Text style={styles.gridCardEmoji}>{emoji}</Text>
+                <Text
+                  style={styles.gridCardEmoji}
+                  maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+                >
+                  {emoji}
+                </Text>
               </View>
             ) : null}
-            <Text style={styles.gridCardTitle} numberOfLines={2}>
-              {displayName}
-            </Text>
-            <Text style={styles.gridCardCount}>{songsLabel}</Text>
+            <View style={styles.gridCardBody}>
+              <Text style={styles.gridCardTitle} numberOfLines={large ? 3 : 2}>
+                {displayName}
+              </Text>
+              <Text style={styles.gridCardCount}>{songsLabel}</Text>
+            </View>
           </PressableFeedback>
         );
       }
@@ -848,12 +859,14 @@ const createStyles = (
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.xs,
-      marginRight: Platform.OS === 'web' ? spacing.sm : 0,
+      marginRight: isWeb ? spacing.sm : 0,
     },
     // Botones del header NATIVO (coro, «⋯»): solo padding, sin fondo, para
     // que iOS 26 los envuelva en su cápsula liquid-glass.
     headerNativeButton: {
       padding: 6,
+      // En la web nadie le pone margen: el icono salía pegado al borde.
+      ...(isWeb ? { marginLeft: spacing.sm } : null),
     },
     listContent: {
       paddingHorizontal: isWide ? GUTTER_WIDE : GUTTER,
@@ -955,17 +968,21 @@ const createStyles = (
       paddingHorizontal: ROW_INSET,
     },
     gridRow: {
-      gap: 14,
-      marginBottom: 14,
+      gap: spacing.sm,
+      marginBottom: spacing.sm,
     },
     gridCard: {
       flex: 1,
       backgroundColor: themeColors(isDark).background,
-      borderRadius: radii.xl,
-      paddingVertical: spacing.md + spacing.xs,
+      borderRadius: radii.lg,
+      // Icono y nombre en una línea: caben las 18 categorías casi sin
+      // desplazarse (con el icono encima, en el iPad solo se veían seis).
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 12,
       paddingHorizontal: ROW_INSET,
-      minHeight: 140,
-      justifyContent: 'flex-start',
+      minHeight: 72,
       // La sombra de card del sistema (≤ 0,1). La propia llegaba a 0,3 en
       // oscuro (0,4 en web) y dejaba un halo sucio alrededor de cada tarjeta.
       ...shadows.card,
@@ -975,26 +992,27 @@ const createStyles = (
     // tarjetas 32 pt más anchas que las de arriba.
     gridFiller: { flex: 1, paddingHorizontal: ROW_INSET },
     gridCardEmojiWrap: {
-      width: 52,
-      height: 52,
-      borderRadius: radii.lg,
+      width: 44,
+      height: 44,
+      borderRadius: radii.sm,
       backgroundColor: isDark
         ? themeColors(isDark).card
         : themeColors(isDark).backgroundSunken,
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: 14,
     },
     gridCardEmoji: {
-      fontSize: 28,
+      fontSize: 24,
+    },
+    gridCardBody: {
+      flex: 1,
+      minWidth: 0,
     },
     gridCardTitle: {
       ...typography.title,
       fontWeight: '700',
       letterSpacing: -0.3,
       color: themeColors(isDark).text,
-      lineHeight: 21,
-      marginBottom: 4,
     },
     gridCardCount: {
       ...typography.caption,

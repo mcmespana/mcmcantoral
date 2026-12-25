@@ -36,6 +36,7 @@ export function repertorioMeta(
   unknownSongs: number,
 ): string {
   const songs = rep.items.filter(isSong).length;
+  if (!songs) return 'Sin canciones';
   const parts = [`${songs} ${songs === 1 ? 'canción' : 'canciones'}`];
   if (seconds > 0) {
     parts.push(`${unknownSongs > 0 ? '~' : ''}${Math.round(seconds / 60)} min`);
