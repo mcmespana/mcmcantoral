@@ -105,6 +105,7 @@ export class RepertoriosStore {
 
   private async load(): Promise<void> {
     const { files } = this.deps;
+    let rebuilt = false;
     let index: StoredIndex | null = null;
     try {
       const raw = await files.read(INDEX);
@@ -113,12 +114,20 @@ export class RepertoriosStore {
       logger.warn('[repertorios] índice ilegible', e);
     }
     const list: Repertorio[] = [];
-    for (const id of index?.ids ?? []) {
-      try {
-        const raw = await files.read(fileOf(id));
-        if (raw) list.push(JSON.parse(raw) as Repertorio);
-      } catch (e) {
-        logger.warn(`[repertorios] ${id} ilegible`, e);
+    if (index) {
+      for (const id of index.ids ?? []) {
+        const rep = await this.readOne(fileOf(id));
+        if (rep) list.push(rep);
+      }
+    } else {
+      // Sin índice (la app se cerró mientras se escribía), las listas siguen
+      // en sus ficheros: se rehace con ellos en vez de empezar de cero.
+      const own = new Set(this.state.list.map((r) => r.id));
+      const found = (await this.readAll()).filter((r) => !own.has(r.id));
+      if (found.length) {
+        list.push(...found);
+        index = { v: 1, ids: [], activeId: found[0].id };
+        rebuilt = true;
       }
     }
     // Lo que ha entrado mientras se leía el disco (un `.mcm` que abre la app).
@@ -159,8 +168,51 @@ export class RepertoriosStore {
     );
     this.set({ list, activeId, playlistId, ready: true });
     migrated.forEach((r) => void this.persistOne(r));
-    if (early.list.length || playlistId !== (index.playlistId ?? null))
+    if (
+      rebuilt ||
+      early.list.length ||
+      playlistId !== (index.playlistId ?? null)
+    )
       void this.persistIndex();
+  }
+
+  /**
+   * Una lista del disco. Si se cortó justo entre quitar la vieja y poner la
+   * nueva (`persistOne`), la nueva está entera en el temporal.
+   */
+  private async readOne(name: string): Promise<Repertorio | null> {
+    for (const file of [name, `${name}.tmp`]) {
+      try {
+        const raw = await this.deps.files.read(file);
+        if (!raw) continue;
+        const rep = JSON.parse(raw) as Repertorio | null;
+        if (rep?.id && Array.isArray(rep.items)) return rep;
+      } catch (e) {
+        logger.warn(`[repertorios] ${file} ilegible`, e);
+      }
+    }
+    return null;
+  }
+
+  /** Todas las listas que hay en el disco, la más reciente primero. */
+  private async readAll(): Promise<Repertorio[]> {
+    let names: string[] = [];
+    try {
+      names = (await this.deps.files.list()) ?? [];
+    } catch (e) {
+      logger.warn('[repertorios] no se pudo mirar qué listas hay', e);
+    }
+    const lists = new Set(
+      names
+        .map((n) => n.replace(/\.tmp$/, ''))
+        .filter((n) => n.endsWith('.json') && n !== INDEX),
+    );
+    const out: Repertorio[] = [];
+    for (const name of lists) {
+      const rep = await this.readOne(name);
+      if (rep) out.push(rep);
+    }
+    return out.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   }
 
   /** La playlist destino: la guardada si sigue siendo una, la activa o la primera. */

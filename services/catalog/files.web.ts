@@ -18,6 +18,12 @@ export function makeFiles(dir: string): CatalogFiles {
       await AsyncStorage.removeItem(PREFIX + from);
     },
     remove: (name) => AsyncStorage.removeItem(PREFIX + name),
+    async list() {
+      const keys = await AsyncStorage.getAllKeys();
+      return keys
+        .filter((k) => k.startsWith(PREFIX))
+        .map((k) => k.slice(PREFIX.length));
+    },
   };
 }
 

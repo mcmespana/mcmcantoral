@@ -48,3 +48,32 @@ describe('una lista que entra antes de haber leído las de aquí', () => {
     expect(ids(await reopened(files))).toEqual(['nueva', 'a', 'b']);
   });
 });
+
+describe('la app se cierra a media escritura', () => {
+  it('el índice a medias: las listas siguen todas', async () => {
+    const files = await saved('a', 'b');
+    files.files.set('indice.json', '{"v":1,"ids":["a"');
+    const store = await reopened(files);
+    expect(ids(store).sort()).toEqual(['a', 'b']);
+    await store.flush();
+    expect(ids(await reopened(files)).sort()).toEqual(['a', 'b']);
+  });
+
+  it('sin índice, tampoco se pierden (ni se crea una vacía)', async () => {
+    const files = await saved('a', 'b');
+    files.files.delete('indice.json');
+    expect(ids(await reopened(files)).sort()).toEqual(['a', 'b']);
+  });
+
+  it('entre quitar la lista vieja y poner la nueva: está en el temporal', async () => {
+    const files = await saved('a', 'b');
+    files.files.set('b.json.tmp', files.files.get('b.json')!);
+    files.files.delete('b.json');
+    const store = await reopened(files);
+    expect(ids(store)).toEqual(['a', 'b']);
+    // Y al guardar otra cosa, sigue en el índice.
+    store.create(list('c'));
+    await store.flush();
+    expect(ids(await reopened(files))).toEqual(['c', 'a', 'b']);
+  });
+});
