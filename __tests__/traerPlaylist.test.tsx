@@ -189,17 +189,17 @@ describe('en un archivo, desde la web', () => {
   });
 
   /** El `<input type="file">` del navegador; `usa` hace de persona. */
-  const navegador = (
-    usa: (input: {
-      files?: unknown[];
-      onchange?: () => void;
-      oncancel?: () => void;
-    }) => void,
-  ) => {
+  interface Input {
+    click: () => void;
+    files?: unknown[];
+    onchange?: () => void;
+    oncancel?: () => void;
+  }
+  const navegador = (usa: (input: Input) => void) => {
     Platform.OS = 'web';
     g.document = {
       createElement: () => {
-        const input = { click: () => usa(input) };
+        const input: Input = { click: () => usa(input) };
         return input;
       },
     };
