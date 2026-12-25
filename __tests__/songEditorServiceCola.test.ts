@@ -303,6 +303,20 @@ describe('sin cobertura', () => {
     expect(requests.map((r) => r.body?.contentNew)).toEqual(['v1', 'v2']);
   });
 
+  it('ni aunque la red vuelva justo después de fallar el que esperaba', async () => {
+    mockServer = () => 'sin-red';
+    const s = openApp();
+    await s.saveSongEdition(edit('noche', 'v1'));
+    mockServer = (r) =>
+      r.body?.contentNew === 'v1' ? 'sin-red' : { body: {} };
+    const res = await s.saveSongEdition(edit('noche', 'v2'));
+    expect(res.where).toBe('queued');
+    requests = [];
+    mockServer = () => ({ body: {} });
+    await s.flushOutbox();
+    expect(requests.map((r) => r.body?.contentNew)).toEqual(['v1', 'v2']);
+  });
+
   it('uno que el cantoral no quiere no atasca a los de detrás', async () => {
     mockServer = () => 'sin-red';
     const s = openApp();
