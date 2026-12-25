@@ -1,12 +1,14 @@
 /**
  * Cambiar un mapeo a mano (`components/mapeo/`): «Guardar» un canal escribe lo
- * que la persona ha tocado y nada más.
+ * que la persona ha tocado y nada más, y cerrar el lápiz no pierde lo que se
+ * estaba escribiendo.
  */
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import CanalDetalle, {
   type CanalActions,
 } from '@/components/mapeo/CanalDetalle';
+import TablaView from '@/components/mapeo/TablaView';
 import type { Canal, Mapeo } from '@/services/mapeo';
 
 const canal = (over: Partial<Canal> = {}): Canal => ({
@@ -73,4 +75,28 @@ it('dejar un dato vacío lo borra', async () => {
   expect(next.dca).toBeUndefined();
   expect(next.extra).toBeUndefined();
   expect(next.medio).toBe('Beta 58');
+});
+
+it('cerrar el lápiz con el nombre de la tabla a medias lo guarda', async () => {
+  const renombrar = jest.fn();
+  const tabla = (editando: boolean) => (
+    <TablaView
+      mapeo={mapeo(canal())}
+      filtro="todo"
+      editando={editando}
+      sel={null}
+      selec={null}
+      onCanal={() => {}}
+      onCambiar={() => {}}
+      onAnadir={() => {}}
+      onQuitar={() => {}}
+      onRenombrar={renombrar}
+    />
+  );
+  const ui = await render(tabla(true));
+  await act(async () => {
+    fireEvent.changeText(ui.getByLabelText('Nombre de la tabla'), 'Escenario');
+  });
+  await ui.rerender(tabla(false));
+  expect(renombrar).toHaveBeenCalledWith('s1', 'Escenario');
 });
