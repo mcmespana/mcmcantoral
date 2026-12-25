@@ -11,6 +11,7 @@ import TcpSocket from 'react-native-tcp-socket';
 import Zeroconf from 'react-native-zeroconf';
 
 import type { LocalClient } from '@/services/live/local/client';
+import { Utf8Decoder } from '@/services/live/local/framing';
 import type { LocalHub } from '@/services/live/local/hub';
 import type { LiveSocket } from '@/services/live/local/wire';
 import { logger } from '@/utils/logger';
@@ -45,14 +46,16 @@ function wrap(sock: RnSocket, waitConnect: boolean): LiveSocket {
     closeCb?.();
   };
 
-  sock.setEncoding('utf8');
+  // Sin `setEncoding`: la librería partiría los acentos (`Utf8Decoder`).
+  const decoder = new Utf8Decoder();
   sock.setNoDelay(true);
   sock.on('connect', () => {
     open = true;
     for (const line of queue.splice(0)) sock.write(line);
   });
   sock.on('data', (data) => {
-    dataCb?.(typeof data === 'string' ? data : String(data));
+    const text = typeof data === 'string' ? data : decoder.push(data);
+    if (text) dataCb?.(text);
   });
   sock.on('error', (e) => {
     logger.debug('LocalLive: error de socket', e);
