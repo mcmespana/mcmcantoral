@@ -115,11 +115,10 @@ export function useCatalogConfig(): CantoralConfig & {
 } {
   const state = useCatalogState();
   const raw = state.catalog?.cantoralConfig?.data;
+  // Con la app abierta de un día para otro, el modo cambia con la fecha.
+  const today = localIsoDate(new Date());
   return useMemo(() => {
     const config = raw ? parseCantoralConfig(raw) : DEFAULT_CANTORAL_CONFIG;
-    return {
-      ...config,
-      effectiveMode: effectiveMode(config, localIsoDate(new Date())),
-    };
-  }, [raw]);
+    return { ...config, effectiveMode: effectiveMode(config, today) };
+  }, [raw, today]);
 }
