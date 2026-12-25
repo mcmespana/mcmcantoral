@@ -331,7 +331,7 @@ describe('el almacén borra varios sin vaciar lo no cargado', () => {
     await first.load(SONG);
     first.upsert(apunte('a'));
     first.upsert(apunte('b'));
-    await Promise.resolve();
+    await first.flush();
     // Otro arranque: nada cargado todavía.
     const store = new ApuntesStore(files);
     const n = await store.removeMany([
@@ -340,7 +340,7 @@ describe('el almacén borra varios sin vaciar lo no cargado', () => {
     ]);
     expect(n).toBe(1);
     expect(store.get(SONG).map((a) => a.id)).toEqual(['b']);
-    await Promise.resolve();
+    await store.flush();
     expect(files.files.has(fileFor(SONG))).toBe(true);
   });
 });

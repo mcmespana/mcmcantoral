@@ -166,12 +166,12 @@ describe('ApuntesStore', () => {
     const a = new ApuntesStore(files);
     await a.load(song);
     a.upsert(note(1));
-    await Promise.resolve();
+    await a.flush();
     expect(files.files.has(fileFor(song))).toBe(true);
     const b = new ApuntesStore(files);
     expect(await b.load(song)).toHaveLength(1);
     b.remove(song, 'n1');
-    await Promise.resolve();
+    await b.flush();
     expect(files.files.has(fileFor(song))).toBe(false);
   });
 
