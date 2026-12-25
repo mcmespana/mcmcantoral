@@ -325,3 +325,11 @@ export function watchPublicLive(
   ];
   return () => offs.forEach((off) => off());
 }
+
+/** ¿Hay conexión con el servidor? (ruta del propio cliente de Firebase). */
+export function watchCloudConnected(cb: (on: boolean) => void): () => void {
+  return onValue(
+    ref(getDatabase(getFirebaseApp()), '.info/connected'),
+    (snap) => cb(snap.val() === true),
+  );
+}

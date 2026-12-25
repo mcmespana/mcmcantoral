@@ -6,7 +6,13 @@
  * (entran con el PIN); este solo reparte.
  */
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/hooks/useTheme';
 import { useListVocab } from '@/hooks/useListVocab';
@@ -24,6 +30,7 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { songTitle } from '@/utils/songTitle';
+import { bareTitle } from '@/utils/songWorkspace';
 
 export default function EquipoBaseScreen() {
   useKeepAwakeWhileFocused('equipo-base');
@@ -42,6 +49,17 @@ export default function EquipoBaseScreen() {
       ? items[state.index + 1]
       : null;
   const sum = presenceSummary(live.presence, now);
+  // La palabra más larga cabe entera: `adjustsFontSizeToFit` mira las líneas,
+  // no las palabras, y partía «Celebra-r» (y en la web no hace nada).
+  const { width } = useWindowDimensions();
+  const title = state?.song
+    ? songTitle(state.song.filename, state.song.title)
+    : 'Sin canción todavía';
+  const longest = Math.max(1, ...title.split(/\s+/).map((w) => w.length));
+  const songSize = Math.min(
+    typography.display.fontSize ?? 88,
+    Math.floor((width - spacing.lg * 2) / (longest * 0.62)),
+  );
   const code = choir.code ?? live.localSession?.key;
 
   if (live.role !== 'master') {
@@ -82,14 +100,12 @@ export default function EquipoBaseScreen() {
       {/* Se lee a un metro: grande, pero un título largo encoge en vez de
           cortarse («Somos hijas de la Iglesia» no cabe a 88 pt en un móvil). */}
       <Text
-        style={styles.song}
+        style={[styles.song, { fontSize: songSize }]}
         numberOfLines={3}
         adjustsFontSizeToFit
         minimumFontScale={0.4}
       >
-        {state?.song
-          ? songTitle(state.song.filename, state.song.title)
-          : 'Sin canción todavía'}
+        {title}
       </Text>
       {state && state.index >= 0 ? (
         <Text style={styles.meta}>
@@ -100,7 +116,7 @@ export default function EquipoBaseScreen() {
       ) : null}
       {next ? (
         <Text style={styles.next} numberOfLines={1}>
-          Siguiente: {songTitle(next.filename, next.title)}
+          Siguiente: {bareTitle(songTitle(next.filename, next.title))}
         </Text>
       ) : null}
       {state?.countdown ? (
@@ -133,7 +149,11 @@ export default function EquipoBaseScreen() {
           .map(([i, n]) => `${INSTRUMENTO_LABEL[i as Instrumento]} ${n}`)
           .join(' · ') || 'Nadie ha dicho su instrumento'}
       </Text>
-      <Text style={[styles.meta, styles.mt]}>Va por {viaLabel(live.via)}</Text>
+      <Text style={[styles.meta, styles.mt]}>
+        {live.via.length
+          ? `Va por ${viaLabel(live.via)}`
+          : 'Sin conexión: tus cambios no llegan'}
+      </Text>
     </ScrollView>
   );
 }

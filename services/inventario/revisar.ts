@@ -202,6 +202,20 @@ export function cerrar(
   return out;
 }
 
+/** Cuándo se cerró la última revisión de un sitio (nunca = undefined). */
+export function ultimaRevision(
+  ix: Index,
+  sitio: SitioRevision,
+): number | undefined {
+  let last: number | undefined;
+  for (const r of ix.inv.revisiones) {
+    const mismo =
+      'dentro' in sitio ? r.dentro === sitio.dentro : r.lugar === sitio.lugar;
+    if (mismo && r.fin && r.fin > (last ?? 0)) last = r.fin;
+  }
+  return last;
+}
+
 // ─── Día de pruebas ──────────────────────────────────────────────────────────
 
 /** Lo que hay que probar: averiado, por probar y en reparación, por ficha. */

@@ -38,6 +38,7 @@ import brand, {
   HighlightColors,
   KeyPillColors,
   StateColors,
+  SelectedTick,
   SwipeColors,
   SystemGray,
   themeColors,
@@ -532,7 +533,9 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                     name={isSelected ? 'check-circle' : 'add-circle-outline'}
                     size={22}
                     color={
-                      isSelected ? SwipeColors.add : themeColors(isDark).icon
+                      isSelected
+                        ? SelectedTick[isDark ? 'dark' : 'light']
+                        : themeColors(isDark).icon
                     }
                   />
                 </PressableFeedback>

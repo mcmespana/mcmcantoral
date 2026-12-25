@@ -978,6 +978,8 @@ function SongDetailBody({
         compact={
           readerMode || (isMaster && (atril.consoleOpen || layout.isWide))
         }
+        reader={readerMode}
+        consoleOpen={isMaster && atril.consoleOpen}
         paged={paged}
         onHeight={(hgt) => onLiveHeight(hgt, paged)}
         onPrev={() => handleSwipeLeft()}

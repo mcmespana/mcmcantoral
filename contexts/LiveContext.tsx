@@ -86,6 +86,7 @@ import {
 } from '@/services/live/convert';
 import { toSelection, type Repertorio } from '@/services/repertorios';
 import { useLiveListSync } from '@/hooks/useLiveListSync';
+import { useCloudUp } from '@/hooks/useCloudUp';
 import { withTimeout } from '@/utils/withTimeout';
 import { useLiveApuntesSync } from '@/hooks/useLiveApuntesSync';
 import { catalogStore } from '@/services/catalog';
@@ -973,12 +974,14 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     }
   }, [role, catalogNewer, prefs.autoCatalog, updateCatalog]);
 
+  // La sesión sigue en memoria sin red: por sí sola no dice que haya nube.
+  const cloudUp = useCloudUp(role !== 'off' && !!choir.session);
   const via = useMemo<LiveTransport[]>(() => {
     const out: LiveTransport[] = [];
     if (localAlive) out.push('local');
-    if (choir.session) out.push('cloud');
+    if (choir.session && cloudUp) out.push('cloud');
     return out;
-  }, [localAlive, choir.session]);
+  }, [localAlive, choir.session, cloudUp]);
 
   const serving =
     role === 'master' &&

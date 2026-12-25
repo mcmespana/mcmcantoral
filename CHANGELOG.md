@@ -4,6 +4,29 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:49 — Accesibilidad: contraste, zonas de toque y letra grande
+
+- «Añadir» y «Quitar» al deslizar una canción se leen: con los verdes y rojos
+  de iOS, el blanco se quedaba en 2,2:1 y 3,4:1; ahora pasan de 4,5:1
+  (`__tests__/swipeContrast.test.ts`). El ✓ de «ya está» también se ve en
+  claro.
+- **Afinador**: sin permiso de micrófono sale solo la tarjeta, sin el icono de
+  fondo asomando por detrás.
+- Mapeo: los botones pequeños llegan a 44 pt de toque. Con la letra del
+  sistema grande, «Conectados» y «Por probar» ya no se parten ni se cortan.
+
+## 2026-12-25 15:46 — Área técnica: dar de alta y revisar, con menos toques
+
+- **Alta**: al elegir el tipo, categorías y tipos se pliegan en una fila
+  («XLR · Cambiar»), y largo y cantidad quedan a la vista. Al añadir sale un
+  aviso con «Deshacer» (antes no se veía que hubiera pasado nada). Sin decir
+  qué es, no deja añadir. El nombre va detrás de la cantidad.
+- **Revisar, elegir sitio**: cada lugar y cada caja dicen cuántas cosas tienen
+  y cuándo se revisaron por última vez.
+- **Revisar un sitio**: «Está todo» / «Lo demás está» marca de golpe lo que
+  queda (con «Deshacer»); un filtro deja solo lo que falta por marcar; con
+  todo marcado, el botón principal pasa a ser «Cerrar».
+
 ## 2026-12-25 15:01 — Editar una canción en la web
 
 - **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
@@ -12,6 +35,20 @@
   `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
   pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
 - Solo JS.
+
+## 2026-12-25 11:12 — Directo: si se cae la red, se dice
+
+- Al perder internet en un directo **no avisaba nadie**: la sesión sigue en
+  memoria y la app creía tener nube. Ahora lo dice el propio cliente de
+  Firebase (`hooks/useCloudUp.ts`, `.info/connected`), tras unos segundos para
+  no asustar con un corte de un momento. Quien sigue lee «Sin conexión ·
+  Sigues donde ibas»; quien dirige, «Tus cambios no llegan».
+- **«Libre» y «Sin red» también en «Solo la letra»** y en el iPad de quien
+  dirige: una pestaña en el borde, sin mover la letra. Tocar «Libre» vuelve al
+  directo.
+- **Consola del maestro**: arriba, el código entero (salía «Diriges · cód…»),
+  cuántos te siguen y la siguiente canción.
+- **Equipo base**: el título ya no se parte a media palabra.
 
 ## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
 
