@@ -440,6 +440,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (role !== 'off') return;
     masterStateRef.current = null;
+    transportsRef.current = ['cloud'];
     sentAvisosRef.current = [];
     localRef.current?.stop();
     localRef.current = null;
@@ -652,8 +653,12 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     reportLocalError(null);
     setMasterPin(pin?.trim() || null);
     rememberLeadCode(key, pin?.trim() || null);
-    setOwnPinHash(null);
+    // Con su código: si este maestro toma el relevo, los demás lo reconocen.
+    setOwnPinHash(pin?.trim() ? pinHash(pin, found.sessionId) : null);
     setRelayServing(false);
+    // Hasta que llegue el estado, por la wifi: sin esto nadie llama al servidor.
+    transportsRef.current = ['local'];
+    setTransportsChoice(['local']);
     setLocalSession({
       key,
       role: pin ? 'master' : 'follower',
@@ -831,6 +836,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     setLocalOffer(false);
     setLocalPresence({});
     setLocalSession(null);
+    setTransportsChoice(['cloud']);
     setRelayServing(false);
     setMasterPin(null);
     rememberLeadCode('', null);
