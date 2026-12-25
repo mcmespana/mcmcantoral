@@ -134,6 +134,24 @@ export function remoteApuntes(list: ApunteEvento[]): Map<string, number> {
   return out;
 }
 
+/**
+ * Los del nodo de la nube con una versión más nueva que la de la vista. La
+ * vista se queda con lo último que se mandó (`at`), y quien dirige manda por
+ * la wifi lo suyo sin esperar a la nube: su copia vieja tapaba la nueva.
+ */
+export function newerInCloud(
+  view: ApunteEvento[],
+  cloud: ApunteEvento[],
+): Apunte[] {
+  const seen = remoteApuntes(view);
+  return cloud
+    .map((ev) => (ev.deleted ? null : parseApunte(ev.apunte)))
+    .filter(
+      (a): a is Apunte =>
+        !!a && isShareable(a) && a.updatedAt > (seen.get(a.id) ?? Infinity),
+    );
+}
+
 /** Lo que quien sigue ha guardado de este directo (id → canción y versión). */
 export type ImportedApuntes = Record<string, { song: ApunteSong; at: number }>;
 

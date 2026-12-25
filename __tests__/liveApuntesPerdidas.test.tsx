@@ -4,6 +4,7 @@
  * coro. Con los proveedores de verdad, como `liveApuntesAparato.test.tsx`.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act } from '@testing-library/react-native';
 import { apuntesStore, type Apunte } from '@/services/apuntes';
 import { MAX_APUNTES } from '@/services/live/protocol';
 import { planApuntesPublish } from '@/services/live/apuntesSync';
@@ -74,6 +75,14 @@ const lista = (yo: Aparato, ...cs: string[]) =>
       items: cs.map((c) => cancion(file(c))),
     }),
   );
+const evento = (a: Apunte, at: number) => ({
+  t: 'apunte',
+  id: a.id,
+  apunte: a,
+  from: 'otra-persona',
+  at,
+});
+
 describe('quitar una canción de la lista en pleno directo', () => {
   async function dirige() {
     apuntesStore.upsert(apunte('respirad', 'b'));
@@ -130,4 +139,61 @@ it('con más apuntes de los que caben, el que no cabe no es una baja', () => {
     ...muchos,
   ]);
   expect(luego.deletes).toEqual([]);
+});
+
+describe('al abrir el directo, primero lo que hay en el coro', () => {
+  it('no pisa la versión más nueva de otra persona, y le llega', async () => {
+    const nuevo = apunte('nuevo', 'a', { updatedAt: 50 });
+    db.put(`${NODO}/apuntes`, { [nuevo.id]: evento(nuevo, AHORA - 1000) });
+    apuntesStore.upsert({ ...nuevo, text: 'viejo', updatedAt: 10 });
+    const yo = await aparato('m', { nombre: 'Quien dirige' });
+    await abre(yo, [file('a')]);
+    await pasa(1000);
+    expect(nodo()).toEqual(['nuevo']);
+    expect(mios('a')).toEqual(['nuevo']);
+  });
+
+  it('lo que cambió otra persona desde su último directo tampoco se pisa', async () => {
+    apuntesStore.upsert(apunte('viejo', 'a'));
+    const yo = await aparato('m', { nombre: 'Quien dirige' });
+    await abre(yo, [file('a')]);
+    await pasa(1000);
+    await yo.haz(({ live }) => live.end());
+    const id = apunte('viejo', 'a').id;
+    await act(async () => {
+      db.put(
+        `${NODO}/apuntes/${id}`,
+        evento(
+          { ...apunte('viejo', 'a'), text: 'nuevo', updatedAt: 50 },
+          AHORA + 500,
+        ),
+      );
+    });
+    await pasa(1000);
+    await abre(yo, [file('a')]);
+    await pasa(1000);
+    expect(nodo()).toEqual(['nuevo']);
+    expect(mios('a')).toEqual(['nuevo']);
+  });
+
+  it('lo borrado entre un directo y otro sale del nodo sin tener que tocar nada', async () => {
+    apuntesStore.upsert(apunte('piano', 'a'));
+    const yo = await aparato('m', { nombre: 'Quien dirige' });
+    await abre(yo, [file('a')]);
+    await pasa(1000);
+    await yo.haz(({ live }) => live.end());
+    await yo.haz(() => apuntesStore.remove(song('a'), apunte('piano', 'a').id));
+    await abre(yo, [file('a')]);
+    await pasa(1000);
+    expect(nodo()).toEqual([]);
+    expect(mios('a')).toEqual([]);
+  });
+});
+
+it('por la nube y la wifi a la vez, los apuntes llegan también a la nube', async () => {
+  apuntesStore.upsert(apunte('respirad', 'a'));
+  const yo = await aparato('m', { nombre: 'Quien dirige' });
+  await abre(yo, [file('a')], { transports: ['cloud', 'local'] });
+  await pasa(1000);
+  expect(nodo()).toEqual(['respirad']);
 });

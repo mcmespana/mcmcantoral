@@ -5,7 +5,9 @@
  *    las canciones del repertorio y luego solo lo que cambia (altas, cambios
  *    y bajas), escuchando el almacén. Quitar una canción de la lista no es
  *    una baja: solo lo es borrar el apunte o pasarlo a «Solo yo». También quita del nodo lo que borró
- *    entre un directo y otro (`planApuntesPublish` con lo borrado).
+ *    entre un directo y otro (`planApuntesPublish` con lo borrado). A la nube,
+ *    solo cuando ya ha llegado el nodo de ESTE directo: antes no se sabe qué
+ *    hay, y se pisaba lo más nuevo de otra persona. La wifi no espera.
  *  - **Todos** (quien sigue y quien dirige) guardan en su aparato lo que hay
  *    en el directo: lo de otros que dirigen, lo de directos anteriores que el
  *    nodo del coro guarda (`keepsApuntes`). Lo que quien dirige borra
@@ -21,6 +23,7 @@ import {
   apunteBaja,
   apunteEvento,
   liveSongs,
+  newerInCloud,
   planApuntesPublish,
   planFollowerApuntes,
   remoteApuntes,
@@ -51,6 +54,8 @@ export interface LiveApuntesSync {
    * `MAX_APUNTES`): con la vista llena, lo que falta en los dos es una baja.
    */
   cloudApuntes?: ApunteEvento[];
+  /** El directo (`LiveState.sessionId`) que trae ahora el nodo de la nube. */
+  cloudSessionId: string | null;
   deviceId: string;
 }
 
@@ -63,17 +68,19 @@ export function useLiveApuntesSync({
   isCloud,
   cloudNode,
   cloudApuntes,
+  cloudSessionId,
   deviceId,
 }: LiveApuntesSync): void {
   /**
-   * Quien dirige: lo publicado en este directo y las canciones que han pasado
+   * Quien dirige: lo publicado en este directo, por cada camino, y las canciones que han pasado
    * por su lista (las que se quitan no se llevan sus apuntes).
    */
   const publishedRef = useRef<{
     sessionId: string | null;
-    map: Record<string, string>;
+    wire: Record<string, string>;
+    cloud: Record<string, string>;
     songs: ApunteSong[];
-  }>({ sessionId: null, map: {}, songs: [] });
+  }>({ sessionId: null, wire: {}, cloud: {}, songs: [] });
   /** Lo guardado de este directo (para borrar solo eso). */
   const importedRef = useRef<{ key: string | null; map: ImportedApuntes }>({
     key: null,
@@ -97,6 +104,7 @@ export function useLiveApuntesSync({
   const syncRef = useRef({
     broadcast,
     viewApuntes: view.apuntes,
+    cloudApuntes,
     cloud: false,
     deviceId,
   });
@@ -104,16 +112,26 @@ export function useLiveApuntesSync({
     syncRef.current = {
       broadcast,
       viewApuntes: view.apuntes,
+      cloudApuntes,
       cloud: isCloud(),
       deviceId,
     };
   });
 
+  // Al reabrir con la misma clave, el nodo puede ser aún el del directo de
+  // antes: vale cuando trae el estado de este.
+  const cloudReady = cloudNode && cloudSessionId === liveSessionId;
+
   // Quien dirige: publicar.
   useEffect(() => {
     if (role !== 'master' || !code || !liveSessionId) return;
     if (publishedRef.current.sessionId !== liveSessionId) {
-      publishedRef.current = { sessionId: liveSessionId, map: {}, songs: [] };
+      publishedRef.current = {
+        sessionId: liveSessionId,
+        wire: {},
+        cloud: {},
+        songs: [],
+      };
     }
     const songs = liveSongs([
       ...(JSON.parse(songsKey) as ApunteSong[]),
@@ -138,30 +156,36 @@ export function useLiveApuntesSync({
           const gone = await apuntesStore.loadDeleted();
           if (cancelled) return;
           const ctx = syncRef.current;
-          const plan = planApuntesPublish(
-            publishedRef.current.map,
+          const pub = publishedRef.current;
+          const now = Date.now();
+          const events = (list: Apunte[]) =>
+            list.map((a) => apunteEvento(a, ctx.deviceId, now));
+          const wire = planApuntesPublish(
+            pub.wire,
             current,
             remoteApuntes(ctx.viewApuntes),
             gone,
           );
-          publishedRef.current.map = plan.next;
-          if (!plan.upserts.length && !plan.deletes.length) continue;
-          const now = Date.now();
-          const ups = plan.upserts.map((a) =>
-            apunteEvento(a, ctx.deviceId, now),
-          );
-          for (const ev of ups) ctx.broadcast({ type: 'event', event: ev });
-          for (const id of plan.deletes) {
+          pub.wire = wire.next;
+          for (const event of events(wire.upserts))
+            ctx.broadcast({ type: 'event', event });
+          for (const id of wire.deletes) {
             ctx.broadcast({
               type: 'event',
               event: apunteBaja(id, ctx.deviceId, now),
             });
           }
-          if (ctx.cloud) {
-            syncApuntesLive(code, ups, plan.deletes).catch((e) =>
-              logger.warn('[directo] apuntes', e),
-            );
-          }
+          if (!ctx.cloud || !cloudReady) continue;
+          const cloud = planApuntesPublish(
+            pub.cloud,
+            current,
+            remoteApuntes(ctx.cloudApuntes ?? []),
+            gone,
+          );
+          pub.cloud = cloud.next;
+          syncApuntesLive(code, events(cloud.upserts), cloud.deletes).catch(
+            (e) => logger.warn('[directo] apuntes', e),
+          );
         } while (dirty && !cancelled);
       } catch (e) {
         logger.warn('[directo] sincronizar apuntes', e);
@@ -175,13 +199,13 @@ export function useLiveApuntesSync({
       cancelled = true;
       unsub();
     };
-  }, [role, code, liveSessionId, songsKey]);
+  }, [role, code, liveSessionId, songsKey, cloudReady]);
 
   // Todos: guardar lo que hay en el directo y quitar lo que se borra. Quien
   // dirige tiene su propio estado aunque la nube se corte: para él, que algo
-  // falte solo es una baja si el nodo está llegando.
+  // falte solo es una baja si el nodo (el de este directo) está llegando.
   const liveNow =
-    !!view.state && !view.ended && (role !== 'master' || cloudNode);
+    !!view.state && !view.ended && (role !== 'master' || cloudReady);
   const cloudAlive = useMemo(
     () =>
       cloudNode && cloudApuntes
@@ -201,9 +225,13 @@ export function useLiveApuntesSync({
       cloudAlive,
     );
     importedRef.current.map = plan.next;
-    if (plan.upserts.length) {
+    const upserts = [
+      ...plan.upserts,
+      ...newerInCloud(view.apuntes, cloudApuntes ?? []),
+    ];
+    if (upserts.length) {
       apuntesStore
-        .importMany(plan.upserts)
+        .importMany(upserts)
         .catch((e) => logger.warn('[directo] guardar apuntes', e));
     }
     if (plan.removals.length) {
@@ -211,5 +239,5 @@ export function useLiveApuntesSync({
         .removeMany(plan.removals)
         .catch((e) => logger.warn('[directo] borrar apuntes', e));
     }
-  }, [role, sessionKey, view.apuntes, liveNow, cloudAlive]);
+  }, [role, sessionKey, view.apuntes, liveNow, cloudAlive, cloudApuntes]);
 }
