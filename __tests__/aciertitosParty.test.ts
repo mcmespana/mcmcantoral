@@ -8,8 +8,8 @@ import {
   makeRadial,
   makeRain,
   pick,
-  seeded,
 } from '@/services/aciertitos/party';
+import { seeded } from '@/utils/seeded';
 
 describe('la fiesta de los aciertitos', () => {
   it('con la misma semilla sale la misma fiesta; con otra, otra', () => {

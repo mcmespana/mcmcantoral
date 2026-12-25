@@ -10,9 +10,8 @@
  *   `QrScannerModal`), con un lector USB (teclea el código y Enter) y para
  *   etiquetas rotas. Si falta la cámara o el permiso, queda solo el campo.
  *
- * `expo-camera` se carga con `require` dentro de un try/catch, como en
- * `QrScannerModal`: un binario sin el módulo enseña el campo en vez de
- * romperse. Siempre oscuro (la cámara ocupa la pantalla).
+ * `expo-camera` llega por `hooks/useCamara.ts`: un binario sin el módulo
+ * enseña el campo en vez de romperse. Siempre oscuro (la cámara ocupa la pantalla).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -34,8 +33,8 @@ import { TouchTarget, theme } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { getCamera, useCameraPermission } from '@/hooks/useCamara';
 import { h } from '@/utils/haptics';
-import { logger } from '@/utils/logger';
 
 export type ScanFeedback = {
   tone: 'ok' | 'warn' | 'error';
@@ -78,23 +77,6 @@ const BARCODE_TYPES = [
   'pdf417',
 ] as const;
 
-type CameraModule = typeof import('expo-camera');
-let cached: CameraModule | null | undefined;
-
-function getCamera(): CameraModule | null {
-  if (Platform.OS === 'web') return null;
-  if (cached === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      cached = require('expo-camera') as CameraModule;
-    } catch (e) {
-      logger.warn('expo-camera no disponible en este binario', e);
-      cached = null;
-    }
-  }
-  return cached;
-}
-
 /** Siempre en oscuro: la cámara llena la pantalla. */
 const t = theme(true);
 
@@ -109,9 +91,9 @@ export default function CodeScanner({
 }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const camera = getCamera();
+  const camera = Platform.OS === 'web' ? null : getCamera();
+  const granted = useCameraPermission(visible, camera);
 
-  const [granted, setGranted] = useState<boolean | null>(null);
   const [feedback, setFeedback] = useState<ScanFeedback | null>(null);
   const [count, setCount] = useState(0);
   const [text, setText] = useState('');
@@ -153,27 +135,6 @@ export default function CodeScanner({
     }
     wasVisibleRef.current = visible;
   }, [visible, onDismissed]);
-
-  // Permiso al abrir (sin diálogo si ya se dio).
-  useEffect(() => {
-    if (!visible || !camera) return;
-    let alive = true;
-    (async () => {
-      try {
-        const current = await camera.Camera.getCameraPermissionsAsync();
-        const res = current.granted
-          ? current
-          : await camera.Camera.requestCameraPermissionsAsync();
-        if (alive) setGranted(res.granted);
-      } catch (e) {
-        logger.warn('No se pudo pedir permiso de cámara', e);
-        if (alive) setGranted(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [visible, camera]);
 
   const handle = useCallback(
     (raw: string, fromCamera: boolean) => {

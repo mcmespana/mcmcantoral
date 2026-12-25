@@ -19,6 +19,7 @@
  *
  * Lógica PURA: `__tests__/montajeModel.test.ts`.
  */
+import { entries, isObj, num, str, type Raw } from '@/services/tecnica/leer';
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -187,26 +188,7 @@ export interface Montaje {
 
 // ─── Lectura (sin fiarse de lo que llegue) ───────────────────────────────────
 
-type Raw = Record<string, unknown>;
-
-const isObj = (v: unknown): v is Raw =>
-  !!v && typeof v === 'object' && !Array.isArray(v);
-
-function str(v: unknown, max = 500): string | undefined {
-  return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined;
-}
-
-function num(v: unknown): number | undefined {
-  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
-}
-
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Lo que RTDB devuelve como objeto o como array, en entradas `[clave, valor]`. */
-function entries(v: unknown): [string, unknown][] {
-  if (Array.isArray(v)) return v.map((x, i) => [String(i), x]);
-  return isObj(v) ? Object.entries(v) : [];
-}
 
 export const CATEGORY_IDS = new Set<string>(CATEGORIES.map((c) => c.id));
 

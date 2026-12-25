@@ -61,8 +61,8 @@ import {
   sitioDeRevision,
   sitioRevisionLabel,
   ultimaRevision,
+  arbolLugares,
   type Index,
-  type Lugar,
   type Marca,
   type Pieza,
   type SitioRevision,
@@ -101,21 +101,6 @@ function RevisarBody() {
 
 // ─── Elegir qué se revisa ────────────────────────────────────────────────────
 
-function arbol(ix: Index): { lugar: Lugar; depth: number }[] {
-  const out: { lugar: Lugar; depth: number }[] = [];
-  const seen = new Set<string>();
-  const walk = (parent: string, depth: number) => {
-    for (const l of ix.hijos.get(parent) ?? []) {
-      if (seen.has(l.id)) continue;
-      seen.add(l.id);
-      out.push({ lugar: l, depth });
-      walk(l.id, depth + 1);
-    }
-  };
-  walk('', 0);
-  return out;
-}
-
 const irA = (s: SitioRevision) => openCantoral('Revisar', s);
 
 /** «24 cosas · revisado hace 3 d», «vacío», «sin revisar nunca». */
@@ -137,7 +122,7 @@ function ElegirSitio() {
   const insets = useSafeAreaInsets();
   const ix = useInventarioIndex();
   const state = useInventarioState();
-  const lugares = useMemo(() => arbol(ix), [ix]);
+  const lugares = useMemo(() => arbolLugares(ix), [ix]);
   const cajas = useMemo(
     () => ix.inv.piezas.filter((p) => p.caja && p.st !== 'baja'),
     [ix],

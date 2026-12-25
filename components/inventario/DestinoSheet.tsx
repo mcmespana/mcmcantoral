@@ -35,8 +35,7 @@ import {
   lugarLabel,
   piezaName,
   type Destino,
-  type Index,
-  type Lugar,
+  arbolLugares,
   type Pieza,
 } from '@/services/inventario';
 import { TouchTarget } from '@/constants/theme';
@@ -44,22 +43,6 @@ import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { h } from '@/utils/haptics';
-
-/** El árbol de lugares en orden, con su profundidad. */
-function tree(ix: Index): { lugar: Lugar; depth: number }[] {
-  const out: { lugar: Lugar; depth: number }[] = [];
-  const seen = new Set<string>();
-  const walk = (parent: string, depth: number) => {
-    for (const l of ix.hijos.get(parent) ?? []) {
-      if (seen.has(l.id)) continue;
-      seen.add(l.id);
-      out.push({ lugar: l, depth });
-      walk(l.id, depth + 1);
-    }
-  };
-  walk('', 0);
-  return out;
-}
 
 export default function DestinoSheet({
   visible,
@@ -102,7 +85,7 @@ export default function DestinoSheet({
     }
   }
 
-  const lugares = useMemo(() => tree(ix), [ix]);
+  const lugares = useMemo(() => arbolLugares(ix), [ix]);
   const cajas = useMemo(
     () =>
       ix.inv.piezas.filter(

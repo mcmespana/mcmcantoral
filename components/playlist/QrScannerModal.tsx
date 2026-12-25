@@ -7,10 +7,9 @@
  *
  * ## Sobre `expo-camera`
  *
- * Es un módulo NATIVO: no existe en un binario publicado antes de añadirlo. Por
- * eso lo cargamos con `require` dentro de un try/catch en vez de importarlo
- * arriba — si una OTA llegase a una build antigua, el botón de escanear
- * simplemente no aparece en lugar de reventar la pantalla entera.
+ * Es un módulo NATIVO: no existe en un binario publicado antes de añadirlo.
+ * `hooks/useCamara.ts` lo carga con cuidado y, si falta, el botón de escanear
+ * no aparece.
  *
  * ## Sobre Reanimated dentro de este `Modal`
  *
@@ -31,6 +30,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { MaterialIcons } from '@/components/ui/icons';
+import { getCamera, useCameraPermission } from '@/hooks/useCamara';
 import { useListVocab } from '@/hooks/useListVocab';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CelebrationBurst from '@/components/ui/CelebrationBurst';
@@ -42,31 +42,12 @@ import {
   type QrTarget,
 } from '@/utils/qrScan';
 import { h } from '@/utils/haptics';
-import { logger } from '@/utils/logger';
 import { CHECK_INK, styles } from './qrScannerStyles';
 
 /** Milisegundos que dejamos ver la animación de éxito antes de resolver. */
 const CELEBRATION_MS = 850;
 /** Antirrebote de los avisos ("ese QR es de coro") para no parpadear. */
 const HINT_COOLDOWN_MS = 2200;
-
-type CameraModule = typeof import('expo-camera');
-
-let cached: CameraModule | null | undefined;
-
-/** `null` si el binario instalado no trae el módulo nativo de cámara. */
-function getCamera(): CameraModule | null {
-  if (cached === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      cached = require('expo-camera') as CameraModule;
-    } catch (e) {
-      logger.warn('expo-camera no disponible en este binario', e);
-      cached = null;
-    }
-  }
-  return cached;
-}
 
 /**
  * ¿Se puede ofrecer el botón de escanear? En web `expo-camera` necesita
@@ -114,7 +95,7 @@ const QrScannerModal: React.FC<Props> = ({
   const v = useListVocab();
   const camera = getCamera();
 
-  const [granted, setGranted] = useState<boolean | null>(null);
+  const granted = useCameraPermission(visible, camera);
   const [found, setFound] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   // Una vez encontrado dejamos de mirar fotogramas: si no, el mismo QR entra
@@ -151,28 +132,6 @@ const QrScannerModal: React.FC<Props> = ({
     }
     wasVisibleRef.current = visible;
   }, [visible, onDismissed]);
-
-  // Pedimos permiso al abrir. `getCameraPermissionsAsync` primero para no
-  // enseñar el diálogo del sistema a quien ya dijo que sí.
-  useEffect(() => {
-    if (!visible || !camera) return;
-    let alive = true;
-    (async () => {
-      try {
-        const current = await camera.Camera.getCameraPermissionsAsync();
-        const res = current.granted
-          ? current
-          : await camera.Camera.requestCameraPermissionsAsync();
-        if (alive) setGranted(res.granted);
-      } catch (e) {
-        logger.warn('No se pudo pedir permiso de cámara', e);
-        if (alive) setGranted(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [visible, camera]);
 
   /** Aviso efímero que no cierra la cámara: se sigue escaneando. */
   const showHint = useCallback((text: string) => {

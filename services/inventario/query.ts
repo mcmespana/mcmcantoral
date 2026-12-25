@@ -22,6 +22,7 @@ import {
   type Estado,
   type Ficha,
   type Index,
+  type Lugar,
   type Pieza,
   type ZoneColor,
 } from './model';
@@ -541,4 +542,20 @@ export function totales(ix: Index) {
     unidades: ps.reduce((s, p) => s + p.qty, 0),
     fichas: new Set(ps.map((p) => p.f)).size,
   };
+}
+
+/** El árbol de lugares en orden, con su profundidad. */
+export function arbolLugares(ix: Index): { lugar: Lugar; depth: number }[] {
+  const out: { lugar: Lugar; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (parent: string, depth: number) => {
+    for (const l of ix.hijos.get(parent) ?? []) {
+      if (seen.has(l.id)) continue;
+      seen.add(l.id);
+      out.push({ lugar: l, depth });
+      walk(l.id, depth + 1);
+    }
+  };
+  walk('', 0);
+  return out;
 }
