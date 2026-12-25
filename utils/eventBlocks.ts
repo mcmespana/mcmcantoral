@@ -35,6 +35,15 @@ export function localDay(now: Date): string {
   return `${now.getFullYear()}-${m}-${d}`;
 }
 
+/** Lo que dura «el día» del evento pasada la medianoche (recogiendo). */
+const DAY_GRACE_MS = 6 * 3_600_000;
+
+/** ¿Ya pasó el día del evento? Sin fecha no se sabe: no. */
+export function eventIsPast(date: string | undefined, now: Date): boolean {
+  if (!date) return false;
+  return date < localDay(new Date(now.getTime() - DAY_GRACE_MS));
+}
+
 const DEFAULT_BLOCK_MINUTES = 60;
 
 export function blockSchedule(

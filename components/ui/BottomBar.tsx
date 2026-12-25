@@ -23,6 +23,7 @@
  */
 import React, { useState } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -167,7 +168,18 @@ export default function BottomBar({
         style,
       ]}
     >
-      <View style={[styles.bar, { maxWidth }]}>
+      <View
+        style={[
+          styles.bar,
+          { maxWidth },
+          // Fuera de iOS (allí el borde lo pone el vidrio) la cápsula es del
+          // color de las tarjetas: sin borde, encima de una lista no se veía.
+          Platform.OS !== 'ios' && {
+            borderWidth: 1,
+            borderColor: t.separator,
+          },
+        ]}
+      >
         {/* El vidrio es el FONDO de la cápsula (`GlassSurface` pinta con
             `absoluteFill`), no su contenedor: usado como contenedor, en iOS y
             Android la barra se estiraba al hueco del área segura y salía
