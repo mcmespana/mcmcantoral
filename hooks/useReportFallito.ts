@@ -28,20 +28,24 @@ export function useReportFallito(
     reportedRef.current = reportKey;
     (async () => {
       try {
-        await pushWithRetry('songs/fallitos', {
-          filename,
-          category: category ?? null,
-          title: title ?? null,
-          author: author ?? null,
-          message: songError.message,
-          line: songError.line,
-          column: songError.column,
-          lineText: songError.lineText,
-          reportedAt: new Date().toISOString(),
-          timestamp: Date.now(),
-          platform: Platform.OS,
-          status: 'syntax-error',
-        });
+        await pushWithRetry(
+          'songs/fallitos',
+          {
+            filename,
+            category: category ?? null,
+            title: title ?? null,
+            author: author ?? null,
+            message: songError.message,
+            line: songError.line,
+            column: songError.column,
+            lineText: songError.lineText,
+            reportedAt: new Date().toISOString(),
+            timestamp: Date.now(),
+            platform: Platform.OS,
+            status: 'syntax-error',
+          },
+          { sinPrisa: true },
+        );
       } catch (err) {
         logger.error('Error reportando canción con fallo a Firebase:', err);
       }

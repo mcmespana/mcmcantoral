@@ -24,6 +24,7 @@ import {
 } from '@/services/inventario';
 import {
   dateLabel,
+  rowState,
   type CategoryId,
   type ItemRef,
   type MaterialItem,
@@ -228,12 +229,15 @@ export type EstadoInstalacion = 'sin-montar' | 'montada' | 'recogida';
 
 /**
  * Montada: se ha cogido algo a la ida y no ha vuelto todo (lo que no tiene
- * marca de vuelta). Recogida: todo lo cogido tiene ya su marca de vuelta.
+ * marca de vuelta, o solo una nota). Recogida: todo lo cogido tiene ya su
+ * marca de vuelta.
  */
 export function estadoInstalacion(m: Montaje): EstadoInstalacion {
   const cogido = m.items.filter((it) => m.marks.ida[it.id]?.s === 'ok');
   if (!cogido.length) return 'sin-montar';
-  return cogido.some((it) => !m.marks.vuelta[it.id]) ? 'montada' : 'recogida';
+  return cogido.some((it) => rowState(m, 'vuelta', it.id) === 'pending')
+    ? 'montada'
+    : 'recogida';
 }
 
 /** «Iglesia › Coro», o nada si no tiene lugar (o ya no existe). */

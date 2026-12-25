@@ -181,6 +181,16 @@ describe('material', () => {
     ).toBe('1 sin volver');
   });
 
+  it('con algo a medias («3 de 4») no dice «Todo cogido»', () => {
+    const x = parseMontaje('x', {
+      items: { a: { name: 'Micro', units: 4 }, b: { name: 'Pie' } },
+      marks: { ida: { a: { s: 'ok', n: 3, at: 1 }, b: { s: 'ok', at: 1 } } },
+    });
+    const s = statsOf(x, 'ida');
+    expect(s).toMatchObject({ pending: 0, lost: 0, partial: 1 });
+    expect(summaryLine(s, 'ida')).toBe('1 a medias');
+  });
+
   it('por sitio, con lo que no aparece arriba, lo cogido a medias aparte y lo cogido al final', () => {
     const g = siteGroups(m(), 'ida');
     expect(g.map((x) => x.site)).toEqual(['Iglesia', 'Almacén']);

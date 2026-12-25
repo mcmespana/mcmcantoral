@@ -132,7 +132,7 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { mapeo, meta, actions, online, pending, ready } = useMapeo(id);
+  const { mapeo, meta, actions, online, synced, pending, ready } = useMapeo(id);
   const list = useMapeos();
   const montajes = useMontajes();
   const montajesEvento = montajes.active.filter((m) => m.kind !== 'fija');
@@ -230,8 +230,10 @@ function MapeoBody({ id, inicial }: { id: string; inicial?: Seccion_ }) {
     />
   );
 
-  if (!mapeo || !calc) {
-    const gone = ready && online && !meta;
+  // Borrado por otro: sus datos llegan vacíos (no «sin datos»), así que se
+  // mira el índice; si no, se quedaba abierto un mapeo en blanco.
+  const gone = ready && online && synced && !meta;
+  if (!mapeo || !calc || gone) {
     return (
       <View style={styles.center}>
         {screenOptions}

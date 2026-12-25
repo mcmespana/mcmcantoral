@@ -191,3 +191,49 @@ it('el historial de la cola se ve antes de llegar a Firebase', async () => {
   store.apply(r.changes);
   expect(store.pendingLog(r.piezaIds[0]).map((e) => e.k)).toEqual(['alta']);
 });
+
+it('al volver la red, no pisa lo que otra persona cambió después durante el corte', async () => {
+  const { store, fb } = makeStore();
+  // Como Firebase: sin conexión no llega nada, y al volver llega más tarde.
+  let online = false;
+  const cbs = new Set<(raw: unknown) => void>();
+  const avisar = (cb: (raw: unknown) => void) =>
+    setTimeout(() => {
+      const d = fb.data as { inventario?: unknown };
+      if (online && cbs.has(cb)) cb(d.inventario ?? null);
+    }, 0);
+  fb.remote.watch = (_path, cb) => {
+    cbs.add(cb);
+    avisar(cb);
+    return () => cbs.delete(cb);
+  };
+  const conectar = (c: boolean) => {
+    online = c;
+    fb.connect(c);
+    if (c) cbs.forEach(avisar);
+  };
+  await store.init();
+  conectar(true);
+  store.apply(alta(store.index(), XLR, ctx()).changes);
+  await new Promise((r) => setTimeout(r, 20));
+  const pieza = Object.keys(
+    (fb.data as { inventario: { piezas: object } }).inventario.piezas,
+  )[0];
+  cbs.forEach(avisar);
+  await flushAll();
+  expect(store.index().pieza.get(pieza)?.qty).toBe(12);
+  conectar(false);
+  const p = store.index().pieza.get(pieza)!;
+  store.apply([putPieza({ ...p, qty: 5, u: 5000 })]);
+  // Otro móvil, más tarde.
+  fb.data = setIn(fb.data, ['inventario', 'piezas', pieza], {
+    ...(fb.data as { inventario: { piezas: Record<string, object> } })
+      .inventario.piezas[pieza],
+    qty: 9,
+    u: 9000,
+  });
+  conectar(true);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(store.getState().pending).toBe(0);
+  expect(store.index().pieza.get(pieza)?.qty).toBe(9);
+});

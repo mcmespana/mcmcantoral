@@ -294,6 +294,10 @@ export function MaterialCounts({
           <Text style={parts.countNum}>{stats.pending}</Text>{' '}
           {ida ? 'por coger' : 'por recoger'}
         </Text>
+      ) : stats.partial ? (
+        <Text style={[base, { color: t.text }]}>
+          <Text style={parts.countNum}>{stats.partial}</Text> a medias
+        </Text>
       ) : (
         <Text style={[base, parts.countNum, { color: t.success }]}>
           {ida ? 'Todo cogido' : 'Todo recogido'}

@@ -181,6 +181,88 @@ describe('almacén', () => {
   });
 });
 
+describe('almacén, tras un corte de red', () => {
+  /** Como Firebase: primero avisa de la conexión y los datos llegan luego. */
+  function conCorte(cerrar: boolean) {
+    let datos: unknown = {
+      sec: { s1: { t: 'Banco F', k: 'entradas', o: 1 } },
+      can: { c1: { s: 's1', o: 1, origen: 'Voz', mesa: 'IP1' } },
+    };
+    let connCb: ((c: boolean) => void) | null = null;
+    let online = false;
+    const docs = new Set<(raw: unknown) => void>();
+    const store = new MapeoStore({
+      files: memoryFiles(),
+      now: () => 900,
+      remote: {
+        watchIndex: () => () => {},
+        watchDoc(_id, cb) {
+          docs.add(cb);
+          setTimeout(() => online && docs.has(cb) && cb(datos), 0);
+          return () => docs.delete(cb);
+        },
+        watchConnected(cb) {
+          connCb = cb;
+          cb(false);
+          return () => {};
+        },
+        async write(updates) {
+          for (const [k, v] of Object.entries(updates)) {
+            const [scope, , ...path] = k.split('/');
+            if (scope === 'datos') datos = setIn(datos, path, v);
+          }
+          docs.forEach((cb) => cb(datos));
+        },
+      },
+    });
+    const conectar = (c: boolean) => {
+      online = c;
+      connCb?.(c);
+    };
+    const espera = () => new Promise((r) => setTimeout(r, 15));
+    return {
+      store,
+      conectar,
+      espera,
+      async correr() {
+        await store.init();
+        conectar(true);
+        const off = store.open('m');
+        await espera();
+        conectar(false);
+        store.apply([marcar('m', 'c1', 'con', 200, 'DP')]);
+        if (cerrar) off();
+      },
+      otro: (v: unknown) => (datos = setIn(datos, ['est', 'c1'], v)),
+      estado: () => parseMapeo('m', datos).estado.c1?.s,
+    };
+  }
+
+  it.each([false, true])(
+    'no pisa lo que otro marcó después (cerrado: %s)',
+    async (cerrar) => {
+      const x = conCorte(cerrar);
+      await x.correr();
+      x.otro({ s: 'falla', at: 500 });
+      x.conectar(true);
+      await x.espera();
+      expect(x.estado()).toBe('falla');
+      expect(x.store.getState().pending).toBe(0);
+    },
+  );
+
+  it('lo mandado con el mapeo cerrado sigue marcado al abrirlo sin red', async () => {
+    const x = conCorte(true);
+    await x.correr();
+    x.conectar(true);
+    await x.espera();
+    expect(x.estado()).toBe('con');
+    x.conectar(false);
+    x.store.open('m');
+    expect(x.store.mapeo('m')?.estado.c1?.s).toBe('con');
+  });
+});
+
 describe('la IA, compartida', () => {
   it('pedida: «pidiendo» para todos; colgada demasiado, cuenta como error', () => {
     let raw: unknown = {};

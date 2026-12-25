@@ -11,6 +11,18 @@
   las partituras lo cuenta. Transportar ya iba bien; ahora hay un test que lo vigila.
 - Solo JS.
 
+## 2026-12-25 17:10 — Caza de bugs (3): material y montaje sin red
+
+- **Al volver la red, lo marcado sin cobertura pisaba lo que otra persona había marcado después** (montajes, mapeos e inventario): la cola se
+  mandaba con la copia de antes del corte. Ahora se pide antes la del servidor (hasta 10 s). Tampoco se borra ya el % de la lista ni sale sin
+  marcar lo mandado al abrirlo otra vez sin red (`services/{montaje,mapeo,inventario}/store.ts`).
+- **Si otra persona borra el montaje o el mapeo que tienes abierto**, se dice, en vez de quedarse en blanco.
+- **Una nota en algo sin recoger** ya no cuenta como recogido, y con cosas cogidas en parte pone «1 a medias» y no «Todo cogido».
+- **Reimportar un mapeo con dos canales del mismo nombre**: cada uno conserva su estado.
+- **«Avisar de un error» y «Sugerir canción» sin red** lo dicen al momento en vez de quedarse en «Enviando…» (`services/firebaseWrites.ts`).
+- «Guardar como playlist nueva» de madrugada ya no lleva la fecha de ayer.
+- Solo JS.
+
 ## 2026-12-25 16:10 — Caza de bugs (2): la misma canción dos veces, y los apuntes
 
 - **Una canción que abre y cierra un bloque** ya es dos en todas partes (`turnOf` e `indexOfTurn`, `utils/atrilList.ts`): el Atril enseñaba y

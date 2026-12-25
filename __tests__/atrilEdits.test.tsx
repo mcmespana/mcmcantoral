@@ -9,6 +9,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAtrilEdits } from '@/components/song-detail/useAtrilEdits';
+import * as repertorioMeta from '@/utils/repertorioMeta';
 import { useLiveListSync } from '@/hooks/useLiveListSync';
 import {
   isSong,
@@ -69,10 +70,12 @@ function useAtril({
   master,
   files = ['a', 'b', 'c'],
   at = 0,
+  fromSelection = true,
 }: {
   master: boolean;
   files?: string[];
   at?: number;
+  fromSelection?: boolean;
 }) {
   const [route, setRoute] = useState({
     list: files.map(song) as SongNavItem[],
@@ -108,7 +111,7 @@ function useAtril({
     list: route.list,
     pos: { current: route.at, anchor: -1 },
     currentSong: route.list[route.at] ?? route.list[0],
-    fromSelection: true,
+    fromSelection,
     listIsLive:
       items?.map((i) => i.filename).join() ===
       route.list.map((i) => i.filename).join(),
@@ -263,4 +266,27 @@ describe('la que abre y cierra un bloque (dos veces en la lista)', () => {
     expect(names(atril.now().list)).toBe('a b c a x');
     expect(atril.now().at).toBe(3);
   });
+});
+
+it('una categoría guardada de madrugada lleva la fecha de aquí, no la de UTC', async () => {
+  const { result } = await renderHook(() =>
+    useAtril({ master: false, fromSelection: false }),
+  );
+  // 00:30 del 20 en España: en UTC aún es el 19.
+  const spies = [
+    jest
+      .spyOn(Date.prototype, 'toISOString')
+      .mockReturnValue('2026-12-19T23:30:00.000Z'),
+    jest.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2026),
+    jest.spyOn(Date.prototype, 'getMonth').mockReturnValue(11),
+    jest.spyOn(Date.prototype, 'getDate').mockReturnValue(20),
+  ];
+  // `shortDate` lee el día con estos mismos métodos: se mira el que recibe.
+  const pedida = jest.spyOn(repertorioMeta, 'shortDate');
+  try {
+    await act(async () => result.current.saveCopy());
+    expect(pedida).toHaveBeenCalledWith('2026-12-20');
+  } finally {
+    [...spies, pedida].forEach((x) => x.mockRestore());
+  }
 });

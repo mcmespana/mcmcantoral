@@ -70,6 +70,9 @@ export class InventarioStore {
   private initPromise: Promise<void> | null = null;
   private docRaw: unknown = null;
   private queue: InvOp[] = [];
+  /** ¿Ha llegado la copia del servidor desde que hay conexión? */
+  private alDia = false;
+  private dejarDeOir: (() => void) | null = null;
   private flushing = false;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private seq = 0;
@@ -125,14 +128,39 @@ export class InventarioStore {
       logger.warn('[inventario] copia local ilegible', e);
     }
     this.bump({ ready: true, loaded });
-    remote.watch('inventario', (raw) => {
-      this.docRaw = raw;
-      this.save(DOC, raw);
-      this.bump({ loaded: true });
-    });
+    this.escuchar();
     remote.watchConnected((online) => {
+      // Lo que otros hicieron mientras no había red aún no ha llegado.
+      this.alDia = false;
       this.bump({ online });
       if (online) void this.flush();
+    });
+  }
+
+  private escuchar(alLlegar?: () => void) {
+    this.dejarDeOir?.();
+    this.dejarDeOir = this.deps.remote.watch('inventario', (raw) => {
+      this.docRaw = raw;
+      this.alDia = this.state.online;
+      this.save(DOC, raw);
+      this.bump({ loaded: true });
+      alLlegar?.();
+    });
+  }
+
+  /**
+   * Al volver la red, la copia es la de antes del corte: con ella no se sabe
+   * si otro ha cambiado algo después (`stale`). Volver a escuchar la pide de
+   * nuevo, como en `services/montaje/store.ts`; si no contesta en `retryMs`,
+   * se sigue sin ella.
+   */
+  private refrescar(): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, this.deps.retryMs);
+      this.escuchar(() => {
+        clearTimeout(timer);
+        resolve();
+      });
     });
   }
 
@@ -220,6 +248,11 @@ export class InventarioStore {
     if (this.retry) {
       clearTimeout(this.retry);
       this.retry = null;
+    }
+    if (!this.alDia) await this.refrescar();
+    if (!this.state.online) {
+      this.flushing = false;
+      return;
     }
     const batch = [...this.queue];
     const updates: Record<string, unknown> = {};
