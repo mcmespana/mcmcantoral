@@ -784,8 +784,12 @@ function SongDetailBody({
     // también soltar quieto tras pasar el umbral (velocidad 0): la letra está
     // desplazada y tiene que salir, no quedarse a medias para la siguiente.
     const dragged = velocity !== 0 || Math.abs(slideAnim.get()) > 1;
+    // La misma canción otra vez (la que abre y cierra): la hoja no se recarga y
+    // no avisará de que está lista, así que no se apaga.
+    const sameSheet = params.filename === filename;
     if (!dragged) {
-      sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
+      if (!sameSheet)
+        sheetOpacity.set(withTiming(0, { duration: SHEET_FADE_OUT_MS }));
       swap();
       return;
     }
@@ -801,7 +805,7 @@ function SongDetailBody({
     );
     clearTimeout(swapTimer.current);
     swapTimer.current = setTimeout(() => {
-      sheetOpacity.set(0);
+      if (!sameSheet) sheetOpacity.set(0);
       slideAnim.set(0);
       swap();
     }, SWIPE_OUT_MS);
