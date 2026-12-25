@@ -13,6 +13,7 @@ import { useLive } from '@/contexts/LiveContext';
 import { useRepertorios } from '@/hooks/useRepertorios';
 import { useOpenRepertorio } from '@/hooks/useOpenRepertorio';
 import { isSong } from '@/services/repertorios';
+import { indexOfTurn, turnOf } from '@/utils/atrilList';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { songRouteParams } from '@/utils/songNavList';
 import { remoteSongRouteParams } from '@/utils/liveNowPlaying';
@@ -45,7 +46,11 @@ export function useOpenLiveNow(): { canOpen: boolean; open: () => void } {
       (r) => r.id === state.repertorio.id,
     );
     const at = rep
-      ? rep.items.filter(isSong).findIndex((s) => s.filename === song.filename)
+      ? indexOfTurn(
+          rep.items.filter(isSong),
+          song.filename,
+          turnOf(state.repertorio.items, state.index),
+        )
       : -1;
     if (rep && at >= 0) return openRep(rep, at);
     openCantoral(

@@ -672,6 +672,7 @@ function SongDetailBody({
         },
         { transpose, capoOverride, screen: 'detail', parts },
       ),
+      turn,
     );
 
   // (la navegación del esclavo la lleva `useChoirFollower`, en
@@ -875,7 +876,7 @@ function SongDetailBody({
     songKey: filename,
   });
   // Coro - LÍDER: al abrir otra canción, o si cambia su letra.
-  useLiveSongPublish({ filename, content }, () => publishToChoir());
+  useLiveSongPublish({ filename, content, turn }, () => publishToChoir());
   useSongKeyboard({
     disabled: keysOff,
     paged,
