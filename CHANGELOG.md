@@ -4,6 +4,11 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 23:30 — Ordenar canciones no pierde lo movido
+
+- Volver a tocar la categoría ya elegida deshacía, sin avisar, lo movido sin guardar (`screens/SongReorderScreen.tsx`). También en MCM App.
+- Solo JS.
+
 ## 2026-12-25 22:07 — Limpieza: fuera lo que ya nadie usaba
 
 - **`hooks/useFirebaseData.ts` borrado**: ninguna pantalla lo usaba desde que las canciones salen del catálogo (`services/catalog/`).
