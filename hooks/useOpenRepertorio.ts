@@ -14,7 +14,7 @@ import { h } from '@/utils/haptics';
 export function useOpenRepertorio() {
   const reps = useRepertorios();
   return useCallback(
-    (rep: Repertorio, fromSong = 0) => {
+    (rep: Repertorio, fromSong?: number) => {
       const active = reps.activate(rep);
       const songs = active.items.filter(isSong);
       const list = songs
@@ -28,7 +28,10 @@ export function useOpenRepertorio() {
             : null;
         })
         .filter((x): x is NonNullable<typeof x> => !!x);
-      const first = songs[fromSong];
+      // Empezar (sin decir por cuál) va a la primera que está en este cantoral.
+      const at =
+        fromSong ?? songs.findIndex((s) => s.filename === list[0]?.filename);
+      const first = songs[at];
       if (!first || !list.length) return;
       h.tap();
       openCantoral(
@@ -40,7 +43,7 @@ export function useOpenRepertorio() {
           // y por vez: la que cierra puede ser la misma que abre.
           currentIndex: Math.max(
             0,
-            indexOfTurn(list, first.filename, turnOf(songs, fromSong)),
+            indexOfTurn(list, first.filename, turnOf(songs, at)),
           ),
           source: 'selection',
           firebaseCategory: first.category || undefined,
