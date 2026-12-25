@@ -54,13 +54,6 @@ export interface SongRouteParams {
   firebaseCategory?: string;
 }
 
-/** Params de la pantalla completa: los del detalle + el tono con que se veía. */
-export interface SongFullscreenRouteParams extends SongRouteParams {
-  transpose?: string;
-  /** Cejilla cambiada; sin valor = la de la canción. */
-  capoOverride?: string;
-}
-
 /**
  * Cuántas listas se recuerdan. Cada vez que se abre una canción desde una
  * lista distinta se guarda una; con este tope, una pantalla muy al fondo del

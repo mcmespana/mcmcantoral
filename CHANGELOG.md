@@ -4,6 +4,30 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:01 — Editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
+## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
+
+- «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
+  sin sacarte de la canción. La píldora se esconde sola y vuelve al tocar (a
+  quien dirige un directo no se le esconde); lleva **▶ desplazar la letra
+  sola**, con − y + para la velocidad mientras corre, y **páginas o scroll**. En iPad y
+  escritorio, **canción entera o letra grande** (×1,6, para proyectar). El ▶ no sale si la canción cabe entera.
+- **Web, para proyectar**: entrar en «Solo la letra» pone el navegador a
+  pantalla completa y esconde el cursor; Esc sale de todo y la F alterna.
+- El ajuste guardado «Pantalla completa en páginas» pasa a `readerPaging`. Los
+  enlaces a `/cancionero/pantalla-completa` abren la canción en «Solo la
+  letra».
+- El desplazamiento automático corre dentro de la hoja en las tres
+  plataformas (`utils/readerScript.ts`).
+
 ## 2026-12-25 11:12 — Caza de bugs (1): listas, wifi del coro y tonos raros
 
 - **Abrir la app con un archivo `.mcm` borraba las listas del aparato**: la nueva se guardaba antes de haber leído el disco y el índice

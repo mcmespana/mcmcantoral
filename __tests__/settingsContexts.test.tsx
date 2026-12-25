@@ -58,7 +58,7 @@ describe('SettingsContext (ajustes del cantoral)', () => {
       chorusStyle: 'negrita',
       chorusLabel: true,
       airy: false,
-      pagedFullscreen: false,
+      readerPaging: 'auto',
       songMap: false,
       sheetColumns: 0,
       readerMode: false,
@@ -143,6 +143,15 @@ describe('SettingsContext (ajustes del cantoral)', () => {
     const s = migrateSongSettings({ notation: 'EN' });
     expect(s.compactView).toBe(false);
     expect(s.verseNumbers).toBe(true);
+  });
+
+  it('«Pantalla completa en páginas» pasa a las páginas de «Solo la letra»', () => {
+    const s = migrateSongSettings({ pagedFullscreen: true });
+    expect(s.readerPaging).toBe('pages');
+    expect(s).not.toHaveProperty('pagedFullscreen');
+    expect(migrateSongSettings({ pagedFullscreen: false }).readerPaging).toBe(
+      'auto',
+    );
   });
 
   it('fuera del provider devuelve defaults en vez de reventar (SSG)', async () => {

@@ -173,15 +173,14 @@ describe('Barra del Atril: orden y qué va en «⋯» (usuario, 05/12/2026)', ()
     ]);
   });
 
-  it('acordes y pantalla completa, en «⋯», no en la barra', () => {
+  it('los acordes, en «⋯», no en la barra; «Pantalla completa» ya no está', () => {
     expect(keys).not.toContain('chords');
-    expect(keys).not.toContain('fullscreen');
     const menu = src.slice(
       src.indexOf('menuContainer,'),
       src.indexOf('<BottomBar'),
     );
     expect(menu).toMatch(/Ocultar acordes/);
-    expect(menu).toMatch(/Pantalla completa/);
+    expect(src).not.toMatch(/Pantalla completa/);
     expect(menu).not.toMatch(/Solo la letra/);
   });
 

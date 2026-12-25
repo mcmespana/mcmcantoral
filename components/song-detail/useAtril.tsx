@@ -25,6 +25,7 @@ import React, {
   useEffect,
   useEffectEvent,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Platform } from 'react-native';
@@ -32,7 +33,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import type { BottomBarItem } from '@/components/ui/BottomBar';
 import SetlistPanel from '@/components/song-detail/SetlistPanel';
-import ReaderPill from '@/components/song-detail/ReaderPill';
+import ReaderPill, {
+  type PagingButton,
+  type ReaderPillHandle,
+} from '@/components/song-detail/ReaderPill';
+import { useAutoScroller } from '@/hooks/useAutoScroller';
 import AtrilWorkspace, {
   PageBadge,
 } from '@/components/song-detail/AtrilWorkspace';
@@ -455,6 +460,28 @@ export function useAtril({
   // Deslizar, las flechas y el pedal pasan página; en el borde, canción.
   const [pages, setPages] = useState({ page: 0, count: 1 });
   const paged = pages.count > 1;
+  // «Solo la letra»: la píldora que vuelve al tocar y la letra que se
+  // desplaza sola. En ancho se elige entre la canción entera (columnas y
+  // páginas) y la letra grande con scroll, para proyectar; en el móvil,
+  // entre scroll y páginas, si hay algo que repartir.
+  const pillRef = useRef<ReaderPillHandle>(null);
+  const scroller = useAutoScroller(readerMode);
+  const wideSheet = layout.isWide && !layout.isShort;
+  const big = wideSheet && settings.readerPaging === 'scroll';
+  const pagingButton: PagingButton | undefined = wideSheet
+    ? {
+        icon: big ? 'view-column' : 'format-size',
+        label: big ? 'Canción entera' : 'Letra grande',
+        onPress: () => setSettings({ readerPaging: big ? 'auto' : 'scroll' }),
+      }
+    : paged || scroller.canScroll
+      ? {
+          icon: paged ? 'swap-vert' : 'auto-stories',
+          label: paged ? 'Ver con scroll' : 'Ver en páginas',
+          onPress: () =>
+            setSettings({ readerPaging: paged ? 'scroll' : 'pages' }),
+        }
+      : undefined;
   const onSheetMessage = (data: unknown) => {
     const d = data as {
       type?: string;
@@ -462,6 +489,11 @@ export function useAtril({
       count?: number;
       dir?: number;
     } | null;
+    if (d?.type === 'sheet-touch') {
+      pillRef.current?.poke();
+      return true;
+    }
+    if (scroller.onMessage(data)) return true;
     if (d?.type === 'sheet-pages') {
       const page = d.page ?? 0;
       const count = d.count ?? 1;
@@ -699,11 +731,20 @@ export function useAtril({
       </AtrilWorkspace>
       {readerMode ? (
         <ReaderPill
+          ref={pillRef}
+          keep={isMaster}
+          scroller={scroller}
+          paging={pagingButton}
           onShowMenus={state.exitReaderMode}
           onPrev={hasPrevSong ? onPrev : undefined}
           onNext={hasNextSong ? onNext : undefined}
           nextTitle={layout.isWide && hasNextSong ? nextSongTitle : undefined}
-          pageLabel={paged ? `${pages.page + 1} / ${pages.count}` : undefined}
+          // A una columna el número lo pinta la propia hoja (abajo, en medio).
+          pageLabel={
+            paged && wideSheet
+              ? `${pages.page + 1} / ${pages.count}`
+              : undefined
+          }
           live={live.role !== 'off'}
           nav={hasPrevSong || hasNextSong}
         />
@@ -731,6 +772,8 @@ export function useAtril({
     /** El buscador está abierto (el teclado y el pedal, quietos). */
     pickerOpen,
     paged,
+    /** «Solo la letra»: el desplazamiento automático (para la hoja). */
+    scroller,
     onSheetMessage,
     barLeading,
     barTrailing,

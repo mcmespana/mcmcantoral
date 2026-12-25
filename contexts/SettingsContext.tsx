@@ -36,10 +36,11 @@ export interface SongSettings {
   /** Más hueco entre líneas y entre bloques. */
   airy: boolean;
   /**
-   * Modo atril: la pantalla completa en páginas (toque en el borde o pedal)
-   * en vez de scroll.
+   * «Solo la letra»: en páginas (toque en el borde o pedal) o con scroll.
+   * `auto`: páginas en pantallas anchas si no cabe; en el móvil, scroll.
+   * En ancho, `scroll` es «Letra grande» (×1,6, para proyectar).
    */
-  pagedFullscreen: boolean;
+  readerPaging: 'auto' | 'pages' | 'scroll';
   /** Mapa de la canción («1 · E · 2 · E×2») encima de la letra. */
   songMap: boolean;
   /**
@@ -126,7 +127,7 @@ const defaultSettings: SongSettings = {
   chorusStyle: 'negrita',
   chorusLabel: true,
   airy: false,
-  pagedFullscreen: false,
+  readerPaging: 'auto',
   songMap: false,
   sheetColumns: 0,
   readerMode: false,
@@ -150,11 +151,17 @@ const defaultSettings: SongSettings = {
  *   ya no se toca. La «Sans-Serif» vieja (Helvetica) es la del sistema.
  */
 export function migrateSongSettings(
-  stored: Partial<SongSettings> | null | undefined,
+  stored:
+    | (Partial<SongSettings> & { pagedFullscreen?: boolean })
+    | null
+    | undefined,
 ): SongSettings {
+  // «Pantalla completa en páginas» (hasta el 25/12/2026) → `readerPaging`.
+  const { pagedFullscreen, ...rest } = stored ?? {};
   const merged: SongSettings = {
     ...defaultSettings,
-    ...(stored ?? {}),
+    ...(pagedFullscreen ? { readerPaging: 'pages' as const } : {}),
+    ...rest,
     fontSize: stored?.fontSize || defaultSettings.fontSize,
   };
   if ((stored?.fontVersion ?? 0) < FONT_VERSION) {
