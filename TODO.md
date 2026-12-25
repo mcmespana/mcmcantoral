@@ -29,7 +29,8 @@
       desde el 25/12; falta verlo con la IA de verdad.
 - [ ] **Repaso a fondo de Alta y Revisar** (área técnica) en otra sesión: el
       repaso del 15/12 solo pasó por encima (son las pantallas más largas).
-- [ ] **Unificar «Solo la letra» y «Pantalla completa»** (visto bueno del
+- [x] **Unificar «Solo la letra» y «Pantalla completa»** (hecho el
+      25/12/2026; falta probarlo en el iPad) (visto bueno del
       usuario, 15/12; le gusta mucho «Solo la letra»: esconde los menús y
       todo sigue igual). Propuesta: un solo modo dentro del Atril, «Solo la
       letra», que se queda con lo bueno de la pantalla completa sin sacarte
@@ -254,8 +255,8 @@
       (`DEFAULT_LIVE_PRESETS`); con el editor, cada evento tendría los suyos
       (`livePresets` en `songs/cantoralConfig`), editables desde el área de
       admin del Cantoral. Propón hacerlo ahí (encaja con lo de arriba).
-- [ ] **E2. «Pantalla completa» vs «Solo la letra»**: el usuario lo quiere
-      **debatir en breve** (ver «Aparcado»). Llévale la propuesta, no lo hagas.
+- [x] **E2. «Pantalla completa» vs «Solo la letra»**: fundidas en «Solo la
+      letra» (25/12/2026).
 
 ### Más adelante (el usuario lo dijo: no ahora)
 
@@ -397,8 +398,7 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       usuario (4/12), sencilla: al **unirse a un directo**, si no ha dicho
       qué toca, se le pregunta; si **canta** → letra en grande y **acordes
       ocultos por defecto** (los puede enseñar). Quien toca ve lo suyo (p.
-      ej. el violín, su partitura) sin más lío. De paso, ¿se funden las dos
-      vistas en una?
+      ej. el violín, su partitura) sin más lío. (Las dos vistas ya son una.)
 - [ ] **QR con `ip:puerto`** para entrar por la wifi cuando Bonjour falla
       (`04` §5.1). No corre prisa.
 - [ ] Pasar las **skills de diseño** externas que ya se usaron en otros

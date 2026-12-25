@@ -35,6 +35,8 @@ import type { VoicingScopeProps } from '@/components/song-sheet/VoicingScope';
 import ReportBugsModal from './ReportBugsModal';
 import AdminCodeSheet from '@/components/AdminCodeSheet';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
+import { openSongInWebEditor } from '@/utils/webEditor';
+import { logger } from '@/utils/logger';
 import { catalogCategory } from '@/services/catalog/titles';
 import { useSaveKeyToCantoral } from '@/hooks/useSaveKeyToCantoral';
 import { useColorScheme } from '@/hooks/useColorScheme';
@@ -80,7 +82,6 @@ interface SongControlsProps {
   onSetFontSize: (sizeEm: number) => void;
   onSetFontFamily: (fontFamily: string) => void;
   onToggleNotation: () => void;
-  onNavigateToFullscreen: () => void;
   onCopyLyrics: () => void;
   /** Los apuntes de la canción (✎, `05`): capas y lista. */
   onOpenNotes?: () => void;
@@ -211,7 +212,6 @@ const SongControls: React.FC<SongControlsProps> = ({
   onSetFontSize,
   onSetFontFamily,
   onToggleNotation,
-  onNavigateToFullscreen,
   onCopyLyrics,
   onOpenNotes,
   notesCount = 0,
@@ -252,6 +252,11 @@ const SongControls: React.FC<SongControlsProps> = ({
     openCantoral('SongEditor', {
       filename: songFilename,
       firebaseCategory: editCategory,
+    });
+  const openWebEditor = (category: string, filename: string) =>
+    openSongInWebEditor(category, filename).catch((e) => {
+      logger.warn('editor web: no se abre', e);
+      toast.show({ variant: 'danger', label: 'No se ha podido abrir la web' });
     });
   const saveKey = useSaveKeyToCantoral(
     {
@@ -515,15 +520,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                   isActive={!arrangementsVisible}
                 />
               )}
-              <ActionButton
-                icon="fullscreen"
-                label="Pantalla completa"
-                onPress={() => {
-                  setMenuOpen(false);
-                  onNavigateToFullscreen();
-                }}
-              />
-
               {/* El afinador, en hoja encima de la canción. */}
               {tunerInMenu ? (
                 <ActionButton
@@ -590,6 +586,18 @@ const SongControls: React.FC<SongControlsProps> = ({
                     setMenuOpen(false);
                     if (isAdmin) openEditor();
                     else setAskCode(true);
+                  }}
+                />
+              )}
+              {(isAdmin || lapsed) && !!songFilename && !!editCategory && (
+                // Sin pedir el código aunque haya caducado: allí se entra con
+                // usuario propio.
+                <ActionButton
+                  icon="open-in-new"
+                  label="Editar en la web"
+                  onPress={() => {
+                    setMenuOpen(false);
+                    void openWebEditor(editCategory, songFilename);
                   }}
                 />
               )}

@@ -107,7 +107,7 @@ export default function CancioneroLayout() {
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.SongFullscreen}
-              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+              options={{ headerShown: false, animation: 'none' }}
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.SelectedSongs}
@@ -273,6 +273,7 @@ function useChoirFollower() {
     if (handledRef.current === remoteKey) return;
     handledRef.current = remoteKey;
     const slug = lastSegment(pathname);
+    // El puente de enlaces viejos: está a punto de abrir su canción.
     if (slug === CANTORAL_SLUGS.SongFullscreen) return;
     if (slug === CANTORAL_SLUGS.SongDetail && openFilename === remote.filename)
       return;

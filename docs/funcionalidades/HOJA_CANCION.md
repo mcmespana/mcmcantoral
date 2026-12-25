@@ -138,7 +138,7 @@ elegir la monoespaciada se la queda.
   `chorusLabel` quita la etiqueta.
 - **iPad**: en columnas, `auto-compact` pliega las repeticiones; si girando
   cabría entera, `.rot-hint` lo avisa.
-- **Modo atril** (`pagedFullscreen`, pantalla completa nativa): columnas de
+- **Modo atril** (`paged`; `readerPaging` en «Solo la letra»): columnas de
   la altura de la pantalla en páginas; toque (tercio izquierdo = atrás),
   deslizar o teclas (flechas, AvPág/RePág, espacio, Intro: lo que mandan los
   pedales). `__SONG_LAYOUT__.page(±1)`.
@@ -172,42 +172,33 @@ un móvil o un iPad, también al lado del editor Raw mientras se escribe.
   (letra de solo espacios) salían como un «1» con los acordes amontonados,
   porque Alpine toma por número una cadena como `"   "` en un `x-for`.
 
-## Pantalla completa (2026-10-10)
+## «Solo la letra» (fundida con la pantalla completa, 2026-12-25)
 
-`screens/SongFullscreenScreen.tsx`; qué canción y con qué tono, en
-`utils/fullscreenSong.ts` (puro, con tests).
+Un solo modo, dentro del Atril (`readerMode`): fuera cabecera, barra y
+paneles. En MCM App sigue habiendo una pantalla completa aparte; aquí
+`/cancionero/pantalla-completa` es solo un puente de enlaces viejos.
 
-- **Se entra** con el botón ⛶ de la cabecera de la canción (antes solo desde
-  el menú «⋯») y se sale con la ✕ o Esc (teclado, también con el foco en la
-  letra). En web, **F** pone o quita la pantalla completa **del navegador**
-  (sin barra de direcciones, para el proyector); con ella puesta, el Esc se lo
-  queda el navegador y al salir se cierra la presentación igual
-  (`hooks/useBrowserFullscreen.ts`). Sin la API (Safari de iPhone), F cierra.
-- **Mismo tono y cejilla** con los que se estaba viendo: antes volvía siempre
-  al original. Y la letra viva (los arreglos recién añadidos por el admin).
-- **Pasar de canción** sin salir: botones ‹ 3 / 8 › abajo a la izquierda,
-  deslizar en horizontal, flechas ← →, y en modo atril pasar de la última
-  página (toque, deslizar o pedal) lleva a la siguiente canción. La hoja lo
-  avisa con el mensaje `{ type: 'sheet-nav', dir }`. Al cerrar, el detalle se
-  queda en la canción a la que se haya llegado (`popTo`).
-- **Coro**: quien escucha sigue la canción del líder sin salir de la pantalla
-  completa (aviso «Siguiendo al coro»); el líder publica la canción a la que
-  pase (`screen: 'fullscreen'`).
-- **Web**: la canción va en un iframe (como en el detalle), así que corre la
-  maquetación y también hay modo atril con teclado o pedal. La hoja recibe el
-  foco al entrar, así que el pedal pasa página **sin hacer clic antes**, y con
-  los controles escondidos también se esconde el **cursor**. Las teclas que
-  se pulsan con el foco en la hoja se reenvían a los atajos de la pantalla
-  (ver «Teclado del iframe»).
-- **Pantalla siempre encendida** (`hooks/useKeepAwakeWhileFocused.ts`): en el
-  detalle y en la pantalla completa, por foco y no por montaje.
-- **Los controles se apagan solos** (`hooks/useImmersiveChrome.ts`): a los
-  3,5 s sin tocar nada se desvanecen (‹ › , atril, play) y la ✕ se queda
-  atenuada; vuelven con cualquier toque, tecla, rueda o movimiento del ratón.
-  Dentro de la hoja, el documento de pantalla completa lleva `FS_TOUCH_JS`,
-  que avisa con `{ type: 'sheet-touch' }`. En modo atril el toque también
-  pasa página (es su gesto). Con lector de pantalla no se esconden nunca;
-  en web no se pregunta, porque react-native-web contesta siempre que sí.
+- **La píldora** (`components/song-detail/ReaderPill.tsx`): ‹ ›, páginas o
+  scroll, ▶ y los menús. Se esconde sola a los 3,5 s
+  (`hooks/useImmersiveChrome.ts`) y vuelve con cualquier toque, tecla o
+  movimiento del ratón. **A quien dirige un directo no se le esconde**: es su
+  mando. Escondida, en el iPad se queda el número de página.
+- **▶ Desplazar la letra sola**: el movimiento corre dentro de la hoja
+  (`utils/readerScript.ts`), igual en las tres plataformas; la pantalla solo
+  manda la velocidad (`hooks/useAutoScroller.ts`, de 1 a 5, se recuerda). En
+  marcha salen − y +; tocar la hoja lo para. **No hay ▶ si no hay nada que
+  desplazar** (la hoja lo avisa con `sheet-scroll`).
+- **Cómo se reparte** (`readerPaging`, solo en «Solo la letra»; se recuerda).
+  En pantallas anchas, un botón cambia entre la **canción entera** (columnas
+  y páginas) y la **letra grande** (una columna, ×1,6, con scroll y ▶: para
+  proyectar). En el móvil, entre scroll y páginas.
+- **Web**: al entrar pide la pantalla completa **del navegador** (proyector) y
+  al salir la quita; Esc sale de las dos (`hooks/useBrowserFullscreen.ts`).
+  **F** entra, y dentro pone o quita solo la del navegador; **M**, los menús
+  sin tocar el navegador. Espacio: ▶ / ⏸; ↑ ↓, la velocidad. En páginas, ↓,
+  espacio y AvPág pasan página. El cursor se esconde con la píldora.
+- **Pantalla siempre encendida** (`hooks/useKeepAwakeWhileFocused.ts`), por
+  foco y no por montaje.
 - Arreglado de paso: el `{arr:}` multiplicaba dos veces el tamaño de la letra
   y, en pantalla completa o con la letra grande, salía más grande que ella.
 

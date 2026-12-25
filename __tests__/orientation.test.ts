@@ -83,11 +83,8 @@ describe('configuración del giro', () => {
     expect(plugin?.[1]).toEqual({ initialOrientation: 'PORTRAIT_UP' });
   });
 
-  it('la canción, su pantalla completa y el mando piden girar', () => {
+  it('la canción y el mando piden girar', () => {
     expect(read('screens/SongDetailScreen.tsx')).toMatch(
-      /useAllowRotation\(\)/,
-    );
-    expect(read('app/cancionero/pantalla-completa.tsx')).toMatch(
       /useAllowRotation\(\)/,
     );
     expect(read('components/live/LiveMando.tsx')).toMatch(/allowRotation\(\)/);

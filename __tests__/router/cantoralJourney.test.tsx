@@ -1,6 +1,6 @@
 /**
  * El recorrido del Cantoral con el router de verdad (Expo 58):
- * categorías → lista → canción → pantalla completa → (siguiente) → cerrar →
+ * categorías → lista → canción → «Solo la letra» → (siguiente) → menús →
  * atrás → atrás.
  *
  * El Cantoral fue la última pestaña en dejar su navegador montado a mano
@@ -10,9 +10,9 @@
  *   · que los params de ruta sean TEXTO (una canción entera o la lista por
  *     URL no sobreviven: la letra y la lista van por `utils/songNavList`);
  *   · que el detalle encuentre la canción por `filename` y su lista;
- *   · que cerrar la pantalla completa tras pasar de canción deje el detalle en
- *     la canción a la que se llegó (`router.dismissTo`), y que «atrás» deshaga
- *     el camino pantalla a pantalla.
+ *   · que pasar de canción en «Solo la letra» no apile pantallas, y que
+ *     «atrás» deshaga el camino pantalla a pantalla;
+ *   · que un enlace viejo a la pantalla completa abra la canción.
  */
 /* eslint-disable @typescript-eslint/no-require-imports, import/first */
 import fs from 'fs';
@@ -181,7 +181,7 @@ beforeEach(async () => {
 const JOURNEY_TIMEOUT_MS = 30_000;
 
 it(
-  'categorías → lista → canción → pantalla completa → atrás',
+  'categorías → lista → canción → «Solo la letra» → atrás',
   async () => {
     app = await renderRouter(
       {
@@ -213,30 +213,20 @@ it(
     // El detalle ha encontrado la canción (si no, diría que no está).
     expect(screen.queryByText('No encontramos esta canción')).toBeNull();
 
-    // 3. Pantalla completa (en el ⋯ de la barra de abajo desde el
-    //    05/12/2026), con el tono con el que se veía.
-    await tocar(await screen.findByLabelText('Más opciones de la canción'));
-    await tocar(await screen.findByLabelText('Pantalla completa'));
+    // 3. «Solo la letra», sin salir de la canción; siguiente, y los menús.
+    await tocar(await screen.findByLabelText(/^Solo la letra/));
+    await tocar(await screen.findByLabelText(/^Siguiente: /));
     await waitFor(() =>
-      expect(screen).toHavePathname('/cancionero/pantalla-completa'),
+      expect(paramsActuales()).toMatchObject({
+        filename: 'vienen.cho',
+        currentIndex: '1',
+      }),
     );
-    expect(paramsActuales()).toMatchObject({
-      filename: 'alzad.cho',
-      currentIndex: '0',
-      transpose: '0',
-    });
+    expect(screen).toHavePathname('/cancionero/cancion');
+    await tocar(await screen.findByLabelText('Mostrar los menús'));
+    expect(await screen.findByLabelText(/^Solo la letra/)).toBeTruthy();
 
-    // 4. Siguiente canción dentro de la pantalla completa y cerrar: el detalle
-    //    se queda en la canción a la que se ha llegado.
-    await tocar(await screen.findByLabelText('Canción siguiente'));
-    await tocar(screen.getByLabelText('Cerrar pantalla completa'));
-    await waitFor(() => expect(screen).toHavePathname('/cancionero/cancion'));
-    expect(paramsActuales()).toMatchObject({
-      filename: 'vienen.cho',
-      currentIndex: '1',
-    });
-
-    // 5. Atrás deshace el camino: lista y categorías.
+    // 4. Atrás deshace el camino: lista y categorías.
     await act(async () => router.back());
     await waitFor(() => expect(screen).toHavePathname('/cancionero/categoria'));
     await act(async () => router.back());
@@ -293,4 +283,20 @@ it('desde fuera del cantoral (⌘K, enlace) la canción entra con las categoría
     return null;
   };
   expect(pila(app.getRouterState())).toEqual(['index', 'cancion']);
+});
+
+it('un enlace viejo a la pantalla completa abre la canción en «Solo la letra»', async () => {
+  app = await renderRouter(
+    {
+      _layout: raiz,
+      ...rutasCantoral(),
+    } as never,
+    {
+      initialUrl:
+        '/cancionero/pantalla-completa?filename=vienen.cho&transpose=2',
+    },
+  );
+  await waitFor(() => expect(screen).toHavePathname('/cancionero/cancion'));
+  expect(paramsActuales()).toEqual({ filename: 'vienen.cho' });
+  expect(await screen.findByLabelText('Mostrar los menús')).toBeTruthy();
 });

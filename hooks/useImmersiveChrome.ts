@@ -14,9 +14,9 @@ import {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { IMMERSIVE_HIDE_MS } from '@/utils/readerScript';
 import { durations, motionEasings } from '@/constants/animations';
 
-export const IMMERSIVE_HIDE_MS = 3500;
 /** Opacidad de lo que solo se atenúa con los controles escondidos. */
 const DIM = 0.35;
 
