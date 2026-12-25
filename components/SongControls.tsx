@@ -80,7 +80,6 @@ interface SongControlsProps {
   onSetFontSize: (sizeEm: number) => void;
   onSetFontFamily: (fontFamily: string) => void;
   onToggleNotation: () => void;
-  onNavigateToFullscreen: () => void;
   onCopyLyrics: () => void;
   /** Los apuntes de la canción (✎, `05`): capas y lista. */
   onOpenNotes?: () => void;
@@ -211,7 +210,6 @@ const SongControls: React.FC<SongControlsProps> = ({
   onSetFontSize,
   onSetFontFamily,
   onToggleNotation,
-  onNavigateToFullscreen,
   onCopyLyrics,
   onOpenNotes,
   notesCount = 0,
@@ -515,15 +513,6 @@ const SongControls: React.FC<SongControlsProps> = ({
                   isActive={!arrangementsVisible}
                 />
               )}
-              <ActionButton
-                icon="fullscreen"
-                label="Pantalla completa"
-                onPress={() => {
-                  setMenuOpen(false);
-                  onNavigateToFullscreen();
-                }}
-              />
-
               {/* El afinador, en hoja encima de la canción. */}
               {tunerInMenu ? (
                 <ActionButton

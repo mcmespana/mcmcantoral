@@ -4,6 +4,21 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 11:06 — «Solo la letra» y «Pantalla completa», un solo modo
+
+- «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
+  sin sacarte de la canción. La píldora se esconde sola y vuelve al tocar (a
+  quien dirige un directo no se le esconde); lleva **▶ desplazar la letra
+  sola**, con − y + para la velocidad mientras corre, y **páginas o scroll**.
+  El ▶ no sale si la canción cabe entera.
+- **Web, para proyectar**: entrar en «Solo la letra» pone el navegador a
+  pantalla completa y esconde el cursor; Esc sale de todo y la F alterna.
+- El ajuste guardado «Pantalla completa en páginas» pasa a `readerPaging`. Los
+  enlaces a `/cancionero/pantalla-completa` abren la canción en «Solo la
+  letra».
+- El desplazamiento automático corre dentro de la hoja en las tres
+  plataformas (`utils/readerScript.ts`).
+
 ## 2026-12-25 11:15 — iPad y escritorio: Inicio y las listas aprovechan el ancho
 
 - **Inicio**: las categorías van en tarjetas bajas, con el icono al lado del
