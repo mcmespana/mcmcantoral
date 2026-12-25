@@ -70,8 +70,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     forma: {
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: TouchTarget.min - 8,
-      minWidth: TouchTarget.min - 6,
+      minHeight: TouchTarget.min - 4,
+      minWidth: TouchTarget.min,
       borderRadius: radii.sm - 2,
     },
     formaOn: { backgroundColor: t.card },

@@ -208,6 +208,7 @@ function Linea({
                   h.navigate();
                   onCanal(u.id);
                 }}
+                hitSlop={spacing.xs}
                 style={({ pressed }) => [styles.uso, pressed && styles.pressed]}
                 accessibilityRole="button"
                 accessibilityLabel={`Ver el canal de ${u.label}`}

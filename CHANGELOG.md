@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:49 — Accesibilidad: contraste, zonas de toque y letra grande
+
+- «Añadir» y «Quitar» al deslizar una canción se leen: con los verdes y rojos
+  de iOS, el blanco se quedaba en 2,2:1 y 3,4:1; ahora pasan de 4,5:1
+  (`__tests__/swipeContrast.test.ts`). El ✓ de «ya está» también se ve en
+  claro.
+- **Afinador**: sin permiso de micrófono sale solo la tarjeta, sin el icono de
+  fondo asomando por detrás.
+- Mapeo: los botones pequeños llegan a 44 pt de toque. Con la letra del
+  sistema grande, «Conectados» y «Por probar» ya no se parten ni se cortan.
+
 ## 2026-12-25 15:46 — Área técnica: dar de alta y revisar, con menos toques
 
 - **Alta**: al elegir el tipo, categorías y tipos se pliegan en una fila
