@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 15:01 — Editar una canción en la web
+
+- **«Editar en la web»** en el menú de la canción, debajo de «Editar canción»
+  (administradores): abre esa canción en el editor web del cantoral. En el
+  móvil y el iPad, en el navegador del sistema dentro de la app, no en un
+  `WebView`, porque Google no deja iniciar sesión ahí; en web, en otra
+  pestaña. El editor de la app no cambia (`utils/webEditor.ts`).
+- Solo JS.
+
 ## 2026-12-25 11:16 — «Solo la letra» y «Pantalla completa», un solo modo
 
 - «Pantalla completa» sale del «⋯»: **«Solo la letra»** se queda con lo suyo
