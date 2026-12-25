@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-25 10:56 — Caza de bugs (1): listas, wifi del coro y tonos raros
+
+- **Abrir la app con un archivo `.mcm` borraba las listas del aparato**: la nueva se guardaba antes de haber leído el disco y el índice
+  pisaba al que había (`services/repertorios/store.ts`). Test: `__tests__/repertoriosDisco.test.ts`.
+- **Seguir (o dirigir) por la wifi del coro no conectaba**: al tocar un directo de «Cerca de ti» el camino seguía siendo solo la nube. Si quien
+  servía se cae, ahora se busca y se sigue a quien toma el relevo, y no se dice «por la wifi» hasta que alguien contesta
+  (`contexts/LiveContext.tsx`, `components/live/LocalLiveBridge.tsx`). Test de punta a punta: `__tests__/liveFlow.test.tsx`.
+- **Una canción con un acorde en `{key:}`** («Aadd9») daba la hoja de error al cambiarle el tono (Sentry MCMAPP-4C). `parseChordPro` se queda
+  con la nota («A»; sin nota, la canción va sin tono) y `transposeKey` ya sabe transportar «Aadd9». Test: `__tests__/songDocumentRareKey.test.ts`.
+- Solo JS.
+
 ## 2026-12-25 02:20 — Canción nueva: la foto vuelve a llegar a la IA, y también un PDF
 
 - **La foto no llegaba a salir del móvil**: desde Expo 58 el `fetch` de la app es el de Expo, que no admite la forma `{ uri, name, type }`
