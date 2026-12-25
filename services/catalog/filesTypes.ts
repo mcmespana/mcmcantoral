@@ -8,6 +8,8 @@ export interface CatalogFiles {
   remove(name: string): Promise<void>;
   /** Los nombres de los ficheros que hay. */
   list(): Promise<string[]>;
+  /** Avisa si otra pestaña ha cambiado algo (solo la web comparte disco). */
+  watch?(onChange: () => void): void;
 }
 
 /** Disco en memoria, para tests (y para simular cortes a mitad). */

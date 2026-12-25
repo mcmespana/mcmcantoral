@@ -77,3 +77,76 @@ describe('la app se cierra a media escritura', () => {
     expect(ids(await reopened(files))).toEqual(['c', 'a', 'b']);
   });
 });
+
+describe('dos pestañas de la web a la vez', () => {
+  /** Dos almacenes sobre el mismo disco; cada uno se entera de lo del otro. */
+  async function twoTabs(...names: string[]) {
+    const disk = await saved(...names);
+    const watchers: (() => void)[] = [];
+    const tab = (me: number) => {
+      const warn = () => watchers.forEach((w, i) => i !== me && w());
+      return new RepertoriosStore({
+        now: () => 100,
+        files: {
+          ...disk,
+          write: (n, t) => disk.write(n, t).then(warn),
+          move: (a, b) => disk.move(a, b).then(warn),
+          remove: (n) => disk.remove(n).then(warn),
+          watch: (cb) => (watchers[me] = cb),
+        },
+      });
+    };
+    const [one, two] = [tab(0), tab(1)];
+    await one.init();
+    await two.init();
+    const settle = async () => {
+      for (let i = 0; i < 5; i++) {
+        await one.flush();
+        await two.flush();
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    };
+    return { disk, one, two, settle };
+  }
+
+  it('la lista creada en una no la borra lo que se haga en la otra', async () => {
+    const { disk, one, two, settle } = await twoTabs('a');
+    two.create(list('b'));
+    await settle();
+    expect(ids(one).sort()).toEqual(['a', 'b']);
+    expect(one.getState().activeId).toBe('a');
+    one.create(list('c'));
+    await settle();
+    expect(ids(await reopened(disk)).sort()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('lo cambiado en una no lo pisa una edición en la otra', async () => {
+    const { disk, one, two, settle } = await twoTabs('a');
+    two.rename('a', 'Misa del domingo');
+    await settle();
+    one.update('a', (r) => ({ ...r, date: '2026-12-27' }));
+    await settle();
+    const [a] = (await reopened(disk)).getState().list;
+    expect(a).toMatchObject({ name: 'Misa del domingo', date: '2026-12-27' });
+  });
+
+  it('la que se quita en una, se quita en la otra', async () => {
+    const { one, two, settle } = await twoTabs('a', 'b');
+    two.remove('a');
+    await settle();
+    expect(ids(one)).toEqual(['b']);
+    expect(one.getState()).toMatchObject({ activeId: 'b', playlistId: 'b' });
+  });
+
+  it('si no se ha podido guardar, no se pierde lo que se tiene delante', async () => {
+    const { disk, one, two, settle } = await twoTabs('a');
+    const write = disk.write;
+    jest.spyOn(disk, 'write').mockRejectedValue(new Error('lleno'));
+    one.rename('a', 'Sin guardar');
+    await settle();
+    jest.spyOn(disk, 'write').mockImplementation(write);
+    two.create(list('b'));
+    await settle();
+    expect(one.get('a')?.name).toBe('Sin guardar');
+  });
+});

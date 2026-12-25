@@ -24,6 +24,17 @@ export function makeFiles(dir: string): CatalogFiles {
         .filter((k) => k.startsWith(PREFIX))
         .map((k) => k.slice(PREFIX.length));
     },
+    watch(onChange) {
+      if (typeof window === 'undefined' || !window.addEventListener) return;
+      // El navegador avisa a las DEMÁS pestañas, no a la que escribe.
+      window.addEventListener('storage', (e) => {
+        if (e.key?.startsWith(PREFIX)) onChange();
+      });
+      // En el móvil, una pestaña dormida se pierde los avisos: al volver, mira.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') onChange();
+      });
+    },
   };
 }
 

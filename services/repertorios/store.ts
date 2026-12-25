@@ -70,6 +70,8 @@ export class RepertoriosStore {
   private listeners = new Set<() => void>();
   private initPromise: Promise<void> | null = null;
   private writes: Promise<void> = Promise.resolve();
+  /** Algo no se ha podido guardar: el disco no tiene lo que se ve. */
+  private unsaved = false;
   private readonly deps: Required<Pick<RepertoriosDeps, 'files' | 'now'>> &
     RepertoriosDeps;
 
@@ -99,8 +101,46 @@ export class RepertoriosStore {
   }
 
   init(): Promise<void> {
-    if (!this.initPromise) this.initPromise = this.load();
+    if (!this.initPromise)
+      this.initPromise = this.load().then(() =>
+        this.deps.files.watch?.(() => void this.syncTabs()),
+      );
     return this.initPromise;
+  }
+
+  /**
+   * Otra pestaña ha guardado algo: entran sus listas y sus cambios. Si no,
+   * lo siguiente que se guardase aquí escribiría el índice sin las suyas, o
+   * una lista tal como era antes. Lo activo es de cada pestaña.
+   */
+  private syncTabs(): Promise<void> {
+    return this.enqueue(async () => {
+      // Con algo de aquí sin guardar, lo que se ve vale más que el disco.
+      if (this.unsaved) return;
+      const before = this.state;
+      const raw = await this.deps.files.read(INDEX);
+      if (!raw) return;
+      const list: Repertorio[] = [];
+      for (const id of (JSON.parse(raw) as StoredIndex).ids) {
+        const rep = await this.readOne(fileOf(id));
+        const mine = this.get(id);
+        const same = mine && JSON.stringify(mine) === JSON.stringify(rep);
+        if (rep) list.push(same ? mine : rep);
+      }
+      // Mientras se leía se ha tocado algo aquí: otra vez, tras guardarlo.
+      if (this.state !== before) return void this.syncTabs();
+      if (
+        !list.length ||
+        (list.length === before.list.length &&
+          list.every((r, i) => r === before.list[i]))
+      )
+        return;
+      const activeId = list.some((r) => r.id === before.activeId)
+        ? before.activeId
+        : (list.find(isPlaylist) ?? list[0]).id;
+      const playlistId = this.pickPlaylist(list, before.playlistId, activeId);
+      this.set({ list, activeId, playlistId });
+    });
   }
 
   private async load(): Promise<void> {
@@ -231,6 +271,7 @@ export class RepertoriosStore {
   /** Escrituras en cola: nunca dos a la vez sobre el mismo fichero. */
   private enqueue(job: () => Promise<void>) {
     this.writes = this.writes.then(job).catch((e) => {
+      this.unsaved = true;
       logger.warn('[repertorios] no se pudo guardar', e);
     });
     return this.writes;
@@ -392,6 +433,7 @@ export class RepertoriosStore {
   __reset(files?: CatalogFiles): void {
     if (files) (this.deps as { files: CatalogFiles }).files = files;
     this.initPromise = null;
+    this.unsaved = false;
     this.writes = Promise.resolve();
     this.state = {
       ready: false,
