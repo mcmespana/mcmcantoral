@@ -220,3 +220,149 @@ it('arranca de la copia del disco (y con la cola que quedó)', async () => {
   expect(store.montaje('vs26')?.marks.ida.a?.s).toBe('ok');
   expect(store.getState().pending).toBe(1);
 });
+
+/** Como Firebase de verdad: sin conexión no llega nada, y al volver, primero
+ *  avisa de que hay conexión y lo que cambiaron otros llega después. */
+function remotoConCortes(inicial: unknown) {
+  let data = inicial;
+  let connCb: ((c: boolean) => void) | null = null;
+  let online = false;
+  const docs = new Set<{ id: string; cb: (raw: unknown) => void }>();
+  let indexCb: ((raw: unknown) => void) | null = null;
+  const de = (k: string, id?: string) => {
+    const nodo = (data as Record<string, Record<string, unknown>>)[k];
+    return (id ? nodo?.[id] : nodo) ?? null;
+  };
+  const luego = (f: () => void) =>
+    setTimeout(() => {
+      if (online) f();
+    }, 0);
+  const emitir = () => {
+    indexCb?.(de('lista'));
+    docs.forEach((d) => d.cb(de('datos', d.id)));
+  };
+  const remote: MontajeRemote = {
+    watchIndex(cb) {
+      indexCb = cb;
+      luego(() => cb(de('lista')));
+      return () => {};
+    },
+    watchDoc(id, cb) {
+      const d = { id, cb };
+      docs.add(d);
+      luego(() => docs.has(d) && cb(de('datos', id)));
+      return () => docs.delete(d);
+    },
+    watchConnected(cb) {
+      connCb = cb;
+      cb(online);
+      return () => {};
+    },
+    async write(updates) {
+      for (const [k, v] of Object.entries(updates)) {
+        data = setIn(data, k.split('/'), v);
+      }
+      emitir();
+    },
+  };
+  return {
+    remote,
+    get data() {
+      return data as {
+        lista: Record<string, { pct?: { mat?: number } }>;
+        datos: Record<
+          string,
+          { marks?: { ida?: Record<string, { s: string }> } }
+        >;
+      };
+    },
+    /** Otro móvil cambia algo (aquí llega solo si hay conexión). */
+    otro(path: string[], v: unknown) {
+      data = setIn(data, path, v);
+      if (online) emitir();
+    },
+    conectar(c: boolean) {
+      online = c;
+      connCb?.(c);
+      if (c) luego(emitir);
+    },
+  };
+}
+
+const DOS_COSAS = {
+  lista: {
+    vs26: { title: 'V', createdAt: 1, updatedAt: 1, pct: { mat: 0.5 } },
+  },
+  datos: {
+    vs26: {
+      items: { a: { name: 'Micro', order: 1 }, b: { name: 'Pie', order: 2 } },
+      marks: { ida: { b: { s: 'ok', at: 1 } } },
+    },
+  },
+};
+const espera = () => new Promise((r) => setTimeout(r, 15));
+
+describe.each(['abierto', 'cerrado'])(
+  'al volver la red con el montaje %s',
+  (como) => {
+    it('no pisa lo que otro marcó después durante el corte', async () => {
+      const fb = remotoConCortes(DOS_COSAS);
+      const store = new MontajeStore({
+        files: memoryFiles(),
+        remote: fb.remote,
+      });
+      await store.init();
+      fb.conectar(true);
+      const cerrar = store.open('vs26');
+      await espera();
+      fb.conectar(false);
+      store.apply([setMark('vs26', 'ida', 'a', { s: 'ok', at: 5 })]);
+      if (como === 'cerrado') cerrar();
+      fb.otro(['datos', 'vs26', 'marks', 'ida', 'a'], { s: 'lost', at: 50 });
+      fb.conectar(true);
+      await espera();
+      expect(fb.data.datos.vs26.marks?.ida?.a.s).toBe('lost');
+      expect(store.getState().pending).toBe(0);
+    });
+  },
+);
+
+it('tras reiniciar la app, la cola no deja la lista con el material a cero', async () => {
+  const fb = remotoConCortes(DOS_COSAS);
+  const files = memoryFiles({
+    'cola.json': JSON.stringify([
+      { ...setMark('vs26', 'ida', 'a', { s: 'ok', at: 9 }), op: 'x', at: 9 },
+    ]),
+  });
+  const store = new MontajeStore({ files, remote: fb.remote });
+  await store.init();
+  fb.conectar(true);
+  await espera();
+  expect(store.getState().pending).toBe(0);
+  expect(fb.data.lista.vs26.pct).toEqual({ mat: 1 });
+});
+
+it('lo mandado con el montaje cerrado sigue marcado al abrirlo sin red', async () => {
+  const fb = remotoConCortes(DOS_COSAS);
+  const files = memoryFiles();
+  const store = new MontajeStore({ files, remote: fb.remote });
+  await store.init();
+  fb.conectar(true);
+  const cerrar = store.open('vs26');
+  await espera();
+  fb.conectar(false);
+  store.apply([setMark('vs26', 'ida', 'a', { s: 'ok', at: 5 })]);
+  cerrar();
+  fb.conectar(true);
+  await espera();
+  fb.conectar(false);
+  store.open('vs26');
+  expect(store.montaje('vs26')?.marks.ida.a?.s).toBe('ok');
+  // Y con la app reiniciada, desde el disco.
+  await store.settled();
+  const otra = new MontajeStore({ files, remote: fb.remote });
+  await otra.init();
+  otra.open('vs26');
+  await flushAll();
+  expect(otra.montaje('vs26')?.marks.ida.a?.s).toBe('ok');
+});
