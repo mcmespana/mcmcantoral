@@ -15,6 +15,7 @@
 - **Deslizar hacia abajo** para actualizar, también dentro de cada categoría (`hooks/usePullToRefresh.tsx`).
 - La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
 - La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
+- Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
 - Versión y `runtimeVersion` 1.2.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
