@@ -93,6 +93,7 @@ describe('la web contesta', () => {
       name: 'Domingo',
       choirId: CORO,
       choirName: 'Coro Uno',
+      toChoir: true,
       by: undefined,
       loggedAt: at,
     });
@@ -104,8 +105,8 @@ describe('la web contesta', () => {
       lista: { name: 'Domingo', updatedAt: sent.updatedAt, choirId: CORO },
       apunte: { clave: '20261227-1234', at, songs: ['01.a.cho'] },
     });
-    // La suelta, sin coro ni apunte.
-    await uploadCloudPlaylist('1234', [song('01.a.cho')]);
+    // Por código, sin tocar la lista del coro ni lo cantado.
+    await uploadCloudPlaylist('1234', [song('01.a.cho')], { choirId: CORO });
     expect(Object.keys(asked[1][2])).toEqual(['lista']);
     expect(set).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
@@ -181,6 +182,7 @@ describe('la web no contesta', () => {
     await uploadCloudPlaylist('1234', [song('01.a.cho')], {
       name: 'Domingo',
       choirId: CORO,
+      toChoir: true,
       ownerDeviceId: 'yo',
     });
     expect((set as jest.Mock).mock.calls[0][1]).toMatchObject({

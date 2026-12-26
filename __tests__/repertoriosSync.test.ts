@@ -96,6 +96,7 @@ describe('la del coro', () => {
     expect(upload).toHaveBeenCalledTimes(1);
     expect(upload.mock.calls[0][2]).toMatchObject({
       choirId: 'castellon',
+      toChoir: true,
       loggedAt: rep.link!.loggedAt,
     });
     expect(upsertChoirPlaylist).not.toHaveBeenCalled();

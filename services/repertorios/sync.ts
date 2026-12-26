@@ -247,6 +247,7 @@ export class ListSync {
           date,
           choirId: choir?.id,
           choirName: choir?.name,
+          toChoir: !!choir,
           by: who.name,
           ownerDeviceId: who.deviceId,
           loggedAt,

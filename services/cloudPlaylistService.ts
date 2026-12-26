@@ -105,8 +105,8 @@ async function fetchFromFirebase(code: string): Promise<CloudPlaylist | null> {
  * Sube `songs` bajo `code`. Si `code` ya existe, sobrescribe: antes se mira con
  * {@link fetchCloudPlaylist}, o se pide uno libre con {@link allocateFreeCode}.
  *
- * Con `choirId`, la deja también en la lista del coro y apunta lo cantado, en
- * la misma llamada.
+ * Con `toChoir`, la deja también en la lista de su coro (`choirId`) y apunta lo
+ * cantado, en la misma llamada.
  */
 export async function uploadCloudPlaylist(
   code: string,
@@ -118,6 +118,7 @@ export async function uploadCloudPlaylist(
     choirName?: string;
     by?: string;
     ownerDeviceId?: string;
+    toChoir?: boolean;
     /**
      * Cuándo se apuntó ya como cantada (`logTime`): los retoques de la misma
      * semana corrigen ese apunte en vez de contar otra vez las canciones.
@@ -158,7 +159,7 @@ export async function uploadCloudPlaylist(
   };
   checkCode(code);
   const cleanPayload = JSON.parse(JSON.stringify(payload));
-  const choirId = opts?.choirId;
+  const choirId = opts?.toChoir ? opts.choirId : undefined;
   const files = songs.map((s) => s.filename);
   const at = opts?.loggedAt ?? now;
   await webFirst(
