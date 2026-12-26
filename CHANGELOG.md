@@ -4,6 +4,13 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-27 00:20 — Buscar canciones por la letra
+
+- **El buscador encuentra también por un trozo de la letra**, sin tildes ni signos y aunque salte de línea. Las que se llaman así salen primero;
+  las demás, debajo, en «En la letra», con la línea donde está (`utils/lyricSearch.ts`). El botón «Buscar canción o letra» ya lo prometía.
+- Busca en el cantoral guardado en el móvil, que ya trae la letra: funciona sin red y no pregunta a la base de datos.
+- Solo JS; sale con la 1.2.
+
 ## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
 
 - **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega al momento a las apps abiertas:

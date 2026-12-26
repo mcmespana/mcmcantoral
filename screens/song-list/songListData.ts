@@ -20,6 +20,7 @@ import {
 } from '@/utils/songTags';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
 import spacing from '@/constants/spacing';
+import { matchesLyrics } from '@/utils/lyricSearch';
 
 export interface Song {
   title: string;
@@ -75,6 +76,8 @@ export type ListRow =
       /** Posición dentro de su grupo (esquinas y último separador). */
       first?: boolean;
       last?: boolean;
+      /** Está por la letra, no por el título: la fila enseña esa línea. */
+      byLyrics?: boolean;
     };
 
 // Sin try/catch: son comprobaciones de tipo, no hay nada que pueda lanzar.
@@ -244,6 +247,47 @@ export function toGroupedRows(songs: Song[]): ListRow[] {
   if (lastRow?.kind === 'song') lastRow.last = true;
 
   return rows;
+}
+
+/**
+ * Lo que casa con la búsqueda: primero por título, autor o etiqueta y, aparte,
+ * las que solo lo llevan en la letra, para que no tapen a la que se llama así.
+ */
+export function searchSongs(
+  songs: Song[],
+  query: string,
+): { byName: Song[]; byLyrics: Song[] } {
+  const term = foldForSearch(query.trim());
+  if (!term) return { byName: songs, byLyrics: [] };
+  const byName: Song[] = [];
+  const byLyrics: Song[] = [];
+  for (const song of songs) {
+    if (song.searchableText?.includes(term)) byName.push(song);
+    else if (matchesLyrics(song.content, query)) byLyrics.push(song);
+  }
+  return { byName, byLyrics };
+}
+
+/** Las encontradas por la letra, bajo su propia cabecera. */
+export function toLyricRows(songs: Song[]): ListRow[] {
+  if (songs.length === 0) return [];
+  return [
+    {
+      kind: 'section',
+      key: 'section-letra',
+      title: 'En la letra',
+      emoji: '',
+      count: songs.length,
+    },
+    ...songs.map((song, i) => ({
+      kind: 'song' as const,
+      key: song.filename,
+      song,
+      first: i === 0,
+      last: i === songs.length - 1,
+      byLyrics: true,
+    })),
+  ];
 }
 
 /**
