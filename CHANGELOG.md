@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-27 00:10 — Tomar el mando desde MCM App y porcentaje del montaje
+
+- **Directo**: si otra persona toma el mando desde MCM App en la misma clave, quien dirigía desde el Cantoral se entera: sale un aviso,
+  pasa a seguirla y le queda el resumen de lo cantado. Antes los dos escribían a la vez y, al salir, cerraba el directo de la otra persona.
+  Vale también para quien entró con el código para dirigir y si la app estaba cerrada. Si iba además por la wifi del coro, ese camino termina.
+- **Montaje**: el porcentaje y el «3/5» de cada sitio solo cuentan lo cogido entero; lo que va a medias («3 de 4») ya no suma.
+- Solo JS.
+
 ## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
 
 - **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega al momento a las apps abiertas:

@@ -21,6 +21,7 @@ import {
   setIn,
   siteGroups,
   sitesOf,
+  doneOf,
   statsOf,
   summaryLine,
   teamStats,
@@ -160,7 +161,8 @@ describe('material', () => {
       pending: 1,
       partial: 1,
     });
-    expect(s.pct).toBeCloseTo(2 / 4);
+    // El micro va a medias («3 de 4»): cuenta como cogido, no como hecho.
+    expect(s.pct).toBeCloseTo(1 / 4);
     expect(summaryLine(s, 'ida')).toBe(
       'Falta 1 · 1 no encontrado · 1 no se lleva',
     );
@@ -189,6 +191,9 @@ describe('material', () => {
     const s = statsOf(x, 'ida');
     expect(s).toMatchObject({ pending: 0, lost: 0, partial: 1 });
     expect(summaryLine(s, 'ida')).toBe('1 a medias');
+    expect(s.pct).toBe(0.5);
+    expect(progressOf(x).mat).toBe(0.5);
+    expect(doneOf(s)).toBe(1);
   });
 
   it('por sitio, con lo que no aparece arriba, lo cogido a medias aparte y lo cogido al final', () => {
@@ -360,7 +365,7 @@ describe('índice', () => {
   });
 
   it('lo hecho para pintar la lista', () => {
-    expect(progressOf(m())).toEqual({ mat: 0.5, tasks: 0.5 });
+    expect(progressOf(m())).toEqual({ mat: 0.25, tasks: 0.5 });
     expect(pctLabel(0.996)).toBe('99 %');
     expect(pctLabel(1)).toBe('100 %');
   });
