@@ -17,14 +17,17 @@
  */
 import { logger } from '@/utils/logger';
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
+import { playlistSignature } from '@/utils/playlistSync';
 import { withTitles } from './merge';
 import {
   duplicate as duplicateModel,
   isPlaylist,
   isSong,
   newRepertorio,
+  toSelection,
   type Repertorio,
 } from './model';
+import { cloudState, shareRev } from './share';
 
 /** El nombre de la playlist que la app crea sola. */
 export const DEFAULT_PLAYLIST_NAME = 'Mi playlist';
@@ -111,7 +114,18 @@ export class RepertoriosStore {
     const { current } = this.deps;
     if (!current) return rep;
     const items = rep.items.map((it) => (isSong(it) ? current(it) : it));
-    return items.some((it, i) => it !== rep.items[i]) ? { ...rep, items } : rep;
+    if (items.every((it, i) => it === rep.items[i])) return rep;
+    const next = { ...rep, items };
+    // La que estaba al día con la nube lo sigue estando.
+    if (!rep.link || cloudState(rep) !== 'synced') return next;
+    return {
+      ...next,
+      link: {
+        ...rep.link,
+        signature: playlistSignature(toSelection(next)),
+        ...(rep.link.rev && { rev: shareRev(next) }),
+      },
+    };
   }
 
   /**

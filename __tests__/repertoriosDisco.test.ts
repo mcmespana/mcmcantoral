@@ -3,7 +3,12 @@
  * escritura, archivos que llegan con la app aún arrancando y dos pestañas a
  * la vez. Pase lo que pase, ninguna lista se pierde.
  */
-import { RepertoriosStore, type Repertorio } from '@/services/repertorios';
+import {
+  cloudState,
+  RepertoriosStore,
+  shareRev,
+  type Repertorio,
+} from '@/services/repertorios';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 
 const list = (id: string): Repertorio => ({
@@ -168,6 +173,17 @@ describe('una canción cambia de número en el cantoral', () => {
       ...r,
       items: [{ category: 'n', filename: 'a.cho', transpose: 2 }],
     }));
+    // Estaba al día con el coro: lo sigue estando, no hay nada que subir.
+    store.update('a', (r) => ({
+      ...r,
+      link: {
+        code: '1234',
+        signature: 's',
+        rev: shareRev(r),
+        syncedAt: 1,
+        owned: true,
+      },
+    }));
     const [, b] = store.getState().list;
     const { version } = store.getState();
     await store.relocate();
@@ -179,6 +195,7 @@ describe('una canción cambia de número en el cantoral', () => {
       updatedAt: 100,
       items: [{ category: 'n', filename: '07. a.cho', transpose: 2 }],
     });
+    expect(cloudState(store.get('a')!)).toBe('synced');
     expect(store.getState().list[1]).toBe(b);
     expect((await reopened(files)).get('a')?.items[0]).toMatchObject({
       filename: '07. a.cho',

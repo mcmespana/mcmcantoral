@@ -144,3 +144,7 @@ jest.mock('react-native-volume-manager', () => ({
   showNativeVolumeUI: jest.fn(async () => {}),
   addVolumeListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
+
+// Ningún test sale a internet: el cantoral de la web del editor
+// (`utils/webCatalog.ts`) no contesta salvo que el test ponga su `fetch`.
+global.fetch = () => Promise.reject(new TypeError('sin red en los tests'));
