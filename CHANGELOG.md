@@ -6,7 +6,7 @@
 
 ## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
 
-- **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega en un minuto,
+- **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega en 5 minutos o al volver a la app,
   y al momento a quien lo ha guardado. Se baja **solo la categoría que cambia** (`utils/webCatalog.ts`, `services/catalog/`). Si la web no
   contesta, Firebase como hasta ahora; la configuración (Navidad, evento) sigue allí. Las versiones anteriores no notan nada.
 - **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`). Ya no se lee `songs/editor/url`.

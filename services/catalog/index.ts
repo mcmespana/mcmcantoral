@@ -59,11 +59,13 @@ catalogStore.subscribe(() => {
 });
 
 /** Cada cuánto se pregunta a la web si hay algo nuevo, con la app delante. */
-const WATCH_MS = 60_000;
+const WATCH_MS = 5 * 60_000;
 
 /**
  * Pregunta cada poco a la web del editor (1 KB, que da la red de Vercel sin
- * despertar a la base de datos) y baja lo que cambie. Devuelve cómo parar.
+ * despertar a la base de datos) y baja lo que cambie. No más a menudo: las
+ * peticiones a Vercel tienen un tope al mes para todo el equipo. Devuelve cómo
+ * parar.
  */
 export function watchRemoteSongs(): () => void {
   const timer = setInterval(() => void catalogStore.checkWeb(), WATCH_MS);

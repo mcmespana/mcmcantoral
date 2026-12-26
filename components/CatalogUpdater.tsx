@@ -4,8 +4,8 @@
  *  - al arrancar lee lo guardado (o la semilla) y, tras el primer pintado,
  *    mira la nube;
  *  - al volver a primer plano vuelve a mirar, como mucho cada 15 min;
- *  - con la app delante, pregunta cada minuto a la web del editor: lo que
- *    alguien guarda (una partitura para las trompetas) llega a todos enseguida;
+ *  - con la app delante, pregunta cada 5 min a la web del editor: lo que
+ *    alguien guarda (una partitura para las trompetas) llega a todos sin hacer nada;
  *  - si llega algo nuevo, un aviso discreto: «Cantoral actualizado · 3
  *    canciones nuevas». También durante un directo (D-21): no se congela.
  *
