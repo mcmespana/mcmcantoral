@@ -21,7 +21,7 @@ import { logger } from '@/utils/logger';
  * hoja se quedaba en «Enviando…» sin fin, y al cerrar la app se perdía. Se
  * mira ANTES de escribir para que un reintento a mano no salga dos veces.
  */
-async function assertOnline(): Promise<void> {
+export async function assertOnline(): Promise<void> {
   let offline = false;
   try {
     const state = await Network.getNetworkStateAsync();

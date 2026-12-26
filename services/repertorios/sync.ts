@@ -26,6 +26,7 @@ import { publishEventPack } from '@/services/eventPacks';
 import { importApuntesFrom } from '@/services/apuntes';
 import { logTime } from '@/utils/choirHistory';
 import { logger } from '@/utils/logger';
+import { isOfflineError } from '@/utils/networkErrors';
 import { playlistSignature } from '@/utils/playlistSync';
 import { withTimeout } from '@/utils/withTimeout';
 import {
@@ -81,7 +82,8 @@ const net = <T>(p: Promise<T>) => withTimeout(p, TIMEOUT_MS);
 /** Sin conexión (o el plazo agotado) no es un fallo: se reintenta solo. */
 function failure(e: unknown, what: string): 'offline' | 'error' {
   const msg = String((e as { message?: string })?.message ?? e);
-  if (/timeout|offline|network|disconnected/i.test(msg)) return 'offline';
+  if (isOfflineError(e) || /timeout|offline|network|disconnected/i.test(msg))
+    return 'offline';
   logger.warn(`[listas] ${what}`, e);
   return 'error';
 }
@@ -235,6 +237,7 @@ export class ListSync {
           : undefined);
       const songs = toSelection(rep);
       const { items, event, date } = toShareFields(rep);
+      const loggedAt = logTime(link?.loggedAt, Date.now());
       const sent = await net(
         uploadCloudPlaylist(code, songs, {
           name: rep.name,
@@ -246,28 +249,10 @@ export class ListSync {
           choirName: choir?.name,
           by: who.name,
           ownerDeviceId: who.deviceId,
+          loggedAt,
         }),
       );
       const now = sent.updatedAt;
-      const loggedAt = logTime(link?.loggedAt, now);
-      if (choir) {
-        await net(
-          upsertChoirPlaylist(
-            choir.id,
-            {
-              code,
-              name: rep.name,
-              createdAt: createdAt ?? now,
-              updatedAt: now,
-              songCount: songs.length,
-              ...(who.name ? { by: who.name } : {}),
-              ownerDeviceId: who.deviceId,
-            },
-            songs.map((s) => s.filename),
-            loggedAt,
-          ),
-        );
-      }
       const next: PlaylistLink = {
         code,
         name: rep.name,

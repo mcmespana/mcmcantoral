@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-26 20:25 — 1.2: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Subir una playlist a un coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses.
+- Sin conexión se dice al momento, en vez de dejar la subida en la cola de Firebase, que podía llegar tarde y pisar algo más nuevo.
+- El directo y los repertorios del evento siguen en Firebase, que avisa al instante. Solo JS, pero sale con la 1.2.
+
 ## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
 
 - **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega en 5 minutos o al volver a la app,

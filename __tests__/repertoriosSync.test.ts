@@ -92,7 +92,13 @@ describe('la del coro', () => {
       remoteAt: 500,
     });
     expect(cloudState(rep)).toBe('synced');
-    expect(upsertChoirPlaylist).toHaveBeenCalledTimes(1);
+    // Una sola llamada: la lista, su sitio en el coro y lo cantado.
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload.mock.calls[0][2]).toMatchObject({
+      choirId: 'castellon',
+      loggedAt: rep.link!.loggedAt,
+    });
+    expect(upsertChoirPlaylist).not.toHaveBeenCalled();
 
     // Una pausa o el nombre también cuentan (antes, solo las canciones).
     store.update('r1', (r) => ({ ...r, name: 'Misa de Navidad' }));
