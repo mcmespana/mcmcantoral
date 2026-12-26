@@ -2,10 +2,16 @@
  * El catálogo de la app: un único `CatalogStore` con el disco, la web del
  * editor, Firebase y la semilla de verdad. Las pantallas usan `hooks/useCatalog.ts`.
  */
-import { get, getDatabase, ref } from 'firebase/database';
+import { get, getDatabase, onValue, ref } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { refreshSongNavLists } from '@/utils/songNavList';
-import { fetchWebIndex, fetchWebNode } from '@/utils/webCatalog';
+import { logger } from '@/utils/logger';
+import {
+  fetchWebIndex,
+  fetchWebNode,
+  publishedVersion,
+  VERSION_PATH,
+} from '@/utils/webCatalog';
 import { catalogFiles } from './files';
 import { CatalogStore } from './store';
 import type { Catalog } from './types';
@@ -58,16 +64,25 @@ catalogStore.subscribe(() => {
   lastSongs = next;
 });
 
-/** Cada cuánto se pregunta a la web si hay algo nuevo, con la app delante. */
-const WATCH_MS = 5 * 60_000;
-
 /**
- * Pregunta cada poco a la web del editor (1 KB, que da la red de Vercel sin
- * despertar a la base de datos) y baja lo que cambie. No más a menudo: las
- * peticiones a Vercel tienen un tope al mes para todo el equipo. Devuelve cómo
- * parar.
+ * Escucha en Firebase cuál es la última versión publicada (unos bytes, por la
+ * conexión que ya usa la app) y, si no es la que hay, baja lo que cambie. Sin
+ * publicaciones no se pide nada. Devuelve cómo dejar de escuchar.
  */
 export function watchRemoteSongs(): () => void {
-  const timer = setInterval(() => void catalogStore.checkWeb(), WATCH_MS);
-  return () => clearInterval(timer);
+  const failed = (e: unknown) =>
+    logger.warn('[catálogo] sin aviso de versiones nuevas', e);
+  try {
+    return onValue(
+      ref(getDatabase(getFirebaseApp()), VERSION_PATH),
+      (snap) => {
+        const version = publishedVersion(snap.val());
+        if (version) void catalogStore.checkWeb(version);
+      },
+      failed,
+    );
+  } catch (e) {
+    failed(e);
+    return () => {};
+  }
 }
