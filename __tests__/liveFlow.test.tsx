@@ -418,6 +418,8 @@ it('a quien entra a dirigir por la wifi no se le pierde la canción de antes de 
 
 describe('quien dirige reabre la app', () => {
   const reopen = async () => {
+    // El mismo aparato que lo abrió: si fuera otro, le habrían tomado el mando.
+    await AsyncStorage.setItem('@mcm_device_id', 'yo');
     await AsyncStorage.setItem(
       '@mcm_choir_session_v1',
       JSON.stringify({ mode: 'master', code: KEY, owner: true }),

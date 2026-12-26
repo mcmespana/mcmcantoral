@@ -14,6 +14,7 @@ import {
   dateLabel,
   pctLabel,
   siteGroups,
+  doneOf,
   statsOf,
   summaryLine,
   teamStats,
@@ -215,7 +216,7 @@ function materialSection(
   return `<h2>${esc(o.heading)}</h2>${legend(trip)}${groups
     .map(
       (g) =>
-        `<h3>${esc(g.site)} <small>${g.stats.ok} de ${g.stats.total - g.stats.skip}</small></h3>${materialTable(
+        `<h3>${esc(g.site)} <small>${doneOf(g.stats)} de ${g.stats.total - g.stats.skip}</small></h3>${materialTable(
           g.rows,
           trip,
         )}`,

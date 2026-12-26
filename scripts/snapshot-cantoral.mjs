@@ -2,8 +2,8 @@
 /**
  * Semilla del catálogo offline (`docs/planes/fork-cantoral/02-datos-offline.md`
  * §3.1): baja las canciones, las etiquetas y los bloques de la web del editor
- * (de Firebase si no contesta) y `songs/cantoralConfig` de Firebase, todo de
- * lectura pública, y los deja en `assets/cantoral/semilla.json` +
+ * (de Firebase si no contesta) y `songs/cantoralConfig` (la más nueva de las
+ * dos), todo de lectura pública, y los deja en `assets/cantoral/semilla.json` +
  * `semilla.meta.json`.
  *
  * Se lanza ANTES de cada build de tienda y de cada OTA (workflows y
@@ -70,7 +70,7 @@ function countSongs(data) {
   );
 }
 
-const WEB = 'https://cantoral-editor.vercel.app/api/catalogo';
+const WEB = 'https://cantoraladmin.movimientoconsolacion.com/api/catalogo';
 
 async function web(path) {
   const res = await fetch(`${WEB}${path}`, {
@@ -97,7 +97,12 @@ async function fromWeb() {
   ]);
   const data = Object.fromEntries(keys.map((k, i) => [k, parts[i]]));
   if (countSongs(data) !== count) throw new Error('catálogo web incompleto');
-  return { songs: { updatedAt, huella, partes, data }, tags, packs };
+  return {
+    songs: { updatedAt, huella, partes, data },
+    tags,
+    packs,
+    cantoralConfig: index.cantoralConfig,
+  };
 }
 
 async function fromFirebase() {
@@ -127,13 +132,16 @@ async function main() {
     }
     throw new Error(msg);
   }
-  const [{ songs, tags, packs }, cantoralConfig] = await Promise.all([
-    fromWeb().catch((e) => {
-      console.warn(`${e.message}: la semilla sale de Firebase.`);
-      return fromFirebase();
-    }),
-    node('songs/cantoralConfig').catch(() => undefined),
-  ]);
+  const [{ songs, tags, packs, cantoralConfig: delEditor }, copia] =
+    await Promise.all([
+      fromWeb().catch((e) => {
+        console.warn(`${e.message}: la semilla sale de Firebase.`);
+        return fromFirebase();
+      }),
+      node('songs/cantoralConfig').catch(() => undefined),
+    ]);
+  const cantoralConfig =
+    (delEditor?.updatedAt ?? 0) > (copia?.updatedAt ?? 0) ? delEditor : copia;
   const count = countSongs(songs?.data);
   if (count === 0 && !allowEmpty) {
     throw new Error('El cantoral ha llegado vacío: no se escribe la semilla.');

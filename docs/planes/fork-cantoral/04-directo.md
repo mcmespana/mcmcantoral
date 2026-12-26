@@ -181,6 +181,11 @@ Sobre el mismo nodo, **solo campos nuevos** (MCM App los ignora) — decisión D
   `uid` anónimo (`06`), se puede exigir `auth != null` y limitar `state`
   a `masters`.
 
+- **Tomar el mando desde MCM App** (27/12/2026): MCM App no sabe de códigos y
+  reescribe el nodo (`master` cambia, `state` desaparece). El Cantoral lo ve,
+  avisa y pasa de dirigir a seguir (`onTakenOver`), también quien entró con el
+  código. El camino por la wifi, si lo había, termina.
+
 ### Maestros y PIN (D-08)
 
 > Superado en parte por [`09`](09-directo-sencillo.md) §2-§3: en pantalla se

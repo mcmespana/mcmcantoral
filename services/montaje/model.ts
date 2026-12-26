@@ -879,9 +879,13 @@ export interface TripStats {
   pending: number;
   /** Cogidas, pero no todas sus unidades. */
   partial: number;
-  /** Hecho (0…1): lo cogido sobre lo que hay que llevar. */
+  /** Hecho (0…1): lo cogido ENTERO sobre lo que hay que llevar. */
   pct: number;
 }
+
+/** Las cogidas del todo: a las de a medias («3 de 4») aún les falta algo. */
+export const doneOf = (s: Pick<TripStats, 'ok' | 'partial'>) =>
+  s.ok - s.partial;
 
 export function statsOf(m: Montaje, trip: Trip, items = tripItems(m, trip)) {
   const s: TripStats = {
@@ -901,7 +905,7 @@ export function statsOf(m: Montaje, trip: Trip, items = tripItems(m, trip)) {
     }
   }
   const todo = s.total - s.skip;
-  s.pct = todo > 0 ? s.ok / todo : s.total > 0 ? 1 : 0;
+  s.pct = todo > 0 ? doneOf(s) / todo : s.total > 0 ? 1 : 0;
   return s;
 }
 

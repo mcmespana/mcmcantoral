@@ -33,6 +33,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useChoirSession } from '@/contexts/ChoirSessionContext';
 import { indexOfTurn } from '@/utils/atrilList';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
+import { useToast } from '@/contexts/AppToastContext';
 import {
   fetchLiveChoirSession,
   type ChoirCurrentSong,
@@ -352,6 +353,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
   const choir = useChoirSession();
   const { choir: myChoir } = useMyChoir();
   const { settings } = useAppSettings();
+  const { toast } = useToast();
   const myName = settings.choirName?.trim() || undefined;
 
   // Lo recibido por la wifi y lo propio, junto a la sesión a la que
@@ -826,35 +828,21 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     [role, commit],
   );
 
-  const end = useCallback(async (): Promise<LiveSummary | null> => {
-    const wasMaster = role === 'master';
-    const key = code;
-    const deviceId = choir.deviceId;
-    let summary: LiveSummary | null = null;
-    if (wasMaster) {
-      const now = Date.now();
-      const st = masterStateRef.current;
-      const log = logSong(songLogRef.current, null, now);
-      const sum = summarize(log, now);
-      summary = {
-        name: st?.repertorio.name ?? 'Directo',
-        ...sum,
-        items: st?.repertorio.items ?? [],
-      };
-      if (owner) {
-        localRef.current?.send({ type: 'event', event: { t: 'fin', at: now } });
-      }
-      if (sum.songs > 0) setLastSummary(summary);
-      if (key && !owner && choir.mode !== 'off') {
-        unregisterMaster(key, deviceId).catch(() => {});
-      }
-      // El anuncio del coro se borra solo si sigue siendo esta clave.
-      if (key && owner && myChoir) {
-        clearChoirLive(myChoir.id, key).catch(() => {});
-      }
-    } else if (key && deviceId && choir.mode !== 'off') {
-      removePresence(key, deviceId).catch(() => {});
-    }
+  /** Lo cantado mientras se dirigía; si hay algo, sale su hoja. */
+  const closeSummary = useCallback((now: number): LiveSummary => {
+    const st = masterStateRef.current;
+    const sum = summarize(logSong(songLogRef.current, null, now), now);
+    const summary = {
+      name: st?.repertorio.name ?? 'Directo',
+      ...sum,
+      items: st?.repertorio.items ?? [],
+    };
+    if (sum.songs > 0) setLastSummary(summary);
+    return summary;
+  }, []);
+
+  /** Lo que solo tiene sentido con ESTE papel en ESTE directo. */
+  const forgetLead = useCallback(() => {
     localRef.current?.stop();
     localRef.current = null;
     setLocalAlive(false);
@@ -867,9 +855,65 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     rememberLeadCode('', null);
     setOwnPinHash(null);
     songLogRef.current = [];
+  }, []);
+
+  const end = useCallback(async (): Promise<LiveSummary | null> => {
+    const wasMaster = role === 'master';
+    const key = code;
+    const deviceId = choir.deviceId;
+    let summary: LiveSummary | null = null;
+    if (wasMaster) {
+      const now = Date.now();
+      summary = closeSummary(now);
+      if (owner) {
+        localRef.current?.send({ type: 'event', event: { t: 'fin', at: now } });
+      }
+      if (key && !owner && choir.mode !== 'off') {
+        unregisterMaster(key, deviceId).catch(() => {});
+      }
+      // El anuncio del coro se borra solo si sigue siendo esta clave.
+      if (key && owner && myChoir) {
+        clearChoirLive(myChoir.id, key).catch(() => {});
+      }
+    } else if (key && deviceId && choir.mode !== 'off') {
+      removePresence(key, deviceId).catch(() => {});
+    }
+    forgetLead();
     if (choir.mode !== 'off') await choir.leave();
     return summary;
-  }, [role, code, choir, owner, myChoir]);
+  }, [role, code, choir, owner, myChoir, closeSummary, forgetLead]);
+
+  // ── Otra persona toma el mando (MCM App no sabe de códigos): se la sigue ──
+  const { onTakenOver } = choir;
+  useEffect(
+    () =>
+      onTakenOver((by) => {
+        const now = Date.now();
+        closeSummary(now);
+        // Quien seguía solo por la wifi se quedaría mirando la última canción.
+        if (owner) {
+          localRef.current?.send({
+            type: 'event',
+            event: { t: 'fin', at: now },
+          });
+        }
+        forgetLead();
+        masterStateRef.current = null;
+        waitingSongRef.current = null;
+        sentAvisosRef.current = [];
+        transportsRef.current = ['cloud'];
+        // Fuera el estado propio: taparía la canción de quien dirige ahora.
+        setOwn((prev) => ({
+          key: prev.key,
+          view: { ...EMPTY_VIEW, apuntes: prev.view.apuntes },
+        }));
+        toast.show({
+          variant: 'warning',
+          label: `${by?.trim() || 'Otra persona'} dirige ahora. Sigues su pantalla.`,
+        });
+      }),
+    [onTakenOver, owner, closeSummary, forgetLead, toast],
+  );
 
   // ── Apuntes del directo (`09` §6): `hooks/useLiveApuntesSync.ts` ──
   useLiveApuntesSync({

@@ -35,6 +35,7 @@ import {
   subscribeChoirSession,
   changeChoirSessionCode,
 } from '@/services/choirSessionService';
+import { readCloudExtras } from '@/services/live/cloud';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 
 export type ChoirMode = 'off' | 'master' | 'slave';
@@ -58,6 +59,12 @@ interface ChoirSessionContextValue {
    * dirige sin ser quien lo abrió, así que al salir no lo cierra.
    */
   joinAsMaster: (code: string) => Promise<void>;
+  /**
+   * Avisa cuando otra persona toma el mando de lo que dirigía este dispositivo
+   * (MCM App, u otro Cantoral que abre en la misma clave). Se llama antes de
+   * pasar a seguirla. Devuelve cómo dejar de escuchar.
+   */
+  onTakenOver: (listener: (by?: string) => void) => () => void;
   /** Este dispositivo abrió el directo (al salir, lo cierra para todos). */
   isOwner: boolean;
   leave: () => Promise<void>;
@@ -118,6 +125,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
   // guardada nunca se recupera al reabrir la app.
   const [restored, setRestored] = useState(false);
   const unsubRef = useRef<(() => void) | null>(null);
+  const takenOverRef = useRef(new Set<(by?: string) => void>());
   /** Lo último aplicado, para no repintar por un latido (`onlyBeats`). */
   const appliedRef = useRef<{ session: ChoirSession | null; at: number }>({
     session: null,
@@ -215,6 +223,20 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
             setMode('off');
             setCode(null);
             setOverrideTranspose(null);
+          } else if (
+            mode === 'master' &&
+            s.master?.deviceId &&
+            s.master.deviceId !== deviceId &&
+            // Quien entró con el código dirige sin ser `master`: solo lo pierde
+            // si el directo se ha abierto de nuevo (sin `state`).
+            (isOwner || !readCloudExtras(s).state)
+          ) {
+            // Otra persona ha tomado el mando: desde ahora se la sigue. Si no,
+            // los dos publicaban a la vez y, al salir este, se cerraba el suyo.
+            const by = s.master.name;
+            takenOverRef.current.forEach((l) => l(by));
+            setMode('slave');
+            setIsOwner(false);
           }
         },
         (err) => {
@@ -228,7 +250,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
       unsubRef.current?.();
       unsubRef.current = null;
     };
-  }, [code, mode]);
+  }, [code, mode, deviceId, isOwner]);
 
   const startAsMaster = useCallback<ChoirSessionContextValue['startAsMaster']>(
     async (newCode, playlist, opts) => {
@@ -264,6 +286,17 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
       setIsOwner(false);
       setCode(newCode);
       setOverrideTranspose(null);
+    },
+    [],
+  );
+
+  const onTakenOver = useCallback<ChoirSessionContextValue['onTakenOver']>(
+    (listener) => {
+      const listeners = takenOverRef.current;
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
     [],
   );
@@ -347,6 +380,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
       startAsMaster,
       joinAsSlave,
       joinAsMaster,
+      onTakenOver,
       isOwner,
       leave,
       publishCurrent,
@@ -356,6 +390,7 @@ export const ChoirSessionProvider: React.FC<{ children: ReactNode }> = ({
     }),
     [
       joinAsMaster,
+      onTakenOver,
       isOwner,
       mode,
       code,
@@ -392,6 +427,7 @@ export const useChoirSession = (): ChoirSessionContextValue => {
       startAsMaster: noop,
       joinAsSlave: noop,
       joinAsMaster: noop,
+      onTakenOver: () => () => {},
       isOwner: false,
       leave: noop,
       publishCurrent: noop,

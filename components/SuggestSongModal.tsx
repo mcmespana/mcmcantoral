@@ -13,7 +13,7 @@ import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
 import { MaterialIcons } from '@/components/ui/icons';
 import { Colors, themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
-import { pushWithRetry } from '@/services/firebaseWrites';
+import { sendSongReport } from '@/services/songReports';
 import { useAppSettings } from '@/contexts/AppSettingsContext';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
@@ -63,7 +63,7 @@ export default function SuggestSongModal({
     try {
       const contenido = `{title: ${titulo}}\n{author: ${artista}}\n\n${letra}`;
 
-      await pushWithRetry('songs/solicitudes', {
+      await sendSongReport('solicitudes', {
         title: titulo,
         author: artista,
         category: categoria,

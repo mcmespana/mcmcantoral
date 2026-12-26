@@ -1,14 +1,16 @@
 /**
  * Reporte de canciones con error de sintaxis (cola `songs/fallitos`): si una
- * canción no se puede parsear, se avisa a quien mantiene el cantoral dejando
- * el fallo en Firebase. Solo una vez por canción + línea, para no inundar la
- * cola en cada render.
+ * canción no se puede parsear, se avisa a quien mantiene el cantoral en el
+ * Buzón del editor. Una vez por canción + línea mientras la app esté abierta,
+ * para no inundarlo cada vez que se abre.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import type { SongParseError } from '@/hooks/useSongProcessor';
-import { pushWithRetry } from '@/services/firebaseWrites';
+import { sendSongReport } from '@/services/songReports';
 import { logger } from '@/utils/logger';
+
+const reported = new Set<string>();
 
 export function useReportFallito(
   songError: SongParseError | null,
@@ -20,16 +22,15 @@ export function useReportFallito(
   },
 ) {
   const { filename, category, title, author } = song;
-  const reportedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!songError || !filename) return;
     const reportKey = `${filename}::${songError.line ?? '?'}::${songError.column ?? '?'}`;
-    if (reportedRef.current === reportKey) return;
-    reportedRef.current = reportKey;
+    if (reported.has(reportKey)) return;
+    reported.add(reportKey);
     (async () => {
       try {
-        await pushWithRetry(
-          'songs/fallitos',
+        await sendSongReport(
+          'fallitos',
           {
             filename,
             category: category ?? null,
@@ -47,7 +48,7 @@ export function useReportFallito(
           { sinPrisa: true },
         );
       } catch (err) {
-        logger.error('Error reportando canción con fallo a Firebase:', err);
+        logger.error('Error reportando canción con fallo:', err);
       }
     })();
   }, [songError, filename, category, title, author]);

@@ -9,7 +9,7 @@ import { MaterialIcons } from '@/components/ui/icons';
 import { Colors, themeColors } from '@/constants/colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { radii } from '@/constants/uiStyles';
-import { pushWithRetry } from '@/services/firebaseWrites';
+import { sendSongReport } from '@/services/songReports';
 import {
   getCategoryFromFirebaseCategory,
   cleanSongTitle,
@@ -77,7 +77,7 @@ export default function ReportBugsModal({
         cleanSongTitle(songTitle ?? '')
           .replace(/[.#$[\]/]/g, ' ')
           .trim() || 'Sin título';
-      await pushWithRetry(`songs/fallitos/${category}/${cleanTitle}`, {
+      await sendSongReport(`fallitos/${category}/${cleanTitle}`, {
         description: line
           ? lineFaultDescription(kind, line.text, bugDescription)
           : bugDescription.trim(),

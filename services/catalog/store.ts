@@ -4,8 +4,8 @@
  *
  *  - **Nunca vacío**: arranca con lo guardado o con la semilla del binario
  *    (lo más nuevo de los dos, nodo a nodo).
- *  - **Las canciones, de la web del editor** (`utils/webCatalog.ts`); si no
- *    contesta, de Firebase, donde también está la configuración.
+ *  - **De la web del editor** (`utils/webCatalog.ts`); si no contesta, de
+ *    Firebase. La configuración se mira en los dos: vale la más nueva.
  *  - **Nunca re-baja** lo que ya tiene: de la web, solo las categorías que
  *    cambian; de Firebase, solo si el `updatedAt` es mayor.
  *  - **Escritura atómica**: `nuevo.json.tmp` → se relee y valida → el actual
@@ -307,7 +307,9 @@ export class CatalogStore {
     await this.refreshPromise;
     // Si la última vez no hubo red, falta mirar lo demás (configuración…).
     if (this.state.offline) return this.refresh();
-    if (!this.pendingFromWeb(index).length) return { status: 'unchanged' };
+    if (!this.pendingFromWeb(index).length && !this.newConfig(index)) {
+      return { status: 'unchanged' };
+    }
     const result = await this.fromWeb(index, false).catch((e) => {
       logger.warn('[catálogo] a medio bajar de la web del editor', e);
       return null;
@@ -324,6 +326,15 @@ export class CatalogStore {
         // hasta que alguien tire para actualizar).
         (force || n !== 'songs' || index.songs.huella !== this.rejectedHuella),
     );
+  }
+
+  /** La configuración que trae el índice, si es más nueva que la de aquí. */
+  private newConfig(index: WebIndex): CatalogNode | null {
+    const { updatedAt, data } = index.cantoralConfig ?? {};
+    if (!data || typeof data !== 'object') return null;
+    return shouldDownload(this.state.catalog?.cantoralConfig, updatedAt)
+      ? { updatedAt: toMs(updatedAt), data }
+      : null;
   }
 
   /** Lo que haya cambiado en la web del editor. Lanza si no se puede bajar. */
@@ -356,6 +367,11 @@ export class CatalogStore {
       (next as unknown as Record<string, unknown>)[name] = node;
       applied.push(name);
     });
+    const config = this.newConfig(index);
+    if (config) {
+      next.cantoralConfig = config;
+      applied.push('cantoralConfig');
+    }
     if (applied.length) return this.apply(next, applied, 'cloud');
     return rejected
       ? { status: 'rejected', reason: rejected }
