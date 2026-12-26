@@ -37,6 +37,7 @@ import {
   origenLabel,
   pctLabel,
   siteGroups,
+  doneOf,
   statsOf,
   tripOf,
   unitsLabel,
@@ -453,7 +454,7 @@ export default function MaterialView({
                 style={styles.groupTitle}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: !isFolded }}
-                accessibilityLabel={`${g.site}: ${g.stats.ok} de ${todo}${g.stats.lost ? `, ${g.stats.lost} ${w.lostMany}` : ''}`}
+                accessibilityLabel={`${g.site}: ${doneOf(g.stats)} de ${todo}${g.stats.lost ? `, ${g.stats.lost} ${w.lostMany}` : ''}`}
               >
                 <MaterialIcons
                   name={isFolded ? 'chevron-right' : 'expand-more'}
@@ -467,7 +468,7 @@ export default function MaterialView({
                   <MaterialIcons name="search-off" size={18} color={t.danger} />
                 ) : null}
                 <Text style={styles.siteCount}>
-                  {g.stats.ok}/{todo}
+                  {doneOf(g.stats)}/{todo}
                 </Text>
               </Pressable>
               <Pressable

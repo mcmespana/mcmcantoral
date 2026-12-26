@@ -7,7 +7,11 @@
  * del coro o un aparato que ya se ha ido sigue recibiendo el directo.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fetchLiveChoirSession } from '@/services/choirSessionService';
+import {
+  createChoirSession,
+  fetchLiveChoirSession,
+  publishChoirCurrent,
+} from '@/services/choirSessionService';
 import {
   initialState,
   nextState,
@@ -603,5 +607,64 @@ describe('cerrar', () => {
       guardada: { mode: 'slave', code: KEY },
     });
     expect(tarde.live.role).toBe('off');
+  });
+});
+
+describe('otra persona toma el mando desde MCM App', () => {
+  /** MCM App abre en la misma clave: borra lo del directo y se pone al frente. */
+  const tomaElMando = (a: Awaited<ReturnType<typeof aparato>>) =>
+    a.haz(() =>
+      createChoirSession(KEY, { deviceId: 'app', name: 'Marta' }, [], {
+        choirId: KEY,
+      }),
+    );
+  const canta = (a: Awaited<ReturnType<typeof aparato>>, filename: string) =>
+    a.haz(() => publishChoirCurrent(KEY, { filename, transpose: 0 }));
+
+  it('quien dirigía pasa a seguir lo que toca la otra persona y no le escribe encima', async () => {
+    const { maestro, seguidor } = await enMarcha();
+    await tomaElMando(maestro);
+    expect(maestro.live.role).toBe('follower');
+    expect(maestro.choir.isOwner).toBe(false);
+    expect(maestro.live.masterPin).toBeNull();
+    // Lo que llevaba cantado no se pierde.
+    expect(maestro.live.lastSummary?.songs).toBe(1);
+
+    await canta(maestro, 'otra.cho');
+    expect(maestro.live.remote?.filename).toBe('otra.cho');
+    expect(seguidor.live.remote?.filename).toBe('otra.cho');
+
+    await maestro.haz(({ live }) => live.publishSong(suena('b.cho')));
+    expect(db.value(`${NODO}/current`)).toMatchObject({ filename: 'otra.cho' });
+    expect(estado() ?? null).toBeNull();
+  });
+
+  it('al salir después no cierra el directo de la otra persona', async () => {
+    const { maestro } = await enMarcha();
+    await tomaElMando(maestro);
+    await maestro.haz(({ live }) => live.end());
+    expect(db.value(`${NODO}/master`)).toMatchObject({ deviceId: 'app' });
+  });
+
+  it('quien había entrado con el código también se entera; si nadie lo toma, sigue dirigiendo', async () => {
+    const { maestro } = await enMarcha();
+    const otro = await aparato('m2', { nombre: 'Lucía' });
+    await otro.haz(({ live }) => live.joinWithPin(KEY, PIN));
+    await maestro.haz(({ live }) => live.publishSong(suena('b.cho')));
+    expect(otro.live.role).toBe('master');
+    expect(maestro.live.role).toBe('master');
+    await tomaElMando(maestro);
+    expect(otro.live.role).toBe('follower');
+    expect(maestro.live.role).toBe('follower');
+  });
+
+  it('con la app cerrada mientras tanto, al volver ya no dirige', async () => {
+    const { seguidor } = await enMarcha();
+    await tomaElMando(seguidor);
+    const vuelve = await aparato('m', {
+      guardada: { mode: 'master', code: KEY, owner: true },
+    });
+    await pasa(1000);
+    expect(vuelve.live.role).toBe('follower');
   });
 });
