@@ -23,7 +23,6 @@ import {
   StyleSheet,
   View,
   Platform,
-  RefreshControl,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import { useIsFocused, useNavigation } from 'expo-router/react-navigation';
@@ -67,6 +66,7 @@ import {
 } from '@/utils/cantoralOnboarding';
 import { tagCategoryId, type ResolvedTag } from '@/utils/songTags';
 import { h } from '@/utils/haptics';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import {
   consumePendingCloudPlaylistCode,
   consumePendingChoirCode,
@@ -122,16 +122,10 @@ export default function CategoriesScreen() {
   const large = useLargeText();
   const { data: songsData, loading, offline, refresh } = useCatalogSongs();
 
-  // Pull-to-refresh: la canción que se subió justo antes de misa, sin salir y
-  // volver a entrar. Revalida por `updatedAt`: si nada cambió no se descarga
-  // el cantoral entero.
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refresh();
-    h.tap();
-    setRefreshing(false);
-  }, [refresh]);
+  const { onRefresh, refreshControl } = usePullToRefresh(
+    refresh,
+    cantoralHeaderTint(isDark),
+  );
   const config = useCantoralConfig();
   // La tarjeta del evento lleva su propio botón ámbar (`HomeSections`).
   const eventJoinShown =
@@ -712,15 +706,7 @@ export default function CategoriesScreen() {
         columnWrapperStyle={numColumns > 1 ? styles.gridRow : undefined}
         // Cambiar numColumns en runtime requiere remontar la lista.
         key={`cats-${numColumns}`}
-        refreshControl={
-          Platform.OS === 'web' ? undefined : (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={headerIconColor}
-            />
-          )
-        }
+        refreshControl={refreshControl}
       />
 
       <TagCloudSheet

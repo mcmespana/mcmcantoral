@@ -289,8 +289,8 @@ export class CatalogStore {
   /**
    * Pregunta solo a la web (1 KB) y, si hay algo nuevo, lo baja YA, sin
    * esperar a los 15 min: una partitura que alguien añade la ven todos
-   * enseguida. Lo llama `CatalogUpdater` cada poco con la app delante, y
-   * guardar una canción, con la `version` en la que ya está. Si no hay nada
+   * enseguida. Con `version`, la que avisa Firebase (`watchRemoteSongs`) o en
+   * la que ya está una canción recién guardada: si es la que hay, ni pregunta. Si no hay nada
    * nuevo no toca el estado: nadie se vuelve a pintar.
    */
   async checkWeb(version?: string): Promise<RefreshResult> {
