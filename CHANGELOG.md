@@ -14,6 +14,7 @@
   se busca por su nombre sin el número y la lista se pone al día sola (`utils/songRef.ts`). Con dos del mismo nombre no se adivina.
 - **Deslizar hacia abajo** para actualizar, también dentro de cada categoría (`hooks/usePullToRefresh.tsx`).
 - La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
 - Versión y `runtimeVersion` 1.2.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
