@@ -4,8 +4,10 @@
  *
  *  - **Nunca vacío**: arranca con lo guardado o con la semilla del binario
  *    (lo más nuevo de los dos, nodo a nodo).
- *  - **Nunca re-baja** lo que ya tiene: solo si el `updatedAt` remoto es
- *    mayor (comparación numérica).
+ *  - **Las canciones, de la web del editor** (`utils/webCatalog.ts`); si no
+ *    contesta, de Firebase, donde también está la configuración.
+ *  - **Nunca re-baja** lo que ya tiene: de la web, solo las categorías que
+ *    cambian; de Firebase, solo si el `updatedAt` es mayor.
  *  - **Escritura atómica**: `nuevo.json.tmp` → se relee y valida → el actual
  *    pasa a `anterior.json` → el temporal pasa a `actual.json` → `meta`. Un
  *    corte a mitad deja el catálogo anterior intacto.
@@ -17,6 +19,12 @@
  */
 import { logger } from '@/utils/logger';
 import type { SongsData } from '@/utils/filterSongsData';
+import {
+  isNewerNode,
+  type WebIndex,
+  type WebNode,
+  type WebNodeName,
+} from '@/utils/webCatalog';
 import type { CatalogFiles } from './filesTypes';
 import {
   countSongs,
@@ -37,9 +45,12 @@ import {
   type Catalog,
   type CatalogDiff,
   type CatalogMeta,
+  type CatalogNode,
   type CatalogNodeName,
   type CatalogRemoteMeta,
 } from './types';
+
+const WEB_NODES: WebNodeName[] = ['songs', 'tags', 'packs'];
 
 export const FILE_CURRENT = 'actual.json';
 export const FILE_META = 'actual.meta.json';
@@ -52,9 +63,21 @@ export interface CatalogRemote {
   read(path: string): Promise<unknown>;
 }
 
+/** La web del editor (`utils/webCatalog.ts`), o un doble en los tests. */
+export interface CatalogWeb {
+  index(version?: string): Promise<WebIndex>;
+  node(
+    index: WebIndex,
+    name: WebNodeName,
+    local?: CatalogNode,
+  ): Promise<WebNode>;
+}
+
 export interface CatalogDeps {
   files: CatalogFiles;
   remote: CatalogRemote;
+  /** Sin ella todo sale de Firebase. */
+  web?: CatalogWeb;
   /** La semilla empaquetada (puede venir vacía en desarrollo). */
   seed: () => Catalog | null;
   now?: () => number;
@@ -92,6 +115,18 @@ class TimeoutError extends Error {
   }
 }
 
+/** Lo de la web y lo de Firebase, en un solo resultado. */
+function joinResults(
+  web: RefreshResult | null,
+  rest: RefreshResult,
+): RefreshResult {
+  if (!web) return rest;
+  if (web.status === 'updated' && rest.status === 'updated') {
+    return { ...web, nodes: [...web.nodes, ...rest.nodes] };
+  }
+  return rest.status === 'updated' || web.status === 'unchanged' ? rest : web;
+}
+
 export class CatalogStore {
   private state: CatalogState = {
     catalog: null,
@@ -109,7 +144,10 @@ export class CatalogStore {
   private applying: Promise<unknown> = Promise.resolve();
   /** Fecha del último cantoral de la nube rechazado: ese no se reintenta. */
   private rejectedSongsAt: number | null = null;
-  private readonly deps: Required<CatalogDeps>;
+  /** Lo mismo con el de la web, por su huella. */
+  private rejectedHuella: string | null = null;
+  private readonly deps: Required<Omit<CatalogDeps, 'web'>> &
+    Pick<CatalogDeps, 'web'>;
 
   constructor(deps: CatalogDeps) {
     this.deps = {
@@ -249,124 +287,173 @@ export class CatalogStore {
   }
 
   /**
-   * La nube avisa de que `songs/updatedAt` ha cambiado (escucha en vivo en
-   * `CatalogUpdater`): si es más nuevo que lo que hay, se baja YA, sin
-   * esperar a los 15 min (una partitura que alguien añade la ven todos al
-   * momento). Si ya se estaba mirando, se vuelve a mirar al acabar: esa
-   * vuelta pudo leer la fecha de antes.
+   * Pregunta solo a la web (1 KB) y, si hay algo nuevo, lo baja YA, sin
+   * esperar a los 15 min: una partitura que alguien añade la ven todos
+   * enseguida. Con `version`, la que avisa Firebase (`watchRemoteSongs`) o en
+   * la que ya está una canción recién guardada: si es la que hay, ni pregunta. Si no hay nada
+   * nuevo no toca el estado: nadie se vuelve a pintar.
    */
-  async remoteSongsChanged(updatedAt: unknown): Promise<RefreshResult> {
+  async checkWeb(version?: string): Promise<RefreshResult> {
     await this.init();
-    const local = this.state.catalog?.songs?.updatedAt ?? 0;
-    if (!shouldDownload(local, updatedAt)) {
-      // El mismo cantoral, pero la nube contesta: si la última vez no hubo
-      // red, falta mirar lo demás (bloques, configuración…).
-      await this.refreshPromise;
-      if (this.state.offline) return this.refresh();
-      return { status: 'unchanged' };
+    if (!this.deps.web) return { status: 'skipped' };
+    let index: WebIndex;
+    try {
+      index = await this.deps.web.index(version);
+    } catch (e) {
+      logger.info('[catálogo] la web del editor no contesta', e);
+      return { status: 'offline' };
     }
-    // Uno roto (vacío, a medias) no se vuelve a bajar en cada aviso.
-    if (toMs(updatedAt) === this.rejectedSongsAt)
-      return { status: 'unchanged' };
-    if (this.refreshPromise) {
-      await this.refreshPromise;
-      const now = this.state.catalog?.songs?.updatedAt ?? 0;
-      if (!shouldDownload(now, updatedAt)) return { status: 'unchanged' };
-    }
-    return this.refresh({ force: true });
+    // Una vuelta en marcha pudo leer el índice de antes.
+    await this.refreshPromise;
+    // Si la última vez no hubo red, falta mirar lo demás (configuración…).
+    if (this.state.offline) return this.refresh();
+    if (!this.pendingFromWeb(index).length) return { status: 'unchanged' };
+    const result = await this.fromWeb(index, false).catch((e) => {
+      logger.warn('[catálogo] a medio bajar de la web del editor', e);
+      return null;
+    });
+    return result ?? { status: 'offline' };
+  }
+
+  private pendingFromWeb(index: WebIndex, force = false): WebNodeName[] {
+    const current = this.state.catalog;
+    return WEB_NODES.filter(
+      (n) =>
+        isNewerNode(current?.[n], index[n], true) &&
+        // Uno rechazado no se vuelve a bajar hasta que publiquen otro (o
+        // hasta que alguien tire para actualizar).
+        (force || n !== 'songs' || index.songs.huella !== this.rejectedHuella),
+    );
+  }
+
+  /** Lo que haya cambiado en la web del editor. Lanza si no se puede bajar. */
+  private async fromWeb(
+    index: WebIndex,
+    force: boolean,
+  ): Promise<RefreshResult> {
+    const { web } = this.deps;
+    const next: Catalog = { v: 1 };
+    const applied: CatalogNodeName[] = [];
+    let rejected: string | null = null;
+    const pending = this.pendingFromWeb(index, force);
+    const nodes = await Promise.all(
+      pending.map((n) => web!.node(index, n, this.state.catalog?.[n])),
+    );
+    pending.forEach((name, i) => {
+      const node = nodes[i];
+      if (name === 'songs') {
+        const check = validateSongs(
+          node.data,
+          countSongs(this.state.catalog?.songs?.data),
+        );
+        if (!check.ok) {
+          logger.warn(`[catálogo] cantoral rechazado: ${check.reason}`);
+          this.rejectedHuella = node.huella;
+          rejected = check.reason;
+          return;
+        }
+      }
+      (next as unknown as Record<string, unknown>)[name] = node;
+      applied.push(name);
+    });
+    if (applied.length) return this.apply(next, applied, 'cloud');
+    return rejected
+      ? { status: 'rejected', reason: rejected }
+      : { status: 'unchanged' };
   }
 
   private async doRefresh(force: boolean): Promise<RefreshResult> {
     await this.init();
     this.set({ checking: true });
+    // Las canciones primero, de la web y sin esperar a Firebase.
+    let web: RefreshResult | null = null;
+    if (this.deps.web) {
+      try {
+        web = await this.fromWeb(await this.deps.web.index(), force);
+      } catch (e) {
+        logger.warn('[catálogo] sin la web del editor: a Firebase', e);
+      }
+    }
     try {
-      const current = this.state.catalog ?? { v: 1 as const };
-      // Solo los `updatedAt` (bytes): lo que no ha cambiado no se baja.
-      const remoteDates = await Promise.all(
-        CATALOG_NODES.map((n) => this.readRemote(`${NODE_PATHS[n]}/updatedAt`)),
+      const rest = await this.fromFirebase(
+        web ? ['cantoralConfig'] : [...CATALOG_NODES],
+        force,
       );
-      const pending = CATALOG_NODES.filter(
-        (n, i) =>
-          shouldDownload(current[n]?.updatedAt ?? 0, remoteDates[i]) &&
-          // Uno rechazado no se vuelve a bajar hasta que publiquen otro (o
-          // hasta que alguien tire para actualizar).
-          (force ||
-            n !== 'songs' ||
-            toMs(remoteDates[i]) !== this.rejectedSongsAt),
-      );
-      if (pending.length === 0) {
-        this.set({
-          checking: false,
-          offline: false,
-          lastCheckAt: this.deps.now(),
-        });
-        return { status: 'unchanged' };
-      }
-      const next: Catalog = { v: 1 };
-      let rejected: string | null = null;
-      const applied: CatalogNodeName[] = [];
-      for (const node of pending) {
-        const data = await this.readRemote(`${NODE_PATHS[node]}/data`, true);
-        if (data === null || data === undefined) continue;
-        if (node === 'songs') {
-          const meta = (await this.readRemote('songs/meta').catch(
-            () => null,
-          )) as CatalogRemoteMeta | null;
-          const check = validateSongs(
-            data,
-            countSongs(current.songs?.data),
-            meta,
-          );
-          if (!check.ok) {
-            logger.warn(`[catálogo] cantoral rechazado: ${check.reason}`);
-            this.rejectedSongsAt = toMs(
-              remoteDates[CATALOG_NODES.indexOf('songs')],
-            );
-            rejected = check.reason;
-            // Los bloques y la configuración sí pueden entrar.
-            continue;
-          }
-        }
-        const idx = CATALOG_NODES.indexOf(node);
-        (next as unknown as Record<string, unknown>)[node] = {
-          updatedAt: toMs(remoteDates[idx]),
-          data,
-        };
-        applied.push(node);
-      }
-      if (applied.length === 0) {
-        this.set({
-          checking: false,
-          offline: false,
-          lastCheckAt: this.deps.now(),
-        });
-        return rejected
-          ? { status: 'rejected', reason: rejected }
-          : { status: 'unchanged' };
-      }
-      return await this.apply(next, applied, 'cloud');
+      return joinResults(web, rest);
     } catch (e) {
       // Sin red (o la del sitio va lenta) no llega a Sentry: lo filtra
       // `utils/sentryFilter.ts`. El catálogo local sigue valiendo.
       logger.warn('[catálogo] sin conexión con la nube', e);
-      this.set({
-        checking: false,
-        offline: true,
-        lastCheckAt: this.deps.now(),
-      });
-      return { status: 'offline' };
+      this.set({ offline: true });
+      return web?.status === 'updated' ? web : { status: 'offline' };
+    } finally {
+      this.set({ checking: false, lastCheckAt: this.deps.now() });
     }
+  }
+
+  private async fromFirebase(
+    names: CatalogNodeName[],
+    force: boolean,
+  ): Promise<RefreshResult> {
+    const current = this.state.catalog ?? { v: 1 as const };
+    // Solo los `updatedAt` (bytes): lo que no ha cambiado no se baja.
+    const dates = await Promise.all(
+      names.map((n) => this.readRemote(`${NODE_PATHS[n]}/updatedAt`)),
+    );
+    const next: Catalog = { v: 1 };
+    let rejected: string | null = null;
+    const applied: CatalogNodeName[] = [];
+    for (const [i, node] of names.entries()) {
+      const date = dates[i];
+      if (!shouldDownload(current[node], date)) continue;
+      if (!force && node === 'songs' && toMs(date) === this.rejectedSongsAt)
+        continue;
+      const data = await this.readRemote(`${NODE_PATHS[node]}/data`, true);
+      if (data === null || data === undefined) continue;
+      if (node === 'songs') {
+        const meta = (await this.readRemote('songs/meta').catch(
+          () => null,
+        )) as CatalogRemoteMeta | null;
+        const check = validateSongs(
+          data,
+          countSongs(current.songs?.data),
+          meta,
+        );
+        if (!check.ok) {
+          logger.warn(`[catálogo] cantoral rechazado: ${check.reason}`);
+          this.rejectedSongsAt = toMs(date);
+          rejected = check.reason;
+          // Los bloques y la configuración sí pueden entrar.
+          continue;
+        }
+      }
+      (next as unknown as Record<string, unknown>)[node] = {
+        updatedAt: toMs(date),
+        data,
+      };
+      applied.push(node);
+    }
+    this.set({ offline: false });
+    if (applied.length) return this.apply(next, applied, 'cloud');
+    return rejected
+      ? { status: 'rejected', reason: rejected }
+      : { status: 'unchanged' };
   }
 
   /**
    * Lo que hay AHORA con los nodos nuevos encima: mientras bajaban ha podido
    * llegar otra cosa por la wifi o editarse una canción aquí.
    */
-  private withNodes(fresh: Catalog, nodes: CatalogNodeName[]): Catalog {
+  private withNodes(
+    fresh: Catalog,
+    nodes: CatalogNodeName[],
+    source: CatalogMeta['source'],
+  ): Catalog {
     const out: Catalog = { ...(this.state.catalog ?? { v: 1 as const }) };
     for (const node of nodes) {
-      if ((fresh[node]?.updatedAt ?? 0) > (out[node]?.updatedAt ?? 0))
-        (out as unknown as Record<string, unknown>)[node] = fresh[node];
+      const n = fresh[node];
+      if (n && isNewerNode(out[node], n, source === 'cloud'))
+        (out as unknown as Record<string, unknown>)[node] = n;
     }
     return out;
   }
@@ -388,7 +475,7 @@ export class CatalogStore {
     nodes: CatalogNodeName[],
     source: CatalogMeta['source'],
   ): Promise<RefreshResult> {
-    const next = this.withNodes(fresh, nodes);
+    const next = this.withNodes(fresh, nodes, source);
     const prev = this.state.catalog;
     const diff = nodes.includes('songs')
       ? diffSongs(prev?.songs?.data, next.songs?.data as SongsData | undefined)
@@ -400,12 +487,8 @@ export class CatalogStore {
       logger.warn('[catálogo] no se pudo guardar; queda en memoria', e);
     }
     this.set({
-      catalog: this.withNodes(fresh, nodes),
+      catalog: this.withNodes(fresh, nodes, source),
       lastDiff: diff,
-      // Lo que llega por la wifi del coro no dice nada de la nube.
-      ...(source === 'cloud'
-        ? { checking: false, offline: false, lastCheckAt: this.deps.now() }
-        : {}),
     });
     return { status: 'updated', nodes, diff };
   }
@@ -423,7 +506,7 @@ export class CatalogStore {
     for (const node of CATALOG_NODES) {
       const inc = incoming[node];
       if (!inc) continue;
-      if (inc.updatedAt <= (current[node]?.updatedAt ?? 0)) continue;
+      if (!isNewerNode(current[node], inc)) continue;
       if (node === 'songs') {
         const check = validateSongs(inc.data, countSongs(current.songs?.data));
         if (!check.ok) continue;
@@ -453,14 +536,20 @@ export class CatalogStore {
   /**
    * Cambia `songs/data` en memoria YA (lo que uno mismo acaba de editar), sin
    * tocar `updatedAt`: en cuanto la nube publique la versión buena, manda ella.
+   * Las categorías tocadas dejan de contar como bajadas, para que lo sean.
    */
   patchSongs(patch: (data: SongsData) => SongsData | undefined): void {
     const current = this.state.catalog;
     if (!current?.songs) return;
     const data = patch(current.songs.data);
     if (data === undefined) return;
-    this.set({
-      catalog: { ...current, songs: { ...current.songs, data } },
-    });
+    const { data: before, partes } = current.songs;
+    const songs = { ...current.songs, data };
+    if (partes) {
+      songs.partes = Object.fromEntries(
+        Object.entries(partes).filter(([k]) => data[k] === before[k]),
+      );
+    }
+    this.set({ catalog: { ...current, songs } });
   }
 }

@@ -26,6 +26,9 @@ export interface CatalogNode<T = unknown> {
   /** Milisegundos (normalizado de s/ms/ISO, `utils/updatedAt.ts`). 0 = sin fecha. */
   updatedAt: number;
   data: T;
+  /** De qué trozos de la web salió (`utils/webCatalog.ts`). Sin ella, de Firebase. */
+  huella?: string;
+  partes?: Record<string, string>;
 }
 
 export interface Catalog {

@@ -41,7 +41,6 @@ import TagContextBar from '@/components/song-tags/TagContextBar';
 import TagCloudSheet from '@/components/song-tags/TagCloudSheet';
 import {
   coOccurringTags,
-  foldForSearch,
   parseTagCategoryId,
   resolveTag,
   tagsTitle,
@@ -50,9 +49,11 @@ import {
 import { useSongListTags } from '@/hooks/useSongListTags';
 import HiddenSongsNote from '@/components/song-tags/HiddenSongsNote';
 import { h } from '@/utils/haptics';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { shareText } from '@/utils/shareText';
 import { useToast } from '@/contexts/AppToastContext';
 import { extractTrailingEmoji, stripCategoryPrefix } from '@/utils/songUtils';
+import { lyricSnippet } from '@/utils/lyricSearch';
 import { themeColors } from '@/constants/colors';
 import { cantoralHeaderTint } from '@/utils/cantoralHeader';
 import {
@@ -61,11 +62,13 @@ import {
   ERROR_COPY,
   getSongsData,
   LIST_INSET_WIDE,
+  searchSongs,
   songCountLabel,
   SONG_ROW_HEIGHT,
   subcategoryLabel,
   TAG_LIST_INSET,
   toGroupedRows,
+  toLyricRows,
   type ListRow,
   type Song,
   type SongCategory,
@@ -73,8 +76,8 @@ import {
 } from '@/screens/song-list/songListData';
 import { createStyles } from '@/screens/song-list/styles';
 
-/** Lo que se puede buscar: el texto incluye las etiquetas de la canción. */
-const SEARCH_PLACEHOLDER = 'Título, autor o etiqueta';
+/** También busca por etiqueta; aquí no se dice, para que quepa en el móvil. */
+const SEARCH_PLACEHOLDER = 'Título, letra o autor';
 
 export default function SongsListScreen() {
   const navigation = useNavigation();
@@ -90,10 +93,12 @@ export default function SongsListScreen() {
     data: firebaseSongs,
     loading: loadingSongs,
     offline,
+    refresh,
   } = useCatalogSongs() as {
     data: Record<string, SongCategory> | null;
     loading: boolean;
     offline: boolean;
+    refresh: () => Promise<void>;
   };
   const songsData = useMemo(() => getSongsData(firebaseSongs), [firebaseSongs]);
   const scheme = useColorScheme();
@@ -114,6 +119,10 @@ export default function SongsListScreen() {
     [scheme, insets.bottom, layout.isWide, layout.readableMaxWidth],
   );
   const isDark = scheme === 'dark';
+  const { refreshControl } = usePullToRefresh(
+    refresh,
+    cantoralHeaderTint(isDark),
+  );
   // El margen lateral de la columna: lo que sale de borde a borde (los
   // carruseles de chips) lo anula y lo devuelve como padding.
   const listInset = layout.isWide ? LIST_INSET_WIDE : TAG_LIST_INSET;
@@ -333,18 +342,12 @@ export default function SongsListScreen() {
     subFilter && subcategories?.some((x) => x.slug === subFilter)
       ? subFilter
       : null;
-  const filteredSongs = useMemo(() => {
-    const searchTerm = foldForSearch(search.trim());
+  const { byName: filteredSongs, byLyrics } = useMemo(() => {
     const bySub =
       hasSubcategories && activeSub
         ? visibleSongs.filter((s) => s.groupKey === activeSub)
         : visibleSongs;
-    if (!searchTerm) return bySub;
-
-    return bySub.filter((song) => {
-      if (!song) return false;
-      return song.searchableText?.includes(searchTerm);
-    });
+    return searchSongs(bySub, search);
   }, [visibleSongs, search, hasSubcategories, activeSub]);
 
   // En modo etiqueta la lista lleva cabeceras de categoría intercaladas; en el
@@ -352,8 +355,8 @@ export default function SongsListScreen() {
   // redondeadas sobre el fondo—, que es también como se ve la portada del
   // cantoral: antes la lista normal era un bloque de esquinas rectas.
   const listRows = useMemo<ListRow[]>(
-    () =>
-      isTagMode || hasSubcategories
+    () => [
+      ...(isTagMode || hasSubcategories
         ? toGroupedRows(filteredSongs)
         : filteredSongs.map((song, i) => ({
             kind: 'song' as const,
@@ -361,9 +364,12 @@ export default function SongsListScreen() {
             song,
             first: i === 0,
             last: i === filteredSongs.length - 1,
-          })),
-    [isTagMode, hasSubcategories, filteredSongs],
+          }))),
+      ...toLyricRows(byLyrics),
+    ],
+    [isTagMode, hasSubcategories, filteredSongs, byLyrics],
   );
+  const foundCount = filteredSongs.length + byLyrics.length;
 
   // ── Pista de gesto: «desliza para añadir» ────────────────────────────────
   // Mucha gente no sabe que una fila se desliza para añadirla a «Tu
@@ -585,10 +591,10 @@ export default function SongsListScreen() {
         {/* Conteo de canciones, muy sutil. Con cero lo dice el vacío de
             abajo: «0 canciones encontradas» encima de «Sin resultados» era
             decirlo dos veces. */}
-        {(filteredSongs.length > 0 || hiddenCount > 0) && (
+        {(foundCount > 0 || hiddenCount > 0) && (
           <View style={styles.countRow}>
             <Text style={styles.songCount}>
-              {songCountLabel(filteredSongs.length, search.trim().length > 0)}
+              {songCountLabel(foundCount, search.trim().length > 0)}
             </Text>
             <HiddenSongsNote count={hiddenCount} onReveal={revealHidden} />
             {hasAnyMedia && (
@@ -617,7 +623,7 @@ export default function SongsListScreen() {
       search,
       isSearchAll,
       nativeSearch,
-      filteredSongs.length,
+      foundCount,
       hiddenCount,
       revealHidden,
       hasAnyMedia,
@@ -676,6 +682,7 @@ export default function SongsListScreen() {
           onAddSong={addSong}
           onRemoveSong={removeSong}
           hideSeparator={row.last}
+          lyric={row.byLyrics ? lyricSnippet(item.content, search) : undefined}
           featuredTags={featuredFor(item)}
           badge={
             item.borrowed && item.homeCategory
@@ -713,6 +720,7 @@ export default function SongsListScreen() {
     [
       handleSongPress,
       handleSongLongPress,
+      search,
       songsData,
       featuredFor,
       isSearchAll,
@@ -792,6 +800,7 @@ export default function SongsListScreen() {
         windowSize={5}
         renderItem={renderItem}
         ListHeaderComponent={listHeaderComponent}
+        refreshControl={refreshControl}
         contentContainerStyle={[
           styles.listContent,
           { paddingBottom: contentPaddingBottom },
@@ -811,7 +820,7 @@ export default function SongsListScreen() {
             <EmptyState
               icon="search-off"
               title="Sin resultados"
-              subtitle="Prueba con otro título, autor o etiqueta."
+              subtitle="Prueba con otro título, autor o trozo de la letra."
             />
           ) : (
             // Una categoría (o subcategoría) sin canciones todavía: no es que

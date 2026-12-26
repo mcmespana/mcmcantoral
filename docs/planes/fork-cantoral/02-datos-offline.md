@@ -9,6 +9,13 @@
 
 ---
 
+> **Desde la 1.2 (26/12/2026)** las canciones, las etiquetas y los bloques
+> llegan de la **web del editor** (`/api/catalogo`, `utils/webCatalog.ts`), por
+> categorías: si se corrige una canción se bajan ~10 KB y no 460. Firebase
+> queda de reserva si la web no contesta, y sigue dando `cantoralConfig`. Se
+> comparan huellas, no fechas; las reglas de qué manda sobre qué están en
+> `isNewerNode`. El contrato, en `mcmapp-cantoral/docs/BASE_DE_DATOS.md`.
+
 ## 1. Cómo funciona hoy (MCM App, comprobado en el código)
 
 - `useFirebaseData('songs', 'songs')` lee `songs/updatedAt` (y
@@ -37,12 +44,12 @@ realidad mínima:
 
 | Nodo                                                     | Lee | Escribe   | Para qué                                                                                                                      |
 | -------------------------------------------------------- | --- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `songs/updatedAt`, `songs/data`                          | ✅  | —         | El cantoral                                                                                                                   |
+| `songs/updatedAt`, `songs/data`                          | ✅  | —         | El cantoral, si la web no contesta (§1)                                                                                       |
 | `songs/tags/*`                                           | ✅  | —         | Etiquetas                                                                                                                     |
 | `songs/packs/*` (nuevo, lo publica el cantoral)          | ✅  | —         | Bloques de villancicos                                                                                                        |
 | `songs/cantoralConfig/*` (nuevo, lo publica el cantoral) | ✅  | —         | Modo Navidad, evento, avisos predefinidos                                                                                     |
 | `songs/meta` (nuevo, opcional)                           | ✅  | —         | Huella del catálogo (§3.4)                                                                                                    |
-| `songs/editor/url`, `users/<uid>/isAdmin`                | ✅  | —         | Solo admin (admin por código, ver `06`)                                                                                       |
+| `users/<uid>/isAdmin`                                    | ✅  | —         | Solo admin (admin por código, ver `06`)                                                                                       |
 | `seccion_oracion/lecturas/<fecha>`                       | ✅  | —         | «Lecturas del domingo» al montar el repertorio (se queda, D-14). Es el único nodo fuera de `songs` que lee el cantoral de hoy |
 | `songs/fallitos`, `songs/solicitudes`                    | —   | ✅ (push) | «Informar de un fallito» / «Sugerir canción» (se quedan, D-14)                                                                |
 | `choirSessions/<clave>`                                  | ✅  | ✅        | Directo por la nube (`04`)                                                                                                    |

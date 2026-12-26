@@ -5,38 +5,33 @@
  * no los tenga; y para editar una canción abierta sin saber de dónde sale.
  */
 import type { SongsData } from '@/utils/filterSongsData';
+import { currentRef, resolveSong, type SongRef } from '@/utils/songRef';
 import { catalogStore } from './index';
 
-let from: unknown;
-let songs = new Map<string, { title: string; category: string }>();
+const data = () =>
+  catalogStore.getState().catalog?.songs?.data as SongsData | undefined;
 
-function index(data: SongsData | undefined) {
-  const out: typeof songs = new Map();
-  for (const [category, cat] of Object.entries(data ?? {})) {
-    for (const s of cat?.songs ?? []) {
-      if (s?.filename && s.title && !out.has(s.filename))
-        // «12. Noche de paz» → «Noche de paz»: el número es del cantoral.
-        out.set(s.filename, {
-          title: s.title.replace(/^\d+\.\s*/, ''),
-          category,
-        });
-    }
-  }
-  return out;
-}
+/** Dónde está hoy: también si cambió de número o de categoría. */
+const place = (filename: string, category?: string) =>
+  resolveSong(data(), filename, category);
 
-function lookup(filename: string) {
-  const data = catalogStore.getState().catalog?.songs?.data;
-  if (data !== from) {
-    from = data;
-    songs = index(data as SongsData | undefined);
-  }
-  return songs.get(filename);
-}
-
-export const catalogTitle = (filename: string): string | undefined =>
-  lookup(filename)?.title;
+export const catalogTitle = (
+  filename: string,
+  category?: string,
+): string | undefined => {
+  const at = place(filename, category);
+  const title =
+    at &&
+    data()?.[at.category]?.songs?.find((s) => s?.filename === at.filename)
+      ?.title;
+  // «12. Noche de paz» → «Noche de paz»: el número es del cantoral.
+  return title ? title.replace(/^\d+\.\s*/, '') : undefined;
+};
 
 /** La categoría (la clave de Firebase) en la que está. */
 export const catalogCategory = (filename: string): string | undefined =>
-  lookup(filename)?.category;
+  place(filename)?.category;
+
+/** La misma referencia con el fichero y la categoría de hoy. */
+export const currentSong = <T extends SongRef>(ref: T): T =>
+  currentRef(data(), ref);

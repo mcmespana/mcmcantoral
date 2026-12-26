@@ -1,14 +1,20 @@
 /**
- * El catálogo de la app: un único `CatalogStore` con el disco, Firebase y la
- * semilla de verdad. Las pantallas usan `hooks/useCatalog.ts`.
+ * El catálogo de la app: un único `CatalogStore` con el disco, la web del
+ * editor, Firebase y la semilla de verdad. Las pantallas usan `hooks/useCatalog.ts`.
  */
 import { get, getDatabase, onValue, ref } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
-import { logger } from '@/utils/logger';
 import { refreshSongNavLists } from '@/utils/songNavList';
+import { logger } from '@/utils/logger';
+import {
+  fetchWebIndex,
+  fetchWebNode,
+  publishedVersion,
+  VERSION_PATH,
+} from '@/utils/webCatalog';
 import { catalogFiles } from './files';
 import { CatalogStore } from './store';
-import { NODE_PATHS, type Catalog } from './types';
+import type { Catalog } from './types';
 
 export * from './types';
 export { CatalogStore } from './store';
@@ -39,6 +45,11 @@ async function readFirebase(path: string): Promise<unknown> {
 export const catalogStore = new CatalogStore({
   files: catalogFiles,
   remote: { read: readFirebase },
+  // Con los datos de prueba no: el cantoral de verdad los taparía.
+  web:
+    process.env.EXPO_PUBLIC_FIREBASE_FIXTURES === '1'
+      ? undefined
+      : { index: fetchWebIndex, node: fetchWebNode },
   seed: loadSeed,
 });
 
@@ -54,20 +65,24 @@ catalogStore.subscribe(() => {
 });
 
 /**
- * Escucha `songs/updatedAt` (un número: no baja nada más) y, si cambia, trae
- * el cantoral nuevo al momento. Va por la misma conexión que ya usa la app.
- * Devuelve cómo dejar de escuchar.
+ * Escucha en Firebase cuál es la última versión publicada (unos bytes, por la
+ * conexión que ya usa la app) y, si no es la que hay, baja lo que cambie. Sin
+ * publicaciones no se pide nada. Devuelve cómo dejar de escuchar.
  */
 export function watchRemoteSongs(): () => void {
+  const failed = (e: unknown) =>
+    logger.warn('[catálogo] sin aviso de versiones nuevas', e);
   try {
     return onValue(
-      // Solo se lee (la escribe el CI del cantoral al publicar).
-      ref(getDatabase(getFirebaseApp()), `${NODE_PATHS.songs}/updatedAt`),
-      (snap) => void catalogStore.remoteSongsChanged(snap.val()),
-      (e) => logger.warn('[catálogo] sin escucha en vivo', e),
+      ref(getDatabase(getFirebaseApp()), VERSION_PATH),
+      (snap) => {
+        const version = publishedVersion(snap.val());
+        if (version) void catalogStore.checkWeb(version);
+      },
+      failed,
     );
   } catch (e) {
-    logger.warn('[catálogo] sin escucha en vivo', e);
+    failed(e);
     return () => {};
   }
 }

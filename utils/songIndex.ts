@@ -16,6 +16,7 @@ import {
   stripCategoryPrefix,
 } from '@/utils/songUtils';
 import { songRouteParams, type SongRouteParams } from '@/utils/songNavList';
+import { songSlug } from '@/utils/songRef';
 import { songTitle } from '@/utils/songTitle';
 
 /** Params de ruta con los que se abre `SongDetail` (`/cancionero/cancion`). */
@@ -108,14 +109,21 @@ export function searchSongIndex(
   return scored.slice(0, limit).map((s) => s.song);
 }
 
-/** Busca una canción por su fichero (`/cancion?f=…`). */
+/**
+ * Busca una canción por su fichero (`/cancion?f=…`). Un enlace de antes de que
+ * cambiase de número también la abre, si solo hay una con ese nombre.
+ */
 export function findSongByFilename(
   index: IndexedSong[],
   filename: string,
 ): IndexedSong | null {
   const wanted = filename.trim();
   if (!wanted) return null;
-  return index.find((s) => s.filename === wanted) ?? null;
+  const exact = index.find((s) => s.filename === wanted);
+  if (exact || !wanted.endsWith('.cho')) return exact ?? null;
+  const slug = songSlug(wanted);
+  const same = index.filter((s) => songSlug(s.filename) === slug);
+  return same.length === 1 ? same[0] : null;
 }
 
 /**

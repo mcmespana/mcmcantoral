@@ -28,21 +28,26 @@ const songs = (n: number, cat = 'entrada') => ({
 });
 
 describe('shouldDownload: comparación numérica', () => {
+  const node = (updatedAt: number) => ({ updatedAt, data: {} });
   it('no baja si es igual', () => {
-    expect(shouldDownload(1_700_000_000_000, 1_700_000_000_000)).toBe(false);
+    expect(shouldDownload(node(1_700_000_000_000), 1_700_000_000_000)).toBe(
+      false,
+    );
     // El mismo instante en segundos tampoco.
-    expect(shouldDownload(1_700_000_000_000, 1_700_000_000)).toBe(false);
+    expect(shouldDownload(node(1_700_000_000_000), 1_700_000_000)).toBe(false);
   });
   it('no baja si es menor', () => {
-    expect(shouldDownload(1_700_000_000_000, 1_600_000_000_000)).toBe(false);
+    expect(shouldDownload(node(1_700_000_000_000), 1_600_000_000_000)).toBe(
+      false,
+    );
   });
   it('baja si es mayor (s, ms o ISO)', () => {
-    expect(shouldDownload(1_700_000_000_000, 1_700_000_001)).toBe(true);
-    expect(shouldDownload(0, '2026-11-21T10:00:00Z')).toBe(true);
+    expect(shouldDownload(node(1_700_000_000_000), 1_700_000_001)).toBe(true);
+    expect(shouldDownload(node(0), '2026-11-21T10:00:00Z')).toBe(true);
   });
   it('un updatedAt ilegible o ausente no fuerza descarga', () => {
-    expect(shouldDownload(5, null)).toBe(false);
-    expect(shouldDownload(5, 'fixture')).toBe(false);
+    expect(shouldDownload(node(5), null)).toBe(false);
+    expect(shouldDownload(node(5), 'fixture')).toBe(false);
   });
 });
 

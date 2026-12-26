@@ -4,8 +4,9 @@
  * poder probarlo entero (`__tests__/catalogLogic.test.ts`).
  *
  * Reglas (`02-datos-offline.md` §3.3):
- *  - Se baja un nodo SOLO si su `updatedAt` remoto es MAYOR que el local
- *    (comparación numérica: igual o menor → nada).
+ *  - De la web del editor se baja lo que cambie de huella (`isNewerNode`,
+ *    `utils/webCatalog.ts`). De Firebase, SOLO si su `updatedAt` es MAYOR que
+ *    el local (comparación numérica: igual o menor → nada).
  *  - Antes de aceptar: JSON con categorías con canciones, no menos del 80 %
  *    de canciones que el anterior (salvo que `songs/meta.count` lo confirme) y
  *    el sha256 si `songs/meta` lo trae en formato canónico.
@@ -17,9 +18,11 @@ import {
   CATALOG_NODES,
   type Catalog,
   type CatalogDiff,
+  type CatalogNode,
   type CatalogRemoteMeta,
 } from './types';
 import { songTitle } from '@/utils/songTitle';
+import { isNewerNode } from '@/utils/webCatalog';
 
 /** Cada cuánto, como mucho, se mira si hay cantoral nuevo (al volver a primer plano). */
 export const CHECK_INTERVAL_MS = 15 * 60 * 1000;
@@ -37,11 +40,14 @@ export function toMs(value: unknown): number {
   return updatedAtToMs(value) ?? 0;
 }
 
-/** ¿Hay que bajar el nodo? Solo si el remoto es estrictamente más nuevo. */
-export function shouldDownload(localMs: number, remote: unknown): boolean {
+/** ¿Hay que bajar de Firebase el nodo? Solo si es más nuevo que lo que hay. */
+export function shouldDownload(
+  local: Pick<CatalogNode, 'updatedAt' | 'huella'> | undefined,
+  remote: unknown,
+): boolean {
   const remoteMs = updatedAtToMs(remote);
   if (remoteMs === null) return false;
-  return remoteMs > localMs;
+  return isNewerNode(local, { updatedAt: remoteMs });
 }
 
 /** ¿Toca mirar? Como mucho cada `CHECK_INTERVAL_MS`, salvo que se fuerce. */
@@ -229,7 +235,7 @@ export function mergeNewest(
     const sUsable = node === 'songs' ? countSongs(s?.data) > 0 : !!s;
     const lUsable = node === 'songs' ? countSongs(l?.data) > 0 : !!l;
     let pick = l;
-    if (sUsable && (!lUsable || (s!.updatedAt ?? 0) > (l!.updatedAt ?? 0))) {
+    if (sUsable && (!lUsable || isNewerNode(l, s!))) {
       pick = s;
     }
     if (pick) (out as unknown as Record<string, unknown>)[node] = pick;

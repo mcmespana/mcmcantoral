@@ -3,6 +3,7 @@
  * en ficheros (`apuntes/`), como el catálogo y los repertorios.
  */
 import { makeFiles } from '@/services/catalog/files';
+import { currentSong } from '@/services/catalog/titles';
 import { ApuntesStore } from './store';
 import { collectShareableApuntes, importSharedApuntes } from './share';
 import type { Apunte } from './model';
@@ -19,7 +20,7 @@ export {
   readSharedApuntes,
 } from './share';
 
-export const apuntesStore = new ApuntesStore(makeFiles('apuntes'));
+export const apuntesStore = new ApuntesStore(makeFiles('apuntes'), currentSong);
 
 /** Los apuntes compartibles de un repertorio (para subirlo o exportarlo). */
 export function shareableApuntesOf(items: RepertorioItem[]): Promise<Apunte[]> {

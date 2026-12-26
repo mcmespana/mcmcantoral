@@ -3,7 +3,12 @@
  * escritura, archivos que llegan con la app aún arrancando y dos pestañas a
  * la vez. Pase lo que pase, ninguna lista se pierde.
  */
-import { RepertoriosStore, type Repertorio } from '@/services/repertorios';
+import {
+  cloudState,
+  RepertoriosStore,
+  shareRev,
+  type Repertorio,
+} from '@/services/repertorios';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 
 const list = (id: string): Repertorio => ({
@@ -148,5 +153,52 @@ describe('dos pestañas de la web a la vez', () => {
     two.create(list('b'));
     await settle();
     expect(one.get('a')?.name).toBe('Sin guardar');
+  });
+});
+
+describe('una canción cambia de número en el cantoral', () => {
+  it('la lista la sigue, con su tono, y no cuenta como editada', async () => {
+    const files = await saved('a', 'b');
+    let renamed = false;
+    const store = new RepertoriosStore({
+      files,
+      now: () => 100,
+      current: (ref) =>
+        renamed && ref.filename === 'a.cho'
+          ? { ...ref, filename: '07. a.cho' }
+          : ref,
+    });
+    await store.init();
+    store.update('a', (r) => ({
+      ...r,
+      items: [{ category: 'n', filename: 'a.cho', transpose: 2 }],
+    }));
+    // Estaba al día con el coro: lo sigue estando, no hay nada que subir.
+    store.update('a', (r) => ({
+      ...r,
+      link: {
+        code: '1234',
+        signature: 's',
+        rev: shareRev(r),
+        syncedAt: 1,
+        owned: true,
+      },
+    }));
+    const [, b] = store.getState().list;
+    const { version } = store.getState();
+    await store.relocate();
+    expect(store.getState().version).toBe(version);
+
+    renamed = true;
+    await store.relocate();
+    expect(store.get('a')).toMatchObject({
+      updatedAt: 100,
+      items: [{ category: 'n', filename: '07. a.cho', transpose: 2 }],
+    });
+    expect(cloudState(store.get('a')!)).toBe('synced');
+    expect(store.getState().list[1]).toBe(b);
+    expect((await reopened(files)).get('a')?.items[0]).toMatchObject({
+      filename: '07. a.cho',
+    });
   });
 });

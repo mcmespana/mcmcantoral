@@ -4,6 +4,13 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-27 00:20 — Buscar canciones por la letra
+
+- **El buscador encuentra también por un trozo de la letra**, sin tildes ni signos y aunque salte de línea. Las que se llaman así salen primero;
+  las demás, debajo, en «En la letra», con la línea donde está (`utils/lyricSearch.ts`). El botón «Buscar canción o letra» ya lo prometía.
+- Busca en el cantoral guardado en el móvil, que ya trae la letra: funciona sin red y no pregunta a la base de datos.
+- Solo JS; sale con la 1.2.
+
 ## 2026-12-27 00:10 — Tomar el mando desde MCM App y porcentaje del montaje
 
 - **Directo**: si otra persona toma el mando desde MCM App en la misma clave, quien dirigía desde el Cantoral se entera: sale un aviso,
@@ -11,6 +18,20 @@
   Vale también para quien entró con el código para dirigir y si la app estaba cerrada. Si iba además por la wifi del coro, ese camino termina.
 - **Montaje**: el porcentaje y el «3/5» de cada sitio solo cuentan lo cogido entero; lo que va a medias («3 de 4») ya no suma.
 - Solo JS.
+
+## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
+
+- **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega al momento a las apps abiertas:
+  la web apunta la última versión en `songs/version` (Firebase) y la app lo escucha; no pregunta cada rato. Se baja **solo la categoría que cambia** (`utils/webCatalog.ts`, `services/catalog/`). Si la web no
+  contesta, Firebase como hasta ahora; la configuración (Navidad, evento) sigue allí. Las versiones anteriores no notan nada.
+- **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`). Ya no se lee `songs/editor/url`.
+- **Una canción que cambia de número o de categoría ya no desaparece** de las playlists, los apuntes, el historial del coro ni los enlaces:
+  se busca por su nombre sin el número y la lista se pone al día sola (`utils/songRef.ts`). Con dos del mismo nombre no se adivina.
+- **Deslizar hacia abajo** para actualizar, también dentro de cada categoría (`hooks/usePullToRefresh.tsx`).
+- La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
+- Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
+- Versión y `runtimeVersion` 1.2.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
 

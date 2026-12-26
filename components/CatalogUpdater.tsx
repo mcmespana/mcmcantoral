@@ -4,8 +4,8 @@
  *  - al arrancar lee lo guardado (o la semilla) y, tras el primer pintado,
  *    mira la nube;
  *  - al volver a primer plano vuelve a mirar, como mucho cada 15 min;
- *  - con la app delante, escucha `songs/updatedAt`: lo que alguien guarda
- *    (una partitura para las trompetas) llega a todos al momento;
+ *  - con la app delante, escucha en Firebase cuál es la última versión: lo que
+ *    alguien guarda (una partitura para las trompetas) llega a todos al momento;
  *  - si llega algo nuevo, un aviso discreto: «Cantoral actualizado · 3
  *    canciones nuevas». También durante un directo (D-21): no se congela.
  *

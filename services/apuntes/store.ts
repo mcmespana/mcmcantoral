@@ -5,6 +5,7 @@
  */
 import type { CatalogFiles } from '@/services/catalog/filesTypes';
 import { logger } from '@/utils/logger';
+import { songSlug } from '@/utils/songRef';
 import {
   isShareable,
   parseApunte,
@@ -36,6 +37,23 @@ export function fileFor(song: ApunteSong): string {
 const fileForKey = (key: string) =>
   `${encodeURIComponent(key).replace(/%2F/gi, '~')}.json`;
 
+/** La canción de un fichero de apuntes, o `null` si es otra cosa. */
+function songOfFile(file: string): ApunteSong | null {
+  if (!file.endsWith('.json')) return null;
+  try {
+    const key = decodeURIComponent(file.slice(0, -5).replace('~', '%2F'));
+    const at = key.indexOf('/');
+    if (at < 1) return null;
+    const category = key.slice(0, at);
+    return {
+      category: category === '_' ? '' : category,
+      filename: key.slice(at + 1),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export class ApuntesStore {
   private state: ApuntesState = { bySong: {}, hidden: [], version: 0 };
   private listeners = new Set<() => void>();
@@ -53,7 +71,11 @@ export class ApuntesStore {
   private unsaved = false;
   private watching = false;
 
-  constructor(private readonly files: CatalogFiles) {}
+  constructor(
+    private readonly files: CatalogFiles,
+    /** La canción con su fichero de hoy (el mismo objeto si no ha cambiado). */
+    private readonly current: <T extends ApunteSong>(song: T) => T = (s) => s,
+  ) {}
 
   getState = (): ApuntesState => this.state;
 
@@ -157,11 +179,11 @@ export class ApuntesStore {
     if (this.loaded.has(key)) return Promise.resolve(this.get(song));
     let p = this.loading.get(key);
     if (!p) {
-      p = this.readText(fileFor(song))
-        .then((text) => {
+      p = this.readSong(song)
+        .then((stored) => {
           // Si mientras tanto se añadió o se borró algo, cuenta.
           const dropped = this.dropped.get(key);
-          const list = parseList(text).filter((a) => !dropped?.has(a.id));
+          const list = stored.filter((a) => !dropped?.has(a.id));
           const merged = mergeById(list, this.get(song));
           this.dropped.delete(key);
           this.loaded.add(key);
@@ -177,6 +199,36 @@ export class ApuntesStore {
       this.loading.set(key, p);
     }
     return p;
+  }
+
+  /**
+   * Los de una canción. Si no tiene, puede que los tenga con el fichero de
+   * antes (cambió de número o de categoría): pasan al de ahora.
+   */
+  private async readSong(song: ApunteSong): Promise<Apunte[]> {
+    const text = await this.readText(fileFor(song));
+    if (text) return parseList(text);
+    const key = songKey(song);
+    const slug = songSlug(song.filename);
+    for (const file of await this.files.list()) {
+      const old = songOfFile(file);
+      if (!old || songSlug(old.filename) !== slug) continue;
+      const now = this.current(old);
+      if (now === old || songKey(now) !== key) continue;
+      const list = parseList(await this.readText(file)).map((a) => ({
+        ...a,
+        song: { category: song.category, filename: song.filename },
+      }));
+      if (!list.length) continue;
+      // El viejo se quita cuando el nuevo ya está entero en el disco.
+      void this.enqueue(async () => {
+        if (!(await this.files.read(fileFor(song))))
+          await this.write(fileFor(song), list);
+        await this.files.remove(file);
+      });
+      return list;
+    }
+    return [];
   }
 
   private persist(song: ApunteSong) {
@@ -247,8 +299,10 @@ export class ApuntesStore {
   async importMany(list: Apunte[]): Promise<number> {
     const gone = await this.loadDeleted();
     const bySong = new Map<string, Apunte[]>();
-    for (const a of list) {
-      if (a.layer === 'yo') continue;
+    for (const raw of list) {
+      if (raw.layer === 'yo') continue;
+      const song = this.current(raw.song);
+      const a = song === raw.song ? raw : { ...raw, song };
       if ((gone[a.id] ?? -1) >= a.updatedAt) continue;
       const k = songKey(a.song);
       bySong.set(k, [...(bySong.get(k) ?? []), a]);
@@ -280,7 +334,8 @@ export class ApuntesStore {
    */
   async removeMany(list: { song: ApunteSong; id: string }[]): Promise<number> {
     const bySong = new Map<string, { song: ApunteSong; ids: Set<string> }>();
-    for (const { song, id } of list) {
+    for (const { song: raw, id } of list) {
+      const song = this.current(raw);
       const k = songKey(song);
       const e = bySong.get(k) ?? { song, ids: new Set<string>() };
       e.ids.add(id);
