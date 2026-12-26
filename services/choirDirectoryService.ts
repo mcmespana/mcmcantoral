@@ -204,6 +204,8 @@ export async function createChoir(
     () => webChoirs('PUT', `/coros/${id}`, payload),
     async () => {
       const clash = (await listChoirs()).find((c) => c.nameKey === nameKey);
+      // La web lo creó, pero su respuesta no llegó.
+      if (clash?.id === id) return;
       if (clash) {
         throw new Error(`Ya existe «${clash.name}». Elígelo en la lista.`);
       }
