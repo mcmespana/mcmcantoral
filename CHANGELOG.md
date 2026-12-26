@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
+
+- **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega en un minuto,
+  y al momento a quien lo ha guardado. Se baja **solo la categoría que cambia** (`utils/webCatalog.ts`, `services/catalog/`). Si la web no
+  contesta, Firebase como hasta ahora; la configuración (Navidad, evento) sigue allí. Las versiones anteriores no notan nada.
+- **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`). Ya no se lee `songs/editor/url`.
+- **Una canción que cambia de número o de categoría ya no desaparece** de las playlists, los apuntes, el historial del coro ni los enlaces:
+  se busca por su nombre sin el número y la lista se pone al día sola (`utils/songRef.ts`). Con dos del mismo nombre no se adivina.
+- La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- Versión y `runtimeVersion` 1.2.0: va en build nativa.
+
 ## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
 
 - Volver a tocar la categoría ya elegida deshacía, sin avisar, lo movido sin guardar (`screens/SongReorderScreen.tsx`). También en MCM App.

@@ -2,7 +2,7 @@
  * «Dejar este tono en el cantoral» (solo quien administra): desde la hoja de
  * Tono, sin abrir el editor. Reescribe SOLO los acordes y el `{key:}`
  * (`utils/songRetune.ts`), pregunta antes, y lo guarda por el mismo camino
- * que el editor (`saveSongEdition`: el cantoral del NAS hace copia, commit y
+ * que el editor (`saveSongEdition`: la web del editor hace copia, commit y
  * push; sin red, se queda en cola en este móvil y se ve ya aquí).
  *
  * Después, el transporte de esta pantalla vuelve a 0 (el tono nuevo ya es el
@@ -105,7 +105,7 @@ export function useSaveKeyToCantoral(
         variant: 'success',
         label:
           res.where === 'sent'
-            ? `Guardada en ${to || 'este tono'}: el cantoral la publica en un par de minutos.`
+            ? `Guardada en ${to || 'este tono'}: a los demás les llega en un minuto.`
             : 'Guardada en este móvil: va al cantoral en cuanto haya conexión.',
       });
     } catch (e) {

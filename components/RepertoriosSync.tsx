@@ -40,7 +40,12 @@ export default function RepertoriosSync() {
   const { current } = useEventos();
   const { isAdmin } = useAdminStatus();
   // El tono del día sale del cantoral: sin él, no se publica nada.
-  const catalogReady = !!useCatalogSongs().data;
+  const { data: songs } = useCatalogSongs();
+  const catalogReady = !!songs;
+  // Una canción que cambia de número o de categoría sigue en cada lista.
+  useEffect(() => {
+    if (songs) void repertoriosStore.relocate();
+  }, [songs]);
   const { deviceId } = useChoirSession();
   const { settings } = useAppSettings();
   const name = settings.choirName.trim() || undefined;

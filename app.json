@@ -2,8 +2,8 @@
   "expo": {
     "name": "MCM Cantoral",
     "slug": "mcmcantoral",
-    "version": "1.1.0",
-    "runtimeVersion": "1.1.0",
+    "version": "1.2.0",
+    "runtimeVersion": "1.2.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "mcmcantoral",

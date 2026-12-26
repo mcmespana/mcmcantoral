@@ -46,7 +46,8 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 ## Reglas
 
-1. **Datos**: el fork **solo lee `songs/*`** (y las lecturas del domingo) y
+1. **Datos**: las canciones salen de la **web del editor** (`utils/webCatalog.ts`;
+   Firebase, de reserva). De Firebase el fork **solo lee `songs/*`** (y las lecturas del domingo) y
    escribe únicamente en `songs/fallitos`, `songs/solicitudes`,
    `choirSessions/<clave>`, `choirs` (también los repertorios de evento
    convertidos desde la app, `12` §8), `playlistShares/<código>` y
@@ -60,7 +61,7 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
    controles de directo ≥ 56 pt (`03-diseno-y-flujos.md` §1).
 4. **Todo funciona sin red**: el catálogo vive en ficheros con semilla
    empaquetada (`services/catalog/`). Las pantallas leen del catálogo, nunca
-   de Firebase directamente.
+   de Firebase ni de la web directamente.
 5. **Una regla que se puede romper sin enterarse va en un test**, no en un
    documento.
 6. **CHANGELOG.md**: entrada nueva arriba, `## YYYY-MM-DD HH:MM — Título`,

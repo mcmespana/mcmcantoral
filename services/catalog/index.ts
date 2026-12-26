@@ -1,14 +1,14 @@
 /**
- * El catálogo de la app: un único `CatalogStore` con el disco, Firebase y la
- * semilla de verdad. Las pantallas usan `hooks/useCatalog.ts`.
+ * El catálogo de la app: un único `CatalogStore` con el disco, la web del
+ * editor, Firebase y la semilla de verdad. Las pantallas usan `hooks/useCatalog.ts`.
  */
-import { get, getDatabase, onValue, ref } from 'firebase/database';
+import { get, getDatabase, ref } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
-import { logger } from '@/utils/logger';
 import { refreshSongNavLists } from '@/utils/songNavList';
+import { fetchWebIndex, fetchWebNode } from '@/utils/webCatalog';
 import { catalogFiles } from './files';
 import { CatalogStore } from './store';
-import { NODE_PATHS, type Catalog } from './types';
+import type { Catalog } from './types';
 
 export * from './types';
 export { CatalogStore } from './store';
@@ -39,6 +39,11 @@ async function readFirebase(path: string): Promise<unknown> {
 export const catalogStore = new CatalogStore({
   files: catalogFiles,
   remote: { read: readFirebase },
+  // Con los datos de prueba no: el cantoral de verdad los taparía.
+  web:
+    process.env.EXPO_PUBLIC_FIREBASE_FIXTURES === '1'
+      ? undefined
+      : { index: fetchWebIndex, node: fetchWebNode },
   seed: loadSeed,
 });
 
@@ -53,21 +58,14 @@ catalogStore.subscribe(() => {
   lastSongs = next;
 });
 
+/** Cada cuánto se pregunta a la web si hay algo nuevo, con la app delante. */
+const WATCH_MS = 60_000;
+
 /**
- * Escucha `songs/updatedAt` (un número: no baja nada más) y, si cambia, trae
- * el cantoral nuevo al momento. Va por la misma conexión que ya usa la app.
- * Devuelve cómo dejar de escuchar.
+ * Pregunta cada poco a la web del editor (1 KB, que da la red de Vercel sin
+ * despertar a la base de datos) y baja lo que cambie. Devuelve cómo parar.
  */
 export function watchRemoteSongs(): () => void {
-  try {
-    return onValue(
-      // Solo se lee (la escribe el CI del cantoral al publicar).
-      ref(getDatabase(getFirebaseApp()), `${NODE_PATHS.songs}/updatedAt`),
-      (snap) => void catalogStore.remoteSongsChanged(snap.val()),
-      (e) => logger.warn('[catálogo] sin escucha en vivo', e),
-    );
-  } catch (e) {
-    logger.warn('[catálogo] sin escucha en vivo', e);
-    return () => {};
-  }
+  const timer = setInterval(() => void catalogStore.checkWeb(), WATCH_MS);
+  return () => clearInterval(timer);
 }

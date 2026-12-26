@@ -5,7 +5,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { makeFiles } from '@/services/catalog/files';
-import { catalogTitle } from '@/services/catalog/titles';
+import { catalogTitle, currentSong } from '@/services/catalog/titles';
 import { fromShared } from './model';
 import { RepertoriosStore } from './store';
 import { ListSync } from './sync';
@@ -52,6 +52,7 @@ export const repertoriosStore = new RepertoriosStore({
   files: makeFiles('repertorios'),
   legacy: legacySelection,
   titleOf: catalogTitle,
+  current: currentSong,
 });
 
 /** Lo que lleva las listas al coro y al evento (y trae lo de otros). */

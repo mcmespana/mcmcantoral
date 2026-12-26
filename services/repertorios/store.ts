@@ -21,6 +21,7 @@ import { withTitles } from './merge';
 import {
   duplicate as duplicateModel,
   isPlaylist,
+  isSong,
   newRepertorio,
   type Repertorio,
 } from './model';
@@ -55,6 +56,8 @@ export interface RepertoriosDeps {
   legacy?: () => Promise<Repertorio | null>;
   /** El título del cantoral: cada lista se guarda con los suyos. */
   titleOf?: (filename: string) => string | undefined;
+  /** La canción con su fichero de hoy (el mismo objeto si no ha cambiado). */
+  current?: <T extends { filename: string; category?: string }>(ref: T) => T;
 }
 
 const fileOf = (id: string) => `${id.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
@@ -93,11 +96,36 @@ export class RepertoriosStore {
     this.listeners.forEach((l) => l());
   }
 
-  /** Con sus títulos (una lista que no cambia, la misma). */
+  /**
+   * Con los ficheros y los títulos de hoy (una lista que no cambia, la misma).
+   */
   private titled(rep: Repertorio): Repertorio {
     const { titleOf } = this.deps;
-    const items = titleOf ? withTitles(rep.items, titleOf) : rep.items;
-    return items === rep.items ? rep : { ...rep, items };
+    const current = this.placed(rep);
+    const items = titleOf ? withTitles(current.items, titleOf) : current.items;
+    return items === current.items ? current : { ...current, items };
+  }
+
+  /** Las canciones que cambiaron de número o de categoría, en su sitio. */
+  private placed(rep: Repertorio): Repertorio {
+    const { current } = this.deps;
+    if (!current) return rep;
+    const items = rep.items.map((it) => (isSong(it) ? current(it) : it));
+    return items.some((it, i) => it !== rep.items[i]) ? { ...rep, items } : rep;
+  }
+
+  /**
+   * El cantoral ha cambiado: cada lista sigue a sus canciones. Al reordenar
+   * una categoría cambian de fichero, y sin esto desaparecían de la lista. No
+   * es una edición de nadie: la fecha de la lista se queda como estaba.
+   */
+  async relocate(): Promise<void> {
+    await this.init();
+    const list = this.state.list.map((r) => this.placed(r));
+    const moved = list.filter((r, i) => r !== this.state.list[i]);
+    if (!moved.length) return;
+    this.set({ list });
+    await Promise.all(moved.map((r) => this.persistOne(r)));
   }
 
   init(): Promise<void> {

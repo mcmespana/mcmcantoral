@@ -103,7 +103,7 @@ export function useArrangementEditor({
         variant: 'success',
         label:
           res.where === 'sent'
-            ? `${done}. A los demás les llega en un par de minutos.`
+            ? `${done}. A los demás les llega en un minuto.`
             : `${done} en este móvil: llega a los demás en cuanto haya conexión.`,
       });
     } catch (e) {

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Semilla del catálogo offline (`docs/planes/fork-cantoral/02-datos-offline.md`
- * §3.1): baja `songs/{updatedAt,data}`, `songs/tags`, `songs/packs` y
- * `songs/cantoralConfig` por REST (lectura pública) y los deja en
- * `assets/cantoral/semilla.json` + `semilla.meta.json`.
+ * §3.1): baja las canciones, las etiquetas y los bloques de la web del editor
+ * (de Firebase si no contesta) y `songs/cantoralConfig` de Firebase, todo de
+ * lectura pública, y los deja en `assets/cantoral/semilla.json` +
+ * `semilla.meta.json`.
  *
  * Se lanza ANTES de cada build de tienda y de cada OTA (workflows y
  * `npm run eas:build:*`): así la primera vez sin internet la app no sale vacía.
@@ -69,6 +70,45 @@ function countSongs(data) {
   );
 }
 
+const WEB = 'https://cantoral-editor.vercel.app/api/catalogo';
+
+async function web(path) {
+  const res = await fetch(`${WEB}${path}`, {
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!res.ok) throw new Error(`catálogo web: HTTP ${res.status}`);
+  return res.json();
+}
+
+/** Como `utils/webCatalog.ts`: con las huellas, la app solo baja lo que cambie. */
+async function fromWeb() {
+  const index = await web('');
+  const one = async ({ updatedAt, huella }) => ({
+    updatedAt,
+    huella,
+    data: await web(`/${huella}.json`),
+  });
+  const { updatedAt, huella, partes, count } = index.songs;
+  const keys = Object.keys(partes).sort();
+  const [tags, packs, ...parts] = await Promise.all([
+    one(index.tags),
+    one(index.packs),
+    ...keys.map((k) => web(`/${partes[k]}.json`)),
+  ]);
+  const data = Object.fromEntries(keys.map((k, i) => [k, parts[i]]));
+  if (countSongs(data) !== count) throw new Error('catálogo web incompleto');
+  return { songs: { updatedAt, huella, partes, data }, tags, packs };
+}
+
+async function fromFirebase() {
+  const [songs, tags, packs] = await Promise.all([
+    node('songs'),
+    node('songs/tags').catch(() => undefined),
+    node('songs/packs').catch(() => undefined),
+  ]);
+  return { songs, tags, packs };
+}
+
 async function node(path) {
   const [updatedAt, data] = await Promise.all([
     read(`${path}/updatedAt`),
@@ -87,10 +127,11 @@ async function main() {
     }
     throw new Error(msg);
   }
-  const [songs, tags, packs, cantoralConfig] = await Promise.all([
-    node('songs'),
-    node('songs/tags').catch(() => undefined),
-    node('songs/packs').catch(() => undefined),
+  const [{ songs, tags, packs }, cantoralConfig] = await Promise.all([
+    fromWeb().catch((e) => {
+      console.warn(`${e.message}: la semilla sale de Firebase.`);
+      return fromFirebase();
+    }),
     node('songs/cantoralConfig').catch(() => undefined),
   ]);
   const count = countSongs(songs?.data);

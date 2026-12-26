@@ -2,6 +2,7 @@
  * `CatalogStore` (`services/catalog/store.ts`) con disco, red y reloj falsos.
  * Lo que importa (`02-datos-offline.md` §3):
  *  - nunca vacío: arranca con lo guardado o con la semilla;
+ *  - las canciones salen de la web del editor, y Firebase queda de reserva;
  *  - nunca re-baja lo que ya tiene; baja solo si es más nuevo;
  *  - un corte a mitad de guardar deja el catálogo anterior intacto;
  *  - un catálogo roto no sustituye a uno bueno;
@@ -12,6 +13,7 @@ import {
   FILE_CURRENT,
   FILE_PREVIOUS,
   FILE_TMP,
+  type CatalogWeb,
 } from '@/services/catalog/store';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 import type { Catalog } from '@/services/catalog/types';
@@ -40,12 +42,14 @@ function make(opts: {
   db?: Record<string, unknown>;
   seed?: Catalog | null;
   now?: () => number;
+  web?: CatalogWeb;
 }) {
   const files = opts.files ?? memoryFiles();
   const remote = makeRemote(opts.db ?? {});
   const store = new CatalogStore({
     files,
     remote,
+    web: opts.web,
     seed: () => opts.seed ?? null,
     now: opts.now ?? (() => T2),
     sleep: async () => {},
@@ -285,68 +289,157 @@ describe('refresco', () => {
   });
 });
 
-describe('escucha en vivo de songs/updatedAt', () => {
-  it('si la nube es más nueva, baja ya aunque se acabe de mirar', async () => {
-    let now = T2;
-    const db: Record<string, unknown> = { 'songs/updatedAt': T1 };
-    const { store } = make({ seed: seedCatalog, db, now: () => now });
-    await store.refresh();
-    now += 60_000;
-    // Alguien añade una partitura: el cantoral se publica con fecha nueva.
-    db['songs/updatedAt'] = T2;
-    db['songs/data'] = songs(3, ' con partitura');
-    expect((await store.remoteSongsChanged(T2)).status).toBe('updated');
+/** La web del editor con un cantoral publicado, y lo que se le pide. */
+function makeWeb(published: Record<string, { songs: object[] }>, at = T2) {
+  const server = { published, at, down: false };
+  const downloaded: string[] = [];
+  const huella = (x: unknown) => JSON.stringify(x);
+  const web: CatalogWeb = {
+    index: jest.fn(async () => {
+      if (server.down) throw new Error('la web no contesta');
+      const partes = Object.fromEntries(
+        Object.entries(server.published).map(([k, v]) => [k, huella(v)]),
+      );
+      const extra = { updatedAt: T1, huella: 'x' };
+      return {
+        v: 1 as const,
+        foto: '1',
+        songs: {
+          updatedAt: server.at,
+          huella: huella(partes),
+          partes,
+          count: 1,
+        },
+        tags: extra,
+        packs: extra,
+      };
+    }),
+    node: jest.fn(async (index, name, local) => {
+      if (name !== 'songs') return { ...index[name], data: {} };
+      const { updatedAt, huella: h, partes } = index.songs;
+      for (const k of Object.keys(partes)) {
+        if (local?.partes?.[k] !== partes[k]) downloaded.push(k);
+      }
+      return { updatedAt, huella: h, partes, data: server.published };
+    }),
+  };
+  return { web, server, downloaded };
+}
+
+const twoCategories = (tag = '') => ({
+  ...songs(3),
+  salida: songs(3, tag).entrada,
+});
+
+describe('las canciones, de la web del editor', () => {
+  it('la primera vez baja todo; al corregir una canción, solo su categoría', async () => {
+    const { web, server, downloaded } = makeWeb(twoCategories());
+    const { store, remote } = make({ seed: seedCatalog, web });
+    expect((await store.refresh()).status).toBe('updated');
+    expect(downloaded).toEqual(['entrada', 'salida']);
+    // Las canciones no se le piden a Firebase: solo la configuración.
+    expect(remote.read.mock.calls.map(([p]) => p)).toEqual([
+      'songs/cantoralConfig/updatedAt',
+    ]);
+
+    downloaded.length = 0;
+    server.published = twoCategories(' corregida');
+    server.at += 1000;
+    expect((await store.checkWeb('2')).status).toBe('updated');
+    expect(web.index).toHaveBeenLastCalledWith('2');
+    expect(downloaded).toEqual(['salida']);
     expect(
-      store.getState().catalog!.songs!.data.entrada.songs[0].content,
-    ).toContain('con partitura');
+      store.getState().catalog!.songs!.data.salida.songs[0].content,
+    ).toContain('corregida');
   });
 
-  it('la misma fecha (o una vieja) no baja nada', async () => {
-    const { store, remote } = make({ seed: seedCatalog });
-    await store.init();
-    expect((await store.remoteSongsChanged(T1)).status).toBe('unchanged');
-    expect((await store.remoteSongsChanged(null)).status).toBe('unchanged');
-    expect(remote.read).not.toHaveBeenCalled();
+  it('sin nada nuevo ni baja ni repinta a nadie', async () => {
+    const { web } = makeWeb(twoCategories());
+    const { store } = make({ seed: seedCatalog, web });
+    await store.refresh();
+    const { version } = store.getState();
+    const nodes = jest.mocked(web.node).mock.calls.length;
+    expect((await store.checkWeb()).status).toBe('unchanged');
+    expect(store.getState().version).toBe(version);
+    expect(web.node).toHaveBeenCalledTimes(nodes);
   });
 
-  it('sin red al abrir: en cuanto contesta la nube, se mira lo demás', async () => {
-    const db = { 'songs/updatedAt': T1, 'songs/packs/updatedAt': T2 };
-    const { store, remote } = make({
+  it('si la web no contesta, el cantoral sale de Firebase', async () => {
+    const { web, server } = makeWeb(twoCategories());
+    server.down = true;
+    const { store } = make({
       seed: seedCatalog,
-      db: { ...db, 'songs/packs/data': { a: 1 } },
+      web,
+      db: { 'songs/updatedAt': T2, 'songs/data': songs(5) },
     });
+    expect((await store.refresh()).status).toBe('updated');
+    expect(store.getState().offline).toBe(false);
+    expect(store.getState().catalog!.songs!.data.entrada.songs).toHaveLength(5);
+  });
+
+  it('lo de Firebase, que apunta la hora un rato después, no pisa lo de la web', async () => {
+    const { web, server } = makeWeb(twoCategories(' de la web'));
+    const db: Record<string, unknown> = {};
+    const { store } = make({ seed: seedCatalog, web, db });
+    await store.refresh();
+    server.down = true;
+    db['songs/updatedAt'] = T2 + 5 * 60_000;
+    db['songs/data'] = twoCategories(' de Firebase');
+    expect((await store.refresh({ force: true })).status).toBe('unchanged');
+    // Un día después sí es otro cantoral.
+    db['songs/updatedAt'] = T2 + 24 * 60 * 60_000;
+    expect((await store.refresh({ force: true })).status).toBe('updated');
+    // Y en cuanto la web vuelve, manda ella.
+    server.down = false;
+    expect((await store.checkWeb()).status).toBe('updated');
+    expect(
+      store.getState().catalog!.songs!.data.salida.songs[0].content,
+    ).toContain('de la web');
+  });
+
+  it('sin red al abrir: en cuanto contesta la web, se mira lo demás', async () => {
+    const { web, server } = makeWeb(twoCategories());
+    server.down = true;
+    const db: Record<string, unknown> = {};
+    const { store, remote } = make({ seed: seedCatalog, web, db });
     const read = remote.read.getMockImplementation()!;
     remote.read.mockRejectedValue(new Error('timeout'));
-    await store.refresh();
+    expect((await store.refresh()).status).toBe('offline');
+    server.down = false;
     remote.read.mockImplementation(read);
-    // Vuelve la conexión con el mismo cantoral, pero hay un bloque nuevo.
-    expect((await store.remoteSongsChanged(T1)).status).toBe('updated');
-    expect(store.getState().offline).toBe(false);
-    expect(store.getState().catalog?.packs?.data).toEqual({ a: 1 });
-  });
-
-  it('un cantoral rechazado no se vuelve a bajar en cada aviso', async () => {
-    const { store, remote } = make({
-      seed: seedCatalog,
-      db: { 'songs/updatedAt': T2, 'songs/data': {} },
+    db['songs/cantoralConfig/updatedAt'] = T2;
+    db['songs/cantoralConfig/data'] = { mode: 'navidad' };
+    expect(await store.checkWeb()).toMatchObject({
+      status: 'updated',
+      nodes: expect.arrayContaining(['songs', 'cantoralConfig']),
     });
-    await store.init();
-    expect((await store.remoteSongsChanged(T2)).status).toBe('rejected');
-    const reads = remote.read.mock.calls.length;
-    expect((await store.remoteSongsChanged(T2)).status).toBe('unchanged');
-    expect(remote.read.mock.calls.length).toBe(reads);
+    expect(store.getState().offline).toBe(false);
   });
 
-  it('si ya se estaba mirando, vuelve a mirar al acabar', async () => {
-    const db = { 'songs/updatedAt': T2, 'songs/data': songs(3, ' nueva') };
-    const { store, remote } = make({ seed: seedCatalog, db });
+  it('un cantoral roto no entra, y no se vuelve a bajar en cada mirada', async () => {
+    const { web, server, downloaded } = makeWeb({ entrada: { songs: [] } });
+    const { store } = make({ seed: seedCatalog, web });
     await store.init();
-    // La vuelta en marcha leyó la fecha justo antes de que cambiara.
-    remote.read.mockImplementationOnce(async () => T1);
-    const first = store.refresh();
-    const live = store.remoteSongsChanged(T2);
-    expect((await first).status).toBe('unchanged');
-    expect((await live).status).toBe('updated');
+    await store.refresh();
+    expect(store.getState().catalog!.songs!.data.entrada.songs).toHaveLength(3);
+    expect(downloaded).toEqual(['entrada']);
+    expect((await store.checkWeb()).status).toBe('unchanged');
+    expect(downloaded).toEqual(['entrada']);
+    // Publican uno bueno: entra.
+    server.published = twoCategories();
+    expect((await store.checkWeb()).status).toBe('updated');
+  });
+
+  it('lo editado aquí deja de contar como bajado: vuelve a bajar esa categoría', async () => {
+    const { web, server, downloaded } = makeWeb(twoCategories());
+    const { store } = make({ seed: seedCatalog, web });
+    await store.refresh();
+    store.patchSongs((d) => ({ ...d, salida: songs(3, ' a mano').entrada }));
+    downloaded.length = 0;
+    server.published = { ...twoCategories(), extra: songs(1).entrada };
+    server.at += 1000;
+    await store.checkWeb();
+    expect(downloaded).toEqual(['salida', 'extra']);
   });
 });
 

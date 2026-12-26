@@ -4,8 +4,8 @@
  *  - al arrancar lee lo guardado (o la semilla) y, tras el primer pintado,
  *    mira la nube;
  *  - al volver a primer plano vuelve a mirar, como mucho cada 15 min;
- *  - con la app delante, escucha `songs/updatedAt`: lo que alguien guarda
- *    (una partitura para las trompetas) llega a todos al momento;
+ *  - con la app delante, pregunta cada minuto a la web del editor: lo que
+ *    alguien guarda (una partitura para las trompetas) llega a todos enseguida;
  *  - si llega algo nuevo, un aviso discreto: «Cantoral actualizado · 3
  *    canciones nuevas». También durante un directo (D-21): no se congela.
  *
@@ -27,7 +27,7 @@ export default function CatalogUpdater({ quiet = false }: { quiet?: boolean }) {
   useEffect(() => {
     void catalogStore.init();
     // Tras el primer pintado: la nube nunca retrasa ver el cantoral. Y
-    // entonces se empieza a escuchar (en segundo plano no: el sistema
+    // entonces se empieza a preguntar (en segundo plano no: el sistema
     // congela la app igual).
     let unwatch: (() => void) | null = null;
     const timer = setTimeout(() => {
