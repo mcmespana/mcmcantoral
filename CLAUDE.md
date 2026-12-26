@@ -46,8 +46,9 @@ App es otro): ninguna OTA de aquí puede caer en MCM App.
 
 ## Reglas
 
-1. **Datos**: las canciones salen de la **web del editor** (`utils/webCatalog.ts`;
-   Firebase, de reserva). De Firebase el fork **solo lee `songs/*`** (y las lecturas del domingo) y
+1. **Datos**: las canciones, los coros, las playlists y los avisos van por la
+   **web del editor** (`utils/webCatalog.ts`, `webChoirs.ts`,
+   `services/songReports.ts`; Firebase, de reserva). De Firebase el fork **solo lee `songs/*`** (y las lecturas del domingo) y
    escribe únicamente en `songs/fallitos`, `songs/solicitudes`,
    `choirSessions/<clave>`, `choirs` (también los repertorios de evento
    convertidos desde la app, `12` §8), `playlistShares/<código>` y

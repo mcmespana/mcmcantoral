@@ -1,7 +1,7 @@
-# Prompt pendiente — MCM Panel (`mcmespana/mcmpanel`)
+# Prompt hecho — MCM Panel (`mcmespana/mcmpanel`)
 
-> **Estado:** pendiente (escrito el 11/12/2026). Pegar tal cual en una sesión
-> de Claude Code con el repo de MCM Panel. Contexto en
+> **Estado:** hecho, no se vuelve a ejecutar. Desde el 27/12/2026 esto se edita
+> en el editor del cantoral (Ajustes → App MCM Cantoral). Contexto en
 > `mcmcantoral/docs/planes/fork-cantoral/12-playlists-y-eventos.md` (D-24).
 > **MCM App no cambia**: su cantoral no enseña nada de esto. La app MCM
 > Cantoral **ya lee** estos campos.

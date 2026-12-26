@@ -19,23 +19,23 @@ Van en su propio **codebase `cantoral`**: desplegarlas no toca las de MCM App.
   20 revisiones por hora y `uid` (`/_config/cantoral/mapeoIaAttempts/<uid>`).
   Lógica y validación en `mapeoIa.js` (`__tests__/revisarMapeoIa.test.ts`).
 
-## Los datos (los escribe MCM Panel)
+## Los datos (los escribe el editor del cantoral, Ajustes → App MCM Cantoral)
 
 | Nodo                                     | Qué                                                                                                   | Quién lo lee                       |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------- |
 | `/_config/cantoral/adminCodeHashes/<id>` | Solo la huella: SHA-256 en hex del código en minúsculas y sin espacios a los lados                    | Nadie (solo esta función)          |
-| `/_config/cantoral/adminCodes/<id>`      | `{ label, expiresAt?, createdAt, createdBy }`; `expiresAt` en ms. Sin fecha, no caduca                | El panel                           |
+| `/_config/cantoral/adminCodes/<id>`      | `{ label, expiresAt?, createdAt, createdBy }`; `expiresAt` en ms. Sin fecha, no caduca                | El editor                          |
 | `/_config/cantoral/admins/<uid>`         | `{ at, code: <id> \| 'evento', expiresAt? }`                                                          | Nadie (solo esta función)          |
 | `/_config/cantoral/adminAttempts/<uid>`  | `{ count, since }`                                                                                    | Nadie (solo esta función)          |
 | `songs/cantoralConfig/data/event`        | `liveKey`, `leadPinHash`, `date`: el código del evento vale hasta el final del día siguiente a `date` | Todos (configuración del Cantoral) |
 
 El mismo `<id>` une la huella y su ficha. Las reglas son de `mcmapp`
-(`docs/SEGURIDAD.md` §3.1.ter allí): el panel escribe la huella sin poder
+(`docs/SEGURIDAD.md` §3.1.ter allí): el editor escribe la huella sin poder
 leerla. Hoy hay una: `coco`, sin fecha de caducidad.
 
 Huella a mano, si hiciera falta: `node functions/hash-code.js "el código"`.
 
-## Prompt para MCM Panel
+## Prompt con el que se hizo (en MCM Panel; desde el 27/12/2026, en el editor)
 
 ```text
 En MCM Panel, añade «Contraseña de edición del Cantoral». Es solo para la app
