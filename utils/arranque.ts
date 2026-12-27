@@ -8,4 +8,5 @@
  * del arranque.
  */
 import '@/utils/sentry';
+import '@/utils/observe'; // después de Sentry: mira si está encendido
 import '@/services/backgroundOta'; // `defineTask`

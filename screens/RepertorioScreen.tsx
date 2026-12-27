@@ -23,6 +23,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, StyleSheet, View } from 'react-native';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import ReorderableList from 'react-native-reorderable-list';
@@ -666,6 +667,7 @@ export default function RepertorioScreen() {
         title={name}
         actions={menu}
       />
+      <ObserveInteractiveMarker />
     </View>
   );
 }
