@@ -9,6 +9,12 @@ import PreviewChannelSettings, {
   statusText,
 } from '@/components/PreviewChannelSettings';
 
+let mockWeb: unknown = null;
+jest.mock('@/utils/webCatalog', () => ({
+  getWebStatus: () => mockWeb,
+  subscribeWebStatus: () => () => {},
+}));
+
 const mockSetEnabled = jest.fn(() => Promise.resolve());
 const mockRestart = jest.fn(() => Promise.resolve());
 let mockValue: Record<string, unknown> = {};
@@ -55,6 +61,16 @@ describe('PreviewChannelSettings', () => {
       screen.getByLabelText('Recibir las versiones de prueba (canal alpha)'),
     );
     expect(mockSetEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    [{ ok: true, foto: '348' }, /canciones de Neon, versión 348/],
+    [{ ok: false }, /Neon no contesta/],
+  ])('dice si las canciones vienen de Neon (%j)', async (web, text) => {
+    mockWeb = web;
+    await show();
+    expect(screen.getByText(text)).toBeTruthy();
+    mockWeb = null;
   });
 
   it('enseña el canal en uso', async () => {
