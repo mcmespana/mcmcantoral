@@ -204,7 +204,8 @@ salido por OTA (`preview` y `production` no lo tienen). Esa build ignora el
 interruptor del Panel y enseña **todas** las canciones, lo que contradice la
 declaración. Hace falta una build nueva:
 
-1. MCM Panel: modo revisión **encendido**.
+1. Editor del cantoral, Ajustes → App MCM Cantoral: revisión de las tiendas
+   **encendida** (hasta el 27/12/2026 estaba en MCM Panel).
 2. `npm run snapshot:cantoral` (la semilla sale ya filtrada: así está bien
    desde el primer arranque, aunque no haya red).
 3. `npm run eas:build:ios -- --profile production` y `eas submit`.

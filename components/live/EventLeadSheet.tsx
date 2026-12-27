@@ -1,7 +1,7 @@
 /**
  * «Dirigir» el directo del evento (`09-directo-sencillo.md` §3): un código de
  * 4 cifras, el mismo para todos los que dirigen, que se comprueba contra la
- * huella que puso MCM Panel (`event.leadPinHash`).
+ * huella que puso el editor del cantoral (`event.leadPinHash`).
  *
  *  - Si ya hay directo, se entra a dirigirlo con ese código (por la wifi del
  *    coro si está cerca; si no, por internet).

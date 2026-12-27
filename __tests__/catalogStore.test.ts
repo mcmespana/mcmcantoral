@@ -17,6 +17,7 @@ import {
 } from '@/services/catalog/store';
 import { memoryFiles } from '@/services/catalog/filesTypes';
 import type { Catalog } from '@/services/catalog/types';
+import type { WebIndex } from '@/utils/webCatalog';
 
 const songs = (n: number, tag = '') => ({
   entrada: {
@@ -291,7 +292,12 @@ describe('refresco', () => {
 
 /** La web del editor con un cantoral publicado, y lo que se le pide. */
 function makeWeb(published: Record<string, { songs: object[] }>, at = T2) {
-  const server = { published, at, down: false };
+  const server = {
+    published,
+    at,
+    down: false,
+    config: undefined as WebIndex['cantoralConfig'],
+  };
   const downloaded: string[] = [];
   const huella = (x: unknown) => JSON.stringify(x);
   const web: CatalogWeb = {
@@ -312,6 +318,7 @@ function makeWeb(published: Record<string, { songs: object[] }>, at = T2) {
         },
         tags: extra,
         packs: extra,
+        ...(server.config ? { cantoralConfig: server.config } : {}),
       };
     }),
     node: jest.fn(async (index, name, local) => {
@@ -362,6 +369,35 @@ describe('las canciones, de la web del editor', () => {
     expect((await store.checkWeb()).status).toBe('unchanged');
     expect(store.getState().version).toBe(version);
     expect(web.node).toHaveBeenCalledTimes(nodes);
+  });
+
+  it('la configuración: de la web y de Firebase, la más nueva', async () => {
+    const { web, server } = makeWeb(twoCategories());
+    const db: Record<string, unknown> = {
+      'songs/cantoralConfig/updatedAt': T1,
+      'songs/cantoralConfig/data': { mode: 'normal' },
+    };
+    server.config = { updatedAt: T1 + 5, data: { mode: 'navidad' } };
+    const { store } = make({ seed: seedCatalog, web, db });
+    await store.refresh();
+    const config = () => store.getState().catalog!.cantoralConfig;
+    expect(config()).toEqual({ updatedAt: T1 + 5, data: { mode: 'navidad' } });
+
+    // Con lo mismo no se repinta; al cambiarla en el editor, llega sola.
+    expect((await store.checkWeb('2')).status).toBe('unchanged');
+    server.config = { updatedAt: T1 + 9, data: { mode: 'normal' } };
+    expect((await store.checkWeb('3')).status).toBe('updated');
+    expect(config()?.data).toEqual({ mode: 'normal' });
+
+    // Alguien la cambia donde siempre, y la web aún no se ha enterado.
+    db['songs/cantoralConfig/updatedAt'] = T1 + 20;
+    db['songs/cantoralConfig/data'] = { mode: 'navidad', to: '2027-01-06' };
+    await store.refresh({ force: true });
+    expect(config()?.updatedAt).toBe(T1 + 20);
+
+    // Y una con mala forma no hace nada.
+    server.config = { updatedAt: T2, data: null as never };
+    expect((await store.checkWeb('4')).status).toBe('unchanged');
   });
 
   it('si la web no contesta, el cantoral sale de Firebase', async () => {

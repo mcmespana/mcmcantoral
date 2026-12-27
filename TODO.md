@@ -97,10 +97,9 @@
 - [ ] **Repo del cantoral** (`mcmespana/mcmapp-cantoral`): eventos con
       estructura en 🎼 Packs (evento → año, coro, orden) y publicarlos con
       cada pack → [`docs/prompts/PROMPT_CANTORAL_EVENTOS.md`](docs/prompts/PROMPT_CANTORAL_EVENTOS.md).
-- [ ] **MCM Panel** (`mcmespana/mcmpanel`): elegir evento, año y coro en
-      `cantoralConfig.event` (los repertorios, opcionales) →
-      [`docs/prompts/PROMPT_MCM_PANEL_EVENTOS.md`](docs/prompts/PROMPT_MCM_PANEL_EVENTOS.md).
-- [ ] Mientras tanto, en MCM Panel: que `cantoralConfig.event` nombre en
+- [x] Elegir evento, año y coro en `cantoralConfig.event` (los repertorios,
+      opcionales): en el editor del cantoral, Ajustes → App MCM Cantoral.
+- [ ] Mientras tanto: que `cantoralConfig.event` nombre en
       `packs` los repertorios de 2026 (hoy `pack-nuevo`). Si no nombra
       ninguno, la app enseña los de 2026 que deduce del texto `event` y
       **nunca** los de 2025.
@@ -266,9 +265,6 @@
 - Fotos del material técnico (Storage + regla en `mcmapp`).
 - QR con `ip:puerto` (no es necesario ya; si sobra tiempo, vale).
 - Portar a MCM App las filas 🟢 de `docs/DIVERGENCIAS.md`.
-- La pantalla de contraseñas en MCM Panel: el usuario cree que **ya está
-  hecha**; solo comprobar que escribe en `/_config/cantoral/adminCodes` y
-  `adminCodeHashes` (prompt en `functions/README.md`).
 
 ## ▶ Cola de código (en orden)
 
@@ -475,9 +471,9 @@ pasar el bloque hasta que MCM App también lo pinte (DIV-011). Formato: **ABC**
       ya está en la base de datos y las reglas, en la rama de `mcmapp`
       (`claude/serene-lovelace-shwwc7`, sin desplegar). Luego, probar el
       editor contra el NAS con un admin anónimo (`06` 6.4).
-- [ ] **MCM Panel**: pantalla para la contraseña de edición del Cantoral con
-      fecha de caducidad (`adminCodes` + `adminCodeHashes`; el prompt está
-      en `functions/README.md` → «Prompt para MCM Panel»).
+- [x] Pantalla para las contraseñas de edición del Cantoral con fecha de
+      caducidad (`adminCodes` + `adminCodeHashes`): en el editor del
+      cantoral, Ajustes → App MCM Cantoral.
 
 ## Directo: lo que falta en el código
 

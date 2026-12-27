@@ -56,7 +56,7 @@ export function filterSongsData(data: SongsData | null): SongsData | null {
 }
 
 /**
- * Modo revisión (`songs/cantoralConfig/data.review`, lo enciende MCM Panel):
+ * Modo revisión (`songs/cantoralConfig/data.review`, se enciende en el editor):
  * deja solo las canciones con la etiqueta `tag` (slug) y quita las categorías
  * que se quedan vacías, para que no se note que falta nada. Sin `tag`
  * devuelve el MISMO objeto (no rompe memos).

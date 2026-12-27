@@ -35,10 +35,10 @@
 - Cada directo tiene **un** código de 4 cifras para dirigirlo (lo que antes
   era el PIN de maestro). En pantalla se dice **«código para dirigir»**,
   nunca «PIN de maestro». Por dentro sigue siendo `pin` y `masterPinHash`.
-- **Evento** (lo pone MCM Panel, `/cantoral-navidad`):
+- **Evento** (lo pone el editor, Ajustes → App MCM Cantoral):
   `songs/cantoralConfig/data/event.leadPinHash =
-contentHash('evento:' + liveKey + ':' + código)` (`contentHash` es el FNV-1a
-  de `services/live/protocol.ts`; el panel lo espeja). El código **no se
+  contentHash('evento:' + liveKey + ':' + código)` (`contentHash` es el FNV-1a
+  de `services/live/protocol.ts`; el editor lo espeja). El código **no se
   guarda nunca en claro**. Es una huella de 4 cifras: no es seguridad fuerte,
   es que no pueda ponerse a dirigir cualquiera por despiste.
 - Al abrir el directo del evento con su código, **el `pin` del directo es

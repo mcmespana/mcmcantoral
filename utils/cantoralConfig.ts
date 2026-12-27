@@ -1,10 +1,10 @@
 /**
  * Configuración remota de MCM Cantoral: `songs/cantoralConfig/data`.
  *
- * La publica el repo del cantoral (`config/cantoral.json`, plan
- * `docs/planes/fork-cantoral/02-datos-offline.md` §7) y la app la trata como
- * el catálogo: semilla empaquetada, copia local y comparación numérica de
- * `updatedAt`. Aquí solo vive la lógica PURA: leer lo que llegue sin fiarse de
+ * Se cambia en el editor (Ajustes → App MCM Cantoral), que la da en el índice
+ * del catálogo y la deja también en Firebase; aquí vale la más nueva. La app la
+ * trata como el catálogo (`docs/planes/fork-cantoral/02-datos-offline.md` §7):
+ * semilla empaquetada, copia local y comparación numérica de `updatedAt`. Aquí solo vive la lógica PURA: leer lo que llegue sin fiarse de
  * su forma y decidir el modo efectivo para una fecha.
  *
  * Mantenimiento y versión mínima son PROPIOS del fork: los de
@@ -38,8 +38,8 @@ export interface LivePreset {
 export interface CantoralEvent {
   title: string;
   /**
-   * El evento y la edición (`12-playlists-y-eventos.md` §3, los pone MCM
-   * Panel): con ellos la app sabe qué repertorios son los de ahora sin tener
+   * El evento y la edición (`12-playlists-y-eventos.md` §3, los pone
+   * el editor): con ellos la app sabe qué repertorios son los de ahora sin tener
    * que nombrarlos en `packs`. Sin ellos se deducen (`services/repertorios/eventos.ts`).
    */
   eventId?: string;
@@ -56,7 +56,7 @@ export interface CantoralEvent {
   liveTransport?: LiveTransportChoice;
   /**
    * Huella del «código para dirigir» el directo del evento (`09` §2, la pone
-   * MCM Panel): `contentHash('evento:' + liveKey + ':' + código)`.
+   * el editor): `contentHash('evento:' + liveKey + ':' + código)`.
    */
   leadPinHash?: string;
 }
@@ -90,7 +90,7 @@ export interface CantoralConfig {
   /** Decoración navideña de la letra para el público (`/letra`). */
   publicFx: ChristmasFx;
   /**
-   * Modo revisión de tiendas (lo enciende MCM Panel): mientras dure, la app
+   * Modo revisión de tiendas (se enciende en el editor): mientras dure, la app
    * solo enseña las canciones con esta etiqueta (slug, p. ej. `consolacion`).
    * Sin aviso de ningún tipo: para quien la usa, el cantoral es así.
    * `undefined` = apagado. Ver `filterByReviewTag`.

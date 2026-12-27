@@ -10,6 +10,15 @@
 - No manda ningún param de ruta (claves de directo, códigos), y los errores de JS siguen yendo solo a Sentry.
 - EAS CLI 28.5 en los workflows (lo pide la subida de símbolos de `eas.json`). Lleva código nativo: sale con la build 1.2.
 
+## 2026-12-27 00:50 — 1.2: avisos, sugerencias y modo Navidad, por la web del editor
+
+- **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.
+  Si la web no contesta, van a Firebase con la misma clave: aunque llegue por los dos caminos, es un solo aviso.
+- El aviso que da la app sola cuando una canción no se puede leer sale una vez por canción mientras esté abierta, no cada vez que se entra.
+- **El modo Navidad, el evento de Inicio y la revisión de las tiendas se cambian en el editor** (Ajustes → App MCM Cantoral), no en MCM Panel.
+  Llegan con el índice del catálogo; se sigue mirando también Firebase y vale lo más nuevo.
+- Solo JS, pero sale con la 1.2.
+
 ## 2026-12-27 00:20 — Buscar canciones por la letra
 
 - **El buscador encuentra también por un trozo de la letra**, sin tildes ni signos y aunque salte de línea. Las que se llaman así salen primero;
@@ -24,6 +33,16 @@
   Vale también para quien entró con el código para dirigir y si la app estaba cerrada. Si iba además por la wifi del coro, ese camino termina.
 - **Montaje**: el porcentaje y el «3/5» de cada sitio solo cuentan lo cogido entero; lo que va a medias («3 de 4») ya no suma.
 - Solo JS.
+
+## 2026-12-26 20:25 — 1.2: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Subir una playlist a un coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses.
+- Sin conexión se dice al momento, en vez de dejar la subida en la cola de Firebase, que podía llegar tarde y pisar algo más nuevo.
+- El directo y los repertorios del evento siguen en Firebase, que avisa al instante. Solo JS, pero sale con la 1.2.
 
 ## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
 

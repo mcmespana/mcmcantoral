@@ -145,7 +145,8 @@ cantoral):
 }
 ```
 
-`songs/cantoralConfig/data/event` (lo edita MCM Panel):
+`songs/cantoralConfig/data/event` (se edita en el editor, Ajustes → App MCM
+Cantoral):
 
 ```jsonc
 {
@@ -165,7 +166,7 @@ Prompts listos para pegar:
 - [`docs/prompts/PROMPT_CANTORAL_EVENTOS.md`](../../prompts/PROMPT_CANTORAL_EVENTOS.md)
   — repo `mcmespana/mcmapp-cantoral` (admin 🎼 Packs y `packs.py`).
 - [`docs/prompts/PROMPT_MCM_PANEL_EVENTOS.md`](../../prompts/PROMPT_MCM_PANEL_EVENTOS.md)
-  — repo de MCM App / MCM Panel (editor de `cantoralConfig`).
+  — hecho, y desde el 27/12/2026 en el editor del cantoral.
 
 Hasta que se ejecuten, la app ya separa 2025 de 2026 por el texto de
 `event`; lo único que falta es el coro y un orden explícito.

@@ -242,14 +242,15 @@ Trabajo en el repo del cantoral (no en la app):
 } }
 ```
 
-- **Revisado el 3/12/2026**: se edita desde **MCM Panel** (sección «Cantoral»,
-  pestaña Navidad, `mcmespana/mcmpanel`); el repo del cantoral **no** debe publicar
-  este nodo (pisaría lo del Panel). Antes iba a salir de un fichero
-  versionado (`config/cantoral.json`) con el mismo workflow que el catálogo.
+- **Revisado el 27/12/2026**: se edita en el **editor del cantoral** (Ajustes →
+  App MCM Cantoral), que lo guarda en su base de datos, lo da en el índice del
+  catálogo y deja la copia en Firebase. La app (desde la 1.2) mira los dos y se
+  queda con el `updatedAt` mayor; las anteriores, solo Firebase. El puente de
+  GitHub a Firebase **no** publica este nodo.
 - La app lo trata igual que el catálogo (semilla, fichero, comparación
   numérica). Fuera de `from`–`to` vuelve sola a `normal`.
-- **Modo revisión de tiendas** (`review`, 9/12/2026): lo enciende MCM Panel
-  (Cantoral → Revisión, o el interruptor de la barra lateral). Con
+- **Modo revisión de tiendas** (`review`, 9/12/2026): se enciende en la misma
+  pantalla del editor. Con
   `enabled: true`, la app solo enseña las canciones con la etiqueta `tag`
   (`filterByReviewTag` en `useCatalogSongs`, también en bruto) y se queda en
   modo normal aunque Navidad esté encendido. **Sin ningún aviso**. Filtra en

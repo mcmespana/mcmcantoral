@@ -60,7 +60,7 @@ export function useCatalogSongs(
   const state = useCatalogState();
   const refresh = useRefresh();
   const stored = state.catalog?.songs?.data ?? null;
-  // Modo revisión (MCM Panel → Cantoral → Ajustes): solo las de una etiqueta,
+  // Modo revisión (editor, Ajustes → App MCM Cantoral): solo las de una etiqueta,
   // también en bruto, para que no se cuele nada por ningún sitio.
   const reviewTag = useCatalogConfig().reviewTag;
   // La versión CON marcado (2ª voz…) donde la haya: esta app sí lo pinta.
