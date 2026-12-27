@@ -7,6 +7,7 @@
 // que lo que corre al arrancar va en `@/utils/arranque`, sin nombre.
 import '@/utils/arranque';
 import { wrapRoot } from '@/utils/sentry';
+import { ObserveRoot } from 'expo-observe';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { registerBackgroundOta } from '@/services/backgroundOta';
@@ -227,4 +228,5 @@ function InnerLayout() {
 }
 
 // `wrapRoot` es la identidad cuando Sentry está apagado (sin DSN).
-export default wrapRoot(RootLayout);
+// `ObserveRoot` mide el primer pintado (ver `utils/observe.ts`).
+export default ObserveRoot.wrap(wrapRoot(RootLayout));

@@ -14,6 +14,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text, View } from 'react-native';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { PressableFeedback } from 'heroui-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -221,6 +222,7 @@ export default function EventoScreen() {
           );
         }}
       />
+      <ObserveInteractiveMarker />
     </View>
   );
 }

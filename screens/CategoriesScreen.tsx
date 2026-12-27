@@ -24,6 +24,7 @@ import {
   View,
   Platform,
 } from 'react-native';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import { Stack } from 'expo-router';
 import { useIsFocused, useNavigation } from 'expo-router/react-navigation';
 import { openCantoral } from '@/utils/cantoralNavigation';
@@ -811,6 +812,7 @@ export default function CategoriesScreen() {
         songsData={songsData}
         onSuccess={handleSuccessSubmit}
       />
+      <ObserveInteractiveMarker />
     </View>
   );
 }

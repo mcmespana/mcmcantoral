@@ -16,6 +16,7 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
@@ -832,6 +833,7 @@ export default function SongsListScreen() {
           )
         }
       />
+      <ObserveInteractiveMarker />
     </View>
   );
 }

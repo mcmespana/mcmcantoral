@@ -4,6 +4,12 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-27 05:10 — Expo Observe: cuánto tarda la app en los móviles
+
+- Nueva dependencia `expo-observe`: tiempos de arranque y de cada pantalla, descarga de las OTA y crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
+- No manda ningún param de ruta (claves de directo, códigos), y los errores de JS siguen yendo solo a Sentry.
+- EAS CLI 28.5 en los workflows (lo pide la subida de símbolos de `eas.json`). Lleva código nativo: sale con la build 1.2.
+
 ## 2026-12-27 00:20 — Buscar canciones por la letra
 
 - **El buscador encuentra también por un trozo de la letra**, sin tildes ni signos y aunque salte de línea. Las que se llaman así salen primero;
