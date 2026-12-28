@@ -21,7 +21,9 @@
       "channel": "preview",
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_ORG": "mcm-developers",
+        "SENTRY_PROJECT": "mcmapp",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     },
     "production": {
@@ -37,7 +39,9 @@
       "channel": "production",
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_ORG": "mcm-developers",
+        "SENTRY_PROJECT": "mcmapp",
+        "SENTRY_ALLOW_FAILURE": "true"
       },
       "uploadSourceMaps": true
     },

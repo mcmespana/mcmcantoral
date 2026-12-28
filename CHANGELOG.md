@@ -11,6 +11,7 @@
 - **Dependencias al día** para una build que dura meses: Expo 58.1.5 y lo que pide (Router 58.1, Worklets 0.13.3), Firebase 13.5,
   Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
 - iPhone: la hora y la batería salen claras desde la pantalla de carga, que es negra (`UIStatusBarStyle`).
+- **Los fallos de la app recién instalada llegan legibles a Sentry**: la build sube ya sus source maps (`eas.json`; estaba apagado desde noviembre).
 
 ## 2026-12-27 05:10 — Expo Observe: cuánto tarda la app en los móviles
 
