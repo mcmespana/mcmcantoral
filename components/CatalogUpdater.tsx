@@ -6,6 +6,8 @@
  *  - al volver a primer plano vuelve a mirar, como mucho cada 15 min;
  *  - con la app delante, escucha en Firebase cuál es la última versión: lo que
  *    alguien guarda (una partitura para las trompetas) llega a todos al momento;
+ *  - en cuanto hay conexión, salen los cambios de canciones que se quedaron en
+ *    este móvil;
  *  - si llega algo nuevo, un aviso discreto: «Cantoral actualizado · 3
  *    canciones nuevas». También durante un directo (D-21): no se congela.
  *
@@ -14,6 +16,7 @@
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { catalogStore, watchRemoteSongs } from '@/services/catalog';
+import { flushOutboxWhenOnline } from '@/services/songEditorService';
 import { describeDiff } from '@/services/catalog/logic';
 import { useToast } from '@/contexts/AppToastContext';
 import { useCatalogState } from '@/hooks/useCatalog';
@@ -30,15 +33,18 @@ export default function CatalogUpdater({ quiet = false }: { quiet?: boolean }) {
     // entonces se empieza a escuchar (en segundo plano no: el sistema
     // congela la app igual).
     let unwatch: (() => void) | null = null;
+    const start = () => {
+      const stops = [watchRemoteSongs(), flushOutboxWhenOnline()];
+      return () => stops.forEach((stop) => stop());
+    };
     const timer = setTimeout(() => {
       void catalogStore.refresh();
-      if (AppState.currentState !== 'background')
-        unwatch ??= watchRemoteSongs();
+      if (AppState.currentState !== 'background') unwatch ??= start();
     }, 800);
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         void catalogStore.refresh();
-        unwatch ??= watchRemoteSongs();
+        unwatch ??= start();
       } else if (next === 'background') {
         unwatch?.();
         unwatch = null;

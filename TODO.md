@@ -51,11 +51,8 @@
       probarlo con dos aparatos**: cortar la red a quien sigue y a quien
       dirige, volver, y llevar la app a segundo plano y traerla (no debe
       salir un «Sin conexión» falso).
-- [ ] **Próxima build nativa**: barra de estado clara desde el arranque en
-      iOS (`ios.infoPlist.UIStatusBarStyle: UIStatusBarStyleLightContent` en
-      `app.json`). En JS ya sigue el tema de la app (`Appearance
-      .setColorScheme` en `app/_layout.tsx`), pero la pantalla de carga y el
-      primer instante los decide el Info.plist.
+- [x] **Barra de estado clara desde el arranque en iOS** (28/12/2026, va en la
+      1.2): `UIStatusBarStyle` en `app.json`. Falta mirarlo en un iPhone.
 - [ ] Ideas sueltas del repaso: pasar `SwipeColors` (verde/rojo de deslizar)
       a los roles del tema; en la Lista, alto de fila fijo de 56 que corta
       con letra grande del sistema; ‹ › entre canciones de la categoría en

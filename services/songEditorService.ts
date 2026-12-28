@@ -20,6 +20,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File as LocalFile } from 'expo-file-system';
+import { onConnected } from '@/services/firebaseWrites';
 import { getFirebaseAuth } from '@/utils/firebaseAuth';
 import { logger } from '@/utils/logger';
 import { catalogStore } from '@/services/catalog';
@@ -210,6 +211,23 @@ export function flushOutbox(): Promise<number> {
     flushing = null;
   });
   return flushing;
+}
+
+/**
+ * Lo que se quedó en este móvil sale solo, sin tener que volver al editor.
+ * Firebase dice cuándo hay conexión: al apuntarse (abrir la app, volver a
+ * ella) y cada vez que se recupera. Devuelve cómo dejar de escuchar.
+ */
+export function flushOutboxWhenOnline(): () => void {
+  const flush = async () => {
+    if (!(await loadOutbox()).length) return;
+    // Recién abierta la app, la sesión aún se está leyendo.
+    await getFirebaseAuth().authStateReady();
+    await flushOutbox();
+  };
+  return onConnected(() => {
+    flush().catch((e) => logger.warn('songEditor: enviar lo pendiente', e));
+  });
 }
 
 async function sendOrQueue(

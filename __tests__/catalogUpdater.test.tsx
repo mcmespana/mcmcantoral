@@ -12,6 +12,10 @@ import { catalogStore } from '@/services/catalog';
 jest.mock('@/contexts/AppToastContext', () => ({
   useToast: () => ({ toast: { show: jest.fn() } }),
 }));
+const mockFlush = jest.fn();
+jest.mock('@/services/songEditorService', () => ({
+  flushOutboxWhenOnline: () => mockFlush(),
+}));
 
 const mockOnValue = onValue as unknown as jest.Mock;
 
@@ -34,6 +38,8 @@ it('escucha con la app delante, baja al avisar y calla en segundo plano', async 
   }) as never);
   const off = jest.fn();
   mockOnValue.mockReset().mockReturnValue(off);
+  const offOutbox = jest.fn();
+  mockFlush.mockReturnValue(offOutbox);
 
   await render(<CatalogUpdater />);
   await act(async () => jest.advanceTimersByTime(1000));
@@ -54,7 +60,9 @@ it('escucha con la app delante, baja al avisar y calla en segundo plano', async 
 
   await act(async () => state('background'));
   expect(off).toHaveBeenCalledTimes(1);
+  expect(offOutbox).toHaveBeenCalledTimes(1);
   await act(async () => state('active'));
   expect(mockOnValue).toHaveBeenCalledTimes(2);
+  expect(mockFlush).toHaveBeenCalledTimes(2);
   jest.useRealTimers();
 });

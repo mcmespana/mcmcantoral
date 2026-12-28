@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-28 22:50 — Repaso antes de la build 1.2
+
+- **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el
+  editor de canciones abierto. Ahora lo hace al abrir la app, al volver a ella y al recuperar la conexión (`flushOutboxWhenOnline`).
+- **Dependencias al día** para una build que dura meses: Expo 58.1.5 y lo que pide (Router 58.1, Worklets 0.13.3), Firebase 13.5,
+  Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
+- iPhone: la hora y la batería salen claras desde la pantalla de carga, que es negra (`UIStatusBarStyle`).
+
 ## 2026-12-27 05:10 — Expo Observe: cuánto tarda la app en los móviles
 
 - Nueva dependencia `expo-observe`: tiempos de arranque y de cada pantalla, descarga de las OTA y crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
