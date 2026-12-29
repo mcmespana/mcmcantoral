@@ -24,7 +24,7 @@ export function liveStartErrorText(e: unknown): string {
     return 'Internet no contesta y no se pudo abrir el directo. Prueba otra vez en un momento.';
   }
   if (/inv[aá]lid/i.test(msg)) {
-    return 'La clave de este directo no vale. Revisa la del evento en MCM Panel.';
+    return 'La clave de este directo no vale. Revisa la del evento en los Ajustes del editor del cantoral.';
   }
   return 'No se pudo abrir el directo. ¿Hay conexión?';
 }

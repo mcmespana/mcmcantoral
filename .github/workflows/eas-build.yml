@@ -77,7 +77,7 @@ jobs:
 
       - name: Instalar EAS CLI
         # Mismo pin que las OTA: subirlo a propósito, nunca @latest.
-        run: npm install -g eas-cli@27.11.0
+        run: npm install -g eas-cli@28.5.0
 
       - name: Instalar dependencias
         run: npm ci

@@ -8,6 +8,7 @@
  * almacenamiento que sobrevive a cerrar la app (`openApp()` = volver a abrirla).
  */
 import type * as Service from '@/services/songEditorService';
+import { WEB_EDITOR_URL } from '@/utils/webEditor';
 
 type Answer = { status?: number; body?: unknown } | 'sin-red';
 interface Request {
@@ -19,8 +20,7 @@ interface Request {
 
 const mockDisk = new Map<string, string>();
 const mockPatchSongs = jest.fn();
-const mockRefresh = jest.fn();
-let mockUrl: unknown = 'https://cantoral.test/';
+const mockCheckWeb = jest.fn();
 let mockToken: string | null = 'pase';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -31,14 +31,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 jest.mock('expo-file-system', () => ({ File: class {} }));
-jest.mock('firebase/database', () => ({
-  getDatabase: jest.fn(),
-  ref: (_db: unknown, path: string) => path,
-  get: async (path: string) => ({
-    val: () => (path === 'songs/editor/url' ? mockUrl : null),
-  }),
-}));
-jest.mock('@/utils/firebaseApp', () => ({ getFirebaseApp: jest.fn() }));
 jest.mock('@/utils/firebaseAuth', () => ({
   getFirebaseAuth: () => ({
     currentUser: mockToken ? { getIdToken: async () => mockToken } : null,
@@ -47,7 +39,7 @@ jest.mock('@/utils/firebaseAuth', () => ({
 jest.mock('@/services/catalog', () => ({
   catalogStore: {
     patchSongs: (f: unknown) => mockPatchSongs(f),
-    refresh: (o: unknown) => mockRefresh(o),
+    checkWeb: (v: unknown) => mockCheckWeb(v),
   },
 }));
 jest.mock('@/utils/logger', () => ({
@@ -94,14 +86,13 @@ beforeEach(() => {
   });
   mockDisk.clear();
   mockPatchSongs.mockReset();
-  mockRefresh.mockReset().mockResolvedValue({ status: 'fresh', nodes: [] });
-  mockUrl = 'https://cantoral.test/';
+  mockCheckWeb.mockReset();
   mockToken = 'pase';
   requests = [];
   mockServer = () => ({});
   global.fetch = (async (url: string, init: RequestInit) => {
     const r: Request = {
-      path: url.replace('https://cantoral.test', ''),
+      path: url.replace(WEB_EDITOR_URL, ''),
       method: init.method ?? 'GET',
       auth: (init.headers as Record<string, string>).Authorization,
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
@@ -129,9 +120,10 @@ afterEach(() => {
 
 describe('guardar con cobertura', () => {
   it('manda la canción entera al cantoral, con el pase de quien edita', async () => {
+    mockServer = () => ({ body: { foto: '41' } });
     const s = openApp();
     const res = await s.saveSongEdition(edit('noche', '[G]Noche de paz'));
-    expect(res).toEqual({ where: 'sent', pushed: true });
+    expect(res).toEqual({ where: 'sent', foto: '41' });
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
       path: '/api/app/song/save',
@@ -147,15 +139,6 @@ describe('guardar con cobertura', () => {
       },
     });
     expect(await waiting(s)).toEqual([]);
-  });
-
-  it('dice si el cantoral la guardó pero no pudo subirla', async () => {
-    mockServer = () => ({ body: { pushed: false } });
-    const s = openApp();
-    expect(await s.saveSongEdition(edit('noche'))).toEqual({
-      where: 'sent',
-      pushed: false,
-    });
   });
 
   it('se ve ya en este aparato, en la canción que se ha tocado y solo en esa', async () => {
@@ -220,13 +203,11 @@ describe('sin cobertura', () => {
       'el cantoral se ha caído (502)',
       () => (mockServer = () => ({ status: 502 })),
     ],
-    ['sin dirección del cantoral', () => (mockUrl = null)],
-    ['con una dirección que no lo es', () => (mockUrl = 'javascript:alert(1)')],
   ])('%s: el cambio queda en el móvil y se ve ya', async (_n, prepare) => {
     prepare();
     const s = openApp();
     const res = await s.saveSongEdition(edit('noche'));
-    expect(res).toEqual({ where: 'queued', pushed: false });
+    expect(res).toEqual({ where: 'queued' });
     expect(await waiting(s)).toEqual(['noche']);
     expect(mockPatchSongs).toHaveBeenCalledTimes(1);
   });
@@ -239,7 +220,7 @@ describe('sin cobertura', () => {
     const s = openApp();
     const saving = s.saveSongEdition(edit('noche'));
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(await saving).toEqual({ where: 'queued', pushed: false });
+    expect(await saving).toEqual({ where: 'queued' });
     expect(await waiting(s)).toEqual(['noche']);
   });
 
@@ -402,76 +383,62 @@ describe('arreglos y partituras desde la hoja', () => {
   });
 });
 
-describe('esperar a que el cantoral publique', () => {
-  it('tras guardar mira hasta que llega la canción nueva, y entonces para', async () => {
+describe('ver lo publicado', () => {
+  it('tras guardar se pide ya la versión en la que está, una vez', async () => {
+    mockServer = () => ({ body: { foto: '41' } });
     const s = openApp();
     await s.saveSongEdition(edit('noche'));
-    expect(mockRefresh).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(61_000);
-    const before = mockRefresh.mock.calls.length;
-    expect(before).toBeGreaterThan(1);
-    // Que cambien otras cosas no es la publicación de la canción.
-    mockRefresh.mockResolvedValue({ status: 'updated', nodes: ['lecturas'] });
-    await jest.advanceTimersByTimeAsync(21_000);
-    mockRefresh.mockResolvedValue({ status: 'updated', nodes: ['songs'] });
-    await jest.advanceTimersByTimeAsync(21_000);
-    const done = mockRefresh.mock.calls.length;
-    expect(done).toBe(before + 2);
-    await jest.advanceTimersByTimeAsync(120_000);
-    expect(mockRefresh).toHaveBeenCalledTimes(done);
-  });
-
-  it('si no publica, se cansa: no pregunta a la red toda la tarde', async () => {
-    const s = openApp();
-    await s.saveSongEdition(edit('noche'));
+    expect(mockCheckWeb.mock.calls).toEqual([['41']]);
     await jest.advanceTimersByTimeAsync(15 * 60_000);
-    const calls = mockRefresh.mock.calls.length;
-    await jest.advanceTimersByTimeAsync(60 * 60_000);
-    expect(mockRefresh).toHaveBeenCalledTimes(calls);
+    expect(mockCheckWeb).toHaveBeenCalledTimes(1);
   });
 
-  it('lo que se queda en el móvil no espera publicación: taparía el cambio', async () => {
+  it('lo que esperaba en el móvil, también al salir', async () => {
     mockServer = () => 'sin-red';
     const s = openApp();
     await s.saveSongEdition(edit('noche'));
-    await jest.advanceTimersByTimeAsync(120_000);
-    expect(mockRefresh).not.toHaveBeenCalled();
+    expect(mockCheckWeb).not.toHaveBeenCalled();
+    mockServer = () => ({ body: { foto: '42' } });
+    await s.flushOutbox();
+    expect(mockCheckWeb.mock.calls).toEqual([['42']]);
   });
 });
 
 describe('leer una canción de una foto o de un enlace', () => {
-  const fromUrl = async (states: Answer[]) => {
-    mockServer = (r) =>
-      r.path === '/api/app/song/fetch-url'
-        ? { body: { job: 'j1' } }
-        : (states.shift() ?? 'sin-red');
-    const s = openApp();
-    const p = s.fetchSongFromUrl('https://web.test/cancion').then(
-      (song) => song,
-      (e: Error) => e.message,
-    );
-    await jest.advanceTimersByTimeAsync(60_000);
-    return p;
+  const fromUrl = (answer: Answer) => {
+    mockServer = () => answer;
+    return openApp()
+      .fetchSongFromUrl('https://web.test/cancion')
+      .then(
+        (song) => song,
+        (e: Error) => e.message,
+      );
   };
-  const done = { body: { status: 'done', result: { title: 'T', cho: '[C]' } } };
 
-  it('un corte de red suelto no echa a perder un minuto de lectura', async () => {
-    const wait = { body: { status: 'running' } };
-    expect(
-      await fromUrl([wait, 'sin-red', { status: 503 }, wait, done]),
-    ).toEqual({ title: 'T', cho: '[C]', category: undefined });
+  it('llega por la misma petición, sin volver a preguntar', async () => {
+    const result = { title: 'T', cho: '[C]' };
+    expect(await fromUrl({ body: { status: 'done', result } })).toEqual({
+      title: 'T',
+      cho: '[C]',
+      category: undefined,
+    });
+    expect(requests).toHaveLength(1);
   });
 
-  it('si la red se ha ido de verdad, lo dice', async () => {
-    expect(await fromUrl([])).toBe('El cantoral no contesta');
+  it('si la red se ha ido, lo dice', async () => {
+    expect(await fromUrl('sin-red')).toBe('El cantoral no contesta');
   });
 
   it('y si la IA no ha podido, el motivo', async () => {
     expect(
-      await fromUrl([
-        { body: { status: 'error', error: 'No es una canción' } },
-      ]),
+      await fromUrl({
+        body: { status: 'error', error: 'No es una canción', code: 422 },
+      }),
     ).toBe('No es una canción');
+  });
+
+  it('un archivo demasiado grande se explica', async () => {
+    expect(await fromUrl({ status: 413 })).toContain('Pesa demasiado');
   });
 
   it('distingue un enlace pegado de una letra que lleva un enlace', () => {

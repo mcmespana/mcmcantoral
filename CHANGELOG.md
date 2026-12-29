@@ -4,6 +4,37 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2026-12-28 22:50 — Repaso antes de la build 1.2
+
+- **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el
+  editor de canciones abierto. Ahora lo hace al abrir la app, al volver a ella y al recuperar la conexión (`flushOutboxWhenOnline`).
+- **Dependencias al día** para una build que dura meses: Expo 58.1.5 y lo que pide (Router 58.1, Worklets 0.13.3), Firebase 13.5,
+  Audio API 1.0.3 y los avisos de seguridad que se arreglan sin saltos. `expo-doctor`: 20 de 20. Lleva código nativo.
+- iPhone: la hora y la batería salen claras desde la pantalla de carga, que es negra (`UIStatusBarStyle`).
+- **Los fallos de la app recién instalada llegan legibles a Sentry**: la build sube ya sus source maps (`eas.json`; estaba apagado desde noviembre).
+
+## 2026-12-27 05:10 — Expo Observe: cuánto tarda la app en los móviles
+
+- Nueva dependencia `expo-observe`: tiempos de arranque y de cada pantalla, descarga de las OTA y crashes nativos, en la pestaña Observe de expo.dev (`utils/observe.ts`, `docs/desarrollo/OBSERVE.md`).
+- No manda ningún param de ruta (claves de directo, códigos), y los errores de JS siguen yendo solo a Sentry.
+- EAS CLI 28.5 en los workflows (lo pide la subida de símbolos de `eas.json`). Lleva código nativo: sale con la build 1.2.
+
+## 2026-12-27 00:50 — 1.2: avisos, sugerencias y modo Navidad, por la web del editor
+
+- **Avisar de un fallo y sugerir una canción** entran directamente en el Buzón del editor (`services/songReports.ts`), con copia en Firebase.
+  Si la web no contesta, van a Firebase con la misma clave: aunque llegue por los dos caminos, es un solo aviso.
+- El aviso que da la app sola cuando una canción no se puede leer sale una vez por canción mientras esté abierta, no cada vez que se entra.
+- **El modo Navidad, el evento de Inicio y la revisión de las tiendas se cambian en el editor** (Ajustes → App MCM Cantoral), no en MCM Panel.
+  Llegan con el índice del catálogo; se sigue mirando también Firebase y vale lo más nuevo.
+- Solo JS, pero sale con la 1.2.
+
+## 2026-12-27 00:20 — Buscar canciones por la letra
+
+- **El buscador encuentra también por un trozo de la letra**, sin tildes ni signos y aunque salte de línea. Las que se llaman así salen primero;
+  las demás, debajo, en «En la letra», con la línea donde está (`utils/lyricSearch.ts`). El botón «Buscar canción o letra» ya lo prometía.
+- Busca en el cantoral guardado en el móvil, que ya trae la letra: funciona sin red y no pregunta a la base de datos.
+- Solo JS; sale con la 1.2.
+
 ## 2026-12-27 00:10 — Tomar el mando desde MCM App y porcentaje del montaje
 
 - **Directo**: si otra persona toma el mando desde MCM App en la misma clave, quien dirigía desde el Cantoral se entera: sale un aviso,
@@ -11,6 +42,31 @@
   Vale también para quien entró con el código para dirigir y si la app estaba cerrada. Si iba además por la wifi del coro, ese camino termina.
 - **Montaje**: el porcentaje y el «3/5» de cada sitio solo cuentan lo cogido entero; lo que va a medias («3 de 4») ya no suma.
 - Solo JS.
+
+## 2026-12-26 20:25 — 1.2: coros y playlists, por la web del editor
+
+- **Los coros y las playlists compartidas se leen y se guardan en la web del editor** (`utils/webChoirs.ts`), que las deja también en Firebase
+  al momento, y al revés: quien tenga una versión anterior ve lo mismo y puede seguir cambiándolas. Si la web no contesta en 7 segundos se
+  hace como siempre contra Firebase, y ella lo recoge después.
+- Subir una playlist a un coro es **una sola llamada** (la lista, su sitio en el coro y lo cantado): ya no puede quedarse a medias.
+- Las playlists de un coro ya no caducan a los seis meses.
+- Sin conexión se dice al momento, en vez de dejar la subida en la cola de Firebase, que podía llegar tarde y pisar algo más nuevo.
+- El directo y los repertorios del evento siguen en Firebase, que avisa al instante. Solo JS, pero sale con la 1.2.
+
+## 2026-12-26 04:30 — 1.2: el cantoral, directo de la web del editor
+
+- **Las canciones, las etiquetas y los bloques se leen de la web del editor** (base de datos), no de Firebase: lo publicado llega al momento a las apps abiertas:
+  la web apunta la última versión en `songs/version` (Firebase) y la app lo escucha; no pregunta cada rato. Se baja **solo la categoría que cambia** (`utils/webCatalog.ts`, `services/catalog/`). Si la web no
+  contesta, Firebase como hasta ahora; la configuración (Navidad, evento) sigue allí. Las versiones anteriores no notan nada.
+- **El editor guarda en la web, no en el NAS** (`services/songEditorService.ts`). Ya no se lee `songs/editor/url`.
+- **Una canción que cambia de número o de categoría ya no desaparece** de las playlists, los apuntes, el historial del coro ni los enlaces:
+  se busca por su nombre sin el número y la lista se pone al día sola (`utils/songRef.ts`). Con dos del mismo nombre no se adivina.
+- **Deslizar hacia abajo** para actualizar, también dentro de cada categoría (`hooks/usePullToRefresh.tsx`).
+- La semilla se saca también de la web (`scripts/snapshot-cantoral.mjs`).
+- La web del editor es ahora `cantoraladmin.movimientoconsolacion.com` (`utils/webEditor.ts`). La de antes sigue funcionando.
+- Si el control antirrobots de Vercel corta un guardado, el cambio se queda en la cola del móvil y se envía después; antes se descartaba.
+- **De dónde salen las canciones**, en Ajustes → Canal alpha: «canciones de Neon, versión N» o «Neon no contesta».
+- Versión y `runtimeVersion` 1.2.0: va en build nativa.
 
 ## 2026-12-25 22:25 — Ordenar canciones no pierde lo movido
 

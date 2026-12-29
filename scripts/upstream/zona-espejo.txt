@@ -18,6 +18,9 @@ utils/songTags.ts
 utils/chordProLint.ts
 utils/songEditor.ts
 utils/songUtils.ts
+utils/songRef.ts
+utils/webCatalog.ts
+utils/webChoirs.ts
 utils/updatedAt.ts
 utils/tuner/
 utils/metronome.ts

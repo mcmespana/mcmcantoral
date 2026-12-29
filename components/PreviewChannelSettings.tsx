@@ -7,7 +7,7 @@
  *
  * La mecánica y el porqué: `services/previewChannel.ts`.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import { MaterialIcons } from '@/components/ui/icons';
@@ -21,6 +21,7 @@ import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import { getWebStatus, subscribeWebStatus } from '@/utils/webCatalog';
 import { h } from '@/utils/haptics';
 
 const UNSUPPORTED_TEXT: Record<UnsupportedReason, string> = {
@@ -74,6 +75,8 @@ export default function PreviewChannelSettings() {
     refreshDiagnostics();
   }, [refreshDiagnostics]);
 
+  const web = useSyncExternalStore(subscribeWebStatus, getWebStatus);
+
   const busy = status.kind === 'switching';
   const blocked = !hydrated || busy || unsupported !== null;
   const message = unsupported
@@ -87,6 +90,12 @@ export default function PreviewChannelSettings() {
       : diagnostics.isEmbeddedLaunch
         ? 'la de la tienda'
         : null,
+    // De dónde salen las canciones: la web del editor (Neon) o la reserva.
+    web
+      ? web.ok
+        ? `canciones de Neon, versión ${web.foto}`
+        : 'Neon no contesta: canciones de la reserva'
+      : null,
   ]
     .filter(Boolean)
     .join(' · ');

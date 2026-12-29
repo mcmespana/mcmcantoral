@@ -19,6 +19,7 @@ import {
   type SongHistory,
   type SungEntry,
 } from '@/utils/choirHistory';
+import { currentSong } from '@/services/catalog/titles';
 import { logger } from '@/utils/logger';
 
 const ENABLED_KEY = '@choir_history_on';
@@ -79,7 +80,14 @@ async function load(choirId: string): Promise<void> {
   }
   cache.set(choirId, {
     at: now,
-    history: buildSongHistory(mergeSungEntries(choir.log, legacy), now),
+    history: buildSongHistory(
+      mergeSungEntries(choir.log, legacy).map((e) => ({
+        ...e,
+        // Con el número de hoy: reordenar el cantoral no borra lo cantado.
+        songs: e.songs.map((filename) => currentSong({ filename }).filename),
+      })),
+      now,
+    ),
   });
   emit();
 }

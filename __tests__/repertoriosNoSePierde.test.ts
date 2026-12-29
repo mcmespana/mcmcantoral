@@ -15,7 +15,7 @@ import {
 } from '@/services/repertorios';
 import { ListSync } from '@/services/repertorios/sync';
 import { memoryFiles } from '@/services/catalog/filesTypes';
-import { upsertChoirPlaylist } from '@/services/choirDirectoryService';
+import { uploadCloudPlaylist } from '@/services/cloudPlaylistService';
 import { publishEventPack } from '@/services/eventPacks';
 import { cloudStatus } from '@/utils/listStatus';
 
@@ -168,12 +168,20 @@ it('lo que se cambia mientras se mira la nube no se pisa con la suya', async () 
   expect(here()).toBe('a c mia');
 });
 
-it('si se corta entre las dos escrituras, no se le echa la culpa a nadie', async () => {
+/** La lista llega, pero no la respuesta (o no llega a la del coro). */
+const cutHalfway = () => {
+  const mock = uploadCloudPlaylist as jest.Mock;
+  const real = mock.getMockImplementation()!;
+  mock.mockImplementationOnce(async (...args) => {
+    await real(...args);
+    throw new Error('timeout');
+  });
+};
+
+it('si se corta a medio subir, no se le echa la culpa a nadie', async () => {
   await sync.upload('r1', who, { choir: coro });
   set('a b');
-  (upsertChoirPlaylist as jest.Mock).mockRejectedValueOnce(
-    new Error('timeout'),
-  );
+  cutHalfway();
   expect(await sync.upload('r1', who)).toBe('offline');
   expect(await sync.upload('r1', who)).toBe('ok');
   expect(cloudState(store.get('r1')!)).toBe('synced');
@@ -184,10 +192,8 @@ it('«Cambiarla por esta» suelta la que estaba antes en ese código', async () 
   store.create(list('nueva', 'x y'));
   const into = { choir: coro, into: '4321', force: true };
 
-  // Si no sale, no se ha tocado nada.
-  (upsertChoirPlaylist as jest.Mock).mockRejectedValueOnce(
-    new Error('timeout'),
-  );
+  // Si no sale, aquí no se ha tocado nada.
+  cutHalfway();
   expect(await sync.upload('nueva', who, into)).toBe('offline');
   expect(store.get('nueva')!.link ?? null).toBeNull();
   expect(store.get('r1')!.link?.code).toBe('4321');

@@ -205,3 +205,38 @@ describe('apuntar antes de tener lo del disco', () => {
     });
   });
 });
+
+describe('la canción cambia de número en el cantoral', () => {
+  const old = { category: 'entrada', filename: '03. Alegre.cho' };
+  const now = { category: 'entrada', filename: '07. Alegre.cho' };
+  const current = <T extends { category?: string; filename: string }>(s: T) =>
+    s.filename === old.filename ? { ...s, ...now } : s;
+
+  it('sus apuntes van con ella, y el fichero viejo se quita', async () => {
+    const disk = memoryFiles({
+      [fileFor(old)]: JSON.stringify([apunte('uno', { song: old })]),
+    });
+    const store = new ApuntesStore(disk, current);
+    expect((await store.load(now))[0]).toMatchObject({ id: 'uno', song: now });
+    await store.flush();
+    expect([...disk.files.keys()]).toEqual([fileFor(now)]);
+    expect(ids(await new ApuntesStore(disk).load(now))).toEqual(['uno']);
+  });
+
+  it('apuntar algo nada más abrirla no pierde los de antes', async () => {
+    const disk = memoryFiles({
+      [fileFor(old)]: JSON.stringify([apunte('uno', { song: old })]),
+    });
+    const store = new ApuntesStore(disk, current);
+    store.upsert(apunte('dos', { song: now }));
+    await store.flush();
+    await store.flush();
+    expect(ids(await new ApuntesStore(disk).load(now))).toEqual(['dos', 'uno']);
+  });
+
+  it('los que llegan de otro con el número viejo entran en la de ahora', async () => {
+    const store = new ApuntesStore(memoryFiles(), current);
+    await store.importMany([apunte('uno', { song: old, layer: 'todos' })]);
+    expect(ids(store.get(now))).toEqual(['uno']);
+  });
+});

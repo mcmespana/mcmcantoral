@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 27.0.0",
+    "version": ">= 28.3.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -21,22 +21,29 @@
       "channel": "preview",
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+        "SENTRY_ORG": "mcm-developers",
+        "SENTRY_PROJECT": "mcmapp",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     },
     "production": {
       "autoIncrement": true,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "uploadDebugSymbols": true
       },
       "ios": {
-        "simulator": false
+        "simulator": false,
+        "uploadDebugSymbols": true
       },
       "channel": "production",
       "env": {
         "EXPO_NO_CAPABILITY_SYNC": "1",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
-      }
+        "SENTRY_ORG": "mcm-developers",
+        "SENTRY_PROJECT": "mcmapp",
+        "SENTRY_ALLOW_FAILURE": "true"
+      },
+      "uploadSourceMaps": true
     },
     "development-simulator": {
       "developmentClient": true,

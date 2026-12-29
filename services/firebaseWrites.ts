@@ -9,7 +9,7 @@
  * decidiendo su ruta y forma de payload.
  */
 import * as Network from 'expo-network';
-import { getDatabase, ref, push, set } from 'firebase/database';
+import { getDatabase, onValue, ref, push, set } from 'firebase/database';
 import { getFirebaseApp } from '@/utils/firebaseApp';
 import { withRetry } from '@/utils/withRetry';
 import { isPermissionDenied } from '@/utils/firebaseErrors';
@@ -21,7 +21,7 @@ import { logger } from '@/utils/logger';
  * hoja se quedaba en «Enviando…» sin fin, y al cerrar la app se perdía. Se
  * mira ANTES de escribir para que un reintento a mano no salga dos veces.
  */
-async function assertOnline(): Promise<void> {
+export async function assertOnline(): Promise<void> {
   let offline = false;
   try {
     const state = await Network.getNetworkStateAsync();
@@ -33,12 +33,39 @@ async function assertOnline(): Promise<void> {
   if (offline) throw new Error('Network request failed (sin conexión)');
 }
 
+/**
+ * Avisa cuando hay conexión con Firebase: al apuntarse, si ya la hay, y cada
+ * vez que se recupera. Devuelve cómo dejar de escuchar.
+ */
+export function onConnected(cb: () => void): () => void {
+  const failed = (e: unknown) => logger.warn('firebase: conexión', e);
+  try {
+    return onValue(
+      ref(getDatabase(getFirebaseApp()), '.info/connected'),
+      (snap) => {
+        if (snap.val() === true) cb();
+      },
+      failed,
+    );
+  } catch (e) {
+    failed(e);
+    return () => {};
+  }
+}
+
 /** RTDB rechaza `undefined`; lo quitamos igual que ya hacían los servicios
  *  existentes (`cloudPlaylistService.ts`, `choirSessionService.ts`). No-op
  *  para valores escalares (string/number/boolean) — RTDB también acepta
  *  escribir un escalar directamente en una ruta, no solo objetos. */
 function cleanPayload<T>(payload: T): T {
   return JSON.parse(JSON.stringify(payload));
+}
+
+/** Una key para `path`. Se hace en el móvil: no escribe ni necesita red. */
+export function newPushKey(path: string): string {
+  const { key } = push(ref(getDatabase(getFirebaseApp()), path));
+  if (!key) throw new Error(`push() sin key en ${path}`);
+  return key;
 }
 
 /**
@@ -49,16 +76,17 @@ function cleanPayload<T>(payload: T): T {
  *
  * Devuelve la key generada. Sin conexión lanza al momento; con `sinPrisa`
  * (nadie está esperando) la deja en la memoria de RTDB hasta que vuelva.
+ * `key`: la que ya se sacó con `newPushKey`.
  */
 export async function pushWithRetry(
   path: string,
   payload: unknown,
-  { sinPrisa = false }: { sinPrisa?: boolean } = {},
+  { sinPrisa = false, key }: { sinPrisa?: boolean; key?: string } = {},
 ): Promise<string> {
   if (!sinPrisa) await assertOnline();
   const db = getDatabase(getFirebaseApp());
-  const newRef = push(ref(db, path));
-  if (!newRef.key) throw new Error(`push() sin key en ${path}`);
+  const newKey = key ?? newPushKey(path);
+  const newRef = ref(db, `${path}/${newKey}`);
   const clean = cleanPayload(payload);
 
   try {
@@ -71,7 +99,7 @@ export async function pushWithRetry(
     }
     throw err;
   }
-  return newRef.key;
+  return newKey;
 }
 
 /** `set` con retry sobre una ruta concreta (sobrescribe lo que hubiera). Sin

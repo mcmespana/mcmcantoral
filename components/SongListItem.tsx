@@ -87,6 +87,8 @@ interface SongListItemProps {
    * general, o «También en» si la canción viene prestada de otra categoría.
    */
   badge?: string;
+  /** Línea de la letra donde está lo buscado. */
+  lyric?: string;
   /**
    * Pista de gesto (`useGestureHint`): al montarse, la fila se entreabre sola
    * un momento y enseña «Añadir», y vuelve. Solo en UNA fila de la lista.
@@ -135,6 +137,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
     hideSeparator = false,
     featuredTags,
     badge,
+    lyric,
     hintSwipe = false,
     onHintShown,
     onSwipeAdd,
@@ -370,6 +373,7 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
               leadCode,
               cleanTitle,
               song.author,
+              lyric,
               shownKey ? `tono ${shownKey}` : undefined,
             ]
               .filter(Boolean)
@@ -486,6 +490,11 @@ const SongListItem: React.FC<SongListItemProps> = React.memo(
                       </View>
                     )}
                   </View>
+                )}
+                {!!lyric && (
+                  <Text style={styles.lyricText} numberOfLines={large ? 3 : 2}>
+                    {lyric}
+                  </Text>
                 )}
                 {sung.enabled ? (
                   <SungDots history={sung.history?.get(song.filename)} />
@@ -656,6 +665,11 @@ const createStyles = (scheme: 'light' | 'dark' | null) => {
       color: themeColors(isDark).textSecondary,
       fontStyle: 'italic',
       flexShrink: 1,
+    },
+    lyricText: {
+      ...typography.footnote,
+      color: themeColors(isDark).textSecondary,
+      marginTop: spacing.xs,
     },
     rightSection: {
       flexDirection: 'row',

@@ -6,7 +6,9 @@ import {
   buildSongList,
   buildTagSongList,
   getSongsData,
+  searchSongs,
   toGroupedRows,
+  toLyricRows,
   type SongCategory,
 } from '@/screens/song-list/songListData';
 import { buildTagIndex } from '@/utils/songTags';
@@ -74,6 +76,43 @@ describe('buildSongList', () => {
     const { songs } = buildSongList(DATA, 'E', buildTagIndex(DATA));
     expect(songs[0].searchableText).toContain('ana');
     expect(songs[1].searchableText).toContain('adviento');
+  });
+});
+
+describe('buscador', () => {
+  const base = { filename: '', searchableText: '' };
+  const canciones = [
+    {
+      ...base,
+      title: 'Pan',
+      filename: 'a.cho',
+      searchableText: 'pan',
+      content: 'el [C]pan y el vino',
+    },
+    {
+      ...base,
+      title: 'Mesa',
+      filename: 'b.cho',
+      searchableText: 'mesa',
+      content: 'par[G]timos el p[C]an',
+    },
+    { ...base, title: 'Otra', filename: 'c.cho', searchableText: 'otra' },
+  ];
+
+  it('la que se llama así va aparte de las que lo llevan en la letra', () => {
+    const { byName, byLyrics } = searchSongs(canciones, ' Pan ');
+    expect(titles(byName)).toEqual(['Pan']);
+    expect(titles(byLyrics)).toEqual(['Mesa']);
+    expect(toLyricRows(byLyrics)).toMatchObject([
+      { kind: 'section', title: 'En la letra', count: 1 },
+      { kind: 'song', first: true, last: true, byLyrics: true },
+    ]);
+  });
+
+  it('sin buscar nada, todas y sin cabecera', () => {
+    const { byName, byLyrics } = searchSongs(canciones, '  ');
+    expect(byName).toBe(canciones);
+    expect(toLyricRows(byLyrics)).toEqual([]);
   });
 });
 

@@ -103,8 +103,8 @@ la usa para enlazar con el coro); si no se sabe, basta `name`.
      orden.
    - Tests de la API (`scripts/admin/test_villancicos_api.py`).
 
-5. **No** publiques `songs/cantoralConfig` desde aquí: lo edita MCM Panel
-   (D-19). Tampoco toques reglas de Firebase.
+5. **No** publiques `songs/cantoralConfig` desde el puente de GitHub: se
+   edita en Ajustes → App MCM Cantoral (D-19). Tampoco toques reglas de Firebase.
 
 6. Documenta en `docs/VILLANCICOS_SOLIDARIOS.md` (§ packs) el catálogo de
    eventos y los campos nuevos, y en el CHANGELOG si el repo lo tiene.

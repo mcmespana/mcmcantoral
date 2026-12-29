@@ -17,6 +17,7 @@ import {
   useMemo,
 } from 'react';
 import { StyleSheet, View, Platform, useWindowDimensions } from 'react-native';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -1183,6 +1184,7 @@ function SongDetailBody({
       {extras.viewer}
       {isAdmin && <ArrangementInputModal {...arrEditor.modalProps} />}
       {isAdmin ? scoreEditor.sheet : null}
+      <ObserveInteractiveMarker />
     </View>
   );
 }

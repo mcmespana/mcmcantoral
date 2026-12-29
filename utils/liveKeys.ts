@@ -3,7 +3,7 @@
  *
  *  - Un código de 4 cifras (directo suelto, `utils/playlistCodes.ts`).
  *  - Un id de coro (`consolacion-castellon-4f2a`, `utils/choirIds.ts`).
- *  - La clave con nombre de un evento, la que pone MCM Panel en
+ *  - La clave con nombre de un evento, la que pone el editor en
  *    `songs/cantoralConfig` → `event.liveKey` (`vs26`, `vs-26`, `ensayos_2026`).
  *
  * Las tres caben en una: letras y cifras, con guiones o guiones bajos solo
@@ -16,7 +16,7 @@
  * llama `utils/cantoralConfig.ts` al leer la configuración), con la única
  * condición de que sea una clave de Realtime Database: una regla de aquí que
  * no coincida con la del panel no puede volver a dejar el evento sin directo.
- * MCM Panel valida con esta misma regla (`mcmpanel:src/lib/cantoralNavidad.ts`).
+ * El editor valida con esta misma regla (`mcmapp-cantoral:editor/src/motor/navidad.ts`).
  *
  * Lógica pura: `__tests__/liveKeys.test.ts`.
  */

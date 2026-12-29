@@ -28,6 +28,7 @@
 | Documento                                                     | Qué                                                              |
 | ------------------------------------------------------------- | ---------------------------------------------------------------- |
 | [OTA.md](desarrollo/OTA.md)                                   | `main → preview → production`, cuándo no empujar y cómo deshacer |
+| [OBSERVE.md](desarrollo/OBSERVE.md)                           | Expo Observe: cuánto tarda la app en los móviles de la gente     |
 | [PRUEBAS_EN_SIMULADOR.md](desarrollo/PRUEBAS_EN_SIMULADOR.md) | Probar en iPhone/Android                                         |
 | [WARNINGS.md](desarrollo/WARNINGS.md)                         | Warnings del linter: cero, y cómo se arregla cada uno            |
 | [COBERTURA.md](desarrollo/COBERTURA.md)                       | Receta para subir la cobertura de tests                          |

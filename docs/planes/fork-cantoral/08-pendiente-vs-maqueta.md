@@ -170,15 +170,12 @@ aviso…» + Enviar; barra **‹ · ¶ Ahora hacemos… · ›**.
 - [ ] Verificar el resto contra `LiveAvisosSheet` (¿A quién? · Aviso libre ·
       Ahora hacemos · Cuenta atrás · Reacciones · Mandados).
 
-## 5. Encender el modo Navidad (Panel)
+## 5. Encender el modo Navidad
 
 El modo está en la app pero **no sale hasta que `songs/cantoralConfig` lo
-pida** (`02` §7). Desde el 3/12/2026 **se enciende desde MCM Panel**
-(`mcmespana/mcmpanel`, sección «Cantoral · Navidad»), con una cajita que
-explica qué cambia en la app; sustituye al fichero `config/cantoral.json` del
-repo del cantoral para este nodo (D-19 revisada: **la fuente de verdad de
-`songs/cantoralConfig` es el Panel**). Si el repo del cantoral llegara a
-publicar ese nodo, pisaría lo del Panel: **no debe**.
+pida** (`02` §7). **Se enciende en el editor del cantoral** (Ajustes → App
+MCM Cantoral), que es la fuente de verdad (D-19 revisada el 27/12/2026; antes,
+MCM Panel). El puente de GitHub a Firebase no publica ese nodo.
 
 - **Canciones navideñas**: ya hay alguna en la categoría Navidad; se elige
   como categoría destacada.

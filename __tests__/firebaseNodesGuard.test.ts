@@ -14,7 +14,7 @@ const DIRS = ['app', 'components', 'hooks', 'contexts', 'services', 'utils'];
 
 /** Raíces de ruta permitidas (primer o primeros segmentos). */
 const ALLOWED_PREFIXES = [
-  'songs', // updatedAt, data, tags, packs, cantoralConfig, meta, editor/url, fallitos, solicitudes
+  'songs', // updatedAt, data, tags, packs, cantoralConfig, meta, fallitos, solicitudes
   'seccion_oracion/lecturas', // «Lecturas del domingo» (D-14)
   'choirSessions', // directo por la nube (`04` §4)
   'choirs', // coros
@@ -32,7 +32,6 @@ const ALLOWED_FILES = new Set([
   'services/cloudPlaylistService.ts',
   'services/choirSessionService.ts',
   'services/choirDirectoryService.ts',
-  'services/songEditorService.ts',
   'services/firebaseWrites.ts',
   'services/live/cloud.ts',
   'services/adminService.ts',

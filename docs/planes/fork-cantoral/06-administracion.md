@@ -8,6 +8,9 @@
 > las canciones se corrigen desde el admin del cantoral y, como el cantoral
 > no se congela en directo (D-21), la corrección llega a todos al momento.
 
+> **Desde la 1.2 (26/12/2026)** se guarda en la **web del editor**, no en el
+> NAS: donde aquí pone «NAS», léase la web (`WEB_EDITOR_URL`). Lo demás sigue.
+
 ---
 
 ## 1. Lo que hay hoy en MCM App
@@ -85,20 +88,20 @@ el NAS se vuelve el único que sabe quién es admin.
 
 ## 3. «Maestro» no es «administrador»
 
-| Rol | Qué puede | Cómo se consigue |
-| --- | --------- | ---------------- |
-| **Administrador** | Editar canciones (vía NAS), ver herramientas de cantoral | Código de admin (arriba) |
-| **Maestro de un directo** | Pasar canciones, mandar avisos, ceder el mando | Crear el directo, o el **PIN/QR de maestro** que enseña quien lo creó (ver `04`). Sin servidor |
-| **Coro** (subir/actualizar repertorios ajenos) | Lo de hoy | Contraseña del coro (`coco`, como en `COROS.md`) |
+| Rol                                            | Qué puede                                                | Cómo se consigue                                                                               |
+| ---------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Administrador**                              | Editar canciones (vía NAS), ver herramientas de cantoral | Código de admin (arriba)                                                                       |
+| **Maestro de un directo**                      | Pasar canciones, mandar avisos, ceder el mando           | Crear el directo, o el **PIN/QR de maestro** que enseña quien lo creó (ver `04`). Sin servidor |
+| **Coro** (subir/actualizar repertorios ajenos) | Lo de hoy                                                | Contraseña del coro (`coco`, como en `COROS.md`)                                               |
 
 Para Villancicos no hace falta ningún administrador: los 3-4 maestros entran
 con el PIN de maestro del directo del evento.
 
 ## 4. Tareas (final de la Fase 4 si da tiempo; si no, enero)
 
-| # | Tarea | Modelo |
-| - | ----- | ------ |
-| 6.1 | Auth anónimo al arrancar (silencioso, tolerante a sin red) | Sonnet |
-| 6.2 | `claimCantoralAdmin` + huellas en `/_config/cantoral` + límite de intentos; la regla de `users/$uid/isAdmin` y de `/_config/cantoral` se añade en `mcmapp` (dueño de las reglas) | Opus |
-| 6.3 | «Soy administrador» en Ajustes; `useAdminStatus` sin Google/Apple | Sonnet |
-| 6.4 | Probar el editor contra el NAS real con un admin anónimo | — (usuario) |
+| #   | Tarea                                                                                                                                                                            | Modelo      |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 6.1 | Auth anónimo al arrancar (silencioso, tolerante a sin red)                                                                                                                       | Sonnet      |
+| 6.2 | `claimCantoralAdmin` + huellas en `/_config/cantoral` + límite de intentos; la regla de `users/$uid/isAdmin` y de `/_config/cantoral` se añade en `mcmapp` (dueño de las reglas) | Opus        |
+| 6.3 | «Soy administrador» en Ajustes; `useAdminStatus` sin Google/Apple                                                                                                                | Sonnet      |
+| 6.4 | Probar el editor contra el NAS real con un admin anónimo                                                                                                                         | — (usuario) |
