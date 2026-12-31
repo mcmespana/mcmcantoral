@@ -31,8 +31,11 @@ la terminal: `eas observe:metrics-summary` y `eas observe:routes`.
 - **Ningún param de ruta sale del móvil** (claves de directo, códigos, ids): una
   pantalla con un param nuevo lo apunta en `HIDDEN_ROUTE_PARAMS`. Lo vigila
   `__tests__/observeParamsGuard.test.ts`.
-- `uploadSourceMaps` y `uploadDebugSymbols` (`eas.json`, perfil `production`)
-  suben lo que hace falta para leer los fallos con nombres. Piden EAS CLI 28.3
-  o más: es lo que fijan los workflows.
+- `uploadSourceMaps` y `ios.uploadDebugSymbols` (`eas.json`, perfil
+  `production`) suben lo que hace falta para leer los fallos con nombres.
+- **`android.uploadDebugSymbols` no se pone**: lo admite EAS CLI desde la 28.3,
+  pero al lanzar la 1.2 el 31/12/2026 Expo rechazó con él todo el `eas.json`
+  («is not allowed», igual que la 28.2). Los fallos de Java y Kotlin se leen
+  con nombres en Play Console, que recibe el mapa dentro del `.aab`.
 - Al publicar, las fichas de privacidad de App Store y Play tienen que
   declarar **datos de rendimiento y de fallos**, no vinculados a la persona.
