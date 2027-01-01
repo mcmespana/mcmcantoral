@@ -62,6 +62,9 @@ interface Props {
   cantoral?: { busy: boolean; save: () => void };
 }
 
+/** El último traste que se ofrece (el mismo tope que el editor de canciones). */
+const MAX_CAPO = 11;
+
 const semitonesLabel = (n: number) =>
   `${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'semitono' : 'semitonos'}`;
 
@@ -128,11 +131,11 @@ export default function TransposeBottomSheet({
   const capo = useValueFeedback(effectiveCapo);
 
   const setCapo = (next: number) => {
-    if (!onSetCapoOverride || next < 0) return;
+    if (!onSetCapoOverride || next < 0 || next > MAX_CAPO) return;
     h.select();
     onSetCapoOverride(next === baseCapo ? null : next);
   };
-  /** Cejilla al mínimo: no se puede bajar más, pero se avisa. */
+  /** Cejilla en un tope (0 o el último traste): no se mueve, pero se avisa. */
   const capoBlocked = () => {
     h.limit();
     capo.nudge();
@@ -356,14 +359,16 @@ export default function TransposeBottomSheet({
               <HoldStepButton
                 palette={p}
                 onStep={() => setCapo(effectiveCapo + 1)}
-                onBlocked={() => h.limit()}
-                disabled={!!lock}
+                onBlocked={lock ? () => h.limit() : capoBlocked}
+                disabled={!!lock || effectiveCapo >= MAX_CAPO}
                 accessibilityLabel="Subir la cejilla un traste"
               >
                 <MaterialIcons
                   name="add"
                   size={26}
-                  color={lock ? p.disabled : p.text}
+                  color={
+                    lock || effectiveCapo >= MAX_CAPO ? p.disabled : p.text
+                  }
                 />
               </HoldStepButton>
             </View>
