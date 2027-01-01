@@ -1,4 +1,5 @@
 import { BOTTOM_BAR_SPACE } from '@/components/ui/BottomBar';
+import { sheetThemeOptions } from '@/utils/sheetThemeOptions';
 import { useAllowRotation } from '@/hooks/useAllowRotation';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { readerPillSpace } from '@/components/song-detail/ReaderPill';
@@ -721,7 +722,10 @@ function SongDetailBody({
     verseNumbers,
     airy,
     songMap: { available: sheetInfo.hasSongMap, on: songMap },
-    sheetTheme: settings.sheetTheme,
+    sheetTheme: {
+      value: settings.sheetTheme,
+      options: sheetThemeOptions(isDark),
+    },
     // En el móvil no caben dos columnas: allí no se ofrece.
     columns: layout.isWide ? sheetColumns : undefined,
     onChange: (patch) => setSettings(patch),
