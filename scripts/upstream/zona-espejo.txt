@@ -35,3 +35,4 @@ utils/sundaySongs.ts
 utils/songDuration.ts
 utils/liveSessionDiff.ts
 hooks/useMyChoir.ts
+components/SongFontBottomSheet.tsx

@@ -4,6 +4,16 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-01 23:58 — «Letra y vista», simplificada
+
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%), los acordes, la pantalla (Sistema, Escenario, Sol) y, en el iPad, las columnas. Fuente, estribillo, números, aire y mapa
+  siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- **Los acordes se quitan y se ponen también aquí**, además de en «⋯», donde casi nadie los encontraba.
+- **Otro aspecto**: tamaño y acordes en un solo bloque, como los ajustes de lectura del iPhone, y la pantalla se elige viendo sus colores.
+- La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
+- **Es el mismo fichero en MCM App y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
+- Solo JS.
+
 ## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
 
 Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
