@@ -4,6 +4,12 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-01 23:47 — El tono y la cejilla ya no se quedan cambiando solos
+
+- **Toques rápidos en − / +** (tono, cejilla y tamaño de letra): podía quedarse un temporizador suelto y el valor cambiaba sin parar, hasta
+  recorrer los 12 tonos. Ahora cada toque para el anterior (`HoldStepButton`, test `holdStepButton.test.tsx`).
+- **Mantener pulsada la cejilla** avanza traste a traste (antes solo movía uno) y se para en el 11, el mismo tope que el editor.
+
 ## 2026-12-27 00:10 — Tomar el mando desde MCM App y porcentaje del montaje
 
 - **Directo**: si otra persona toma el mando desde MCM App en la misma clave, quien dirigía desde el Cantoral se entera: sale un aviso,
