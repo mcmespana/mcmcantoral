@@ -26,6 +26,10 @@ Tests y comprobaciones: `npx tsc --noEmit && npm run lint && npm test`.
   `production`).
 - **OTA**: `main → preview → production` (`docs/desarrollo/OTA.md`).
 - **Tiendas**: `npm run eas:build:ios -- --profile production` (y android).
+  En Android, **sin `--auto-submit`** mientras no haya una Google Service Account
+  Key guardada en EAS: con él la build falla nada más empezar («Google Service
+  Account Keys cannot be set up in --non-interactive mode»). El AAB se descarga
+  de expo.dev y se sube a mano a Play Console.
   El proyecto EAS (`mcmespana/mcmcantoral`) ya existe: su id está en
   `app.json`. Detalle en
   [`docs/planes/fork-cantoral/07-tiendas-y-villancicos.md`](docs/planes/fork-cantoral/07-tiendas-y-villancicos.md).
