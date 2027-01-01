@@ -31,7 +31,6 @@ import {
   withDayPicks,
   withPick,
   type MassPicks,
-  type SundayReadingTexts,
 } from '@/utils/sundaySongs';
 
 const NO_PICKS: MassPicks = {};
@@ -49,19 +48,6 @@ export function useSundaySongs(fecha: string) {
   const day = useMemo(() => liturgicalDayOf(fecha), [fecha]);
   const picks = all[fecha];
   const { readings, isLoading: readingsLoading } = useDailyReadings(fecha);
-  const readingTexts = useMemo<SundayReadingTexts | undefined>(
-    () =>
-      readings
-        ? {
-            lectura1: readings.lectura1?.texto,
-            salmo: readings.salmo?.texto,
-            lectura2: readings.lectura2?.texto,
-            evangelio: readings.evangelio?.texto,
-          }
-        : undefined,
-    [readings],
-  );
-
   const mass = useMemo(
     () =>
       suggestMass(day, songs, {
@@ -69,10 +55,10 @@ export function useSundaySongs(fecha: string) {
         hideHiddenTagSongs: settings.hideHiddenTagSongs,
         aliases: tagIndex.aliases,
         picks,
-        readings: readingTexts,
+        readings,
       }),
     [
-      readingTexts,
+      readings,
       day,
       songs,
       hiddenSlugs,

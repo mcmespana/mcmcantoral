@@ -4,6 +4,15 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-02 00:52 — «Canciones para esta semana» sugiere mejor y lo explica en dos palabras
+
+- **Sugiere por el tema del domingo**, no por palabras sueltas en común. Con los pescadores del lago sale «Pescador de Hombres»; con el Bautismo del Señor, las del agua y el Espíritu. Antes salían motivos como «dije, nadie».
+- **Si la canción es el salmo o el pasaje que se lee ese día, va la primera.**
+- **Las cuatro etiquetadas como «Tiempo Ordinario» ya no salen todos los domingos** por delante de las demás.
+- **El motivo, una o dos palabras** («Luz», «Adviento»), y nada cuando no dice nada.
+- Las «Lecturas del domingo» de las playlists proponen con las mismas reglas: dos canciones por cada parte de la misa.
+- Solo JS.
+
 ## 2027-01-02 00:36 — «Canciones para esta semana»: la misa por casillas
 
 - Se llama así lo que era «Cantos para el domingo», y explica que las sugerencias parten del Evangelio y las demás lecturas.

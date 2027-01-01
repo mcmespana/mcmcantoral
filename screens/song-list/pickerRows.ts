@@ -63,7 +63,7 @@ export function categoryRows(
   const all = buildSongList(getSongsData(songs), categoryKey, tagIndex).songs;
   const why = new Map(
     (slot?.candidates ?? []).flatMap((c) => {
-      const text = candidateWhy(c, 'Lecturas');
+      const text = candidateWhy(c);
       return text ? [[c.filename, text] as const] : [];
     }),
   );
@@ -76,7 +76,8 @@ export function categoryRows(
           parseInt(song.numericFilenamePart, 10) || song.numericFilenamePart,
         )
       : '',
-    notes: why.has(song.filename) ? [why.get(song.filename)!] : [],
+    // El motivo, solo arriba, en las que pegan: repetido en la lista estorba.
+    notes: prefix && why.has(song.filename) ? [why.get(song.filename)!] : [],
     group,
   });
 

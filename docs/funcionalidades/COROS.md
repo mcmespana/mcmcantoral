@@ -159,9 +159,9 @@ de la lista, pero se comían una fila (dos con letra grande) encima de las
 canciones para algo que usa poca gente:
 
 - **Lecturas del domingo** (junto a «Canciones para esta semana») — hoja con las lecturas del próximo domingo y los
-  cantos del cantoral cuya letra comparte palabras con ellas
-  (`SundayReadingsSheet` + `utils/sundayMatch.ts`). Es una pista, no un
-  veredicto: por eso se enseñan las palabras que coinciden. No hay IA.
+  canciones que pegan con ellas, dos por cada parte de la misa, con su motivo
+  en una o dos palabras (`SundayReadingsSheet`; las mismas reglas que
+  «Canciones para esta semana», `CANTOS_DOMINGO.md`). No hay IA.
 - **Ver lo cantado por el coro** (solo con coro elegido) —
   interruptor. Encendido, la cabecera enseña la leyenda de los puntos y cada canción (en la playlist y en
   las listas del cantoral) lleva ocho puntos —las últimas ocho semanas, la de

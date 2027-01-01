@@ -1,8 +1,7 @@
 /**
  * Las lecturas del próximo domingo, para leerlas antes de elegir los cantos,
- * y debajo los cantos del cantoral cuya letra tiene palabras en común
- * (`utils/sundayMatch.ts`: sin IA, solo palabras). Cada canto enseña las
- * palabras que coinciden y se añade a la playlist con un toque.
+ * y debajo las canciones que pegan con ellas, con su motivo en una o dos
+ * palabras (`utils/sundaySongs.ts`, sin IA). Se añaden con un toque.
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,8 +17,13 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
 import { h } from '@/utils/haptics';
 import { cleanSongTitle } from '@/utils/songUtils';
-import { longDateEs } from '@/utils/liturgicalDay';
-import { matchSongs, nextSundayIso } from '@/utils/sundayMatch';
+import {
+  isoDateLocal,
+  liturgicalDayOf,
+  longDateEs,
+  targetSunday,
+} from '@/utils/liturgicalDay';
+import { candidateWhy, suggestMass } from '@/utils/sundaySongs';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
 interface SongLite {
@@ -45,6 +49,9 @@ interface Props {
   readingsOnly?: boolean;
 }
 
+/** Cuántas se proponen de cada parte de la misa. */
+const PER_MOMENT = 2;
+
 export default function SundayReadingsSheet(props: Props) {
   return (
     <BottomSheet
@@ -68,7 +75,10 @@ function Content({
 }: Props) {
   const isDark = useColorScheme() === 'dark';
   const theme = themeColors(isDark);
-  const date = useMemo(() => dateProp ?? nextSundayIso(), [dateProp]);
+  const date = useMemo(
+    () => dateProp ?? targetSunday(isoDateLocal()),
+    [dateProp],
+  );
   const { readings, isLoading } = useDailyReadings(date);
   const parts = useMemo(
     () =>
@@ -81,30 +91,26 @@ function Content({
     [readings],
   );
 
-  const songs = useMemo(() => {
-    const seen = new Set<string>();
-    const out: (SongLite & { content: string })[] = [];
-    for (const cat of Object.values(songsData ?? {})) {
-      for (const s of cat?.songs ?? []) {
-        if (!s?.filename || seen.has(s.filename)) continue;
-        seen.add(s.filename);
-        out.push({ ...s, content: s.content ?? '' });
-      }
-    }
-    return out;
-  }, [songsData]);
-
+  // Las mismas reglas que «Canciones para esta semana»: las dos que mejor
+  // pegan de cada parte de la misa, en su orden.
   const matches = useMemo(() => {
     if (!parts.length || readingsOnly) return [];
-    const weight = (id: string) =>
-      id === 'evangelio' ? 1.5 : id === 'salmo' ? 1.3 : 1;
-    const found = matchSongs(
-      parts.map((p) => ({ text: p.r!.texto, weight: weight(p.id) })),
-      songs,
+    const seen = new Set<string>();
+    return suggestMass(liturgicalDayOf(date), songsData, { readings }).flatMap(
+      (m) =>
+        m.candidates
+          .filter((c) => candidateWhy(c) && !seen.has(c.filename))
+          .slice(0, PER_MOMENT)
+          .map((c) => {
+            seen.add(c.filename);
+            return {
+              filename: c.filename,
+              title: cleanSongTitle(c.title),
+              details: `${m.label}, ${candidateWhy(c)}`,
+            };
+          }),
     );
-    const byFile = new Map(songs.map((s) => [s.filename, s]));
-    return found.map((m) => ({ ...m, song: byFile.get(m.filename)! }));
-  }, [parts, songs, readingsOnly]);
+  }, [parts, date, songsData, readings, readingsOnly]);
 
   return (
     <SheetScrollView
@@ -131,11 +137,11 @@ function Content({
       {parts.length > 0 && !readingsOnly && (
         <>
           <Text style={[styles.section, { color: theme.textSecondary }]}>
-            Cantos con palabras en común
+            Pegan con este domingo
           </Text>
           {matches.length === 0 ? (
             <Text style={[styles.empty, { color: theme.textSecondary }]}>
-              Ningún canto del cantoral coincide lo bastante.
+              Ninguna canción del cantoral va de lo mismo.
             </Text>
           ) : (
             <View
@@ -162,7 +168,7 @@ function Content({
                         style={[styles.matchTitle, { color: theme.text }]}
                         numberOfLines={1}
                       >
-                        {cleanSongTitle(m.song.title)}
+                        {m.title}
                       </Text>
                       <Text
                         style={[
@@ -171,7 +177,7 @@ function Content({
                         ]}
                         numberOfLines={1}
                       >
-                        {m.words.join(' · ')}
+                        {m.details}
                       </Text>
                     </View>
                     <PressableFeedback
@@ -189,8 +195,8 @@ function Content({
                       accessibilityRole="button"
                       accessibilityLabel={
                         selected
-                          ? `Quitar ${m.song.title} de la playlist`
-                          : `Añadir ${m.song.title} a la playlist`
+                          ? `Quitar ${m.title} de la playlist`
+                          : `Añadir ${m.title} a la playlist`
                       }
                     >
                       <MaterialIcons
