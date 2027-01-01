@@ -6,6 +6,8 @@
 @source './node_modules/heroui-native/lib';
 /* El editor de capturas de las tiendas (Next.js) no aporta clases a la app. */
 @source not './store-assets';
+/* Las skills traen ejemplos con clases de Tailwind: tampoco. */
+@source not './.claude';
 
 /*
  * Tema de HeroUI para MCM Cantoral (dirección A, «Escenario»: tinta casi
