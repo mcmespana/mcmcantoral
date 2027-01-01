@@ -30,7 +30,7 @@ Ajustes.
 | P3  | meter una canción mientras paseo por el cantoral | apuntarla sobre la marcha | El **＋** de cada canción (va a la playlist «En uso»)                           |
 | P4  | quitar, ordenar y renombrar                      | dejarla lista             | En la playlist → **Editar** → ✕ / arrastrar / tocar el título → **Listo**       |
 | P5  | que se guarde sola                               | no perder nada            | Siempre. No hay botón de guardar en ningún sitio                                |
-| P6  | rellenarla con los cantos del domingo            | no empezar de cero        | Playlist vacía → **Cantos del domingo**, o «⋯»                                  |
+| P6  | rellenarla con los cantos del domingo            | no empezar de cero        | Playlist vacía → **Canciones para esta semana**, o «⋯»                          |
 | P7  | verla por momentos de la misa                    | saber qué falta           | **Editar** → **Ordenar por momentos** (en Navidad no sale)                      |
 | P8  | duplicarla, vaciarla o borrarla                  | reutilizarla              | «⋯»; vaciarla, en **Editar**                                                    |
 

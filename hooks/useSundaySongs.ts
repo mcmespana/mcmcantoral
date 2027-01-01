@@ -1,7 +1,7 @@
 /**
- * «Cantos para el domingo» de una fecha: el día litúrgico, la misa propuesta y
- * lo que la persona cambió o quitó, recordado POR FECHA en el dispositivo
- * (`@mcm_sunday_songs_v1`, podado a ±60 días al abrir). Así, volver el sábado
+ * «Canciones para esta semana» de un domingo: el día litúrgico, las casillas de
+ * la misa con su sugerencia y lo que la persona ha elegido, recordado POR
+ * FECHA en el dispositivo (`utils/sundayPicksStore.ts`). Así, volver el sábado
  * enseña lo que se dejó el jueves.
  *
  * Las canciones salen del catálogo offline (`useCatalogSongs`): lo mismo que pintan
@@ -14,26 +14,27 @@
  * tiempo litúrgico.
  */
 import { useCatalogSongs } from '@/hooks/useCatalog';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useMemo } from 'react';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
 import { useHiddenTags } from '@/hooks/useHiddenTags';
 import { useSongTagIndex } from '@/hooks/useSongTags';
 import { useSettings } from '@/contexts/SettingsContext';
-import { isoDateLocal, liturgicalDayOf } from '@/utils/liturgicalDay';
-import { logger } from '@/utils/logger';
+import { liturgicalDayOf } from '@/utils/liturgicalDay';
+import {
+  updateSundayPicks,
+  useSundayPicksStore,
+} from '@/utils/sundayPicksStore';
 import type { MassMomentId } from '@/constants/massMoments';
 import {
-  REMOVED,
-  SUNDAY_PICKS_KEY,
-  nextCandidate,
-  parseSundayPicks,
-  pruneSundayPicks,
+  fillPicks,
   suggestMass,
+  withDayPicks,
   withPick,
-  type StoredSundayPicks,
+  type MassPicks,
   type SundayReadingTexts,
 } from '@/utils/sundaySongs';
+
+const NO_PICKS: MassPicks = {};
 
 export function useSundaySongs(fecha: string) {
   const { data: songs, loading, offline, refresh } = useCatalogSongs();
@@ -41,40 +42,12 @@ export function useSundaySongs(fecha: string) {
   const { hiddenSlugs } = useHiddenTags();
   const { settings } = useSettings();
 
-  // Lo recordado: se lee una vez y se escribe tras cada cambio (ya leído). La
-  // pantalla no pinta la misa hasta `ready`, para no enseñar la propuesta pura
-  // un instante y cambiarla por lo que la persona dejó.
-  const [store, setStore] = useState<StoredSundayPicks>({});
-  const [ready, setReady] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(SUNDAY_PICKS_KEY);
-        const all = parseSundayPicks(raw);
-        const pruned = pruneSundayPicks(all, isoDateLocal());
-        if (!cancelled) setStore(pruned);
-      } catch (e) {
-        logger.warn('[sundaySongs] no se pudo leer lo guardado', e);
-      } finally {
-        if (!cancelled) setReady(true);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    AsyncStorage.setItem(SUNDAY_PICKS_KEY, JSON.stringify(store)).catch((e) =>
-      logger.warn('[sundaySongs] no se pudo guardar', e),
-    );
-  }, [store, ready]);
+  // La pantalla no pinta la misa hasta `ready`, para no enseñar las casillas
+  // vacías un instante y llenarlas con lo que la persona dejó.
+  const { all, ready } = useSundayPicksStore();
 
   const day = useMemo(() => liturgicalDayOf(fecha), [fecha]);
-  const picks = store[fecha];
+  const picks = all[fecha];
   const { readings, isLoading: readingsLoading } = useDailyReadings(fecha);
   const readingTexts = useMemo<SundayReadingTexts | undefined>(
     () =>
@@ -112,39 +85,23 @@ export function useSundaySongs(fecha: string) {
   /** Pone esta canción en ese momento. */
   const choose = useCallback(
     (moment: MassMomentId, filename: string) =>
-      setStore((prev) => withPick(prev, fecha, moment, filename)),
+      updateSundayPicks((prev) => withPick(prev, fecha, moment, filename)),
     [fecha],
   );
-  /** «Cambiar»: la siguiente del ranking. */
-  const change = useCallback(
-    (moment: MassMomentId) => {
-      const next = nextCandidate(mass.find((m) => m.moment === moment)!);
-      if (next)
-        setStore((prev) => withPick(prev, fecha, moment, next.filename));
-    },
-    [mass, fecha],
-  );
-  const remove = useCallback(
+  /** Deja la casilla vacía. */
+  const clear = useCallback(
     (moment: MassMomentId) =>
-      setStore((prev) => withPick(prev, fecha, moment, REMOVED)),
+      updateSundayPicks((prev) => withPick(prev, fecha, moment, null)),
     [fecha],
   );
-  /** Vuelve a la propuesta de ese momento. */
-  const restore = useCallback(
-    (moment: MassMomentId) =>
-      setStore((prev) => withPick(prev, fecha, moment, null)),
+  /** Cambia todas las casillas a la vez (rellenar, vaciar, deshacer). */
+  const setPicks = useCallback(
+    (next: MassPicks) =>
+      updateSundayPicks((prev) => withDayPicks(prev, fecha, next)),
     [fecha],
   );
-  /** Vuelve a la propuesta de toda la misa. */
-  const resetAll = useCallback(
-    () =>
-      setStore((prev) => {
-        const next = { ...prev };
-        delete next[fecha];
-        return next;
-      }),
-    [fecha],
-  );
+  /** Las habituales que siguen vacías, con su sugerencia. */
+  const fill = useCallback(() => setPicks(fillPicks(mass)), [mass, setPicks]);
 
   return {
     day,
@@ -158,12 +115,11 @@ export function useSundaySongs(fecha: string) {
     offline,
     refresh,
     ready,
-    /** ¿Hay algo cambiado respecto a la propuesta? */
-    customized: !!picks && Object.keys(picks).length > 0,
+    /** Lo elegido para esta fecha (vacío si nada). */
+    picks: picks ?? NO_PICKS,
     choose,
-    change,
-    remove,
-    restore,
-    resetAll,
+    clear,
+    fill,
+    setPicks,
   };
 }

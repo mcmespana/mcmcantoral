@@ -108,6 +108,12 @@ export function buildSongHistory(
   return out;
 }
 
+/** En una fila: «3 veces, hace 2 semanas». `null` si no se ha cantado. */
+export function shortSongHistory(h: SongHistory | undefined, now: number) {
+  if (!h?.course) return null;
+  return describeSongHistory(h, now).replace(' este curso, la última', ',');
+}
+
 /** Para el lector de pantalla: «3 veces este curso, la última hace 2 semanas». */
 export function describeSongHistory(h: SongHistory | undefined, now: number) {
   if (!h || (!h.course && !h.lastAt)) return 'Sin cantar este curso';

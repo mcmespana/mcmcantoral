@@ -1,0 +1,234 @@
+/**
+ * La casilla de una categoría de la misa. Arriba, la categoría y «Cambiar»,
+ * que abre el cantoral por ella. Debajo, la canción como en cualquier lista
+ * del cantoral: tocarla la abre, y la casilla la pone o la quita.
+ *
+ * Sin marcar, la canción es una sugerencia y se lee en gris; marcada, en tinta.
+ */
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { PressableFeedback } from 'heroui-native';
+import KeyTag from '@/components/song-sunday/KeyTag';
+import PressableScale from '@/components/ui/PressableScale';
+import { MaterialIcons } from '@/components/ui/icons';
+import { TouchTarget } from '@/constants/theme';
+import { durations } from '@/constants/animations';
+import { radii } from '@/constants/uiStyles';
+import spacing from '@/constants/spacing';
+import typography from '@/constants/typography';
+import { useTheme } from '@/hooks/useTheme';
+import { h } from '@/utils/haptics';
+import { cleanSongTitle } from '@/utils/songUtils';
+import {
+  candidateWhy,
+  type MomentSuggestion,
+  type SundayCandidate,
+} from '@/utils/sundaySongs';
+
+const BOX = 26;
+/** La columna de la casilla; el emoji de la categoría va centrado en ella. */
+const COL = TouchTarget.min + spacing.sm;
+
+interface Props {
+  moment: MomentSuggestion;
+  /** La que enseña con la casilla vacía (la última que tuvo, si tuvo). */
+  offer?: SundayCandidate;
+  /** Cuánto se ha cantado la que enseña («2 veces este curso…»). */
+  sung?: string | null;
+  first?: boolean;
+  onToggle: (moment: MomentSuggestion, offer: SundayCandidate) => void;
+  onChoose: (moment: MomentSuggestion) => void;
+  onOpen: (moment: MomentSuggestion, song: SundayCandidate) => void;
+}
+
+function MomentRow({
+  moment,
+  offer,
+  sung,
+  first,
+  onToggle,
+  onChoose,
+  onOpen,
+}: Props) {
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const on = !!moment.chosen;
+  const shown = moment.chosen ?? offer;
+  const title = shown ? cleanSongTitle(shown.title) : null;
+  const details = shown ? [candidateWhy(shown), sung].filter(Boolean) : [];
+  const action = shown ? 'Cambiar' : 'Elegir';
+
+  return (
+    <View style={[styles.slot, !first && styles.line]}>
+      <View style={styles.head}>
+        <Text
+          style={styles.emoji}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          {moment.emoji}
+        </Text>
+        <Text style={styles.label} numberOfLines={1} accessibilityRole="header">
+          {moment.label}
+        </Text>
+        <PressableFeedback
+          onPress={() => {
+            h.tap();
+            onChoose(moment);
+          }}
+          style={styles.action}
+          accessibilityRole="button"
+          accessibilityLabel={`${action}, ${moment.label}`}
+        >
+          <PressableFeedback.Highlight />
+          <Text style={styles.actionText}>{action}</Text>
+        </PressableFeedback>
+      </View>
+
+      {shown && title ? (
+        <View style={styles.songRow}>
+          <PressableScale
+            onPress={() => {
+              if (on) h.remove();
+              else h.add();
+              onToggle(moment, shown);
+            }}
+            scaleTo={0.95}
+            style={styles.boxTouch}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${moment.label}: ${title}`}
+          >
+            <View
+              style={[styles.box, { borderColor: on ? t.text : t.textMuted }]}
+            >
+              <Animated.View
+                style={[
+                  styles.fill,
+                  // Cambia de estado, sin dedo encima: transición corta.
+                  {
+                    opacity: on ? 1 : 0,
+                    transform: [{ scale: on ? 1 : 0.9 }],
+                    transitionProperty: ['opacity', 'transform'],
+                    transitionDuration: durations.quick,
+                    transitionTimingFunction: 'ease-out',
+                  },
+                ]}
+              >
+                <MaterialIcons name="check" size={20} color={t.background} />
+              </Animated.View>
+            </View>
+          </PressableScale>
+
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onOpen(moment, shown);
+            }}
+            style={styles.song}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver ${[title, ...details].join(', ')}`}
+          >
+            <PressableFeedback.Highlight />
+            <View style={styles.text}>
+              <Text
+                style={[styles.title, on ? styles.titleOn : styles.titleOff]}
+                numberOfLines={2}
+              >
+                {title}
+              </Text>
+              {details.map((d) => (
+                <Text key={d} style={styles.why} numberOfLines={2}>
+                  {d}
+                </Text>
+              ))}
+            </View>
+            <KeyTag songKey={shown.song.key} />
+            <MaterialIcons name="chevron-right" size={20} color={t.textMuted} />
+          </PressableFeedback>
+        </View>
+      ) : (
+        <Text style={styles.empty}>{moment.emptyReason}</Text>
+      )}
+    </View>
+  );
+}
+
+export default React.memo(MomentRow);
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    slot: { paddingBottom: spacing.xs },
+    line: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: t.separator,
+    },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: TouchTarget.min,
+    },
+    emoji: { ...typography.body, width: COL, textAlign: 'center' },
+    label: {
+      ...typography.subhead,
+      fontWeight: '600',
+      flex: 1,
+      color: t.textSecondary,
+    },
+    action: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    actionText: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.accentText,
+    },
+    songRow: { flexDirection: 'row', alignItems: 'stretch' },
+    boxTouch: {
+      width: COL,
+      minHeight: TouchTarget.min,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    box: {
+      width: BOX,
+      height: BOX,
+      borderRadius: radii.sm,
+      borderWidth: 2,
+    },
+    fill: {
+      ...StyleSheet.absoluteFill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.text,
+    },
+    song: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: TouchTarget.min,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+      paddingRight: spacing.sm + spacing.xs,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    text: { flex: 1, minWidth: 0, gap: 2 },
+    title: { ...typography.title },
+    titleOn: { color: t.text },
+    titleOff: { fontWeight: '400', color: t.textSecondary },
+    why: { ...typography.caption, color: t.textMuted },
+    empty: {
+      ...typography.subhead,
+      color: t.textMuted,
+      paddingLeft: COL,
+      paddingRight: spacing.md,
+      paddingBottom: spacing.md,
+    },
+  });

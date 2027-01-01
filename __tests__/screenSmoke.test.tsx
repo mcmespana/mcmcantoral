@@ -138,6 +138,7 @@ jest.mock('expo-router/react-navigation', () => {
 // de expo-router, no pantallas, y montarlas aquí probaría el router y no el
 // código de la casa.
 import CategoriesScreen from '@/screens/CategoriesScreen';
+import PickSongScreen from '@/screens/PickSongScreen';
 import PlaylistLinkScreen from '@/screens/PlaylistLinkScreen';
 import RepertorioScreen from '@/screens/RepertorioScreen';
 import RepertoriosScreen from '@/screens/RepertoriosScreen';
@@ -174,7 +175,8 @@ const PANTALLAS: [string, React.ComponentType<any>][] = [
   ['Playlists', RepertoriosScreen],
   ['Una playlist que no está', RepertorioScreen],
   ['Enlace de playlist', PlaylistLinkScreen],
-  ['Cantos del domingo', SundaySongsScreen],
+  ['Canciones para esta semana', SundaySongsScreen],
+  ['Elegir una canción para la misa', PickSongScreen],
   ['Letra para el público', PublicLyricsScreen],
 ];
 

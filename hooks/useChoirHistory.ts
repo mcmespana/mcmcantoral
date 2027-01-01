@@ -7,7 +7,7 @@
  * existiera el registro, su contenido — una sola vez por playlist y versión,
  * guardado en el móvil.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { fetchChoir } from '@/services/choirDirectoryService';
@@ -38,6 +38,15 @@ const inflight = new Map<string, Promise<void>>();
 function emit() {
   listeners.forEach((l) => l());
 }
+
+function subscribe(l: Listener) {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+const readEnabled = () => enabledState;
 
 async function load(choirId: string): Promise<void> {
   const choir = await fetchChoir(choirId);
@@ -108,29 +117,30 @@ export function invalidateChoirHistory(choirId: string) {
   emit();
 }
 
-export function useChoirHistory() {
+/**
+ * `always`: lo enseña sin mirar el interruptor (en «Canciones para esta
+ * semana» ver cuánto se canta cada una es parte de elegir).
+ */
+export function useChoirHistory({ always = false } = {}) {
   const { choir } = useMyChoir();
-  const [, bump] = useState(0);
+  // `useSyncExternalStore` y no un contador para repintar: leyendo la caché a
+  // pelo, el compilador de React se quedaba con la primera lectura (vacía) y
+  // el historial no salía nunca.
+  const stored = useSyncExternalStore(subscribe, readEnabled, readEnabled);
 
   useEffect(() => {
-    const l = () => bump((n) => n + 1);
-    listeners.add(l);
-    if (enabledState === null) {
-      AsyncStorage.getItem(ENABLED_KEY)
-        .then((v) => {
-          if (enabledState === null) {
-            enabledState = v === '1';
-            emit();
-          }
-        })
-        .catch(() => {});
-    }
-    return () => {
-      listeners.delete(l);
-    };
+    if (enabledState !== null) return;
+    AsyncStorage.getItem(ENABLED_KEY)
+      .then((v) => {
+        if (enabledState === null) {
+          enabledState = v === '1';
+          emit();
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const enabled = !!choir && enabledState === true;
+  const enabled = !!choir && (always || stored === true);
   const choirId = choir?.id;
   useEffect(() => {
     if (enabled && choirId) ensure(choirId);
@@ -142,7 +152,9 @@ export function useChoirHistory() {
     emit();
   }, []);
 
-  const history = enabled && choirId ? cache.get(choirId)?.history : undefined;
+  const readHistory = () =>
+    enabled && choirId ? cache.get(choirId)?.history : undefined;
+  const history = useSyncExternalStore(subscribe, readHistory, readHistory);
 
   return {
     /** Hay coro elegido: se puede ofrecer el interruptor. */

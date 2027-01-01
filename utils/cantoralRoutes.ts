@@ -56,6 +56,7 @@ export const CANTORAL_SLUGS = {
   SongEditor: 'editar',
   SongReorder: 'ordenar',
   SundaySongs: 'domingo',
+  PickSong: 'elegir',
   Repertorios: 'repertorios',
   Repertorio: 'repertorio',
   Evento: 'evento',

@@ -1,20 +1,21 @@
 /**
- * Motor de «Cantos para este domingo» (`utils/sundaySongs.ts`): las reglas
+ * Motor de «Canciones para esta semana» (`utils/sundaySongs.ts`): las reglas
  * litúrgicas son filtros duros y cada una tiene su test; lo demás es
  * determinismo y degradación sin etiquetas.
  */
 import { liturgicalDayOf } from '@/utils/liturgicalDay';
 import {
-  REMOVED,
   candidateWhy,
+  fillPicks,
   massToSelection,
-  nextCandidate,
   parseSundayPicks,
   pruneSundayPicks,
   shouldShowSundayCard,
   songMarks,
   suggestMass,
+  withDayPicks,
   withPick,
+  type MassPicks,
   type MomentSuggestion,
 } from '@/utils/sundaySongs';
 import type { SongEntry, SongsData } from '@/utils/filterSongsData';
@@ -58,8 +59,22 @@ function toyData(extra: Partial<Record<string, SongEntry[]>> = {}): SongsData {
   };
 }
 
-const chosen = (mass: MomentSuggestion[]) =>
-  mass.map((m) => m.candidates[m.chosenIndex]?.filename ?? null);
+const MOMENTS = [
+  'entrada',
+  'gloria',
+  'salmo',
+  'aleluya',
+  'ofertorio',
+  'santo',
+  'padrenuestro',
+  'paz',
+  'comunion',
+  'gracias',
+  'salida',
+];
+/** Lo que ofrece cada momento, en orden de misa. */
+const offered = (mass: MomentSuggestion[]) =>
+  mass.map((m) => m.suggestion?.filename ?? null);
 const byMoment = (mass: MomentSuggestion[], id: string) =>
   mass.find((m) => m.moment === id)!;
 
@@ -72,28 +87,19 @@ const PENTECOSTES = liturgicalDayOf('2026-05-24');
 const ADVIENTO = liturgicalDayOf('2026-11-29');
 
 describe('suggestMass — forma', () => {
-  it('siete momentos en orden de misa, uno elegido en cada uno', () => {
+  it('los momentos en orden de misa, con sugerencia y la casilla vacía', () => {
     const mass = suggestMass(REY, toyData());
-    expect(mass.map((m) => m.moment)).toEqual([
-      'entrada',
-      'salmo',
-      'aleluya',
-      'ofertorio',
-      'santo',
-      'comunion',
-      'salida',
-    ]);
-    expect(chosen(mass).every(Boolean)).toBe(true);
+    expect(mass.map((m) => m.moment)).toEqual(MOMENTS);
+    expect(mass.filter((m) => m.usual).every((m) => m.suggestion)).toBe(true);
+    expect(mass.some((m) => m.chosen)).toBe(false);
     expect(byMoment(mass, 'aleluya').label).toBe('Aleluya');
   });
 
   it('sin cantoral (null) o con categorías vacías no lanza: todo vacío con motivo', () => {
     for (const data of [null, undefined, {}]) {
       const mass = suggestMass(REY, data as never);
-      expect(mass).toHaveLength(7);
-      expect(mass.every((m) => m.chosenIndex === -1 && m.emptyReason)).toBe(
-        true,
-      );
+      expect(mass).toHaveLength(MOMENTS.length);
+      expect(mass.every((m) => !m.suggestion && m.emptyReason)).toBe(true);
     }
   });
 
@@ -113,13 +119,12 @@ describe('suggestMass — forma', () => {
 });
 
 describe('regla 1: sin Aleluya en Cuaresma', () => {
-  it('el momento se llama Aclamación y solo admite aclamaciones o de Cuaresma', () => {
+  it('la casilla solo admite aclamaciones o de Cuaresma', () => {
     const data = toyData({
       aleluya: [song('acl1', ['aclamacion']), song('cua1', ['cuaresma'])],
     });
     const mass = suggestMass(CUARESMA, data);
     const m = byMoment(mass, 'aleluya');
-    expect(m.label).toBe('Aclamación');
     expect(m.candidates.map((c) => c.filename).sort()).toEqual([
       'acl1',
       'cua1',
@@ -132,8 +137,8 @@ describe('regla 1: sin Aleluya en Cuaresma', () => {
   it('sin ninguna aclamación el momento sale vacío, no con un aleluya', () => {
     const m = byMoment(suggestMass(CUARESMA, toyData()), 'aleluya');
     expect(m.candidates).toEqual([]);
-    expect(m.chosenIndex).toBe(-1);
-    expect(m.emptyReason).toBe('Sin aclamación de Cuaresma en el cantoral');
+    expect(m.suggestion).toBeUndefined();
+    expect(m.emptyReason).toBe('En Cuaresma no se canta el Aleluya');
   });
 
   it('nada con «Aleluya» en el título en ningún momento de Cuaresma', () => {
@@ -158,7 +163,7 @@ describe('regla 1: sin Aleluya en Cuaresma', () => {
       suggestMass(liturgicalDayOf('2026-03-29'), toyData()),
       'aleluya',
     );
-    expect(m.label).toBe('Aclamación');
+    expect(m.candidates).toEqual([]);
   });
 
   it('fuera de Cuaresma el Aleluya vuelve a ser Aleluya y los de aclamación no se pierden', () => {
@@ -249,10 +254,16 @@ describe('regla 3: sin repetir canción entre momentos', () => {
     data.comunion.songs = [song('doble', ['ofertorio', 'cuaresma'])];
     data.ofertorio.songs = [];
     const mass = suggestMass(CUARESMA, data);
-    const files = chosen(mass).filter(Boolean);
+    const files = offered(mass).filter(Boolean);
     expect(new Set(files).size).toBe(files.length);
-    expect(chosen(mass)[3]).toBe('doble'); // ofertorio va antes que comunión
-    expect(byMoment(mass, 'comunion').candidates).toEqual([]);
+    // El ofertorio va antes que la comunión: la ofrece él.
+    expect(byMoment(mass, 'ofertorio').suggestion?.filename).toBe('doble');
+    expect(byMoment(mass, 'comunion').suggestion).toBeUndefined();
+    // Y una vez elegida, ya no está ni entre las candidatas de la comunión.
+    const picked = suggestMass(CUARESMA, data, {
+      picks: { ofertorio: 'doble' },
+    });
+    expect(byMoment(picked, 'comunion').candidates).toEqual([]);
   });
 
   it('un momento puede usar una canción de otra categoría por etiqueta', () => {
@@ -272,8 +283,8 @@ describe('determinismo y variedad', () => {
   const data = toyData();
 
   it('la misma fecha da la misma misa, siempre', () => {
-    const a = chosen(suggestMass(REY, data));
-    const b = chosen(suggestMass(liturgicalDayOf('2026-11-22'), toyData()));
+    const a = offered(suggestMass(REY, data));
+    const b = offered(suggestMass(liturgicalDayOf('2026-11-22'), toyData()));
     expect(a).toEqual(b);
   });
 
@@ -281,8 +292,8 @@ describe('determinismo y variedad', () => {
     const reversed: SongsData = Object.fromEntries(
       Object.entries(data).reverse(),
     );
-    expect(chosen(suggestMass(REY, reversed))).toEqual(
-      chosen(suggestMass(REY, data)),
+    expect(offered(suggestMass(REY, reversed))).toEqual(
+      offered(suggestMass(REY, data)),
     );
   });
 
@@ -295,7 +306,7 @@ describe('determinismo y variedad', () => {
     let d = '2026-08-02';
     for (let i = 0; i < 5; i++) {
       const m = byMoment(suggestMass(liturgicalDayOf(d), data), 'entrada');
-      seen.push(m.candidates[m.chosenIndex].filename);
+      seen.push(m.suggestion!.filename);
       const next = new Date(`${d}T00:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 7);
       d = next.toISOString().slice(0, 10);
@@ -305,7 +316,7 @@ describe('determinismo y variedad', () => {
     expect(new Set(seen).size).toBe(5);
     // …y el sexto domingo vuelve a la primera.
     const sixth = byMoment(suggestMass(liturgicalDayOf(d), data), 'entrada');
-    expect(sixth.candidates[sixth.chosenIndex].filename).toBe(seen[0]);
+    expect(sixth.suggestion!.filename).toBe(seen[0]);
   });
 
   it('un tramo con más puntos va siempre antes, aunque rote', () => {
@@ -324,40 +335,84 @@ describe('determinismo y variedad', () => {
 describe('lo que elige la persona', () => {
   const data = toyData();
 
-  it('un filename guardado se respeta', () => {
-    const base = suggestMass(REY, data);
-    const target = byMoment(base, 'entrada').candidates[3].filename;
-    const mass = suggestMass(REY, data, { picks: { entrada: target } });
-    expect(chosen(mass)[0]).toBe(target);
+  const pick = (picks: MassPicks, d = data, day = REY) =>
+    suggestMass(day, d, { picks });
+
+  it('marca su casilla y deja las demás vacías', () => {
+    const mass = pick({ entrada: 'ent4' });
+    expect(byMoment(mass, 'entrada').chosen?.filename).toBe('ent4');
+    expect(mass.filter((m) => m.chosen)).toHaveLength(1);
   });
 
-  it('un filename que ya no es candidato vuelve a la primera', () => {
-    const mass = suggestMass(REY, data, { picks: { entrada: 'borrada' } });
-    expect(mass[0].chosenIndex).toBe(0);
+  it('puede ser cualquiera del cantoral, aunque no sea de ese momento ni del tiempo', () => {
+    const d = toyData({ salida: [song('villancico', ['navidad'])] });
+    const mass = pick({ entrada: 'villancico' }, d);
+    expect(byMoment(mass, 'entrada').chosen).toMatchObject({
+      filename: 'villancico',
+      categoryKey: 'salida',
+    });
   });
 
-  it('quitar un momento lo deja sin canción y libera la que habría usado', () => {
-    const mass = suggestMass(REY, data, { picks: { entrada: REMOVED } });
-    expect(mass[0].removed).toBe(true);
-    expect(mass[0].chosenIndex).toBe(-1);
-    expect(mass[0].candidates.length).toBeGreaterThan(0);
+  it('una que ya no está en el cantoral deja la casilla vacía', () => {
+    const m = byMoment(pick({ entrada: 'borrada' }), 'entrada');
+    expect(m.chosen).toBeUndefined();
+    expect(m.suggestion).toBeDefined();
   });
 
-  it('nextCandidate da la siguiente y da la vuelta', () => {
-    const m = byMoment(suggestMass(REY, data), 'entrada');
-    expect(nextCandidate(m)!.filename).toBe(m.candidates[1].filename);
-    const last = { ...m, chosenIndex: m.candidates.length - 1 };
-    expect(nextCandidate(last)!.filename).toBe(m.candidates[0].filename);
-    expect(nextCandidate({ ...m, candidates: [] })).toBeUndefined();
+  it('la misma canción no llena dos casillas', () => {
+    const mass = pick({ entrada: 'ent1', salida: 'ent1' });
+    expect(byMoment(mass, 'entrada').chosen?.filename).toBe('ent1');
+    expect(byMoment(mass, 'salida').chosen).toBeUndefined();
   });
 
-  it('elegir en un momento cambia lo que queda para los siguientes', () => {
-    const d = toyData();
-    d.comunion.songs = [song('compartida', ['ofertorio'])];
-    d.ofertorio.songs = [song('compartida')];
-    const mass = suggestMass(REY, d);
-    expect(chosen(mass)[3]).toBe('compartida');
-    expect(byMoment(mass, 'comunion').candidates).toEqual([]);
+  it('una etiqueta oculta no se sugiere, pero si se elige se respeta', () => {
+    const d = toyData({ entrada: [song('otra-casa', ['consolacion'])] });
+    const m = byMoment(
+      suggestMass(REY, d, {
+        hiddenSlugs: new Set(['consolacion']),
+        hideHiddenTagSongs: true,
+        picks: { entrada: 'otra-casa' },
+      }),
+      'entrada',
+    );
+    expect(m.candidates.map((c) => c.filename)).not.toContain('otra-casa');
+    expect(m.chosen?.filename).toBe('otra-casa');
+  });
+});
+
+describe('fillPicks («Rellenar»)', () => {
+  const data: SongsData = {
+    ...toyData(),
+    gloria: cat('E. Gloria - Piedad', [
+      song('glo', undefined, { title: 'Gloria a Dios' }),
+      song('kyr', undefined, { title: 'Señor, ten piedad' }),
+    ]),
+  };
+
+  it('pone las de casi siempre y deja vacíos el Gloria, el Salmo…', () => {
+    expect(Object.keys(fillPicks(suggestMass(REY, data)))).toEqual([
+      'entrada',
+      'aleluya',
+      'ofertorio',
+      'santo',
+      'comunion',
+      'salida',
+    ]);
+  });
+
+  it('no toca lo que ya se había elegido, tampoco si no es de las habituales', () => {
+    const picks = { entrada: 'ent4', gloria: 'glo' };
+    expect(fillPicks(suggestMass(REY, data, { picks }))).toMatchObject(picks);
+  });
+
+  it('en Adviento y Cuaresma no se sugiere el Gloria, pero sí las de piedad', () => {
+    const files = (day: typeof REY) =>
+      byMoment(suggestMass(day, data), 'gloria')
+        .candidates.map((c) => c.filename)
+        .sort();
+    expect(files(ADVIENTO)).toEqual(['kyr']);
+    expect(files(CUARESMA)).toEqual(['kyr']);
+    expect(files(PASCUA)).toEqual(['glo', 'kyr']);
   });
 });
 
@@ -442,12 +497,10 @@ describe('«sin candidatas»', () => {
     data.santo.songs = [song('santo-navidad', ['navidad'])];
     const m = byMoment(suggestMass(PASCUA, data), 'santo');
     expect(m.candidates).toEqual([]);
-    expect(m.emptyReason).toBe(
-      'Ninguna canción de santo encaja con este domingo',
-    );
+    expect(m.emptyReason).toBe('Ninguna encaja con este domingo');
     data.santo.songs = [];
     expect(byMoment(suggestMass(PASCUA, data), 'santo').emptyReason).toBe(
-      'No hay canciones de santo en el cantoral',
+      'Aún no hay canciones en esta categoría',
     );
   });
 });
@@ -479,13 +532,14 @@ describe('lo recordado por fecha', () => {
         JSON.stringify({
           '2026-11-22': { entrada: 'ent2', inventado: 'x', salida: 7 },
           ayer: { entrada: 'a' },
-          '2026-11-29': { salmo: 'quitado' },
+          // «quitado» era de antes: ahora una casilla sin marcar ya está vacía.
+          '2026-11-29': { salmo: 'quitado', santo: 'san1' },
           '2026-12-06': {},
         }),
       ),
     ).toEqual({
       '2026-11-22': { entrada: 'ent2' },
-      '2026-11-29': { salmo: 'quitado' },
+      '2026-11-29': { santo: 'san1' },
     });
   });
 
@@ -508,8 +562,8 @@ describe('lo recordado por fecha', () => {
   it('withPick pone, quita y no deja fechas vacías ni muta lo anterior', () => {
     const a = withPick({}, '2026-11-22', 'entrada', 'ent2');
     expect(a).toEqual({ '2026-11-22': { entrada: 'ent2' } });
-    const b = withPick(a, '2026-11-22', 'salida', REMOVED);
-    expect(b['2026-11-22']).toEqual({ entrada: 'ent2', salida: 'quitado' });
+    const b = withPick(a, '2026-11-22', 'salida', 'sli1');
+    expect(b['2026-11-22']).toEqual({ entrada: 'ent2', salida: 'sli1' });
     expect(a['2026-11-22']).toEqual({ entrada: 'ent2' });
     const c = withPick(
       withPick(b, '2026-11-22', 'entrada', null),
@@ -519,11 +573,25 @@ describe('lo recordado por fecha', () => {
     );
     expect(c).toEqual({});
   });
+
+  it('una canción está en una sola casilla: ponerla en otra la mueve', () => {
+    const a = withPick({}, '2026-11-22', 'entrada', 'ent2');
+    expect(withPick(a, '2026-11-22', 'salida', 'ent2')).toEqual({
+      '2026-11-22': { salida: 'ent2' },
+    });
+  });
+
+  it('withDayPicks cambia el día entero y no deja fechas vacías', () => {
+    const a = withDayPicks({}, '2026-11-22', { entrada: 'ent2' });
+    expect(a).toEqual({ '2026-11-22': { entrada: 'ent2' } });
+    expect(withDayPicks(a, '2026-11-22', {})).toEqual({});
+  });
 });
 
 describe('massToSelection', () => {
   it('las elegidas en orden de misa, con su categoría como pista', () => {
-    const mass = suggestMass(REY, toyData(), { picks: { salmo: REMOVED } });
+    const picks = fillPicks(suggestMass(REY, toyData()));
+    const mass = suggestMass(REY, toyData(), { picks });
     const sel = massToSelection(mass, 1000);
     expect(sel.map((s) => s.order)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(sel.map((s) => s.categoryHint)).toEqual([
@@ -536,11 +604,11 @@ describe('massToSelection', () => {
     ]);
     expect(sel.every((s) => s.transpose === 0)).toBe(true);
     expect(sel.map((s) => s.filename)).toEqual(
-      chosen(mass).filter((f): f is string => !!f),
+      mass.flatMap((m) => (m.chosen ? [m.chosen.filename] : [])),
     );
   });
   it('sin nada elegido, lista vacía', () => {
-    expect(massToSelection(suggestMass(REY, null))).toEqual([]);
+    expect(massToSelection(suggestMass(REY, toyData()))).toEqual([]);
   });
 });
 
@@ -554,8 +622,8 @@ describe('suggestMass — lecturas del domingo', () => {
   };
 
   it('sin lecturas, la propuesta no cambia (rotación de siempre)', () => {
-    expect(chosen(suggestMass(REY, toyData(), { readings: {} }))).toEqual(
-      chosen(suggestMass(REY, toyData())),
+    expect(offered(suggestMass(REY, toyData(), { readings: {} }))).toEqual(
+      offered(suggestMass(REY, toyData())),
     );
   });
 
@@ -571,7 +639,7 @@ describe('suggestMass — lecturas del domingo', () => {
       suggestMass(REY, data, { readings: READINGS }),
       'entrada',
     );
-    const first = entrada.candidates[entrada.chosenIndex];
+    const first = entrada.suggestion!;
     expect(first.filename).toBe('entPastor');
     expect(first.reasons.join(' ')).toMatch(/^Lecturas: /);
   });
@@ -591,7 +659,22 @@ describe('suggestMass — lecturas del domingo', () => {
       suggestMass(REY, data, { readings: READINGS }),
       'salmo',
     );
-    expect(salmo.candidates[salmo.chosenIndex].filename).toBe('sal23');
+    expect(salmo.suggestion!.filename).toBe('sal23');
+  });
+
+  it('en las oraciones de siempre (Santo, Padrenuestro) las lecturas no cuentan', () => {
+    const data = toyData({
+      santo: [
+        song('sanPastor', undefined, {
+          content: 'Santo es el pastor, ovejas en el monte',
+        }),
+      ],
+    });
+    const santo = byMoment(
+      suggestMass(REY, data, { readings: READINGS }),
+      'santo',
+    );
+    expect(santo.candidates.every((c) => !c.readingWords.length)).toBe(true);
   });
 
   it('las lecturas no saltan las reglas litúrgicas: una de Adviento no entra en Cristo Rey', () => {

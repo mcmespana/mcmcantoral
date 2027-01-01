@@ -4,10 +4,11 @@
  * (`utils/sundayMatch.ts`: sin IA, solo palabras). Cada canto enseña las
  * palabras que coinciden y se añade a la playlist con un toque.
  */
-import React, { useMemo, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import BottomSheet from '@/components/BottomSheet';
+import ReadingBody from '@/components/song-sunday/ReadingBody';
 import { MaterialIcons } from '@/components/ui/icons';
 import { SelectedTick, themeColors } from '@/constants/colors';
 import spacing from '@/constants/spacing';
@@ -17,6 +18,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { useDailyReadings } from '@/hooks/useDailyReadings';
 import { h } from '@/utils/haptics';
 import { cleanSongTitle } from '@/utils/songUtils';
+import { longDateEs } from '@/utils/liturgicalDay';
 import { matchSongs, nextSundayIso } from '@/utils/sundayMatch';
 import SheetScrollView from '@/components/sheet/sheetScroll';
 
@@ -43,21 +45,6 @@ interface Props {
   readingsOnly?: boolean;
 }
 
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
 export default function SundayReadingsSheet(props: Props) {
   return (
     <BottomSheet
@@ -83,18 +70,13 @@ function Content({
   const theme = themeColors(isDark);
   const date = useMemo(() => dateProp ?? nextSundayIso(), [dateProp]);
   const { readings, isLoading } = useDailyReadings(date);
-  const [open, setOpen] = useState<string | null>('evangelio');
-
-  const [, month, day] = date.split('-').map(Number);
-  const dateLabel = `${day} de ${MONTHS[month - 1]}`;
-
   const parts = useMemo(
     () =>
       [
-        { id: 'lectura1', label: 'Primera lectura', r: readings?.lectura1 },
-        { id: 'salmo', label: 'Salmo', r: readings?.salmo },
-        { id: 'lectura2', label: 'Segunda lectura', r: readings?.lectura2 },
-        { id: 'evangelio', label: 'Evangelio', r: readings?.evangelio },
+        { id: 'lectura1', r: readings?.lectura1 },
+        { id: 'salmo', r: readings?.salmo },
+        { id: 'lectura2', r: readings?.lectura2 },
+        { id: 'evangelio', r: readings?.evangelio },
       ].filter((p) => !!p.r?.texto),
     [readings],
   );
@@ -130,7 +112,7 @@ function Content({
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.date, { color: theme.textSecondary }]}>
-        {dateLabel}
+        {longDateEs(date)}
         {readings?.info?.titulo ? ` · ${readings.info.titulo}` : ''}
       </Text>
 
@@ -143,63 +125,7 @@ function Content({
           Las lecturas de ese domingo aún no están disponibles.
         </Text>
       ) : (
-        <View
-          style={[styles.group, { backgroundColor: theme.backgroundSunken }]}
-        >
-          {parts.map((p, i) => {
-            const expanded = open === p.id;
-            return (
-              <View
-                key={p.id}
-                style={
-                  i > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderTopColor: theme.separator,
-                  }
-                }
-              >
-                <PressableFeedback
-                  onPress={() => {
-                    h.select();
-                    setOpen(expanded ? null : p.id);
-                  }}
-                  style={styles.partHeader}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                >
-                  <View style={styles.partTitles}>
-                    <Text style={[styles.partLabel, { color: theme.text }]}>
-                      {p.label}
-                    </Text>
-                    {!!p.r?.cita && (
-                      <Text
-                        style={[
-                          styles.partCita,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
-                        {p.r.cita}
-                      </Text>
-                    )}
-                  </View>
-                  <MaterialIcons
-                    name={expanded ? 'expand-less' : 'expand-more'}
-                    size={22}
-                    color={theme.textMuted}
-                  />
-                </PressableFeedback>
-                {expanded && (
-                  <Text
-                    style={[styles.partText, { color: theme.text }]}
-                    selectable
-                  >
-                    {p.r!.texto.trim()}
-                  </Text>
-                )}
-              </View>
-            );
-          })}
-        </View>
+        <ReadingBody readings={readings!} />
       )}
 
       {parts.length > 0 && !readingsOnly && (
@@ -297,24 +223,6 @@ const styles = StyleSheet.create({
   date: { ...typography.subhead },
   empty: { ...typography.body, paddingVertical: spacing.md },
   group: { borderRadius: radii.lg, overflow: 'hidden' },
-  partHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: 56,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    gap: spacing.sm,
-  },
-  partTitles: { flex: 1 },
-  partLabel: { ...typography.title },
-  partCita: { ...typography.caption, marginTop: 2 },
-  partText: {
-    ...typography.body,
-    lineHeight: 25,
-    fontFamily: Platform.OS === 'ios' ? 'Palatino' : 'serif',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-  },
   section: { ...typography.sectionLabel, marginTop: spacing.sm },
   match: {
     flexDirection: 'row',

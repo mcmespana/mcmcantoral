@@ -1,5 +1,5 @@
 /**
- * «Cantos para este domingo»: el motor de sugerencia. Lógica PURA y
+ * «Canciones para esta semana»: el motor de sugerencia. Lógica PURA y
  * determinista (sin React, sin red, sin azar): la misma fecha da la misma misa
  * en todos los móviles. Ver `docs/funcionalidades/CANTOS_DOMINGO.md`.
  *
@@ -16,14 +16,19 @@
  *      vuelve cuando el tramo da la vuelta;
  *   5. sin repetir canción en dos momentos de la misma misa.
  *
+ * Sugerir no es elegir: cada momento es una casilla VACÍA con su sugerencia
+ * (`suggestion`) hasta que la persona la marca (`picks` → `chosen`). Cuánto se
+ * ha cantado una canción se enseña en la pantalla, pero aquí no cuenta.
+ *
  * Una canción SIN etiqueta de tiempo es «neutra» y vale siempre: si el cantoral
  * aún no está etiquetado, la función degrada a sugerir neutras (no falla).
  */
 import {
-  ACCLAMATION_LABEL,
   ACCLAMATION_TAG,
+  GLORIA_FEASTS,
   MASS_MOMENTS,
   NO_ALLELUIA_SEASONS,
+  NO_GLORIA_SEASONS,
   SEASON_TAGS,
   type LiturgicalMark,
   type MassMomentId,
@@ -38,6 +43,8 @@ import {
   type LiturgicalDay,
   type SeasonId,
 } from '@/utils/liturgicalDay';
+import { resolveSong } from '@/utils/songRef';
+import { categoryLabel } from '@/utils/songUtils';
 import { foldForSearch, songTagSlugs } from '@/utils/songTags';
 import {
   readingsAffinity,
@@ -45,16 +52,22 @@ import {
   type SongMatch,
 } from '@/utils/sundayMatch';
 
+/** Cómo se llama la pantalla en toda la app. */
+export const SUNDAY_TITLE = 'Canciones para esta semana';
+
 /** Puntos por coincidir con la fiesta / el tiempo del día. */
 export const FEAST_POINTS = 5;
 export const SEASON_POINTS = 3;
 /** Plus de un salmo que coincide con el salmo del día (sobre la afinidad). */
 const PSALM_BONUS = 100;
 
-/** Valor que se guarda por momento cuando la persona lo quita de la misa. */
-export const REMOVED = 'quitado';
+/**
+ * Lo que guardaban las versiones de antes al quitar un momento. Ahora una
+ * casilla sin marcar ya está vacía: se descarta al leer.
+ */
+const LEGACY_REMOVED = 'quitado';
 
-/** Lo que se recuerda por momento: el filename elegido o `REMOVED`. */
+/** Lo que se recuerda por momento: el filename elegido. Sin él, vacía. */
 export type MassPicks = Partial<Record<MassMomentId, string>>;
 
 export interface SundayCandidate {
@@ -72,13 +85,22 @@ export interface SundayCandidate {
 
 export interface MomentSuggestion {
   moment: MassMomentId;
-  /** «Aclamación» en Cuaresma, no «Aleluya». */
+  /** La categoría del cantoral que es esta casilla, con su nombre y emoji. */
+  categoryKey: string;
   label: string;
-  /** Candidatas por orden de ranking, sin las ya usadas en momentos anteriores. */
+  emoji: string;
+  /** La pone «Rellenar» (`MassMoment.usual`). */
+  usual: boolean;
+  /** Candidatas por orden de ranking, sin las elegidas en otros momentos. */
   candidates: SundayCandidate[];
-  /** Índice en `candidates` de la elegida; −1 si no hay o se quitó. */
-  chosenIndex: number;
-  removed: boolean;
+  /**
+   * La que se ofrece con la casilla vacía: la mejor candidata que no se esté
+   * ofreciendo ya en un momento anterior.
+   */
+  suggestion?: SundayCandidate;
+  /** La elegida. Puede ser cualquiera del cantoral, no solo una candidata. */
+  chosen?: SundayCandidate;
+  /** Por qué no hay sugerencias. */
   emptyReason?: string;
 }
 
@@ -89,7 +111,7 @@ export interface SuggestOptions {
   hideHiddenTagSongs?: boolean;
   /** slug alias → canónico (`tagIndex.aliases`). */
   aliases?: Record<string, string>;
-  /** Lo que la persona cambió o quitó en esta fecha. */
+  /** Lo que la persona ha elegido para esta fecha. */
   picks?: MassPicks;
   /**
    * Textos de las lecturas de ESE domingo (los que haya). Sin ellos la misa
@@ -192,6 +214,11 @@ function hasAlleluiaInTitle(title: string | undefined): boolean {
   );
 }
 
+/** «Gloria», «Glòria»: en su categoría también están las de piedad. */
+function hasGloriaInTitle(title: string | undefined): boolean {
+  return /\bgloria\b/.test(foldForSearch(title ?? ''));
+}
+
 /**
  * ¿Encaja la canción con el día? Regla 2 y 4 del plan:
  *  - marcada con un tiempo, solo entra en ese tiempo (o en su fiesta);
@@ -282,6 +309,8 @@ export function suggestMass(
     categoryKey: string;
     slugs: string[];
     marks: SongMarks;
+    /** De una etiqueta oculta: no se sugiere, pero se puede elegir. */
+    hidden: boolean;
   }
   const entries: Entry[] = [];
   for (const [categoryKey, category] of Object.entries(songs ?? {})) {
@@ -289,12 +318,12 @@ export function suggestMass(
     for (const song of list) {
       if (!song?.filename) continue;
       const slugs = songTagSlugs(song, aliases);
-      if (hideHidden && slugs.some((s) => hidden.has(s))) continue;
       entries.push({
         song,
         categoryKey,
         slugs,
         marks: songMarks(song, aliases),
+        hidden: hideHidden && slugs.some((s) => hidden.has(s)),
       });
     }
   }
@@ -311,16 +340,38 @@ export function suggestMass(
     ? readingsAffinity([{ text: opts.readings.salmo, weight: 1 }], asMatch)
     : new Map<string, SongMatch>();
 
+  // Lo elegido manda: se busca en todo el cantoral (también si desde entonces
+  // ha cambiado de número) y ya no se ofrece en ningún otro momento.
+  const chosenBy = new Map<MassMomentId, Entry>();
   const taken = new Set<string>();
+  for (const { id } of MASS_MOMENTS) {
+    const at = picks[id] ? resolveSong(songs, picks[id]) : null;
+    const entry =
+      at &&
+      entries.find(
+        (e) => e.song.filename === at.filename && e.categoryKey === at.category,
+      );
+    if (!entry || taken.has(at.filename)) continue;
+    chosenBy.set(id, entry);
+    taken.add(at.filename);
+  }
+  const noGloria =
+    NO_GLORIA_SEASONS.includes(day.season) &&
+    !(day.feastId && GLORIA_FEASTS.includes(day.feastId));
+
+  const offered = new Set<string>();
   const out: MomentSuggestion[] = [];
 
   for (const moment of MASS_MOMENTS) {
     const isAcclamation = moment.id === 'aleluya' && noAlleluia;
-    const label = isAcclamation ? ACCLAMATION_LABEL : moment.label;
+    const categoryKey = moment.categories[0];
+    const title = songs?.[categoryKey]?.categoryTitle;
+    const { name: label, emoji } = categoryLabel(title || moment.label);
 
     // 1. Pertenecen al momento: su categoría o alguna de sus etiquetas.
     const seen = new Set<string>();
     const pool = entries.filter((e) => {
+      if (e.hidden) return false;
       const belongs =
         moment.categories.includes(e.categoryKey) ||
         moment.tags.some((t) => e.slugs.includes(t));
@@ -331,6 +382,8 @@ export function suggestMass(
 
     // 2. Filtros duros.
     const fitting = pool.filter((e) => {
+      if (moment.id === 'gloria' && noGloria && hasGloriaInTitle(e.song.title))
+        return false;
       if (!fitsDay(e.marks, day)) return false;
       if (noAlleluia && hasAlleluiaInTitle(e.song.title)) return false;
       if (isAcclamation) {
@@ -346,15 +399,17 @@ export function suggestMass(
     // 3 y 4. Puntos; dentro de cada tramo, las que encajan con las lecturas
     // primero y el resto en rotación.
     const momentAffinity = moment.id === 'salmo' ? psalmAffinity : affinity;
-    const scored = fitting.map((e) => {
-      const { score, reasons } = reasonsFor(e.marks, day);
-      const match =
-        momentAffinity.get(e.song.filename!) ?? affinity.get(e.song.filename!);
+    const score = (e: Entry) => {
+      const { score: points, reasons } = reasonsFor(e.marks, day);
+      const match = moment.fixedText
+        ? undefined
+        : (momentAffinity.get(e.song.filename!) ??
+          affinity.get(e.song.filename!));
       return {
         filename: e.song.filename!,
         title: e.song.title,
         categoryKey: e.categoryKey,
-        score,
+        score: points,
         reasons: match
           ? [...reasons, `Lecturas: ${match.words.slice(0, 3).join(' · ')}`]
           : reasons,
@@ -368,15 +423,16 @@ export function suggestMass(
               : 0)
           : 0,
       };
-    });
+    };
+    const scored = fitting.map(score);
     const tiers = new Map<number, typeof scored>();
     for (const c of scored) {
       tiers.set(c.score, [...(tiers.get(c.score) ?? []), c]);
     }
     const ranked: SundayCandidate[] = [...tiers.keys()]
       .sort((a, b) => b - a)
-      .flatMap((score) => {
-        const tier = tiers.get(score)!;
+      .flatMap((points) => {
+        const tier = tiers.get(points)!;
         const matched = tier
           .filter((c) => c.readingsScore > 0)
           .sort(
@@ -393,37 +449,43 @@ export function suggestMass(
       })
       .map(({ readingsScore: _r, ...c }) => c satisfies SundayCandidate);
 
-    // 5. Sin repetir con los momentos anteriores.
-    const candidates = ranked.filter((c) => !taken.has(c.filename));
-
-    const pick = picks[moment.id];
-    const removed = pick === REMOVED;
-    let chosenIndex = -1;
-    if (!removed && candidates.length > 0) {
-      const wanted = pick
-        ? candidates.findIndex((c) => c.filename === pick)
-        : -1;
-      chosenIndex = wanted >= 0 ? wanted : 0;
+    // 5. Sin repetir con lo elegido en otros momentos ni ofrecer dos veces la
+    // misma.
+    const entry = chosenBy.get(moment.id);
+    const mine = entry?.song.filename;
+    const candidates = ranked.filter(
+      (c) => c.filename === mine || !taken.has(c.filename),
+    );
+    let chosen: SundayCandidate | undefined;
+    if (entry) {
+      const { readingsScore: _r, ...c } = score(entry);
+      chosen = c;
     }
-    if (chosenIndex >= 0) taken.add(candidates[chosenIndex].filename);
+    const suggestion = candidates.find(
+      (c) => c.filename !== mine && !offered.has(c.filename),
+    );
+    if (suggestion && !chosen) offered.add(suggestion.filename);
 
     let emptyReason: string | undefined;
     if (candidates.length === 0) {
-      if (isAcclamation) {
-        emptyReason = 'Sin aclamación de Cuaresma en el cantoral';
-      } else if (pool.length === 0) {
-        emptyReason = `No hay canciones de ${label.toLowerCase()} en el cantoral`;
+      if (pool.length === 0) {
+        emptyReason = 'Aún no hay canciones en esta categoría';
+      } else if (isAcclamation) {
+        emptyReason = `En ${SEASON_LABELS[day.season]} no se canta el Aleluya`;
       } else {
-        emptyReason = `Ninguna canción de ${label.toLowerCase()} encaja con este domingo`;
+        emptyReason = 'Ninguna encaja con este domingo';
       }
     }
 
     out.push({
       moment: moment.id,
+      categoryKey,
       label,
+      emoji,
+      usual: moment.usual,
       candidates,
-      chosenIndex,
-      removed,
+      ...(suggestion && { suggestion }),
+      ...(chosen && { chosen }),
       ...(emptyReason && { emptyReason }),
     });
   }
@@ -435,23 +497,27 @@ export function suggestMass(
  * palabras en común con las lecturas mandan; si no hay, la fiesta o el tiempo
  * (salvo el Ordinario, que lo dirían casi todas y no aporta).
  */
-export function candidateWhy(c: SundayCandidate): string | null {
+export function candidateWhy(
+  c: SundayCandidate,
+  readings = 'Por las lecturas',
+): string | null {
   if (c.readingWords.length > 0) {
-    return `Por las lecturas: ${c.readingWords.slice(0, 3).join(', ')}`;
+    return `${readings}: ${c.readingWords.slice(0, 3).join(', ')}`;
   }
   const liturgical = c.reasons.filter(
     (r) => !r.startsWith('Lecturas:') && r !== SEASON_LABELS.ordinario,
   );
-  return liturgical.length > 0 ? liturgical.join(' · ') : null;
+  return liturgical.length > 0 ? liturgical.join(', ') : null;
 }
 
-/** La canción siguiente del ranking, dando la vuelta («Cambiar»). */
-export function nextCandidate(
-  suggestion: MomentSuggestion,
-): SundayCandidate | undefined {
-  const { candidates, chosenIndex } = suggestion;
-  if (candidates.length === 0) return undefined;
-  return candidates[(chosenIndex + 1) % candidates.length];
+/** «Rellenar»: las casillas habituales aún vacías, con su sugerencia. */
+export function fillPicks(mass: readonly MomentSuggestion[]): MassPicks {
+  const out: MassPicks = {};
+  for (const m of mass) {
+    const c = m.chosen ?? (m.usual ? m.suggestion : undefined);
+    if (c) out[m.moment] = c.filename;
+  }
+  return out;
 }
 
 /**
@@ -473,7 +539,7 @@ export const SUNDAY_PICKS_KEY = '@mcm_sunday_songs_v1';
 /** Días a cada lado de hoy que se conservan; lo demás se poda al abrir. */
 export const SUNDAY_PICKS_KEEP_DAYS = 60;
 
-/** `{ [fecha]: { [momento]: filename | 'quitado' } }`. */
+/** `{ [fecha]: { [momento]: filename } }`. */
 export type StoredSundayPicks = Record<string, MassPicks>;
 
 const MOMENT_IDS = new Set<string>(MASS_MOMENTS.map((m) => m.id));
@@ -499,7 +565,12 @@ export function parseSundayPicks(
     for (const [moment, value] of Object.entries(
       picks as Record<string, unknown>,
     )) {
-      if (MOMENT_IDS.has(moment) && typeof value === 'string' && value) {
+      if (
+        MOMENT_IDS.has(moment) &&
+        typeof value === 'string' &&
+        value &&
+        value !== LEGACY_REMOVED
+      ) {
         clean[moment as MassMomentId] = value;
       }
     }
@@ -521,20 +592,34 @@ export function pruneSundayPicks(
   );
 }
 
-/** Copia con el momento puesto (`null` = vuelve a la propuesta). Sin vacíos. */
+/** Copia con lo elegido ese día entero. Sin fechas vacías. */
+export function withDayPicks(
+  all: StoredSundayPicks,
+  fecha: string,
+  picks: MassPicks,
+): StoredSundayPicks {
+  const next = { ...all };
+  if (Object.keys(picks).length === 0) delete next[fecha];
+  else next[fecha] = picks;
+  return next;
+}
+
+/**
+ * Copia con el momento puesto (`null` = casilla vacía). Una canción está en una
+ * sola casilla: ponerla en otra la mueve.
+ */
 export function withPick(
   all: StoredSundayPicks,
   fecha: string,
   moment: MassMomentId,
   value: string | null,
 ): StoredSundayPicks {
-  const day: MassPicks = { ...all[fecha] };
+  const day: MassPicks = Object.fromEntries(
+    Object.entries(all[fecha] ?? {}).filter(([, file]) => file !== value),
+  );
   if (value === null) delete day[moment];
   else day[moment] = value;
-  const next = { ...all };
-  if (Object.keys(day).length === 0) delete next[fecha];
-  else next[fecha] = day;
-  return next;
+  return withDayPicks(all, fecha, day);
 }
 
 /**
@@ -548,7 +633,7 @@ export function massToSelection(
 ): SelectedSong[] {
   const out: SelectedSong[] = [];
   for (const m of mass) {
-    const c = m.chosenIndex >= 0 ? m.candidates[m.chosenIndex] : undefined;
+    const c = m.chosen;
     if (!c) continue;
     out.push({
       filename: c.filename,

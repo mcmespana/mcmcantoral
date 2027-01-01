@@ -158,7 +158,7 @@ En el «⋯» de la playlist. Hasta el 18/11/2026 eran chips en la cabecera
 de la lista, pero se comían una fila (dos con letra grande) encima de las
 canciones para algo que usa poca gente:
 
-- **Lecturas del domingo** (junto a «Cantos del domingo») — hoja con las lecturas del próximo domingo y los
+- **Lecturas del domingo** (junto a «Canciones para esta semana») — hoja con las lecturas del próximo domingo y los
   cantos del cantoral cuya letra comparte palabras con ellas
   (`SundayReadingsSheet` + `utils/sundayMatch.ts`). Es una pista, no un
   veredicto: por eso se enseñan las palabras que coinciden. No hay IA.

@@ -21,7 +21,7 @@
 | [AFINADOR.md](funcionalidades/AFINADOR.md)                 | Afinador y metrónomo                                                |
 | [EDITOR_CANCIONES.md](funcionalidades/EDITOR_CANCIONES.md) | Editor de canciones (admin)                                         |
 | [ENLACES_CANCION.md](funcionalidades/ENLACES_CANCION.md)   | Enlaces de una canción (Spotify, partituras…)                       |
-| [CANTOS_DOMINGO.md](funcionalidades/CANTOS_DOMINGO.md)     | «Cantos para el domingo»                                            |
+| [CANTOS_DOMINGO.md](funcionalidades/CANTOS_DOMINGO.md)     | «Canciones para esta semana»                                        |
 
 ## Desarrollo
 

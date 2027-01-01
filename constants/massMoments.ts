@@ -1,7 +1,8 @@
 /**
- * Catálogo de «Cantos para el domingo» (`docs/funcionalidades/CANTOS_DOMINGO.md`):
- * qué momentos tiene la misa y qué etiqueta convierte una canción en candidata
- * de un tiempo o de una fiesta. Solo datos, sin lógica: la lógica vive en
+ * Catálogo de «Canciones para esta semana» (`docs/funcionalidades/CANTOS_DOMINGO.md`):
+ * qué **categorías del cantoral** son las de una Eucaristía, en orden de misa,
+ * y qué etiqueta convierte una canción en candidata de un tiempo o de una
+ * fiesta. Solo datos, sin lógica: la lógica vive en
  * `utils/sundaySongs.ts`.
  *
  * El vocabulario de etiquetas de abajo es la FORMA acordada, no un inventario
@@ -14,60 +15,142 @@ import type { SeasonId } from '@/utils/liturgicalDay';
 
 export type MassMomentId =
   | 'entrada'
+  | 'gloria'
   | 'salmo'
   | 'aleluya'
   | 'ofertorio'
   | 'santo'
+  | 'padrenuestro'
+  | 'paz'
   | 'comunion'
+  | 'gracias'
   | 'salida';
 
 export interface MassMoment {
   id: MassMomentId;
+  /** Nombre de reserva: el de verdad (y su emoji) es el de la categoría. */
   label: string;
-  /** Claves de `songs/data` de las que bebe (las canciones de esas categorías). */
-  categories: readonly string[];
+  /**
+   * «Rellenar» la pone sola. Las demás se cantan unas veces sí y otras no
+   * (el Gloria casi nunca, el Salmo a veces): enseñan su sugerencia, pero
+   * las marca la persona.
+   */
+  usual: boolean;
+  /**
+   * Claves de `songs/data`. La primera ES la categoría de la casilla: le da
+   * nombre y es la que se abre al elegir. Las demás solo suman sugerencias.
+   */
+  categories: readonly [string, ...string[]];
   /** Etiquetas (slug) que hacen candidata a una canción de OTRA categoría. */
   tags: readonly string[];
+  /**
+   * La letra es siempre la misma oración: las lecturas no dicen nada de cuál
+   * pega más, así que no cuentan.
+   */
+  fixedText?: boolean;
 }
 
-/** Los siete momentos con categoría propia, en orden de misa. */
+/**
+ * Las once categorías de una Eucaristía, en orden de misa. Son las que ya
+ * existen en el cantoral: aquí no se inventa ni se parte ninguna.
+ */
 export const MASS_MOMENTS: readonly MassMoment[] = [
   {
     id: 'entrada',
     label: 'Entrada',
+    usual: true,
     categories: ['entrada'],
     tags: ['entrada'],
   },
-  { id: 'salmo', label: 'Salmo', categories: ['salmos'], tags: [] },
+  {
+    id: 'gloria',
+    label: 'Gloria - Piedad',
+    fixedText: true,
+    usual: false,
+    categories: ['gloria'],
+    tags: [],
+  },
+  {
+    id: 'salmo',
+    label: 'Salmos',
+    usual: false,
+    categories: ['salmos'],
+    tags: [],
+  },
   {
     id: 'aleluya',
-    label: 'Aleluya',
+    label: 'Aleluya - Palabra',
+    usual: true,
     categories: ['aleluya'],
     tags: ['aclamacion'],
   },
   {
     id: 'ofertorio',
     label: 'Ofertorio',
+    usual: true,
     categories: ['ofertorio'],
     tags: ['ofertorio'],
   },
-  { id: 'santo', label: 'Santo', categories: ['santo'], tags: [] },
+  {
+    id: 'santo',
+    label: 'Santo',
+    fixedText: true,
+    usual: true,
+    categories: ['santo'],
+    tags: [],
+  },
+  {
+    id: 'padrenuestro',
+    label: 'Padrenuestro',
+    fixedText: true,
+    usual: false,
+    categories: ['padrenuestro'],
+    tags: [],
+  },
+  {
+    id: 'paz',
+    label: 'Paz',
+    usual: false,
+    categories: ['paz'],
+    tags: [],
+  },
   {
     id: 'comunion',
     label: 'Comunión',
+    usual: true,
     categories: ['comunion', 'adoracion'],
     tags: ['comunion'],
   },
   {
+    id: 'gracias',
+    label: 'Gracias',
+    usual: false,
+    categories: ['gracias'],
+    tags: [],
+  },
+  {
     id: 'salida',
     label: 'Salida',
+    usual: true,
     categories: ['salida'],
     tags: ['envio', 'mariana'],
   },
 ];
 
-/** Cómo se llama el momento del Aleluya cuando no se canta el Aleluya. */
-export const ACCLAMATION_LABEL = 'Aclamación';
+/** Tiempos en los que no se canta el Gloria (las de piedad, sí)… */
+export const NO_GLORIA_SEASONS: readonly SeasonId[] = [
+  'adviento',
+  'cuaresma',
+  'semana_santa',
+];
+
+/** …salvo estas fiestas, que caen dentro y sí lo llevan. */
+export const GLORIA_FEASTS: readonly string[] = [
+  'inmaculada',
+  'san_jose',
+  'jueves_santo',
+  'sabado_santo',
+];
 
 /** Etiqueta que marca una aclamación antes del Evangelio (sin «Aleluya»). */
 export const ACCLAMATION_TAG = 'aclamacion';

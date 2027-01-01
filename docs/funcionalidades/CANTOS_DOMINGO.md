@@ -1,35 +1,58 @@
-# CANTOS_DOMINGO.md — «Cantos para este domingo»
+# CANTOS_DOMINGO.md — «Canciones para esta semana»
 
-> Noviembre de 2026. El cantoral propone una misa entera para el domingo
-> (entrada, salmo, aleluya, ofertorio, santo, comunión, salida) con el tiempo
-> litúrgico bien puesto, sin repetir siempre las mismas; con un toque pasa a
-> una playlist y de ahí al coro. **Solo JS (OTA)**, sin dependencias nuevas.
-> Plan y decisiones: `PLAN_CANTOS_DOMINGO.md` (en `mcmespana/mcmapp`; aquí no se copió).
+> La misa del domingo como una lista de casillas: se marcan las canciones que
+> se van a cantar y se dejan vacías las demás. Las sugerencias parten del
+> Evangelio y las demás lecturas de ese domingo, con el tiempo litúrgico bien
+> puesto. Con un toque pasa a una playlist y de ahí al coro. **Solo JS (OTA)**.
+> Nació en noviembre de 2026 como «Cantos para el domingo», con una canción ya
+> puesta en cada momento; rehecha el 2/1/2027. **MCM App sigue con la de
+> antes** (`docs/DIVERGENCIAS.md` §3). Plan original: `PLAN_CANTOS_DOMINGO.md`
+> en `mcmespana/mcmapp`.
 
 ## Qué ve la persona
 
-- **Desde una playlist** (en el modo normal): vacía, el botón «Cantos del
-  domingo» debajo de «Añadir canciones»; con canciones, en el «⋯», con las
-  lecturas al lado.
+- **Desde una playlist** (en el modo normal): vacía, el botón «Canciones para
+  esta semana» debajo de «Añadir canciones»; con canciones, en el «⋯».
 - **Pantalla** `/cancionero/domingo?fecha=YYYY-MM-DD` (`SundaySongsScreen`):
-  cabecera con la fecha, «XXXIV Domingo del Tiempo Ordinario · Jesucristo, Rey
-  del Universo · Ciclo A» y ‹ Anterior / Siguiente › para otros domingos. Una
-  sección por momento con UNA canción y la razón en pequeño («Cuaresma»).
-  - **↻ Cambiar**: la siguiente del ranking (no aleatorio: cambiar y volver es
-    predecible). **⋯** (o mantener pulsada la fila): Cambiar, **Elegir otra…**
-    (todas las candidatas, con su razón) y **Quitar de la misa** / Volver a
-    poner. Tocar la fila abre la canción; deslizar añade a la playlist.
-  - **Leer las lecturas** (con la cita del evangelio) bajo la cabecera: abre
-    la hoja de lecturas de ESA fecha, solo lecturas.
-  - **Pasar a la playlist** (viniendo de una, `?lista=<id>`): le pone la misa
-    en orden de misa, la suelta del coro y del evento —que se quedan con la de
-    antes—, deja 10 s de **Deshacer** y vuelve a ella. Sin venir de ninguna,
-    **Crear la playlist**: una nueva, «Misa · dom 27 dic».
-  - **Subir a \<mi coro\>** (solo con coro elegido): lo mismo, y abre
-    «Compartir» (`?hoja=compartir`).
-  - **Volver a la propuesta**: aparece cuando se ha cambiado algo.
-- Lo cambiado se recuerda **por fecha en el dispositivo**: volver el sábado
-  enseña lo que se dejó el jueves.
+  la fecha con ‹ › para otros domingos y «Volver a esta semana», el día
+  litúrgico con su color y el ciclo.
+  - **El Evangelio, arriba** (`GospelCard`): cita y primeras líneas. «Leer las
+    lecturas» abre la hoja con las cuatro (`ReadingBody`): un selector y una
+    lectura cada vez, letra con serifa a 18/30, párrafos con aire, la
+    respuesta del salmo aparte y las notas de la web fuera del texto
+    (`utils/readingText.ts`). En el iPad apaisado las lecturas se quedan en la
+    columna izquierda mientras se elige. La hoja de lecturas de las playlists
+    usa el mismo `ReadingBody`.
+  - **Once casillas: las categorías del cantoral** que son de una Eucaristía,
+    en orden de misa y con su nombre y su emoji (Entrada, Gloria - Piedad,
+    Salmos, Aleluya - Palabra, Ofertorio, Santo, Padrenuestro, Paz, Comunión,
+    Gracias, Salida). No se inventa ni se parte ninguna (lo pidió el usuario el
+    2/1/2027; lo vigila `pickSong.test.tsx` contra la semilla). Todas empiezan
+    **vacías**, con su sugerencia en gris y el porqué en pequeño. La
+    **casilla** la marca o la vacía; **tocar la canción la abre**; **«Cambiar»**
+    abre el cantoral por esa categoría.
+  - **Elegir** (`PickSongScreen`, `/cancionero/elegir?fecha=…&momento=…`): el
+    cantoral entero. Se abre por la categoría de la casilla, con las que pegan
+    con ese domingo delante y después **todas**, en su orden y con su número.
+    Una tira con **todas las categorías** (columna en el iPad) para pasar a
+    cualquiera, y un buscador en todo el cantoral, también por la letra. La
+    lista y la búsqueda son las de siempre (`screens/song-list/`). **Tocar una
+    canción la abre**; el botón **«Elegir»** la pone en la casilla y vuelve.
+  - **Dentro de la canción** abierta desde aquí, «Elegir» en la cabecera, en
+    el sitio del «+» (`PickSongButton`): también la pone y vuelve. Qué casilla
+    es viaja en la ruta (`utils/massSlot.ts`).
+  - **Rellenar**: pone las de casi siempre (entrada, aleluya, ofertorio,
+    santo, comunión, salida) sin tocar lo elegido. Gloria - Piedad, Salmos,
+    Padrenuestro, Paz y Gracias las marca la persona.
+  - **Pasar a la playlist** (viniendo de una, `?lista=<id>`): le pone las
+    marcadas en orden de misa, la suelta del coro y del evento —que se quedan
+    con la de antes—, deja 10 s de **Deshacer** y vuelve a ella. Sin venir de
+    ninguna, **Crear la playlist**: una nueva, «Misa · dom 27 dic».
+  - **⋯**: **Subir a \<mi coro\>** (solo con coro elegido; abre «Compartir»)
+    y **Vaciar las casillas**, con Deshacer.
+- **Cuánto se canta** (`useChoirHistory({ always: true })`): se enseña, pero
+  **no cuenta para sugerir**. Hace falta haber elegido coro.
+- Lo elegido se recuerda **por fecha en el dispositivo**.
 
 - **Inicio, de viernes a domingo** (⚠️ solo en MCM App: este fork no tiene pestaña Inicio, `components/home/SundaySongsCard.tsx` y `(inicio)/index.tsx` no existen aquí; la regla pura `shouldShowSundayCard` sí sigue y tiene test): una tarjeta «Cantos para el domingo · <fiesta
   o tiempo>» (`components/home/SundaySongsCard.tsx`, montada en
@@ -82,15 +105,17 @@ cada uno:
    Comunión también `adoracion`) + las de otra categoría con su etiqueta
    (`aclamacion`, `ofertorio`, `comunion`, `envio`, `mariana`).
 2. **Filtros duros** (reglas litúrgicas, no puntos; cada una con su test):
-   - **Cuaresma y Semana Santa: sin Aleluya.** El momento se llama
-     «Aclamación» y solo admite canciones etiquetadas `aclamacion` o del
-     tiempo; si no hay, sale vacío («Sin aclamación de Cuaresma en el
-     cantoral»). Además, ninguna canción con «aleluya» en el título en
+   - **Cuaresma y Semana Santa: sin Aleluya.** La casilla solo
+     admite canciones etiquetadas `aclamacion` o del tiempo; si no hay, sale
+     vacía («En Cuaresma no se canta el Aleluya»). Además, ninguna canción con «aleluya» en el título en
      ningún momento.
+   - **Adviento, Cuaresma y Semana Santa: sin Gloria**, salvo sus fiestas
+     (`GLORIA_FEASTS`). Se sugieren las de piedad de la misma categoría.
    - **Un tiempo fuerte distinto no entra**: una canción marcada con un
      tiempo solo se propone en él (o en su fiesta); una marcada SOLO con una
      fiesta, solo ese día. Las **neutras** (sin tiempo) valen siempre.
-   - **Sin repetir** canción en dos momentos de la misma misa.
+   - **Sin repetir**: lo elegido en un momento no se ofrece en otro, ni una
+     misma sugerencia sale dos veces.
    - Las de **etiquetas ocultas** se excluyen con
      `settings.hideHiddenTagSongs`, como en las categorías.
 3. **Puntos**: etiqueta de la fiesta del día +5 (la fiesta manda sobre el
@@ -104,7 +129,8 @@ cada uno:
    («Por las lecturas: pastor, ovejas»; sin lecturas, la fiesta o el tiempo,
    salvo «Tiempo Ordinario», que no aporta). Las lecturas **no saltan** las reglas duras ni los tramos: una
    canción del tiempo sigue yendo antes que una neutra que encaja con el
-   evangelio. Sin lecturas (sin red y sin caché), todo como en el punto 5.
+   evangelio. En las oraciones de texto fijo (Gloria - Piedad, Santo,
+   Padrenuestro: `fixedText`) no cuentan. Sin lecturas (sin red y sin caché), todo como en el punto 5.
 5. **Variedad sin historial y sin red**: el resto del tramo, orden por hash
    estable (canción + momento) **rotado por el número de semana**. Misma fecha
    → misma propuesta **en todos los móviles**; el domingo siguiente, otra del
@@ -117,12 +143,14 @@ libre) solo se lee si las etiquetas no dicen nada (sin escribirlo ni migrarlo).
 **Sin etiquetas, degrada**: todo neutro, sugiere por rotación. No falla. Para
 que la función brille hace falta etiquetar el cantoral (ver pendiente).
 
-### Lo recordado — `hooks/useSundaySongs.ts`
+### Lo recordado — `utils/sundayPicksStore.ts`
 
-AsyncStorage `@mcm_sunday_songs_v1` = `{ [fecha]: { [momento]: filename |
-'quitado' } }`, podado a ±60 días al abrir. Se guarda el **filename** elegido
-(no un índice): si cambia el cantoral o una elección previa libera una
-canción, la propuesta no se desplaza sola.
+AsyncStorage `@mcm_sunday_songs_v1` = `{ [fecha]: { [momento]: filename } }`,
+podado a ±60 días al abrir. Es un almacén y no estado de una pantalla: se elige
+desde la misa, desde el cantoral y desde la canción, y las tres ven lo mismo. Una
+canción está en una sola casilla: elegirla para otra la mueve. Sin clave, la casilla está vacía (el `'quitado'` de
+las versiones de antes se descarta al leer). El filename se busca con
+`resolveSong`: si la canción cambia de número, se sigue encontrando.
 
 ## Sin red
 
@@ -143,7 +171,8 @@ canción, la propuesta no se desplaza sola.
   (`mcmapp-cantoral`, editor del admin).
 - **Ventana del calendario**: la vigila `__tests__/liturgicalWindow.test.ts`.
 - Tests: `liturgicalDay.test.ts`, `sundaySongs.test.ts`,
-  `useSundaySongs.test.tsx`, `sundaySongsScreen.test.tsx`.
+  `useSundaySongs.test.tsx`, `sundaySongsScreen.test.tsx`, `pickSong.test.tsx`,
+  `readingText.test.ts`, `useChoirHistory.test.tsx`.
 
 ## Pendiente (ver el plan)
 

@@ -46,11 +46,18 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
   },
   {
     id: 'domingo',
-    title: 'Cantos para el domingo',
-    subtitle: 'Propuesta según las lecturas',
+    title: 'Canciones para esta semana',
+    subtitle: 'A partir del Evangelio del domingo',
     icon: 'event',
     path: '/cancionero/domingo',
-    keywords: ['domingo', 'misa', 'lecturas', 'liturgia'],
+    keywords: [
+      'domingo',
+      'cantos',
+      'misa',
+      'evangelio',
+      'lecturas',
+      'liturgia',
+    ],
   },
   {
     id: 'afinador',

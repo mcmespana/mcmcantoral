@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@/components/ui/icons';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -17,6 +18,7 @@ export default function SongHeaderActions({
   isSelected,
   onMedia,
   onToggleSelected,
+  pick,
 }: {
   /** El mismo color que el «atrás» de la cabecera. */
   color: string;
@@ -24,6 +26,8 @@ export default function SongHeaderActions({
   isSelected: boolean;
   onMedia: () => void;
   onToggleSelected: () => void;
+  /** Se está eligiendo para la misa: «Elegir» va en el sitio del «+». */
+  pick?: ReactNode;
 }) {
   const { success } = useTheme();
   return (
@@ -38,22 +42,24 @@ export default function SongHeaderActions({
           <MaterialIcons name="ondemand-video" size={22} color={color} />
         </TouchableOpacity>
       )}
-      <TouchableOpacity
-        onPress={onToggleSelected}
-        hitSlop={HIT_SLOP}
-        style={styles.btn}
-        accessibilityLabel={
-          isSelected ? 'Quitar de tu playlist' : 'Añadir a tu playlist'
-        }
-      >
-        <IconSymbol
-          name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
-          size={24}
-          // El estado ya lo dice la forma (✓ relleno frente a +). El verde de
-          // iOS no se lee sobre la barra amarilla de Android/web.
-          color={isSelected && Platform.OS === 'ios' ? success : color}
-        />
-      </TouchableOpacity>
+      {pick ?? (
+        <TouchableOpacity
+          onPress={onToggleSelected}
+          hitSlop={HIT_SLOP}
+          style={styles.btn}
+          accessibilityLabel={
+            isSelected ? 'Quitar de tu playlist' : 'Añadir a tu playlist'
+          }
+        >
+          <IconSymbol
+            name={isSelected ? 'checkmark.circle.fill' : 'plus.circle'}
+            size={24}
+            // El estado ya lo dice la forma (✓ relleno frente a +). El verde de
+            // iOS no se lee sobre la barra amarilla de Android/web.
+            color={isSelected && Platform.OS === 'ios' ? success : color}
+          />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }

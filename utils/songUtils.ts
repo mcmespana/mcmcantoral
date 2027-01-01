@@ -74,3 +74,16 @@ export function extractTrailingEmoji(text: string): {
 export function stripSongNumber(title: string): string {
   return title.replace(/^\s*\d+\s*\.\s*/, '').trim();
 }
+
+/**
+ * Una categoría del cantoral como se dice en una frase o en un chip:
+ * «A. Canciones Entrada 🎉» → `{ name: 'Entrada', emoji: '🎉' }`.
+ */
+export function categoryLabel(title: string): { name: string; emoji: string } {
+  const { emoji, cleanText } = extractTrailingEmoji(stripCategoryPrefix(title));
+  const name = cleanText.replace(/^canciones\s+(de\s+)?(?=\S)/i, '');
+  return {
+    name: name.charAt(0).toLocaleUpperCase('es') + name.slice(1),
+    emoji,
+  };
+}
