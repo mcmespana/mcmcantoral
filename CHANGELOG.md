@@ -4,6 +4,11 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-01 23:50 — Las canciones de «Cantos para el domingo» se abren con su letra
+
+Al abrir una canción desde «Cantos para el domingo», la letra no llegaba y la pantalla se quedaba en «Cargando…». Ahora la canción viaja
+entera, como desde cualquier lista, y un test lo vigila.
+
 ## 2027-01-01 18:20 — Última puesta al día antes de la build 1.2
 
 - **Wifi del coro**: `react-native-tcp-socket` 6.4.7. Arregla que la app pudiera cerrarse en el iPhone de quien dirige si un móvil se
