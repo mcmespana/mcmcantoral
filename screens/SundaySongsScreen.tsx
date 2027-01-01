@@ -1,40 +1,46 @@
 /**
- * «Cantos para el domingo»: la misa que propone la app para una fecha
- * (entrada, salmo, aleluya, ofertorio, santo, comunión y salida), con el
- * tiempo litúrgico bien puesto. Un toque la pasa a la playlist y de ahí al
- * coro. Doc viva: `docs/funcionalidades/CANTOS_DOMINGO.md`.
+ * «Canciones para esta semana»: se parte del Evangelio del domingo y se
+ * rellenan, o no, las casillas de la misa. Cada una enseña una sugerencia que
+ * pega con las lecturas y el tiempo litúrgico; nada entra sin marcarlo.
+ * Doc viva: `docs/funcionalidades/CANTOS_DOMINGO.md`.
  *
  * La lógica está en `utils/sundaySongs.ts` y `hooks/useSundaySongs.ts`; aquí
- * solo se pinta. Todo dentro de la lista (el header del cantoral es
- * transparente: lo que va fuera de la lista se pinta bajo la barra de estado).
+ * solo se pinta.
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
-import { useTabBarPaddingBottom } from '@/hooks/useTabBarClearance';
-import CandidatesSheet from '@/components/song-sunday/CandidatesSheet';
-import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
-import MomentBlock from '@/components/song-sunday/MomentBlock';
+import ContextMenuSheet from '@/components/ContextMenuSheet';
 import ListSkeleton from '@/components/ListSkeleton';
-import SongListItem from '@/components/SongListItem';
+import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
+import CandidatesSheet from '@/components/song-sunday/CandidatesSheet';
+import GospelCard from '@/components/song-sunday/GospelCard';
+import MomentRow from '@/components/song-sunday/MomentRow';
+import ReadingBody, { hasReadings } from '@/components/song-sunday/ReadingBody';
+import BottomBar, {
+  BOTTOM_BAR_SPACE,
+  type BottomBarItem,
+} from '@/components/ui/BottomBar';
 import EmptyState from '@/components/ui/EmptyState';
-import AppPrimaryButton from '@/components/ui/AppPrimaryButton';
+import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
-import { themeColors } from '@/constants/colors';
+import { MASS_PARTS, type MassMomentId } from '@/constants/massMoments';
 import spacing from '@/constants/spacing';
+import { TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useToast } from '@/contexts/AppToastContext';
-import { useSelectedSongs } from '@/contexts/SelectedSongsContext';
-import { displayListName, listVocab } from '@/utils/vocab';
-import { useColorScheme } from '@/hooks/useColorScheme';
+import { useChoirHistory } from '@/hooks/useChoirHistory';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { useRepertorios } from '@/hooks/useRepertorios';
-import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
+import {
+  listWidthStyle,
+  useResponsiveLayout,
+} from '@/hooks/useResponsiveLayout';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
-import { openCantoral } from '@/utils/cantoralNavigation';
+import { useTheme } from '@/hooks/useTheme';
 import {
   applySelection,
   isPlaylist,
@@ -42,8 +48,9 @@ import {
   newRepertorio,
   repertoriosStore,
 } from '@/services/repertorios';
+import { openCantoral } from '@/utils/cantoralNavigation';
 import { cantoralHref } from '@/utils/cantoralRoutes';
-import { shortDate } from '@/utils/repertorioMeta';
+import { describeSongHistory } from '@/utils/choirHistory';
 import { h } from '@/utils/haptics';
 import {
   addDays,
@@ -53,65 +60,115 @@ import {
   shortDateEs,
   targetSunday,
 } from '@/utils/liturgicalDay';
+import { shortDate } from '@/utils/repertorioMeta';
 import { songNavItemFromEntry, songRouteParams } from '@/utils/songNavList';
-import { massToSelection, type MomentSuggestion } from '@/utils/sundaySongs';
+import {
+  SUNDAY_TITLE,
+  massToSelection,
+  type MomentSuggestion,
+  type SundayCandidate,
+} from '@/utils/sundaySongs';
+import { displayListName, listVocab } from '@/utils/vocab';
 
 /** Cuánto dura el «Deshacer» al pasar la misa a la playlist. */
 const UNDO_MS = 10_000;
 /** Tamaño del punto del color litúrgico. */
 const DOT = 12;
-/** Área táctil mínima (design.md §1). */
-const TOUCH = 44;
-
-type Song = React.ComponentProps<typeof SongListItem>['song'];
+/** Por debajo no caben los dos textos en la barra (iPhone SE, 320). */
+const NARROW = 360;
 
 export default function SundaySongsScreen() {
   const params = useLocalSearchParams<{ fecha?: string; lista?: string }>();
   const [fecha, setFecha] = useState(() =>
     isIsoDate(params.fecha) ? params.fecha : targetSunday(isoDateLocal()),
   );
-  const isDark = useColorScheme() === 'dark';
-  const roles = themeColors(isDark);
+  const t = useTheme();
+  const styles = useMemo(() => createStyles(t), [t]);
+  const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const { toast } = useToast();
-  const listRef = useRef<Animated.FlatList<MomentSuggestion>>(null);
-  const contentPaddingBottom = useTabBarPaddingBottom();
 
   const sunday = useSundaySongs(fecha);
-  const { day, mass, change, remove, restore, choose } = sunday;
-  const { isSongSelected, getSelectedSong, addSong, removeSong } =
-    useSelectedSongs();
+  const { day, mass, picks, readings, choose, clear } = sunday;
   // La playlist desde la que se ha venido (sin ella, se crea una).
   const { byId } = useRepertorios();
   const asked = byId(params.lista);
   const target = asked && isPlaylist(asked) ? asked : undefined;
   const { choir } = useMyChoir();
-  const [choosing, setChoosing] = useState<MomentSuggestion | null>(null);
-  const [readingsOpen, setReadingsOpen] = useState(false);
+  const { history } = useChoirHistory({ always: true });
+  const [choosing, setChoosing] = useState<MassMomentId | null>(null);
+  const [sheet, setSheet] = useState<'readings' | 'menu' | null>(null);
+  /** Lo último que tuvo cada casilla: desmarcar y volver a marcar no cambia. */
+  const [last, setLast] = useState<{
+    fecha: string;
+    picks: Partial<Record<MassMomentId, SundayCandidate>>;
+  }>({ fecha, picks: {} });
 
-  const isSelected = isSongSelected;
-  const selectedTranspose = useCallback(
-    (filename: string) => getSelectedSong(filename)?.transpose ?? 0,
-    [getSelectedSong],
+  // La hora al entrar (no en cada pintado): basta para «hace N semanas».
+  const [now] = useState(Date.now);
+  const sungText = useCallback(
+    (filename: string) =>
+      history ? describeSongHistory(history.get(filename), now) : null,
+    [history, now],
   );
 
-  const openSong = useCallback((song: Song) => {
+  const chosen = mass.flatMap((m) => (m.chosen ? [m.chosen] : []));
+  const canFill = mass.some((m) => m.usual && !m.chosen && m.suggestion);
+
+  /** Abre la letra; si ya está en la misa, pasando por las demás elegidas. */
+  const openSong = (song: SundayCandidate) => {
+    const at = chosen.findIndex((c) => c.filename === song.filename);
+    const list = at >= 0 ? chosen : [song];
     openCantoral(
       'SongDetail',
       songRouteParams({
         filename: song.filename,
         // Con su letra: sin ella la canción se quedaba en «Cargando…».
-        list: [songNavItemFromEntry(song)],
-        currentIndex: 0,
+        list: list.map((c) =>
+          songNavItemFromEntry({ ...c.song, filename: c.filename }),
+        ),
+        currentIndex: Math.max(at, 0),
         source: 'category',
       }),
     );
-  }, []);
+  };
 
-  const chosenCount = useMemo(
-    () => mass.filter((m) => m.chosenIndex >= 0).length,
-    [mass],
-  );
+  /** La que se ofrece con la casilla vacía: la que tuvo o la sugerida. */
+  const offerOf = (m: MomentSuggestion) => {
+    const had = last.fecha === fecha ? last.picks[m.moment] : undefined;
+    // Si entretanto se ha puesto en otro momento, no se ofrece dos veces.
+    const free = had && !chosen.some((c) => c.filename === had.filename);
+    return free ? had : m.suggestion;
+  };
+  const empty = (m: MomentSuggestion) => {
+    if (!m.chosen) return;
+    const song = m.chosen;
+    setLast((l) => ({
+      fecha,
+      picks: { ...(l.fecha === fecha ? l.picks : {}), [m.moment]: song },
+    }));
+    clear(m.moment);
+  };
+  const toggle = (m: MomentSuggestion, offer?: SundayCandidate) => {
+    if (m.chosen) empty(m);
+    else if (offer) choose(m.moment, offer.filename);
+    else setChoosing(m.moment);
+  };
+
+  const emptyAll = () => {
+    const before = picks;
+    h.remove();
+    sunday.setPicks({});
+    toast.show({
+      label: 'Casillas vacías',
+      duration: UNDO_MS,
+      actionLabel: 'Deshacer',
+      onActionPress: ({ hide }) => {
+        hide();
+        sunday.setPicks(before);
+      },
+    });
+  };
 
   /** Dos toques seguidos no crean dos playlists. */
   const passed = useRef(false);
@@ -136,7 +193,7 @@ export default function SundaySongsScreen() {
         date: fecha,
       }));
       toast.show({
-        label: `Cantos del ${shortDateEs(fecha)} en «${displayListName(target.name, listVocab())}»`,
+        label: `Canciones del ${shortDateEs(fecha)} en «${displayListName(target.name, listVocab())}»`,
         variant: 'success',
         duration: UNDO_MS,
         actionLabel: 'Deshacer',
@@ -161,173 +218,118 @@ export default function SundaySongsScreen() {
     else router.replace(href);
   };
 
-  const goTo = useCallback((next: string) => {
+  const thisSunday = targetSunday(isoDateLocal());
+  const goTo = (next: string) => {
     h.select();
     setFecha(next);
-  }, []);
-
-  const renderItem = useCallback(
-    ({ item }: { item: MomentSuggestion }) => (
-      <MomentBlock
-        suggestion={item}
-        isSelected={isSelected}
-        selectedTranspose={selectedTranspose}
-        onOpenSong={openSong}
-        onAddSong={addSong}
-        onRemoveSong={removeSong}
-        onChange={() => {
-          h.select();
-          change(item.moment);
-        }}
-        onChooseOther={() => setChoosing(item)}
-        onRemove={() => {
-          h.remove();
-          remove(item.moment);
-        }}
-        onRestore={() => restore(item.moment)}
-      />
-    ),
-    [
-      isSelected,
-      selectedTranspose,
-      openSong,
-      addSong,
-      removeSong,
-      change,
-      remove,
-      restore,
-    ],
-  );
+  };
 
   const subtitle = [
     day.name,
     day.feastName && day.feastName !== day.name ? day.feastName : null,
-    `Ciclo ${day.cycle}`,
+    `ciclo ${day.cycle}`,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
+  const gospel = readings?.evangelio;
+  const readable = hasReadings(readings);
+  // Con sitio, las lecturas se quedan al lado mientras se elige.
+  const sideBySide = layout.isExtraWide && readable;
 
   const header = (
     <View style={styles.header}>
-      <Text
-        style={[typography.h2, { color: roles.text }]}
-        accessibilityRole="header"
-      >
-        {longDateEs(fecha)}
-      </Text>
-      <View style={styles.subtitleRow}>
-        <View
-          style={[
-            styles.dot,
-            { backgroundColor: day.colorHex, borderColor: roles.textMuted },
-          ]}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
+      <View style={styles.dateNav}>
+        <NavButton
+          icon="chevron-left"
+          label="Domingo anterior"
+          onPress={() => goTo(addDays(fecha, -7))}
         />
-        <Text style={[styles.subtitle, { color: roles.textSecondary }]}>
-          {subtitle}
-        </Text>
-      </View>
-      <PressableFeedback
-        onPress={() => {
-          h.tap();
-          setReadingsOpen(true);
-        }}
-        style={[styles.readings, { backgroundColor: roles.background }]}
-        accessibilityRole="button"
-        accessibilityLabel="Leer las lecturas de este domingo"
-      >
-        <PressableFeedback.Highlight />
-        <MaterialIcons name="menu-book" size={20} color={roles.link} />
-        <View style={styles.readingsText}>
-          <Text style={[typography.body, { color: roles.link }]}>
-            Leer las lecturas
+        <View style={styles.date}>
+          <Text style={styles.dateText} accessibilityRole="header">
+            {longDateEs(fecha)}
           </Text>
-          {sunday.readings?.evangelio?.cita ? (
-            <Text
-              style={[typography.caption, { color: roles.textSecondary }]}
-              numberOfLines={2}
+          <View style={styles.dayRow}>
+            <View
+              style={[styles.dot, { backgroundColor: day.colorHex }]}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+            />
+            <Text style={styles.day}>{subtitle}</Text>
+          </View>
+          {fecha !== thisSunday ? (
+            <PressableFeedback
+              onPress={() => goTo(thisSunday)}
+              style={styles.back}
+              accessibilityRole="button"
             >
-              Evangelio: {sunday.readings.evangelio.cita}
-            </Text>
+              <Text style={styles.backText}>Volver a esta semana</Text>
+            </PressableFeedback>
           ) : null}
         </View>
-        <MaterialIcons name="chevron-right" size={20} color={roles.textMuted} />
-      </PressableFeedback>
-      <View style={styles.dateNav}>
-        <PressableFeedback
-          onPress={() => goTo(addDays(fecha, -7))}
-          style={styles.navButton}
-          accessibilityRole="button"
-          accessibilityLabel="Domingo anterior"
-        >
-          <MaterialIcons name="chevron-left" size={22} color={roles.link} />
-          <Text style={[typography.button, { color: roles.link }]}>
-            Anterior
-          </Text>
-        </PressableFeedback>
-        <PressableFeedback
+        <NavButton
+          icon="chevron-right"
+          label="Domingo siguiente"
           onPress={() => goTo(addDays(fecha, 7))}
-          style={styles.navButton}
-          accessibilityRole="button"
-          accessibilityLabel="Domingo siguiente"
-        >
-          <Text style={[typography.button, { color: roles.link }]}>
-            Siguiente
-          </Text>
-          <MaterialIcons name="chevron-right" size={22} color={roles.link} />
-        </PressableFeedback>
+        />
       </View>
+
+      {readable && !sideBySide ? (
+        <GospelCard
+          cita={gospel?.cita ?? ''}
+          texto={gospel?.texto ?? ''}
+          onPress={() => setSheet('readings')}
+        />
+      ) : null}
+      <Text style={styles.help}>
+        {readable
+          ? 'Las sugerencias parten del Evangelio y las demás lecturas del domingo. Marca las que quieras y deja vacío lo que no vayáis a cantar.'
+          : sunday.readingsLoading
+            ? 'Buscando las lecturas del domingo…'
+            : 'Las lecturas de este domingo aún no están: de momento, las sugerencias van por el tiempo litúrgico.'}
+      </Text>
     </View>
   );
 
-  const footer = (
-    <View style={styles.footer}>
-      <AppPrimaryButton
-        label={target ? 'Pasar a la playlist' : 'Crear la playlist'}
-        icon="playlist-add"
-        onPress={() => pass()}
-        disabled={chosenCount === 0}
-      />
-      {choir ? (
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            pass('compartir');
-          }}
-          isDisabled={chosenCount === 0}
-          style={[styles.secondary, { borderColor: roles.link }]}
-          accessibilityRole="button"
-          accessibilityLabel={`Subir a ${choir.name}`}
-        >
-          <Text style={[typography.button, { color: roles.link }]}>
-            Subir a {choir.name}
-          </Text>
-        </PressableFeedback>
-      ) : null}
-      {sunday.customized ? (
-        <PressableFeedback
-          onPress={() => {
-            h.tap();
-            sunday.resetAll();
-          }}
-          style={styles.textButton}
-          accessibilityRole="button"
-          accessibilityLabel="Volver a la propuesta de la app"
-        >
-          <Text style={[typography.button, { color: roles.link }]}>
-            Volver a la propuesta
-          </Text>
-        </PressableFeedback>
-      ) : null}
-    </View>
-  );
+  const bar: BottomBarItem[] = [
+    ...(canFill
+      ? [
+          {
+            key: 'fill',
+            icon: 'playlist-add-check' as const,
+            label: 'Rellenar',
+            // En los móviles más estrechos, el sitio es para la principal.
+            showLabel: layout.width >= NARROW,
+            onPress: sunday.fill,
+          },
+        ]
+      : []),
+    {
+      key: 'pass',
+      icon: 'queue-music',
+      label: target ? 'Pasar a la playlist' : 'Crear la playlist',
+      showLabel: true,
+      primary: true,
+      disabled: chosen.length === 0,
+      onPress: () => pass(),
+    },
+    ...(chosen.length
+      ? [
+          {
+            key: 'more',
+            icon: 'more-horiz' as const,
+            label: 'Más opciones',
+            pin: true,
+            onPress: () => setSheet('menu'),
+          },
+        ]
+      : []),
+  ];
 
   if ((sunday.loading && !sunday.hasSongs) || !sunday.ready) {
     return (
       <ListSkeleton
-        isDark={isDark}
-        label="Preparando los cantos"
+        isDark={t.isDark}
+        label="Preparando las canciones"
         maxWidth={layout.isWide ? layout.contentMaxWidth : undefined}
       />
     );
@@ -347,108 +349,190 @@ export default function SundaySongsScreen() {
     );
   }
 
+  const bottom = BOTTOM_BAR_SPACE + insets.bottom + spacing.lg;
+
   return (
-    <View
-      style={[styles.container, { backgroundColor: roles.backgroundSunken }]}
-    >
-      <Animated.FlatList
-        ref={listRef}
-        scrollEventThrottle={16}
-        data={mass}
-        keyExtractor={(m) => m.moment}
-        renderItem={renderItem}
-        ListHeaderComponent={header}
-        ListFooterComponent={footer}
-        contentInsetAdjustmentBehavior="automatic"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.content,
-          layout.isWide && {
-            maxWidth: layout.contentMaxWidth,
-            width: '100%',
-            alignSelf: 'center',
-          },
-          { paddingBottom: contentPaddingBottom },
-        ]}
-      />
+    <View style={styles.container}>
+      <View style={[styles.container, sideBySide && styles.columns]}>
+        {sideBySide ? (
+          <ScrollView
+            key={fecha}
+            style={styles.readings}
+            contentInsetAdjustmentBehavior="automatic"
+            contentContainerStyle={[styles.content, { paddingBottom: bottom }]}
+          >
+            <ReadingBody readings={readings} />
+          </ScrollView>
+        ) : null}
+        <ScrollView
+          style={styles.slots}
+          contentInsetAdjustmentBehavior="automatic"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.content,
+            listWidthStyle(layout),
+            { paddingBottom: bottom },
+          ]}
+        >
+          {header}
+          {MASS_PARTS.map((part) => (
+            <View key={part.id} style={styles.part}>
+              <Text style={styles.partLabel} accessibilityRole="header">
+                {part.label}
+              </Text>
+              <View style={styles.card}>
+                {mass
+                  .filter((m) => m.part === part.id)
+                  .map((m, i) => {
+                    const offer = m.chosen ?? offerOf(m);
+                    const times = offer && history?.get(offer.filename)?.course;
+                    return (
+                      <MomentRow
+                        key={m.moment}
+                        moment={m}
+                        offer={offer}
+                        // Sin cantar no se dice aquí: sería ruido en casi todas.
+                        sung={offer && times ? sungText(offer.filename) : null}
+                        first={i === 0}
+                        onToggle={toggle}
+                        onChoose={(it) => setChoosing(it.moment)}
+                        onOpen={openSong}
+                      />
+                    );
+                  })}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+      <BottomBar items={bar} />
+
       <SundayReadingsSheet
-        visible={readingsOpen}
-        onClose={() => setReadingsOpen(false)}
+        visible={sheet === 'readings'}
+        onClose={() => setSheet(null)}
         date={fecha}
         readingsOnly
         songsData={null}
-        isSelected={isSongSelected}
-        onAdd={addSong}
-        onRemove={removeSong}
+        isSelected={() => false}
+        onAdd={() => {}}
+        onRemove={() => {}}
       />
       <CandidatesSheet
-        suggestion={
-          choosing
-            ? (mass.find((m) => m.moment === choosing.moment) ?? choosing)
-            : null
-        }
+        moment={mass.find((m) => m.moment === choosing) ?? null}
+        songs={sunday.songs}
+        sungText={sungText}
         onClose={() => setChoosing(null)}
-        onPick={(moment, filename) => {
-          h.select();
-          choose(moment, filename);
+        onPick={choose}
+        onClear={(id) => {
+          const m = mass.find((it) => it.moment === id);
+          if (m) empty(m);
         }}
+      />
+      <ContextMenuSheet
+        visible={sheet === 'menu'}
+        onClose={() => setSheet(null)}
+        title={SUNDAY_TITLE}
+        actions={[
+          ...(choir
+            ? [
+                {
+                  key: 'choir',
+                  label: `Subir a ${choir.name}`,
+                  icon: 'cloud-upload' as const,
+                  onPress: () => pass('compartir'),
+                },
+              ]
+            : []),
+          {
+            key: 'clear',
+            label: 'Vaciar las casillas',
+            icon: 'clear-all' as const,
+            destructive: true,
+            onPress: emptyAll,
+          },
+        ]}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-  centered: { justifyContent: 'center' },
-  content: { paddingHorizontal: spacing.md },
-  header: { paddingTop: spacing.sm, gap: spacing.xs },
-  subtitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  dot: {
-    width: DOT,
-    height: DOT,
-    borderRadius: radii.pillFull,
-    borderWidth: 1,
-  },
-  subtitle: { ...typography.subhead, flex: 1 },
-  readings: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: TOUCH + spacing.sm,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.lg,
-    overflow: 'hidden',
-  },
-  readingsText: { flex: 1 },
-  dateNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginHorizontal: -spacing.sm,
-  },
-  navButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    minHeight: TOUCH,
-    paddingHorizontal: spacing.sm,
-  },
-  footer: { marginTop: spacing.lg, gap: spacing.sm },
-  secondary: {
-    minHeight: TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingHorizontal: spacing.md,
-  },
-  textButton: {
-    minHeight: TOUCH,
+function NavButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: 'chevron-left' | 'chevron-right';
+  label: string;
+  onPress: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <PressableScale
+      onPress={onPress}
+      style={navStyles.button}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <MaterialIcons name={icon} size={28} color={t.accentText} />
+    </PressableScale>
+  );
+}
+
+const navStyles = StyleSheet.create({
+  button: {
+    width: TouchTarget.min,
+    height: TouchTarget.min,
     alignItems: 'center',
     justifyContent: 'center',
   },
 });
+
+const createStyles = (t: ReturnType<typeof useTheme>) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.background },
+    centered: { justifyContent: 'center' },
+    columns: { flexDirection: 'row' },
+    readings: { flex: 1 },
+    slots: { flex: 1 },
+    content: { padding: spacing.md },
+    header: { gap: spacing.md },
+    dateNav: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      marginHorizontal: -spacing.sm,
+    },
+    date: { flex: 1, alignItems: 'center', paddingTop: spacing.sm },
+    dateText: { ...typography.h2, color: t.text, textAlign: 'center' },
+    dayRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    dot: {
+      width: DOT,
+      height: DOT,
+      borderRadius: radii.pillFull,
+      borderWidth: 1,
+      borderColor: t.textMuted,
+    },
+    day: { ...typography.subhead, color: t.textSecondary, flexShrink: 1 },
+    back: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+    },
+    backText: { ...typography.button, color: t.accentText },
+    help: { ...typography.subhead, lineHeight: 20, color: t.textSecondary },
+    part: { marginTop: spacing.lg },
+    partLabel: {
+      ...typography.h3,
+      color: t.text,
+      marginBottom: spacing.sm,
+    },
+    card: {
+      backgroundColor: t.card,
+      borderRadius: radii.xl,
+      overflow: 'hidden',
+    },
+  });

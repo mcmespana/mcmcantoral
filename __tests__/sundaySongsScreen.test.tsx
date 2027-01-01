@@ -1,16 +1,11 @@
 /**
- * La pantalla «Cantos para el domingo»: desde una playlist, le pone la misa en
+ * La pantalla «Canciones para esta semana»: se marcan casillas y, desde una playlist, le pone la misa en
  * orden, la suelta del coro (que se queda con la de antes), deja «Deshacer»
  * 10 s y vuelve a ella. Sin venir de ninguna, crea una NUEVA: nunca encima de
  * la que estuviera abierta.
  */
 import React from 'react';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -124,9 +119,9 @@ const files = (id: string) =>
     .get(id)!
     .items.filter(isSong)
     .map((it) => it.filename);
+/** Lo que pone «Rellenar»: sin el salmo, que es a voluntad. */
 const MISA = [
   'entrada1',
-  'salmos1',
   'aleluya1',
   'ofertorio1',
   'santo1',
@@ -150,8 +145,12 @@ it('desde una playlist: la misa en orden, suelta del coro y con Deshacer', async
   mockParams = { fecha: '2026-11-22', lista: mine.id };
   await render(<Screen />);
   const button = await screen.findByText('Pasar a la playlist');
-  expect(screen.getByText('Domingo 22 de noviembre')).toBeTruthy();
+  // Con las casillas vacías no hay nada que pasar.
   await fireEvent.press(button);
+  expect(files('mia')).toEqual(['vieja']);
+  await fireEvent.press(screen.getByText('Rellenar'));
+  expect(screen.getByText('Domingo 22 de noviembre')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Pasar a la playlist'));
 
   expect(files('mia')).toEqual(MISA);
   // La del coro no se cambia por la de otro domingo.
@@ -176,17 +175,22 @@ it('desde una playlist: la misa en orden, suelta del coro y con Deshacer', async
 it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
   const before = repertoriosStore.getState().list.length;
   await render(<Screen />);
-  await fireEvent.press(await screen.findByLabelText('Más opciones de salida'));
-  await fireEvent.press(await screen.findByText('Quitar de la misa'));
-  await waitFor(() =>
-    expect(screen.getByText('Sin canto de salida')).toBeTruthy(),
-  );
+  await fireEvent.press(await screen.findByText('Rellenar'));
+  const box = (name: RegExp) => screen.getByRole('checkbox', { name });
+  await fireEvent.press(box(/^Salida/));
+  await fireEvent.press(box(/^Salmo/));
+  expect(box(/^Salida/)).not.toBeChecked();
+  expect(box(/^Salmo/)).toBeChecked();
   await fireEvent.press(screen.getByText('Crear la playlist'));
   const { list } = repertoriosStore.getState();
   expect(list).toHaveLength(before + 1);
   expect(list[0].name).toBe('Misa · dom 22 nov');
-  // Lo que se quita de la misa no se pasa.
-  expect(files(list[0].id)).toEqual(MISA.slice(0, 6));
+  // Solo lo marcado, en orden de misa.
+  expect(files(list[0].id)).toEqual([
+    'entrada1',
+    'salmos1',
+    ...MISA.slice(1, 5),
+  ]);
   expect(mockReplace).toHaveBeenCalledWith(
     expect.objectContaining({ params: { id: list[0].id } }),
   );
@@ -194,7 +198,9 @@ it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
 
 it('abrir una canción la lleva con su letra (sin ella se quedaba en «Cargando…»)', async () => {
   await render(<Screen />);
-  await fireEvent.press(await screen.findByText('Canto entrada'));
+  await fireEvent.press(
+    await screen.findByLabelText(/^Ver la letra de Canto entrada/),
+  );
   const [route, params] = mockOpenCantoral.mock.calls[0];
   expect(route).toBe('SongDetail');
   const list = getSongNavList(params.list)!;

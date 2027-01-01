@@ -1,6 +1,6 @@
 /**
- * «Cantos para el domingo» de una fecha: el día litúrgico, la misa propuesta y
- * lo que la persona cambió o quitó, recordado POR FECHA en el dispositivo
+ * «Canciones para esta semana» de un domingo: el día litúrgico, las casillas de
+ * la misa con su sugerencia y lo que la persona ha elegido, recordado POR FECHA en el dispositivo
  * (`@mcm_sunday_songs_v1`, podado a ±60 días al abrir). Así, volver el sábado
  * enseña lo que se dejó el jueves.
  *
@@ -24,16 +24,19 @@ import { isoDateLocal, liturgicalDayOf } from '@/utils/liturgicalDay';
 import { logger } from '@/utils/logger';
 import type { MassMomentId } from '@/constants/massMoments';
 import {
-  REMOVED,
   SUNDAY_PICKS_KEY,
-  nextCandidate,
+  fillPicks,
   parseSundayPicks,
   pruneSundayPicks,
   suggestMass,
+  withDayPicks,
   withPick,
+  type MassPicks,
   type StoredSundayPicks,
   type SundayReadingTexts,
 } from '@/utils/sundaySongs';
+
+const NO_PICKS: MassPicks = {};
 
 export function useSundaySongs(fecha: string) {
   const { data: songs, loading, offline, refresh } = useCatalogSongs();
@@ -115,36 +118,19 @@ export function useSundaySongs(fecha: string) {
       setStore((prev) => withPick(prev, fecha, moment, filename)),
     [fecha],
   );
-  /** «Cambiar»: la siguiente del ranking. */
-  const change = useCallback(
-    (moment: MassMomentId) => {
-      const next = nextCandidate(mass.find((m) => m.moment === moment)!);
-      if (next)
-        setStore((prev) => withPick(prev, fecha, moment, next.filename));
-    },
-    [mass, fecha],
-  );
-  const remove = useCallback(
-    (moment: MassMomentId) =>
-      setStore((prev) => withPick(prev, fecha, moment, REMOVED)),
-    [fecha],
-  );
-  /** Vuelve a la propuesta de ese momento. */
-  const restore = useCallback(
+  /** Deja la casilla vacía. */
+  const clear = useCallback(
     (moment: MassMomentId) =>
       setStore((prev) => withPick(prev, fecha, moment, null)),
     [fecha],
   );
-  /** Vuelve a la propuesta de toda la misa. */
-  const resetAll = useCallback(
-    () =>
-      setStore((prev) => {
-        const next = { ...prev };
-        delete next[fecha];
-        return next;
-      }),
+  /** Cambia todas las casillas a la vez (rellenar, vaciar, deshacer). */
+  const setPicks = useCallback(
+    (next: MassPicks) => setStore((prev) => withDayPicks(prev, fecha, next)),
     [fecha],
   );
+  /** Las habituales que siguen vacías, con su sugerencia. */
+  const fill = useCallback(() => setPicks(fillPicks(mass)), [mass, setPicks]);
 
   return {
     day,
@@ -158,12 +144,11 @@ export function useSundaySongs(fecha: string) {
     offline,
     refresh,
     ready,
-    /** ¿Hay algo cambiado respecto a la propuesta? */
-    customized: !!picks && Object.keys(picks).length > 0,
+    /** Lo elegido para esta fecha (vacío si nada). */
+    picks: picks ?? NO_PICKS,
     choose,
-    change,
-    remove,
-    restore,
-    resetAll,
+    clear,
+    fill,
+    setPicks,
   };
 }

@@ -96,6 +96,7 @@ import { repertorioDurationLabel, shortDate } from '@/utils/repertorioMeta';
 import { introMarks, leadsA11y, soloMarks } from '@/utils/songLeads';
 import { songTitle } from '@/utils/songTitle';
 import { cleanSongTitle } from '@/utils/songUtils';
+import { SUNDAY_TITLE } from '@/utils/sundaySongs';
 import { displayListName } from '@/utils/vocab';
 import spacing from '@/constants/spacing';
 
@@ -421,7 +422,7 @@ export default function RepertorioScreen() {
         subtitle={
           navidad || isEvent
             ? 'Busca canciones y tócalas para añadirlas.'
-            : 'Busca canciones, o empieza por los cantos de este domingo.'
+            : 'Busca canciones, o empieza por las que pegan con el Evangelio del domingo.'
         }
         actionLabel="Añadir canciones"
         onAction={() => setSheet('add')}
@@ -430,7 +431,7 @@ export default function RepertorioScreen() {
         <EmptyState
           compact
           title=""
-          actionLabel="Cantos del domingo"
+          actionLabel={SUNDAY_TITLE}
           onAction={sundaySongs}
         />
       )}
@@ -530,7 +531,7 @@ export default function RepertorioScreen() {
       : [
           {
             key: 'sunday',
-            label: 'Cantos del domingo',
+            label: SUNDAY_TITLE,
             icon: 'event' as const,
             onPress: sundaySongs,
           },

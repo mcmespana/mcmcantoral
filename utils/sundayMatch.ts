@@ -32,6 +32,7 @@ export interface SongMatch {
 const STOP = new Set(
   `a al algo algun alguna algunas alguno algunos alli ante antes aquel aquella aquellas aquellos aqui asi aun aunque bien cada casi como con contra cual cuales cuando cuanto de del desde donde dos durante el ella ellas ellos en entonces entre era eran eres es esa esas ese eso esos esta estaba estaban estan estar estas este esto estos fue fueron ha habia habian han hasta hay he hizo hoy la las le les lo los mas me mi mia mientras mis mucho muy nada ni no nos nosotros nuestra nuestras nuestro nuestros o os otra otras otro otros para pero poco por porque pues que quien quienes se sea sean segun ser si sido siempre sin sino sobre sois somos son soy su sus tal tambien tan tanto te teneis tenemos tener tengo ti tiene tienen toda todas todavia todo todos tras tu tus un una unas uno unos vosotros vuestra vuestro y ya yo
 dijo dice decia dijeron diciendo respondio contesto aquel tiempo lectura palabra libro carta santo evangelio segun gloria amen aleluya hermanos vez dia dias hombre hombres cosa cosas hacer hace hecho ver visto ir va van vino venir viene dar dio da puede pueden tenia estaba ahora luego despues
+paso pasar pasado entera entero enteros enteras apenas mismo misma mismos mismas
 senor dios jesus cristo padre`.split(/\s+/),
 );
 
@@ -68,7 +69,7 @@ export function keywords(text: string): Map<string, string> {
  * Afinidad de CADA canción con las lecturas: filename → puntos y palabras en
  * común. Solo entran las que comparten al menos dos palabras con peso (una
  * sola es casi siempre casualidad). Base de `matchSongs` y de la misa que
- * propone «Cantos para el domingo» (`utils/sundaySongs.ts`).
+ * propone «Canciones para esta semana» (`utils/sundaySongs.ts`).
  */
 export function readingsAffinity(
   sources: MatchSource[],

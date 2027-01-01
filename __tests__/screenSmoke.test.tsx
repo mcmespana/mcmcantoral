@@ -174,7 +174,7 @@ const PANTALLAS: [string, React.ComponentType<any>][] = [
   ['Playlists', RepertoriosScreen],
   ['Una playlist que no está', RepertorioScreen],
   ['Enlace de playlist', PlaylistLinkScreen],
-  ['Cantos del domingo', SundaySongsScreen],
+  ['Canciones para esta semana', SundaySongsScreen],
   ['Letra para el público', PublicLyricsScreen],
 ];
 

@@ -2,7 +2,7 @@
  * El día litúrgico: tiempo, fiesta, número de domingo, ciclo A/B/C y color.
  *
  * Lógica PURA sobre `assets/calendario-liturgico.json` (empaquetado: no hay
- * red). La usan Contigo (el badge de la fecha) y «Cantos para el domingo»
+ * red). La usan Contigo (el badge de la fecha) y «Canciones para esta semana»
  * (`utils/sundaySongs.ts`), para que no digan dos cosas distintas del mismo
  * día. Ver `docs/funcionalidades/CANTOS_DOMINGO.md`.
  *

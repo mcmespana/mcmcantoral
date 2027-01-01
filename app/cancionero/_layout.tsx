@@ -22,6 +22,7 @@ import {
   lastSegment,
 } from '@/utils/cantoralRoutes';
 import { remoteSongRouteParams } from '@/utils/liveNowPlaying';
+import { SUNDAY_TITLE } from '@/utils/sundaySongs';
 
 // expo-router 58: el arranque del stack se declara así, no con `initialRouteName`.
 export const unstable_settings = { anchor: 'index' };
@@ -183,7 +184,7 @@ export default function CancioneroLayout() {
             />
             <Stack.Screen
               name={CANTORAL_SLUGS.SundaySongs}
-              options={{ title: 'Cantos del domingo' }}
+              options={{ title: SUNDAY_TITLE }}
             />
             {/* El afinador va en hoja: se abre encima de la canción y al
             cerrarla sigues donde estabas. */}

@@ -32,7 +32,7 @@
    no hay registro ni cuenta.
 3. **Cancionero** → una categoría → una canción: acordes, **cambiar tono**,
    cejilla, tamaño de letra → **pantalla completa** (atril).
-4. **Cantos del domingo**.
+4. **Canciones para esta semana**.
 5. **Repertorios**: crear uno, añadir 3–4 canciones, reordenar → compartir
    (QR / enlace).
 6. **Coros**: elegir o crear un coro («Nuevo coro»), subir el repertorio.

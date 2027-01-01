@@ -51,61 +51,48 @@ const entrada = (r: { current: ReturnType<typeof useSundaySongs> }) =>
   r.current.mass.find((m) => m.moment === 'entrada')!;
 
 describe('useSundaySongs', () => {
-  it('da el día litúrgico y la misa propuesta, sin red', async () => {
+  it('da el día litúrgico y la misa con las casillas vacías, sin red', async () => {
     const { result } = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.day.feastId).toBe('cristo_rey');
     expect(result.current.hasSongs).toBe(true);
-    expect(entrada(result).chosenIndex).toBe(0);
-    expect(result.current.customized).toBe(false);
+    expect(entrada(result).suggestion).toBeDefined();
+    expect(result.current.picks).toEqual({});
   });
 
-  it('«Cambiar» pasa a la siguiente y se guarda por fecha', async () => {
-    const { result } = await renderHook(() => useSundaySongs(FECHA));
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    const first = entrada(result).candidates[0].filename;
-    await act(async () => result.current.change('entrada'));
-    expect(
-      entrada(result).candidates[entrada(result).chosenIndex].filename,
-    ).not.toBe(first);
-    expect(result.current.customized).toBe(true);
-    await waitFor(async () => {
-      const raw = JSON.parse(
-        (await AsyncStorage.getItem(SUNDAY_PICKS_KEY)) ?? '{}',
-      );
-      expect(Object.keys(raw[FECHA])).toEqual(['entrada']);
-    });
-  });
-
-  it('al volver (otro montaje) enseña lo que se dejó', async () => {
+  it('elegir se guarda por fecha; al volver está y otra fecha no lo hereda', async () => {
     const a = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(a.result.current.ready).toBe(true));
-    await act(async () => a.result.current.remove('salida'));
+    await act(async () => a.result.current.choose('entrada', 'e2'));
+    expect(entrada(a.result).chosen?.filename).toBe('e2');
     await waitFor(async () =>
-      expect(await AsyncStorage.getItem(SUNDAY_PICKS_KEY)).toContain('quitado'),
+      expect(
+        JSON.parse((await AsyncStorage.getItem(SUNDAY_PICKS_KEY)) ?? '{}'),
+      ).toEqual({ [FECHA]: { entrada: 'e2' } }),
     );
     await a.unmount();
 
     const b = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(b.result.current.ready).toBe(true));
-    const salida = b.result.current.mass.find((m) => m.moment === 'salida')!;
-    expect(salida.removed).toBe(true);
-    expect(salida.chosenIndex).toBe(-1);
-    // Otra fecha no hereda nada.
+    expect(entrada(b.result).chosen?.filename).toBe('e2');
     const c = await renderHook(() => useSundaySongs('2026-11-29'));
     await waitFor(() => expect(c.result.current.ready).toBe(true));
-    expect(c.result.current.customized).toBe(false);
+    expect(c.result.current.picks).toEqual({});
   });
 
-  it('restore y resetAll vuelven a la propuesta', async () => {
+  it('rellenar respeta lo elegido, y vaciar una o todas', async () => {
     const { result } = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(result.current.ready).toBe(true));
-    await act(async () => result.current.remove('salida'));
-    await act(async () => result.current.restore('salida'));
-    expect(result.current.customized).toBe(false);
-    await act(async () => result.current.change('entrada'));
-    await act(async () => result.current.resetAll());
-    expect(result.current.customized).toBe(false);
+    await act(async () => result.current.choose('entrada', 'e2'));
+    await act(async () => result.current.fill());
+    expect(result.current.picks).toEqual({
+      entrada: 'e2',
+      salida: expect.any(String),
+    });
+    await act(async () => result.current.clear('salida'));
+    expect(result.current.picks).toEqual({ entrada: 'e2' });
+    await act(async () => result.current.setPicks({}));
+    expect(result.current.picks).toEqual({});
   });
 
   it('al abrir poda las fechas a más de 60 días y no toca las demás', async () => {
@@ -118,9 +105,7 @@ describe('useSundaySongs', () => {
     );
     const { result } = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(
-      entrada(result).candidates[entrada(result).chosenIndex].filename,
-    ).toBe('e2');
+    expect(entrada(result).chosen?.filename).toBe('e2');
     await waitFor(async () => {
       const raw = JSON.parse(
         (await AsyncStorage.getItem(SUNDAY_PICKS_KEY)) ?? '{}',
@@ -129,10 +114,10 @@ describe('useSundaySongs', () => {
     });
   });
 
-  it('un guardado corrupto no rompe: se parte de la propuesta', async () => {
+  it('un guardado corrupto no rompe: se empieza con las casillas vacías', async () => {
     await AsyncStorage.setItem(SUNDAY_PICKS_KEY, '{{{');
     const { result } = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(entrada(result).chosenIndex).toBe(0);
+    expect(result.current.picks).toEqual({});
   });
 });
