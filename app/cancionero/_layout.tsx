@@ -186,6 +186,10 @@ export default function CancioneroLayout() {
               name={CANTORAL_SLUGS.SundaySongs}
               options={{ title: SUNDAY_TITLE }}
             />
+            <Stack.Screen
+              name={CANTORAL_SLUGS.PickSong}
+              options={{ title: 'Elegir' }}
+            />
             {/* El afinador va en hoja: se abre encima de la canción y al
             cerrarla sigues donde estabas. */}
             <Stack.Screen

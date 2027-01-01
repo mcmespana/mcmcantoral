@@ -24,7 +24,6 @@
  * aún no está etiquetado, la función degrada a sugerir neutras (no falla).
  */
 import {
-  ACCLAMATION_LABEL,
   ACCLAMATION_TAG,
   GLORIA_FEASTS,
   MASS_MOMENTS,
@@ -33,7 +32,6 @@ import {
   SEASON_TAGS,
   type LiturgicalMark,
   type MassMomentId,
-  type MassPartId,
 } from '@/constants/massMoments';
 import type { SelectedSong } from '@/contexts/SelectedSongsContext';
 import type { SongEntry, SongsData } from '@/utils/filterSongsData';
@@ -46,6 +44,7 @@ import {
   type SeasonId,
 } from '@/utils/liturgicalDay';
 import { resolveSong } from '@/utils/songRef';
+import { categoryLabel } from '@/utils/songUtils';
 import { foldForSearch, songTagSlugs } from '@/utils/songTags';
 import {
   readingsAffinity,
@@ -86,9 +85,10 @@ export interface SundayCandidate {
 
 export interface MomentSuggestion {
   moment: MassMomentId;
-  /** «Aclamación» en Cuaresma, no «Aleluya». */
+  /** La categoría del cantoral que es esta casilla, con su nombre y emoji. */
+  categoryKey: string;
   label: string;
-  part: MassPartId;
+  emoji: string;
   /** La pone «Rellenar» (`MassMoment.usual`). */
   usual: boolean;
   /** Candidatas por orden de ranking, sin las elegidas en otros momentos. */
@@ -214,7 +214,7 @@ function hasAlleluiaInTitle(title: string | undefined): boolean {
   );
 }
 
-/** «Gloria», «Glòria»: lo que separa el Gloria de la Piedad. */
+/** «Gloria», «Glòria»: en su categoría también están las de piedad. */
 function hasGloriaInTitle(title: string | undefined): boolean {
   return /\bgloria\b/.test(foldForSearch(title ?? ''));
 }
@@ -364,17 +364,14 @@ export function suggestMass(
 
   for (const moment of MASS_MOMENTS) {
     const isAcclamation = moment.id === 'aleluya' && noAlleluia;
-    const label = isAcclamation ? ACCLAMATION_LABEL : moment.label;
+    const categoryKey = moment.categories[0];
+    const title = songs?.[categoryKey]?.categoryTitle;
+    const { name: label, emoji } = categoryLabel(title || moment.label);
 
     // 1. Pertenecen al momento: su categoría o alguna de sus etiquetas.
     const seen = new Set<string>();
     const pool = entries.filter((e) => {
       if (e.hidden) return false;
-      if (
-        moment.gloriaInTitle !== undefined &&
-        hasGloriaInTitle(e.song.title) !== moment.gloriaInTitle
-      )
-        return false;
       const belongs =
         moment.categories.includes(e.categoryKey) ||
         moment.tags.some((t) => e.slugs.includes(t));
@@ -385,7 +382,8 @@ export function suggestMass(
 
     // 2. Filtros duros.
     const fitting = pool.filter((e) => {
-      if (moment.id === 'gloria' && noGloria) return false;
+      if (moment.id === 'gloria' && noGloria && hasGloriaInTitle(e.song.title))
+        return false;
       if (!fitsDay(e.marks, day)) return false;
       if (noAlleluia && hasAlleluiaInTitle(e.song.title)) return false;
       if (isAcclamation) {
@@ -470,21 +468,20 @@ export function suggestMass(
 
     let emptyReason: string | undefined;
     if (candidates.length === 0) {
-      if (isAcclamation) {
-        emptyReason = 'Sin aclamación de Cuaresma en el cantoral';
-      } else if (moment.id === 'gloria' && noGloria) {
-        emptyReason = `En ${SEASON_LABELS[day.season]} no se canta`;
-      } else if (pool.length === 0) {
-        emptyReason = `No hay canciones de ${label.toLowerCase()} en el cantoral`;
+      if (pool.length === 0) {
+        emptyReason = 'Aún no hay canciones en esta categoría';
+      } else if (isAcclamation) {
+        emptyReason = `En ${SEASON_LABELS[day.season]} no se canta el Aleluya`;
       } else {
-        emptyReason = `Ninguna canción de ${label.toLowerCase()} encaja con este domingo`;
+        emptyReason = 'Ninguna encaja con este domingo';
       }
     }
 
     out.push({
       moment: moment.id,
+      categoryKey,
       label,
-      part: moment.part,
+      emoji,
       usual: moment.usual,
       candidates,
       ...(suggestion && { suggestion }),
@@ -500,14 +497,17 @@ export function suggestMass(
  * palabras en común con las lecturas mandan; si no hay, la fiesta o el tiempo
  * (salvo el Ordinario, que lo dirían casi todas y no aporta).
  */
-export function candidateWhy(c: SundayCandidate): string | null {
+export function candidateWhy(
+  c: SundayCandidate,
+  readings = 'Por las lecturas',
+): string | null {
   if (c.readingWords.length > 0) {
-    return `Por las lecturas: ${c.readingWords.slice(0, 3).join(', ')}`;
+    return `${readings}: ${c.readingWords.slice(0, 3).join(', ')}`;
   }
   const liturgical = c.reasons.filter(
     (r) => !r.startsWith('Lecturas:') && r !== SEASON_LABELS.ordinario,
   );
-  return liturgical.length > 0 ? liturgical.join(' · ') : null;
+  return liturgical.length > 0 ? liturgical.join(', ') : null;
 }
 
 /** «Rellenar»: las casillas habituales aún vacías, con su sugerencia. */
@@ -604,14 +604,19 @@ export function withDayPicks(
   return next;
 }
 
-/** Copia con el momento puesto (`null` = casilla vacía). */
+/**
+ * Copia con el momento puesto (`null` = casilla vacía). Una canción está en una
+ * sola casilla: ponerla en otra la mueve.
+ */
 export function withPick(
   all: StoredSundayPicks,
   fecha: string,
   moment: MassMomentId,
   value: string | null,
 ): StoredSundayPicks {
-  const day: MassPicks = { ...all[fecha] };
+  const day: MassPicks = Object.fromEntries(
+    Object.entries(all[fecha] ?? {}).filter(([, file]) => file !== value),
+  );
   if (value === null) delete day[moment];
   else day[moment] = value;
   return withDayPicks(all, fecha, day);

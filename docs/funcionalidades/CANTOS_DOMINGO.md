@@ -23,16 +23,27 @@
     (`utils/readingText.ts`). En el iPad apaisado las lecturas se quedan en la
     columna izquierda mientras se elige. La hoja de lecturas de las playlists
     usa el mismo `ReadingBody`.
-  - **Doce casillas** en cuatro partes (Al empezar, La Palabra, La Eucaristía,
-    Al terminar). Todas empiezan **vacías**, con su sugerencia en gris y el
-    porqué en pequeño. Tocar la **casilla** la marca o la vacía; tocar el
-    **título** abre las demás opciones; el icono de la letra abre la canción.
-  - **Elegir** (`CandidatesSheet`): las que encajan, con su porqué y cuántas
-    veces las ha cantado el coro, y un buscador en **todo el cantoral** (una
-    que no se sugiera se puede elegir igual). «Dejar vacía» arriba.
+  - **Once casillas: las categorías del cantoral** que son de una Eucaristía,
+    en orden de misa y con su nombre y su emoji (Entrada, Gloria - Piedad,
+    Salmos, Aleluya - Palabra, Ofertorio, Santo, Padrenuestro, Paz, Comunión,
+    Gracias, Salida). No se inventa ni se parte ninguna (lo pidió el usuario el
+    2/1/2027; lo vigila `pickSong.test.tsx` contra la semilla). Todas empiezan
+    **vacías**, con su sugerencia en gris y el porqué en pequeño. La
+    **casilla** la marca o la vacía; **tocar la canción la abre**; **«Cambiar»**
+    abre el cantoral por esa categoría.
+  - **Elegir** (`PickSongScreen`, `/cancionero/elegir?fecha=…&momento=…`): el
+    cantoral entero. Se abre por la categoría de la casilla, con las que pegan
+    con ese domingo delante y después **todas**, en su orden y con su número.
+    Una tira con **todas las categorías** (columna en el iPad) para pasar a
+    cualquiera, y un buscador en todo el cantoral, también por la letra. La
+    lista y la búsqueda son las de siempre (`screens/song-list/`). **Tocar una
+    canción la abre**; el botón **«Elegir»** la pone en la casilla y vuelve.
+  - **Dentro de la canción** abierta desde aquí, «Elegir» en la cabecera, en
+    el sitio del «+» (`PickSongButton`): también la pone y vuelve. Qué casilla
+    es viaja en la ruta (`utils/massSlot.ts`).
   - **Rellenar**: pone las de casi siempre (entrada, aleluya, ofertorio,
-    santo, comunión, salida) sin tocar lo elegido. Gloria, Piedad, Salmo,
-    Padrenuestro, Paz y Acción de gracias las marca la persona.
+    santo, comunión, salida) sin tocar lo elegido. Gloria - Piedad, Salmos,
+    Padrenuestro, Paz y Gracias las marca la persona.
   - **Pasar a la playlist** (viniendo de una, `?lista=<id>`): le pone las
     marcadas en orden de misa, la suelta del coro y del evento —que se quedan
     con la de antes—, deja 10 s de **Deshacer** y vuelve a ella. Sin venir de
@@ -91,17 +102,15 @@ color. Lo que el JSON no trae se calcula:
 cada uno:
 
 1. **Candidatas**: las canciones de sus categorías (`salmos`, `entrada`…;
-   Comunión también `adoracion`; «Gloria - Piedad» se reparte por si el título
-   dice «Gloria») + las de otra categoría con su etiqueta
+   Comunión también `adoracion`) + las de otra categoría con su etiqueta
    (`aclamacion`, `ofertorio`, `comunion`, `envio`, `mariana`).
 2. **Filtros duros** (reglas litúrgicas, no puntos; cada una con su test):
-   - **Cuaresma y Semana Santa: sin Aleluya.** El momento se llama
-     «Aclamación» y solo admite canciones etiquetadas `aclamacion` o del
-     tiempo; si no hay, sale vacío («Sin aclamación de Cuaresma en el
-     cantoral»). Además, ninguna canción con «aleluya» en el título en
+   - **Cuaresma y Semana Santa: sin Aleluya.** La casilla solo
+     admite canciones etiquetadas `aclamacion` o del tiempo; si no hay, sale
+     vacía («En Cuaresma no se canta el Aleluya»). Además, ninguna canción con «aleluya» en el título en
      ningún momento.
    - **Adviento, Cuaresma y Semana Santa: sin Gloria**, salvo sus fiestas
-     (`GLORIA_FEASTS`). La casilla lo dice.
+     (`GLORIA_FEASTS`). Se sugieren las de piedad de la misma categoría.
    - **Un tiempo fuerte distinto no entra**: una canción marcada con un
      tiempo solo se propone en él (o en su fiesta); una marcada SOLO con una
      fiesta, solo ese día. Las **neutras** (sin tiempo) valen siempre.
@@ -120,7 +129,7 @@ cada uno:
    («Por las lecturas: pastor, ovejas»; sin lecturas, la fiesta o el tiempo,
    salvo «Tiempo Ordinario», que no aporta). Las lecturas **no saltan** las reglas duras ni los tramos: una
    canción del tiempo sigue yendo antes que una neutra que encaja con el
-   evangelio. En las oraciones de texto fijo (Piedad, Gloria, Santo,
+   evangelio. En las oraciones de texto fijo (Gloria - Piedad, Santo,
    Padrenuestro: `fixedText`) no cuentan. Sin lecturas (sin red y sin caché), todo como en el punto 5.
 5. **Variedad sin historial y sin red**: el resto del tramo, orden por hash
    estable (canción + momento) **rotado por el número de semana**. Misma fecha
@@ -134,10 +143,12 @@ libre) solo se lee si las etiquetas no dicen nada (sin escribirlo ni migrarlo).
 **Sin etiquetas, degrada**: todo neutro, sugiere por rotación. No falla. Para
 que la función brille hace falta etiquetar el cantoral (ver pendiente).
 
-### Lo recordado — `hooks/useSundaySongs.ts`
+### Lo recordado — `utils/sundayPicksStore.ts`
 
 AsyncStorage `@mcm_sunday_songs_v1` = `{ [fecha]: { [momento]: filename } }`,
-podado a ±60 días al abrir. Sin clave, la casilla está vacía (el `'quitado'` de
+podado a ±60 días al abrir. Es un almacén y no estado de una pantalla: se elige
+desde la misa, desde el cantoral y desde la canción, y las tres ven lo mismo. Una
+canción está en una sola casilla: elegirla para otra la mueve. Sin clave, la casilla está vacía (el `'quitado'` de
 las versiones de antes se descarta al leer). El filename se busca con
 `resolveSong`: si la canción cambia de número, se sigue encontrando.
 
@@ -160,7 +171,7 @@ las versiones de antes se descarta al leer). El filename se busca con
   (`mcmapp-cantoral`, editor del admin).
 - **Ventana del calendario**: la vigila `__tests__/liturgicalWindow.test.ts`.
 - Tests: `liturgicalDay.test.ts`, `sundaySongs.test.ts`,
-  `useSundaySongs.test.tsx`, `sundaySongsScreen.test.tsx`,
+  `useSundaySongs.test.tsx`, `sundaySongsScreen.test.tsx`, `pickSong.test.tsx`,
   `readingText.test.ts`, `useChoirHistory.test.tsx`.
 
 ## Pendiente (ver el plan)

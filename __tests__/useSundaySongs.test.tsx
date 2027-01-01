@@ -6,6 +6,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
+import { __resetSundayPicks } from '@/utils/sundayPicksStore';
 import { SUNDAY_PICKS_KEY } from '@/utils/sundaySongs';
 import type { SongsData } from '@/utils/filterSongsData';
 
@@ -42,6 +43,7 @@ const FECHA = '2026-11-22';
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  __resetSundayPicks();
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
   jest.setSystemTime(new Date('2026-11-17T10:00:00'));
 });
@@ -71,6 +73,8 @@ describe('useSundaySongs', () => {
       ).toEqual({ [FECHA]: { entrada: 'e2' } }),
     );
     await a.unmount();
+    // Como al volver a abrir la app: se lee de lo guardado.
+    __resetSundayPicks();
 
     const b = await renderHook(() => useSundaySongs(FECHA));
     await waitFor(() => expect(b.result.current.ready).toBe(true));
@@ -78,6 +82,14 @@ describe('useSundaySongs', () => {
     const c = await renderHook(() => useSundaySongs('2026-11-29'));
     await waitFor(() => expect(c.result.current.ready).toBe(true));
     expect(c.result.current.picks).toEqual({});
+  });
+
+  it('lo que se elige en una pantalla se ve en la que hay debajo', async () => {
+    const misa = await renderHook(() => useSundaySongs(FECHA));
+    const elegir = await renderHook(() => useSundaySongs(FECHA));
+    await waitFor(() => expect(elegir.result.current.ready).toBe(true));
+    await act(async () => elegir.result.current.choose('entrada', 'e3'));
+    expect(entrada(misa.result).chosen?.filename).toBe('e3');
   });
 
   it('rellenar respeta lo elegido, y vaciar una o todas', async () => {

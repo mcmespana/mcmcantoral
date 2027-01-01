@@ -4,12 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
-## 2027-01-02 00:04 — «Canciones para esta semana»: la misa por casillas
+## 2027-01-02 00:36 — «Canciones para esta semana»: la misa por casillas
 
 - Se llama así lo que era «Cantos para el domingo», y explica que las sugerencias parten del Evangelio y las demás lecturas.
-- **Casillas vacías** para doce momentos de la misa (entran Piedad, Gloria, Padrenuestro, Paz y Acción de gracias): se marca lo que se va a
+- **Una casilla por categoría del cantoral**: las once de una Eucaristía, con su nombre y en orden. Empiezan vacías y se marca lo que se va a
   cantar. «Rellenar» pone las de casi siempre; el Gloria y el Salmo, a mano. En Adviento y Cuaresma no se sugiere el Gloria.
-- **Elegir otra** busca en todo el cantoral y dice por qué encaja cada una y cuántas veces la ha cantado el coro. Eso no cuenta para sugerir.
+- **Elegir otra abre el cantoral** (pantalla nueva `/cancionero/elegir`) por la categoría de la casilla: se ven todas sus canciones, se pasa a
+  cualquier otra categoría y se busca en todas. Dice por qué pega cada una y cuánto la ha cantado el coro, que no cuenta para sugerir.
+- **Tocar una canción siempre la abre**, y desde dentro también se puede elegir.
 - **Lecturas cómodas de leer**: una cada vez, con letra grande y párrafos; en el iPad, al lado de las casillas. También en las playlists.
 - Arreglado: el historial del coro no aparecía al bajarse, tampoco en las playlists (`useChoirHistory`).
 

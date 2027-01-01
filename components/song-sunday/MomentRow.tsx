@@ -1,16 +1,15 @@
 /**
- * La casilla de un momento de la misa. Tres zonas, siempre las mismas:
+ * La casilla de una categoría de la misa. Arriba, la categoría y «Cambiar»,
+ * que abre el cantoral por ella. Debajo, la canción como en cualquier lista
+ * del cantoral: tocarla la abre, y la casilla la pone o la quita.
  *
- *  - la **casilla**: marca la sugerencia o la deja vacía;
- *  - el **centro**: abre la lista para elegir otra;
- *  - la **letra**: abre la canción, también antes de elegirla.
- *
- * Vacía, la sugerencia se lee en gris; marcada, en tinta.
+ * Sin marcar, la canción es una sugerencia y se lee en gris; marcada, en tinta.
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
+import KeyTag from '@/components/song-sunday/KeyTag';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import { TouchTarget } from '@/constants/theme';
@@ -28,6 +27,8 @@ import {
 } from '@/utils/sundaySongs';
 
 const BOX = 26;
+/** La columna de la casilla; el emoji de la categoría va centrado en ella. */
+const COL = TouchTarget.min + spacing.sm;
 
 interface Props {
   moment: MomentSuggestion;
@@ -36,9 +37,9 @@ interface Props {
   /** Cuánto se ha cantado la que enseña («2 veces este curso…»). */
   sung?: string | null;
   first?: boolean;
-  onToggle: (moment: MomentSuggestion, offer?: SundayCandidate) => void;
+  onToggle: (moment: MomentSuggestion, offer: SundayCandidate) => void;
   onChoose: (moment: MomentSuggestion) => void;
-  onOpen: (song: SundayCandidate) => void;
+  onOpen: (moment: MomentSuggestion, song: SundayCandidate) => void;
 }
 
 function MomentRow({
@@ -56,80 +57,100 @@ function MomentRow({
   const shown = moment.chosen ?? offer;
   const title = shown ? cleanSongTitle(shown.title) : null;
   const details = shown ? [candidateWhy(shown), sung].filter(Boolean) : [];
+  const action = shown ? 'Cambiar' : 'Elegir';
 
   return (
-    <View style={[styles.row, !first && styles.line]}>
-      <PressableScale
-        onPress={() => {
-          if (on) h.remove();
-          else if (shown) h.add();
-          else h.tap();
-          onToggle(moment, shown);
-        }}
-        scaleTo={0.95}
-        style={styles.boxTouch}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: on }}
-        accessibilityLabel={
-          title ? `${moment.label}: ${title}` : `${moment.label}, vacía`
-        }
-      >
-        <View style={[styles.box, { borderColor: on ? t.text : t.textMuted }]}>
-          <Animated.View
-            style={[
-              styles.fill,
-              // Cambia de estado, sin dedo encima: transición corta.
-              {
-                opacity: on ? 1 : 0,
-                transform: [{ scale: on ? 1 : 0.9 }],
-                transitionProperty: ['opacity', 'transform'],
-                transitionDuration: durations.quick,
-                transitionTimingFunction: 'ease-out',
-              },
-            ]}
-          >
-            <MaterialIcons name="check" size={20} color={t.background} />
-          </Animated.View>
-        </View>
-      </PressableScale>
-
-      <PressableFeedback
-        onPress={() => {
-          h.tap();
-          onChoose(moment);
-        }}
-        style={styles.center}
-        accessibilityRole="button"
-        accessibilityLabel={`${moment.label}: elegir ${on ? 'otra' : 'canción'}`}
-      >
-        <PressableFeedback.Highlight />
-        <Text style={styles.label}>{moment.label}</Text>
+    <View style={[styles.slot, !first && styles.line]}>
+      <View style={styles.head}>
         <Text
-          style={[styles.title, on ? styles.titleOn : styles.titleOff]}
-          numberOfLines={2}
+          style={styles.emoji}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
         >
-          {title ?? 'Elegir canción'}
+          {moment.emoji}
         </Text>
-        {details.length || (!shown && moment.emptyReason) ? (
-          <Text style={styles.why} numberOfLines={2}>
-            {details.length ? details.join('\n') : moment.emptyReason}
-          </Text>
-        ) : null}
-      </PressableFeedback>
-
-      {shown ? (
+        <Text style={styles.label} numberOfLines={1} accessibilityRole="header">
+          {moment.label}
+        </Text>
         <PressableFeedback
           onPress={() => {
             h.tap();
-            onOpen(shown);
+            onChoose(moment);
           }}
-          style={styles.open}
+          style={styles.action}
           accessibilityRole="button"
-          accessibilityLabel={`Ver la letra de ${title}`}
+          accessibilityLabel={`${action}, ${moment.label}`}
         >
-          <MaterialIcons name="lyrics" size={22} color={t.textSecondary} />
+          <PressableFeedback.Highlight />
+          <Text style={styles.actionText}>{action}</Text>
         </PressableFeedback>
-      ) : null}
+      </View>
+
+      {shown && title ? (
+        <View style={styles.songRow}>
+          <PressableScale
+            onPress={() => {
+              if (on) h.remove();
+              else h.add();
+              onToggle(moment, shown);
+            }}
+            scaleTo={0.95}
+            style={styles.boxTouch}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={`${moment.label}: ${title}`}
+          >
+            <View
+              style={[styles.box, { borderColor: on ? t.text : t.textMuted }]}
+            >
+              <Animated.View
+                style={[
+                  styles.fill,
+                  // Cambia de estado, sin dedo encima: transición corta.
+                  {
+                    opacity: on ? 1 : 0,
+                    transform: [{ scale: on ? 1 : 0.9 }],
+                    transitionProperty: ['opacity', 'transform'],
+                    transitionDuration: durations.quick,
+                    transitionTimingFunction: 'ease-out',
+                  },
+                ]}
+              >
+                <MaterialIcons name="check" size={20} color={t.background} />
+              </Animated.View>
+            </View>
+          </PressableScale>
+
+          <PressableFeedback
+            onPress={() => {
+              h.tap();
+              onOpen(moment, shown);
+            }}
+            style={styles.song}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver ${[title, ...details].join(', ')}`}
+          >
+            <PressableFeedback.Highlight />
+            <View style={styles.text}>
+              <Text
+                style={[styles.title, on ? styles.titleOn : styles.titleOff]}
+                numberOfLines={2}
+              >
+                {title}
+              </Text>
+              {details.map((d) => (
+                <Text key={d} style={styles.why} numberOfLines={2}>
+                  {d}
+                </Text>
+              ))}
+            </View>
+            <KeyTag songKey={shown.song.key} />
+            <MaterialIcons name="chevron-right" size={20} color={t.textMuted} />
+          </PressableFeedback>
+        </View>
+      ) : (
+        <Text style={styles.empty}>{moment.emptyReason}</Text>
+      )}
     </View>
   );
 }
@@ -138,15 +159,39 @@ export default React.memo(MomentRow);
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center' },
+    slot: { paddingBottom: spacing.xs },
     line: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: t.separator,
     },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: TouchTarget.min,
+    },
+    emoji: { ...typography.body, width: COL, textAlign: 'center' },
+    label: {
+      ...typography.subhead,
+      fontWeight: '600',
+      flex: 1,
+      color: t.textSecondary,
+    },
+    action: {
+      minHeight: TouchTarget.min,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.md,
+      borderRadius: radii.md,
+      overflow: 'hidden',
+    },
+    actionText: {
+      ...typography.subhead,
+      fontWeight: '600',
+      color: t.accentText,
+    },
+    songRow: { flexDirection: 'row', alignItems: 'stretch' },
     boxTouch: {
-      width: TouchTarget.min + spacing.sm,
-      alignSelf: 'stretch',
-      minHeight: TouchTarget.live,
+      width: COL,
+      minHeight: TouchTarget.min,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -162,24 +207,28 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       justifyContent: 'center',
       backgroundColor: t.text,
     },
-    center: {
+    song: {
       flex: 1,
       minWidth: 0,
-      minHeight: TouchTarget.live,
-      justifyContent: 'center',
-      paddingVertical: spacing.sm + spacing.xs,
-      gap: 2,
+      minHeight: TouchTarget.min,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+      paddingRight: spacing.sm + spacing.xs,
+      borderRadius: radii.md,
+      overflow: 'hidden',
     },
-    label: { ...typography.caption, color: t.textSecondary },
+    text: { flex: 1, minWidth: 0, gap: 2 },
     title: { ...typography.title },
     titleOn: { color: t.text },
     titleOff: { fontWeight: '400', color: t.textSecondary },
     why: { ...typography.caption, color: t.textMuted },
-    open: {
-      width: TouchTarget.min + spacing.xs,
-      alignSelf: 'stretch',
-      minHeight: TouchTarget.min,
-      alignItems: 'center',
-      justifyContent: 'center',
+    empty: {
+      ...typography.subhead,
+      color: t.textMuted,
+      paddingLeft: COL,
+      paddingRight: spacing.md,
+      paddingBottom: spacing.md,
     },
   });

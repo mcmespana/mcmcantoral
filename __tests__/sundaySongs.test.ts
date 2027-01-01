@@ -61,7 +61,6 @@ function toyData(extra: Partial<Record<string, SongEntry[]>> = {}): SongsData {
 
 const MOMENTS = [
   'entrada',
-  'piedad',
   'gloria',
   'salmo',
   'aleluya',
@@ -120,13 +119,12 @@ describe('suggestMass — forma', () => {
 });
 
 describe('regla 1: sin Aleluya en Cuaresma', () => {
-  it('el momento se llama Aclamación y solo admite aclamaciones o de Cuaresma', () => {
+  it('la casilla solo admite aclamaciones o de Cuaresma', () => {
     const data = toyData({
       aleluya: [song('acl1', ['aclamacion']), song('cua1', ['cuaresma'])],
     });
     const mass = suggestMass(CUARESMA, data);
     const m = byMoment(mass, 'aleluya');
-    expect(m.label).toBe('Aclamación');
     expect(m.candidates.map((c) => c.filename).sort()).toEqual([
       'acl1',
       'cua1',
@@ -140,7 +138,7 @@ describe('regla 1: sin Aleluya en Cuaresma', () => {
     const m = byMoment(suggestMass(CUARESMA, toyData()), 'aleluya');
     expect(m.candidates).toEqual([]);
     expect(m.suggestion).toBeUndefined();
-    expect(m.emptyReason).toBe('Sin aclamación de Cuaresma en el cantoral');
+    expect(m.emptyReason).toBe('En Cuaresma no se canta el Aleluya');
   });
 
   it('nada con «Aleluya» en el título en ningún momento de Cuaresma', () => {
@@ -165,7 +163,7 @@ describe('regla 1: sin Aleluya en Cuaresma', () => {
       suggestMass(liturgicalDayOf('2026-03-29'), toyData()),
       'aleluya',
     );
-    expect(m.label).toBe('Aclamación');
+    expect(m.candidates).toEqual([]);
   });
 
   it('fuera de Cuaresma el Aleluya vuelve a ser Aleluya y los de aclamación no se pierden', () => {
@@ -407,25 +405,14 @@ describe('fillPicks («Rellenar»)', () => {
     expect(fillPicks(suggestMass(REY, data, { picks }))).toMatchObject(picks);
   });
 
-  it('el Gloria y la Piedad salen de la misma categoría sin mezclarse', () => {
-    const mass = suggestMass(REY, data);
-    expect(byMoment(mass, 'gloria').candidates.map((c) => c.filename)).toEqual([
-      'glo',
-    ]);
-    expect(byMoment(mass, 'piedad').candidates.map((c) => c.filename)).toEqual([
-      'kyr',
-    ]);
-  });
-
-  it('en Adviento y Cuaresma no se sugiere el Gloria', () => {
-    for (const day of [ADVIENTO, CUARESMA]) {
-      const m = byMoment(suggestMass(day, data), 'gloria');
-      expect(m.suggestion).toBeUndefined();
-      expect(m.emptyReason).toMatch(/no se canta$/);
-    }
-    expect(
-      byMoment(suggestMass(PASCUA, data), 'gloria').suggestion,
-    ).toBeTruthy();
+  it('en Adviento y Cuaresma no se sugiere el Gloria, pero sí las de piedad', () => {
+    const files = (day: typeof REY) =>
+      byMoment(suggestMass(day, data), 'gloria')
+        .candidates.map((c) => c.filename)
+        .sort();
+    expect(files(ADVIENTO)).toEqual(['kyr']);
+    expect(files(CUARESMA)).toEqual(['kyr']);
+    expect(files(PASCUA)).toEqual(['glo', 'kyr']);
   });
 });
 
@@ -510,12 +497,10 @@ describe('«sin candidatas»', () => {
     data.santo.songs = [song('santo-navidad', ['navidad'])];
     const m = byMoment(suggestMass(PASCUA, data), 'santo');
     expect(m.candidates).toEqual([]);
-    expect(m.emptyReason).toBe(
-      'Ninguna canción de santo encaja con este domingo',
-    );
+    expect(m.emptyReason).toBe('Ninguna encaja con este domingo');
     data.santo.songs = [];
     expect(byMoment(suggestMass(PASCUA, data), 'santo').emptyReason).toBe(
-      'No hay canciones de santo en el cantoral',
+      'Aún no hay canciones en esta categoría',
     );
   });
 });
@@ -587,6 +572,13 @@ describe('lo recordado por fecha', () => {
       null,
     );
     expect(c).toEqual({});
+  });
+
+  it('una canción está en una sola casilla: ponerla en otra la mueve', () => {
+    const a = withPick({}, '2026-11-22', 'entrada', 'ent2');
+    expect(withPick(a, '2026-11-22', 'salida', 'ent2')).toEqual({
+      '2026-11-22': { salida: 'ent2' },
+    });
   });
 
   it('withDayPicks cambia el día entero y no deja fechas vacías', () => {

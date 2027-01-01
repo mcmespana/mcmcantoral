@@ -48,6 +48,7 @@ import { useSongKeyboard } from '@/hooks/useSongKeyboard';
 import { useReportFallito } from '@/hooks/useReportFallito';
 import { useArrangementEditor } from '@/hooks/useArrangementEditor';
 import { useRouteSong } from '@/hooks/useRouteSong';
+import { massSlotOf, type MassSlotParams } from '@/utils/massSlot';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { type SongRouteParams } from '@/utils/songNavList';
 import type { SongDetailParams } from '@/screens/song-detail/params';
@@ -60,6 +61,7 @@ import { useLive } from '@/contexts/LiveContext';
 import { useSongVoicing, voicingText } from '@/hooks/useSongVoicing';
 import { withPart } from '@/utils/songVoicing';
 import { choirCurrentForSong } from '@/services/choirSessionService';
+import PickSongButton from '@/components/song-sunday/PickSongButton';
 import SongHeaderActions from '@/components/song-detail/SongHeaderActions';
 import { SONG_FONTS, useSettings } from '@/contexts/SettingsContext';
 import { hasArrangements } from '@/utils/arrangements';
@@ -193,6 +195,9 @@ function SongDetailBody({
     source,
     firebaseCategory,
   } = route.params;
+  // Abierta al elegir para «Canciones para esta semana»: qué casilla.
+  const { fecha, momento, lista } = useLocalSearchParams<MassSlotParams>();
+  const slot = massSlotOf(momento);
   // Anterior / siguiente en la lista (también con una suelta sonando).
   const nb = listNeighbors(navigationList?.length ?? 0, {
     current: currentIndex ?? -1,
@@ -625,6 +630,16 @@ function SongDetailBody({
             setShowMediaSheet(true);
           }}
           onToggleSelected={toggleSelected}
+          pick={
+            slot && fecha ? (
+              <PickSongButton
+                filename={filename}
+                fecha={fecha}
+                moment={slot}
+                lista={lista}
+              />
+            ) : undefined
+          }
         />
       ),
     });
@@ -639,6 +654,9 @@ function SongDetailBody({
     readerMode,
     toast,
     listVocab,
+    slot,
+    fecha,
+    lista,
   ]);
 
   useEffect(() => {

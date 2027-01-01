@@ -16,6 +16,7 @@ import {
   newRepertorio,
   repertoriosStore,
 } from '@/services/repertorios';
+import { __resetSundayPicks } from '@/utils/sundayPicksStore';
 import { getSongNavList } from '@/utils/songNavList';
 import type { SongsData } from '@/utils/filterSongsData';
 
@@ -132,6 +133,7 @@ const MISA = [
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
+  __resetSundayPicks();
   mockParams = { fecha: '2026-11-22' };
   await repertoriosStore.init();
 });
@@ -198,14 +200,25 @@ it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
 
 it('abrir una canción la lleva con su letra (sin ella se quedaba en «Cargando…»)', async () => {
   await render(<Screen />);
-  await fireEvent.press(
-    await screen.findByLabelText(/^Ver la letra de Canto entrada/),
-  );
+  await fireEvent.press(await screen.findByLabelText(/^Ver Canto entrada/));
   const [route, params] = mockOpenCantoral.mock.calls[0];
   expect(route).toBe('SongDetail');
   const list = getSongNavList(params.list)!;
   expect(list[Number(params.currentIndex)]).toMatchObject({
     filename: 'entrada1',
     content: 'Letra de entrada',
+  });
+  // Aún sin marcar: la canción sabe para qué casilla se está mirando.
+  expect(params).toMatchObject({ fecha: '2026-11-22', momento: 'entrada' });
+});
+
+it('«Cambiar» abre el cantoral por la categoría de esa casilla', async () => {
+  mockParams = { fecha: '2026-11-22', lista: 'mia' };
+  await render(<Screen />);
+  await fireEvent.press(await screen.findByLabelText('Cambiar, Salida'));
+  expect(mockOpenCantoral).toHaveBeenCalledWith('PickSong', {
+    fecha: '2026-11-22',
+    momento: 'salida',
+    lista: 'mia',
   });
 });

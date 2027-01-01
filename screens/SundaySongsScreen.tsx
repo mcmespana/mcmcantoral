@@ -1,7 +1,9 @@
 /**
  * «Canciones para esta semana»: se parte del Evangelio del domingo y se
- * rellenan, o no, las casillas de la misa. Cada una enseña una sugerencia que
- * pega con las lecturas y el tiempo litúrgico; nada entra sin marcarlo.
+ * rellenan, o no, las casillas de la misa, que son las categorías del
+ * cantoral. Cada una enseña una sugerencia que pega con las lecturas y el
+ * tiempo litúrgico; nada entra sin marcarlo. Tocar una canción la abre y
+ * «Cambiar» abre el cantoral por esa categoría (`PickSongScreen`).
  * Doc viva: `docs/funcionalidades/CANTOS_DOMINGO.md`.
  *
  * La lógica está en `utils/sundaySongs.ts` y `hooks/useSundaySongs.ts`; aquí
@@ -15,7 +17,6 @@ import { PressableFeedback } from 'heroui-native';
 import ContextMenuSheet from '@/components/ContextMenuSheet';
 import ListSkeleton from '@/components/ListSkeleton';
 import SundayReadingsSheet from '@/components/playlist/SundayReadingsSheet';
-import CandidatesSheet from '@/components/song-sunday/CandidatesSheet';
 import GospelCard from '@/components/song-sunday/GospelCard';
 import MomentRow from '@/components/song-sunday/MomentRow';
 import ReadingBody, { hasReadings } from '@/components/song-sunday/ReadingBody';
@@ -26,7 +27,7 @@ import BottomBar, {
 import EmptyState from '@/components/ui/EmptyState';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
-import { MASS_PARTS, type MassMomentId } from '@/constants/massMoments';
+import type { MassMomentId } from '@/constants/massMoments';
 import spacing from '@/constants/spacing';
 import { TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
@@ -50,7 +51,7 @@ import {
 } from '@/services/repertorios';
 import { openCantoral } from '@/utils/cantoralNavigation';
 import { cantoralHref } from '@/utils/cantoralRoutes';
-import { describeSongHistory } from '@/utils/choirHistory';
+import { shortSongHistory } from '@/utils/choirHistory';
 import { h } from '@/utils/haptics';
 import {
   addDays,
@@ -96,7 +97,6 @@ export default function SundaySongsScreen() {
   const target = asked && isPlaylist(asked) ? asked : undefined;
   const { choir } = useMyChoir();
   const { history } = useChoirHistory({ always: true });
-  const [choosing, setChoosing] = useState<MassMomentId | null>(null);
   const [sheet, setSheet] = useState<'readings' | 'menu' | null>(null);
   /** Lo último que tuvo cada casilla: desmarcar y volver a marcar no cambia. */
   const [last, setLast] = useState<{
@@ -107,8 +107,7 @@ export default function SundaySongsScreen() {
   // La hora al entrar (no en cada pintado): basta para «hace N semanas».
   const [now] = useState(Date.now);
   const sungText = useCallback(
-    (filename: string) =>
-      history ? describeSongHistory(history.get(filename), now) : null,
+    (filename: string) => shortSongHistory(history?.get(filename), now),
     [history, now],
   );
 
@@ -116,12 +115,11 @@ export default function SundaySongsScreen() {
   const canFill = mass.some((m) => m.usual && !m.chosen && m.suggestion);
 
   /** Abre la letra; si ya está en la misa, pasando por las demás elegidas. */
-  const openSong = (song: SundayCandidate) => {
+  const openSong = (m: MomentSuggestion, song: SundayCandidate) => {
     const at = chosen.findIndex((c) => c.filename === song.filename);
     const list = at >= 0 ? chosen : [song];
-    openCantoral(
-      'SongDetail',
-      songRouteParams({
+    openCantoral('SongDetail', {
+      ...songRouteParams({
         filename: song.filename,
         // Con su letra: sin ella la canción se quedaba en «Cargando…».
         list: list.map((c) =>
@@ -129,9 +127,19 @@ export default function SundaySongsScreen() {
         ),
         currentIndex: Math.max(at, 0),
         source: 'category',
+        firebaseCategory: song.categoryKey,
       }),
-    );
+      // Aún sin marcar: desde la canción se puede elegir y volver aquí.
+      ...(at < 0 && { fecha, momento: m.moment, lista: params.lista }),
+    });
   };
+  /** El cantoral, por la categoría de la casilla. */
+  const openPicker = (m: MomentSuggestion) =>
+    openCantoral('PickSong', {
+      fecha,
+      momento: m.moment,
+      lista: params.lista,
+    });
 
   /** La que se ofrece con la casilla vacía: la que tuvo o la sugerida. */
   const offerOf = (m: MomentSuggestion) => {
@@ -149,10 +157,9 @@ export default function SundaySongsScreen() {
     }));
     clear(m.moment);
   };
-  const toggle = (m: MomentSuggestion, offer?: SundayCandidate) => {
+  const toggle = (m: MomentSuggestion, offer: SundayCandidate) => {
     if (m.chosen) empty(m);
-    else if (offer) choose(m.moment, offer.filename);
-    else setChoosing(m.moment);
+    else choose(m.moment, offer.filename);
   };
 
   const emptyAll = () => {
@@ -375,34 +382,23 @@ export default function SundaySongsScreen() {
           ]}
         >
           {header}
-          {MASS_PARTS.map((part) => (
-            <View key={part.id} style={styles.part}>
-              <Text style={styles.partLabel} accessibilityRole="header">
-                {part.label}
-              </Text>
-              <View style={styles.card}>
-                {mass
-                  .filter((m) => m.part === part.id)
-                  .map((m, i) => {
-                    const offer = m.chosen ?? offerOf(m);
-                    const times = offer && history?.get(offer.filename)?.course;
-                    return (
-                      <MomentRow
-                        key={m.moment}
-                        moment={m}
-                        offer={offer}
-                        // Sin cantar no se dice aquí: sería ruido en casi todas.
-                        sung={offer && times ? sungText(offer.filename) : null}
-                        first={i === 0}
-                        onToggle={toggle}
-                        onChoose={(it) => setChoosing(it.moment)}
-                        onOpen={openSong}
-                      />
-                    );
-                  })}
-              </View>
-            </View>
-          ))}
+          <View style={styles.card}>
+            {mass.map((m, i) => {
+              const offer = m.chosen ?? offerOf(m);
+              return (
+                <MomentRow
+                  key={m.moment}
+                  moment={m}
+                  offer={offer}
+                  sung={offer && sungText(offer.filename)}
+                  first={i === 0}
+                  onToggle={toggle}
+                  onChoose={openPicker}
+                  onOpen={openSong}
+                />
+              );
+            })}
+          </View>
         </ScrollView>
       </View>
       <BottomBar items={bar} />
@@ -416,17 +412,6 @@ export default function SundaySongsScreen() {
         isSelected={() => false}
         onAdd={() => {}}
         onRemove={() => {}}
-      />
-      <CandidatesSheet
-        moment={mass.find((m) => m.moment === choosing) ?? null}
-        songs={sunday.songs}
-        sungText={sungText}
-        onClose={() => setChoosing(null)}
-        onPick={choose}
-        onClear={(id) => {
-          const m = mass.find((it) => it.moment === id);
-          if (m) empty(m);
-        }}
       />
       <ContextMenuSheet
         visible={sheet === 'menu'}
@@ -524,13 +509,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     backText: { ...typography.button, color: t.accentText },
     help: { ...typography.subhead, lineHeight: 20, color: t.textSecondary },
-    part: { marginTop: spacing.lg },
-    partLabel: {
-      ...typography.h3,
-      color: t.text,
-      marginBottom: spacing.sm,
-    },
     card: {
+      marginTop: spacing.lg,
       backgroundColor: t.card,
       borderRadius: radii.xl,
       overflow: 'hidden',
