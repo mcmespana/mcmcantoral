@@ -8,6 +8,7 @@
   "ignorePatterns": [
     "assets/cantoral/semilla.json",
     "docs/icono/**",
-    "store-assets/**"
+    "store-assets/**",
+    ".claude/skills/**"
   ]
 }
