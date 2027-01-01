@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-01 23:58 — «Letra y vista», simplificada
+
+- **De entrada, solo lo que se toca cantando**: el tamaño (tocar el porcentaje vuelve al 100%), la pantalla (Sistema, Escenario, Sol) y, en el iPad, las columnas. Fuente, estribillo, números, aire y mapa
+  siguen estando, plegados en «Más ajustes», con un «Dejarlo como venía» que los devuelve a lo de serie.
+- La hoja ocupa bastante menos, así que la canción de detrás se ve cambiar.
+- **Es el mismo fichero en MCM App y aquí** (`components/SongFontBottomSheet.tsx`, zona espejo): lo que solo tiene una app le llega por props.
+- Solo JS.
+
 ## 2027-01-01 18:20 — Última puesta al día antes de la build 1.2
 
 - **Wifi del coro**: `react-native-tcp-socket` 6.4.7. Arregla que la app pudiera cerrarse en el iPhone de quien dirige si un móvil se
