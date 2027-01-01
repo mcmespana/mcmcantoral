@@ -4,6 +4,14 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-01 18:20 — Última puesta al día antes de la build 1.2
+
+- **Wifi del coro**: `react-native-tcp-socket` 6.4.7. Arregla que la app pudiera cerrarse en el iPhone de quien dirige si un móvil se
+  desconectaba justo al entrar, y escribir a un móvil que ya se había ido en Android. Lleva código nativo.
+- `@lodev09/react-native-true-sheet` 4.2.3 (nativo), `chordsheetjs` 18.0.1 y los avisos de seguridad de `ws` y `js-yaml`. Expo 58.1.5 y el
+  resto de lo nativo ya estaban en la última que encaja con el SDK 58.
+- **Android se lanza sin `--auto-submit`**: las dos builds del 31/12 fallaron por eso (falta la clave de Google en EAS). Ver el README.
+
 ## 2026-12-28 22:50 — Repaso antes de la build 1.2
 
 - **Los cambios de canciones guardados sin red salen solos.** La app decía «se enviará solo en cuanto vuelva», pero solo lo intentaba con el
