@@ -21,6 +21,7 @@ import {
   newRepertorio,
   repertoriosStore,
 } from '@/services/repertorios';
+import { getSongNavList } from '@/utils/songNavList';
 import type { SongsData } from '@/utils/filterSongsData';
 
 const mockSongs: SongsData = Object.fromEntries(
@@ -36,7 +37,13 @@ const mockSongs: SongsData = Object.fromEntries(
     key,
     {
       categoryTitle: key,
-      songs: [{ title: `Canto ${key}`, filename: `${key}1` }],
+      songs: [
+        {
+          title: `Canto ${key}`,
+          filename: `${key}1`,
+          content: `Letra de ${key}`,
+        },
+      ],
     },
   ]),
 );
@@ -183,4 +190,16 @@ it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
   expect(mockReplace).toHaveBeenCalledWith(
     expect.objectContaining({ params: { id: list[0].id } }),
   );
+});
+
+it('abrir una canción la lleva con su letra (sin ella se quedaba en «Cargando…»)', async () => {
+  await render(<Screen />);
+  await fireEvent.press(await screen.findByText('Canto entrada'));
+  const [route, params] = mockOpenCantoral.mock.calls[0];
+  expect(route).toBe('SongDetail');
+  const list = getSongNavList(params.list)!;
+  expect(list[Number(params.currentIndex)]).toMatchObject({
+    filename: 'entrada1',
+    content: 'Letra de entrada',
+  });
 });

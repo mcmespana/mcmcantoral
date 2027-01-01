@@ -53,8 +53,7 @@ import {
   shortDateEs,
   targetSunday,
 } from '@/utils/liturgicalDay';
-import { songRouteParams } from '@/utils/songNavList';
-import { extractSongMedia } from '@/types/songMedia';
+import { songNavItemFromEntry, songRouteParams } from '@/utils/songNavList';
 import { massToSelection, type MomentSuggestion } from '@/utils/sundaySongs';
 
 /** Cuánto dura el «Deshacer» al pasar la misa a la playlist. */
@@ -101,16 +100,8 @@ export default function SundaySongsScreen() {
       'SongDetail',
       songRouteParams({
         filename: song.filename,
-        list: [
-          {
-            title: song.title,
-            filename: song.filename,
-            author: song.author,
-            key: song.key,
-            capo: song.capo,
-            media: extractSongMedia(song) ?? undefined,
-          },
-        ],
+        // Con su letra: sin ella la canción se quedaba en «Cargando…».
+        list: [songNavItemFromEntry(song)],
         currentIndex: 0,
         source: 'category',
       }),
