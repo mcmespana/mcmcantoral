@@ -118,8 +118,7 @@ function Content({
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.date, { color: theme.textSecondary }]}>
-        {longDateEs(date)}
-        {readings?.info?.titulo ? ` · ${readings.info.titulo}` : ''}
+        {[longDateEs(date), readings?.info?.titulo].filter(Boolean).join('\n')}
       </Text>
 
       {isLoading && !readings ? (
@@ -136,7 +135,10 @@ function Content({
 
       {parts.length > 0 && !readingsOnly && (
         <>
-          <Text style={[styles.section, { color: theme.textSecondary }]}>
+          <Text
+            style={[styles.section, { color: theme.text }]}
+            accessibilityRole="header"
+          >
             Pegan con este domingo
           </Text>
           {matches.length === 0 ? (
@@ -229,7 +231,7 @@ const styles = StyleSheet.create({
   date: { ...typography.subhead },
   empty: { ...typography.body, paddingVertical: spacing.md },
   group: { borderRadius: radii.lg, overflow: 'hidden' },
-  section: { ...typography.sectionLabel, marginTop: spacing.sm },
+  section: { ...typography.h3, marginTop: spacing.sm },
   match: {
     flexDirection: 'row',
     alignItems: 'center',

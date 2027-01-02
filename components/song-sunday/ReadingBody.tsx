@@ -49,10 +49,14 @@ export default function ReadingBody({ readings }: { readings: DailyReadings }) {
         />
       ) : null}
       <View style={styles.page}>
-        <Text style={styles.title} accessibilityRole="header">
-          {part.title}
+        {/* Qué lectura es ya lo dice la pestaña: aquí, de dónde sale. */}
+        <Text
+          style={styles.title}
+          accessibilityRole="header"
+          accessibilityLabel={`${part.title}, ${reading.cita ?? ''}`}
+        >
+          {reading.cita || part.title}
         </Text>
-        {reading.cita ? <Text style={styles.cita}>{reading.cita}</Text> : null}
         <View style={styles.text}>
           {paragraphs.map((p, i) => (
             <Text key={i} style={styles.paragraph} selectable>
@@ -80,7 +84,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       padding: spacing.lg - spacing.xs,
     },
     title: { ...typography.h2, color: t.text },
-    cita: { ...typography.button, color: t.accentText, marginTop: spacing.xs },
     text: { marginTop: spacing.md, gap: spacing.md },
     paragraph: {
       ...typography.h3,
