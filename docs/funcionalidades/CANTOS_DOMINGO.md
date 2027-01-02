@@ -43,7 +43,14 @@
     es viaja en la ruta (`utils/massSlot.ts`).
   - **Rellenar**: pone las de casi siempre (entrada, aleluya, ofertorio,
     santo, comunión, salida) sin tocar lo elegido. Gloria - Piedad, Salmos,
-    Padrenuestro, Paz y Gracias las marca la persona.
+    Padrenuestro, Paz y Gracias las marca la persona. Cuando ya no hay nada que
+    rellenar se queda en su sitio, apagado: si se quitaba, «Crear la playlist»
+    caía debajo del dedo (lo vigila `sundaySongsScreen.test.tsx`).
+  - **Aspecto** (repaso con las skills de diseño, 2/1/2027): a la izquierda
+    solo casillas; «Cambiar» y «Elegir» en tinta, porque hay uno por fila y el
+    ámbar es de la acción de la pantalla; el motivo y lo cantado, en una línea
+    (`SongNotes`); el título pesa lo mismo marcado o no, para que no se parta
+    por otro sitio al tocarlo.
   - **Pasar a la playlist** (viniendo de una, `?lista=<id>`): le pone las
     marcadas en orden de misa, la suelta del coro y del evento —que se quedan
     con la de antes—, deja 10 s de **Deshacer** y vuelve a ella. Sin venir de

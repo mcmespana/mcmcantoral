@@ -21,7 +21,7 @@ leyendo el código.
 - [x] 5. Pantalla completa — `SongFullscreenScreen` (50d9c3b fd4d65d 5a0d5c9 e6bde17)
 - [x] 6. Directo — `components/live/` (d5f27b5 3f0a600 183d5c9)
 - [x] 7. Playlists — `SelectedSongsScreen`, `Repertorios*`, `components/playlist/`, `SongReorderScreen` (edd9f74 c2fb4aa db056b6 d3beb8d)
-- [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (revisado, sin cambios)
+- [x] 8. Domingo — `SundaySongsScreen`, `components/song-sunday/` (la pantalla de antes, sin cambios; la nueva, con `PickSongScreen` y la hoja de lecturas, repasada entera el 02/01/2027)
 - [x] 9. Afinador — `TunerScreen`, `components/tuner/`
 - [x] 10. Editor — `SongEditorScreen`, `components/song-editor/` (d43bf32 5fd35f7 685993d 6785c3a)
 - [x] 11. Área técnica — `Tecnica`, `Montaje*`, `Evento`, `EquipoBase`, `Lugares`, `Pruebas`, `Inventario`, `Ficha`, `Alta`, `Revisar` (8dea27e 750b615 3818722 0517ffa; Alta y Revisar, solo por encima)

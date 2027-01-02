@@ -211,3 +211,34 @@ it('las que pegan con el domingo van delante y siguen en su sitio de la lista', 
   // En otra categoría no se sugiere nada: solo la lista.
   expect(categoryRows(many, 'entrada', buildTagIndex(many))).toHaveLength(12);
 });
+
+it('una sugerida de otra categoría dice de cuál es, en vez de ir sin número', () => {
+  const many: SongsData = {
+    comunion: {
+      categoryTitle: 'I. Comunión 🎶',
+      songs: Array.from({ length: 12 }, (_, i) => ({
+        title: `${i + 1}. Canto ${i + 1}`,
+        filename: `c${i + 1}`,
+      })),
+    },
+    adoracion: {
+      categoryTitle: 'X. Adoración 🧎',
+      songs: [
+        { title: '1. Rey', filename: 'x1', tags: ['cristo-rey', 'comunion'] },
+      ],
+    },
+  };
+  const slot = suggestMass(liturgicalDayOf(FECHA), many).find(
+    (m) => m.moment === 'comunion',
+  );
+  const rows = categoryRows(many, 'comunion', buildTagIndex(many), slot);
+  expect(rows[1]).toMatchObject({
+    key: 'suggested/x1',
+    category: 'Adoración',
+    note: expect.any(String),
+  });
+  expect(rows.find((r) => r.key === 'c1')).toMatchObject({
+    category: undefined,
+    number: '1',
+  });
+});

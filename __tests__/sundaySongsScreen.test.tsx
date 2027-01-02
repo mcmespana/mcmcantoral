@@ -198,6 +198,19 @@ it('sin venir de ninguna, crea una nueva y no toca las demás', async () => {
   );
 });
 
+it('«Rellenar» no cede su sitio a «Crear la playlist»: pulsarlo dos veces no crea nada', async () => {
+  const before = repertoriosStore.getState().list.length;
+  await render(<Screen />);
+  await fireEvent.press(await screen.findByLabelText('Rellenar'));
+  const fill = screen.getByLabelText('Rellenar');
+  expect(fill).toBeDisabled();
+  await fireEvent.press(fill);
+  expect(repertoriosStore.getState().list).toHaveLength(before);
+  // Y marcar o desmarcar deja seguir rellenando.
+  await fireEvent.press(screen.getByRole('checkbox', { name: /^Salida/ }));
+  expect(screen.getByLabelText('Rellenar')).toBeEnabled();
+});
+
 it('abrir una canción la lleva con su letra (sin ella se quedaba en «Cargando…»)', async () => {
   await render(<Screen />);
   await fireEvent.press(await screen.findByLabelText(/^Ver Canto entrada/));
