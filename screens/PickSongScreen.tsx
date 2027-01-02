@@ -29,6 +29,7 @@ import { TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useChoirHistory } from '@/hooks/useChoirHistory';
+import { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useResponsiveLayout } from '@/hooks/useResponsiveLayout';
 import { useSongTagIndex } from '@/hooks/useSongTags';
 import { useSundaySongs } from '@/hooks/useSundaySongs';
@@ -149,13 +150,13 @@ export default function PickSongScreen() {
           </View>
         );
       }
-      const sung = shortSongHistory(history?.get(item.song.filename), now);
       return (
         <PickRow
           song={item.song}
           number={item.number}
           category={item.category}
-          notes={sung ? [...item.notes, sung] : item.notes}
+          note={item.note}
+          sung={shortSongHistory(history?.get(item.song.filename), now)}
           selected={item.song.filename === slot.chosen?.filename}
           onOpen={(song) => openFrom(song, item.group)}
           onPick={onPick}
@@ -191,6 +192,7 @@ export default function PickSongScreen() {
         }}
         placeholder="Buscar en todo el cantoral"
         placeholderTextColor={t.textMuted}
+        maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         style={styles.searchInput}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -289,6 +291,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     searchInput: {
       ...typography.body,
       flex: 1,
+      // Sin esto, en web no encoge y a 320 la ✕ se salía de la caja.
+      minWidth: 0,
       minHeight: TouchTarget.min,
       color: t.text,
       // El anillo lo pinta la caja (`searchOn`).

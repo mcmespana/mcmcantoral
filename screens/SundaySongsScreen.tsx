@@ -36,6 +36,7 @@ import { useToast } from '@/contexts/AppToastContext';
 import { useChoirHistory } from '@/hooks/useChoirHistory';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { useRepertorios } from '@/hooks/useRepertorios';
+import useLargeText from '@/hooks/useLargeText';
 import {
   listWidthStyle,
   useResponsiveLayout,
@@ -87,6 +88,8 @@ export default function SundaySongsScreen() {
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
+  const narrow = layout.width < NARROW;
+  const large = useLargeText();
   const { toast } = useToast();
 
   const sunday = useSundaySongs(fecha);
@@ -252,7 +255,10 @@ export default function SundaySongsScreen() {
           onPress={() => goTo(addDays(fecha, -7))}
         />
         <View style={styles.date}>
-          <Text style={styles.dateText} accessibilityRole="header">
+          <Text
+            style={[styles.dateText, narrow && styles.dateNarrow]}
+            accessibilityRole="header"
+          >
             {longDateEs(fecha)}
           </Text>
           <View style={styles.dayRow}>
@@ -304,8 +310,9 @@ export default function SundaySongsScreen() {
             key: 'fill',
             icon: 'playlist-add-check' as const,
             label: 'Rellenar',
-            // En los móviles más estrechos, el sitio es para la principal.
-            showLabel: layout.width >= NARROW,
+            // Sin sitio para los dos textos, es para la principal. Con la letra
+            // grande caben hasta que sale «⋯», ya con algo elegido.
+            showLabel: !narrow && (!large || chosen.length === 0),
             onPress: sunday.fill,
           },
         ]
@@ -488,6 +495,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     date: { flex: 1, alignItems: 'center', paddingTop: spacing.sm },
     dateText: { ...typography.h2, color: t.text, textAlign: 'center' },
+    // «Domingo 10 de enero» en una línea también a 320.
+    dateNarrow: { ...typography.h3 },
     dayRow: {
       flexDirection: 'row',
       alignItems: 'center',

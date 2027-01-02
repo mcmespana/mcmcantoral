@@ -166,7 +166,7 @@ function Content({
                     <View style={styles.matchInfo}>
                       <Text
                         style={[styles.matchTitle, { color: theme.text }]}
-                        numberOfLines={1}
+                        numberOfLines={3}
                       >
                         {m.title}
                       </Text>
@@ -175,7 +175,7 @@ function Content({
                           styles.matchWords,
                           { color: theme.textSecondary },
                         ]}
-                        numberOfLines={1}
+                        numberOfLines={2}
                       >
                         {m.details}
                       </Text>

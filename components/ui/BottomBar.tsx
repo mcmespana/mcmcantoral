@@ -35,6 +35,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
 import GlassSurface from '@/components/ui/GlassSurface';
 import { MaterialIcons } from '@/components/ui/icons';
+import { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useTheme } from '@/hooks/useTheme';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -279,6 +280,7 @@ function BarButton({
       {item.grow || item.showLabel ? (
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
           style={[
             styles.label,
             { color: muted ? t.textMuted : fg },

@@ -10,6 +10,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
 import KeyTag from '@/components/song-sunday/KeyTag';
+import SongNotes from '@/components/song-sunday/SongNotes';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import { TouchTarget } from '@/constants/theme';
@@ -17,6 +18,7 @@ import { durations } from '@/constants/animations';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
+import useLargeText, { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useTheme } from '@/hooks/useTheme';
 import { h } from '@/utils/haptics';
 import { cleanSongTitle } from '@/utils/songUtils';
@@ -52,11 +54,12 @@ function MomentRow({
   onOpen,
 }: Props) {
   const t = useTheme();
+  const large = useLargeText();
   const styles = useMemo(() => createStyles(t), [t]);
   const on = !!moment.chosen;
   const shown = moment.chosen ?? offer;
   const title = shown ? cleanSongTitle(shown.title) : null;
-  const details = shown ? [candidateWhy(shown), sung].filter(Boolean) : [];
+  const why = shown ? candidateWhy(shown) : null;
   const action = shown ? 'Cambiar' : 'Elegir';
 
   return (
@@ -82,7 +85,12 @@ function MomentRow({
           accessibilityLabel={`${action}, ${moment.label}`}
         >
           <PressableFeedback.Highlight />
-          <Text style={styles.actionText}>{action}</Text>
+          <Text
+            style={styles.actionText}
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          >
+            {action}
+          </Text>
         </PressableFeedback>
       </View>
 
@@ -128,21 +136,17 @@ function MomentRow({
             }}
             style={styles.song}
             accessibilityRole="button"
-            accessibilityLabel={`Ver ${[title, ...details].join(', ')}`}
+            accessibilityLabel={`Ver ${[title, why, sung].filter(Boolean).join(', ')}`}
           >
             <PressableFeedback.Highlight />
             <View style={styles.text}>
               <Text
-                style={[styles.title, on ? styles.titleOn : styles.titleOff]}
-                numberOfLines={2}
+                style={[styles.title, on && styles.titleOn]}
+                numberOfLines={large ? 5 : 3}
               >
                 {title}
               </Text>
-              {details.map((d) => (
-                <Text key={d} style={styles.why} numberOfLines={2}>
-                  {d}
-                </Text>
-              ))}
+              <SongNotes note={why} sung={sung} />
             </View>
             <KeyTag songKey={shown.song.key} />
             <MaterialIcons name="chevron-right" size={20} color={t.textMuted} />
@@ -220,10 +224,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       overflow: 'hidden',
     },
     text: { flex: 1, minWidth: 0, gap: 2 },
-    title: { ...typography.title },
+    // El mismo peso marcada o sin marcar: si cambia, el título se parte por
+    // otro sitio y la fila salta justo al tocarla.
+    title: { ...typography.title, color: t.textSecondary },
     titleOn: { color: t.text },
-    titleOff: { fontWeight: '400', color: t.textSecondary },
-    why: { ...typography.caption, color: t.textMuted },
     empty: {
       ...typography.subhead,
       color: t.textMuted,
