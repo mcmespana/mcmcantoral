@@ -236,14 +236,17 @@ describe('regla 4: la fiesta manda sobre el tiempo', () => {
     expect(m.candidates[1].score).toBe(3);
   });
 
-  it('Cristo Rey > Tiempo Ordinario', () => {
+  it('Cristo Rey > Tiempo Ordinario, que no es un tiempo fuerte y no suma', () => {
     const data = toyData({
       entrada: [song('ord', ['ordinario']), song('rey', ['cristo-rey'])],
     });
     const m = byMoment(suggestMass(REY, data), 'entrada');
     expect(m.candidates[0].filename).toBe('rey');
     expect(m.candidates[0].reasons).toEqual(['Jesucristo, Rey del Universo']);
-    expect(m.candidates[1].filename).toBe('ord');
+    expect(m.candidates.find((c) => c.filename === 'ord')).toMatchObject({
+      score: 0,
+      reasons: [],
+    });
   });
 });
 
@@ -321,9 +324,9 @@ describe('determinismo y variedad', () => {
 
   it('un tramo con más puntos va siempre antes, aunque rote', () => {
     const tagged = toyData({
-      entrada: [song('t1', ['ordinario']), song('t2', ['ordinario'])],
+      entrada: [song('t1', ['adviento']), song('t2', ['adviento'])],
     });
-    for (const f of ['2026-08-02', '2026-08-09', '2026-08-16']) {
+    for (const f of ['2026-11-29', '2026-12-06', '2026-12-13']) {
       const m = byMoment(suggestMass(liturgicalDayOf(f), tagged), 'entrada');
       expect(['t1', 't2']).toContain(m.candidates[0].filename);
       expect(['t1', 't2']).toContain(m.candidates[1].filename);
@@ -614,11 +617,17 @@ describe('massToSelection', () => {
 
 describe('suggestMass — lecturas del domingo', () => {
   const READINGS = {
-    lectura1: 'El pastor reunirá a sus ovejas dispersas en el monte.',
-    salmo:
-      'El Señor es mi pastor, nada me falta; en verdes praderas me hace recostar.',
-    evangelio:
-      'Yo soy el buen pastor que da la vida por las ovejas; conozco a mis ovejas.',
+    lectura1: { texto: 'El pastor reunirá a sus ovejas dispersas.' },
+    salmo: {
+      cita: 'Salmo 22, 1-3a. 3b-4',
+      texto:
+        'El Señor es mi pastor, nada me falta; en verdes praderas me hace recostar.',
+    },
+    evangelio: {
+      cita: 'Juan 10, 11-18',
+      texto:
+        'Yo soy el buen pastor que da la vida por las ovejas; conozco a mis ovejas.',
+    },
   };
 
   it('sin lecturas, la propuesta no cambia (rotación de siempre)', () => {
@@ -627,7 +636,7 @@ describe('suggestMass — lecturas del domingo', () => {
     );
   });
 
-  it('dentro del mismo tramo, la que comparte palabras con las lecturas va primero y dice por qué', () => {
+  it('dentro del mismo tramo, la que va de lo mismo que las lecturas va primero y dice por qué', () => {
     const data = toyData({
       entrada: [
         song('entPastor', undefined, {
@@ -641,17 +650,18 @@ describe('suggestMass — lecturas del domingo', () => {
     );
     const first = entrada.suggestion!;
     expect(first.filename).toBe('entPastor');
-    expect(first.reasons.join(' ')).toMatch(/^Lecturas: /);
+    expect(candidateWhy(first)).toBe('Buen Pastor');
   });
 
-  it('el salmo se empareja con el salmo del día antes que con el resto', () => {
+  it('el salmo del día, el primero, aunque lleve el número de la Biblia', () => {
     const data = toyData({
       salmos: [
         song('salOvejas', undefined, {
-          content: 'Ovejas dispersas en el monte vuelven',
+          content: 'Pastor de las ovejas, pastor del rebaño, buen pastor',
         }),
         song('sal23', undefined, {
-          content: 'El Señor es mi pastor, en verdes praderas me hace recostar',
+          title: '02. Salmo 23 - Nada me falta',
+          content: 'Me lleva a descansar',
         }),
       ],
     });
@@ -660,13 +670,14 @@ describe('suggestMass — lecturas del domingo', () => {
       'salmo',
     );
     expect(salmo.suggestion!.filename).toBe('sal23');
+    expect(candidateWhy(salmo.suggestion!)).toBe('Salmo del día');
   });
 
   it('en las oraciones de siempre (Santo, Padrenuestro) las lecturas no cuentan', () => {
     const data = toyData({
       santo: [
         song('sanPastor', undefined, {
-          content: 'Santo es el pastor, ovejas en el monte',
+          content: 'Santo es el pastor, pastor de las ovejas',
         }),
       ],
     });
@@ -674,14 +685,14 @@ describe('suggestMass — lecturas del domingo', () => {
       suggestMass(REY, data, { readings: READINGS }),
       'santo',
     );
-    expect(santo.candidates.every((c) => !c.readingWords.length)).toBe(true);
+    expect(santo.candidates.every((c) => !c.theme)).toBe(true);
   });
 
   it('las lecturas no saltan las reglas litúrgicas: una de Adviento no entra en Cristo Rey', () => {
     const data = toyData({
       entrada: [
         song('entAdv', ['adviento'], {
-          content: 'Pastor de tus ovejas, ven al monte',
+          content: 'Pastor de tus ovejas, ven, pastor',
         }),
       ],
     });
@@ -693,33 +704,70 @@ describe('suggestMass — lecturas del domingo', () => {
   });
 });
 
-describe('candidateWhy — el porqué en una frase', () => {
+describe('suggestMass — que no salga siempre lo mismo', () => {
+  const ORDINARIO = liturgicalDayOf('2027-01-24');
+
+  it('la etiqueta «Tiempo Ordinario» no adelanta a la que pega con el Evangelio', () => {
+    const data = toyData({
+      comunion: [
+        song('comOrdinario', ['tiempo-ordinario']),
+        song('comRedes', undefined, {
+          content: 'Pescador de hombres, deja la barca y las redes: sígueme',
+        }),
+      ],
+    });
+    const readings = {
+      evangelio: {
+        texto:
+          'Echaban las redes, pues eran pescadores. Venid conmigo y os haré pescadores de hombres. Dejaron las redes y la barca y lo siguieron.',
+      },
+    };
+    const first = byMoment(
+      suggestMass(ORDINARIO, data, { readings }),
+      'comunion',
+    ).suggestion!;
+    expect(first.filename).toBe('comRedes');
+    expect(candidateWhy(first)).toBe('Seguir a Jesús');
+  });
+
+  it('en el Bautismo del Señor los villancicos ya no van por delante', () => {
+    const data = toyData({ entrada: [song('entNavidad', ['navidad'])] });
+    const bautismo = liturgicalDayOf('2027-01-10');
+    const entrada = byMoment(suggestMass(bautismo, data), 'entrada');
+    expect(entrada.candidates.map((c) => c.filename)).toContain('entNavidad');
+    expect(entrada.candidates.every((c) => c.score === 0)).toBe(true);
+  });
+});
+
+describe('candidateWhy — una sola cosa, y corta', () => {
   const base = {
     filename: 'x',
     title: 'X',
     categoryKey: 'entrada',
     score: 0,
+    reasons: [],
     song: { title: 'X', filename: 'x' },
   };
-  it('las lecturas mandan', () => {
-    expect(
-      candidateWhy({
-        ...base,
-        reasons: ['Cuaresma', 'Lecturas: viña · pastor'],
-        readingWords: ['viña', 'pastor'],
-      }),
-    ).toBe('Por las lecturas: viña, pastor');
+  it('la fiesta o el tiempo mandan; si no, el tema; si no, nada', () => {
+    expect(candidateWhy({ ...base, reasons: ['Adviento'], theme: 'Luz' })).toBe(
+      'Adviento',
+    );
+    expect(candidateWhy({ ...base, theme: 'Luz' })).toBe('Luz');
+    expect(candidateWhy(base)).toBeNull();
   });
-  it('sin lecturas, la fiesta o el tiempo; el Ordinario no se dice', () => {
-    expect(
-      candidateWhy({ ...base, reasons: ['Cuaresma'], readingWords: [] }),
-    ).toBe('Cuaresma');
-    expect(
-      candidateWhy({
-        ...base,
-        reasons: ['Tiempo Ordinario'],
-        readingWords: [],
-      }),
-    ).toBeNull();
+
+  it('en la casilla de la Paz no dice «Paz»', () => {
+    const data: SongsData = {
+      ...toyData(),
+      paz: cat('H. Paz 🕊️', [
+        song('pazTuya', undefined, { content: 'Danos la paz, tu paz, la paz' }),
+      ]),
+    };
+    const readings = {
+      evangelio: { texto: 'Paz a vosotros. La paz os dejo.' },
+    };
+    const paz = byMoment(suggestMass(REY, data, { readings }), 'paz');
+    expect(paz.suggestion!.filename).toBe('pazTuya');
+    expect(candidateWhy(paz.suggestion!)).toBeNull();
   });
 });

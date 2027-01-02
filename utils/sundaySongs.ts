@@ -9,9 +9,9 @@
  *      sin canciones de otro tiempo o de otra fiesta, sin las de etiquetas
  *      ocultas;
  *   3. puntuación: fiesta del día +5, tiempo del día +3, neutra 0;
- *   4. dentro de cada tramo de puntos, primero las que tienen palabras en
- *      común con las LECTURAS de ese domingo (más afinidad, antes; el salmo se
- *      compara con el salmo del día) y luego el resto, en rotación
+ *   4. dentro de cada tramo de puntos, primero las que van de lo mismo que las
+ *      LECTURAS de ese domingo (`utils/readingThemes.ts`; el salmo se compara
+ *      con el salmo del día) y luego el resto, en rotación
  *      determinista por semana: el domingo siguiente sale otra y una canción
  *      vuelve cuando el tramo da la vuelta;
  *   5. sin repetir canción en dos momentos de la misma misa.
@@ -47,10 +47,10 @@ import { resolveSong } from '@/utils/songRef';
 import { categoryLabel } from '@/utils/songUtils';
 import { foldForSearch, songTagSlugs } from '@/utils/songTags';
 import {
-  readingsAffinity,
-  type MatchSource,
-  type SongMatch,
-} from '@/utils/sundayMatch';
+  matchReadings,
+  type ReadingSource,
+  type ThemeMatch,
+} from '@/utils/readingThemes';
 
 /** Cómo se llama la pantalla en toda la app. */
 export const SUNDAY_TITLE = 'Canciones para esta semana';
@@ -78,8 +78,8 @@ export interface SundayCandidate {
   score: number;
   /** Por qué sube («Cuaresma», «Jesucristo, Rey del Universo»). */
   reasons: string[];
-  /** Palabras en común con las lecturas (vacío si no hay). */
-  readingWords: string[];
+  /** Lo que tiene en común con las lecturas («Luz», «Salmo del día»). */
+  theme?: string;
   song: SongEntry;
 }
 
@@ -117,29 +117,35 @@ export interface SuggestOptions {
    * Textos de las lecturas de ESE domingo (los que haya). Sin ellos la misa
    * sale igual, solo por tiempo litúrgico y rotación.
    */
-  readings?: SundayReadingTexts;
+  readings?: SundayReadingTexts | null;
 }
 
-export interface SundayReadingTexts {
-  lectura1?: string;
-  salmo?: string;
-  lectura2?: string;
-  evangelio?: string;
-}
+export type ReadingId = 'evangelio' | 'lectura1' | 'salmo' | 'lectura2';
+/** El texto y la cita de cada lectura del domingo (las que haya). */
+export type SundayReadingTexts = Partial<
+  Record<ReadingId, { texto?: string; cita?: string } | null>
+>;
 
-/** Peso de cada lectura al buscar cantos que encajen (el evangelio manda). */
-const READING_WEIGHTS: Record<keyof SundayReadingTexts, number> = {
+/**
+ * Peso de cada lectura: el Evangelio manda. La segunda va por su cuenta (no se
+ * elige para que pegue con las demás), así que cuenta menos.
+ */
+const READING_WEIGHTS: Record<ReadingId, number> = {
+  evangelio: 2,
   lectura1: 1,
-  salmo: 1.3,
-  lectura2: 1,
-  evangelio: 1.5,
+  salmo: 1,
+  lectura2: 0.5,
 };
 
-function readingSources(r: SundayReadingTexts | undefined): MatchSource[] {
-  if (!r) return [];
-  return (Object.keys(READING_WEIGHTS) as (keyof SundayReadingTexts)[])
-    .filter((k) => !!r[k]?.trim())
-    .map((k) => ({ text: r[k]!, weight: READING_WEIGHTS[k] }));
+export function readingSources(
+  r: SundayReadingTexts | null | undefined,
+): ReadingSource[] {
+  return (Object.keys(READING_WEIGHTS) as ReadingId[]).flatMap((id) => {
+    const text = r?.[id]?.texto?.trim();
+    return text
+      ? [{ text, weight: READING_WEIGHTS[id], cite: r![id]!.cita }]
+      : [];
+  });
 }
 
 const SEASON_LABELS: Record<SeasonId, string> = {
@@ -267,6 +273,14 @@ function rotate<T extends { filename: string }>(
   return [...sorted.slice(shift), ...sorted.slice(0, shift)];
 }
 
+/**
+ * De 0,8 a 1,2 según la semana: entre dos que pegan casi igual, no gana siempre
+ * la misma. «Anunciar» sale muchos domingos y la primera sería siempre una.
+ */
+function weekLuck(filename: string, week: number): number {
+  return 0.8 + (hash32(`${week}|${filename}`) % 1000) / 2500;
+}
+
 // ── El motor ────────────────────────────────────────────────────────────────
 
 function reasonsFor(
@@ -280,7 +294,14 @@ function reasonsFor(
     score += FEAST_POINTS;
     reasons.push(day.feastName ?? day.name);
   }
-  if (marks.seasons.has(day.season)) {
+  // El Ordinario no es un tiempo fuerte: con puntos, las cuatro etiquetadas
+  // saldrían todos los domingos por delante de las que pegan con el Evangelio.
+  // Y en el Bautismo del Señor, que ya lo abre, los villancicos no mandan.
+  if (
+    marks.seasons.has(day.season) &&
+    day.season !== 'ordinario' &&
+    feast !== 'bautismo_del_senor'
+  ) {
     score += SEASON_POINTS;
     reasons.push(SEASON_LABELS[day.season]);
   }
@@ -330,15 +351,12 @@ export function suggestMass(
 
   // Afinidad con las lecturas, una vez por misa. El salmo se compara además
   // con el salmo del día a solas: es el emparejamiento que más se nota.
-  const asMatch = entries.map((e) => ({
-    filename: e.song.filename!,
-    title: e.song.title ?? '',
-    content: e.song.content ?? '',
-  }));
-  const affinity = readingsAffinity(readingSources(opts.readings), asMatch);
-  const psalmAffinity = opts.readings?.salmo?.trim()
-    ? readingsAffinity([{ text: opts.readings.salmo, weight: 1 }], asMatch)
-    : new Map<string, SongMatch>();
+  const asThemes = entries.map((e) => e.song);
+  const affinity = matchReadings(readingSources(opts.readings), asThemes);
+  const psalmAffinity: Map<string, ThemeMatch> = matchReadings(
+    readingSources({ salmo: opts.readings?.salmo }),
+    asThemes,
+  );
 
   // Lo elegido manda: se busca en todo el cantoral (también si desde entonces
   // ha cambiado de número) y ya no se ofrece en ningún otro momento.
@@ -410,13 +428,12 @@ export function suggestMass(
         title: e.song.title,
         categoryKey: e.categoryKey,
         score: points,
-        reasons: match
-          ? [...reasons, `Lecturas: ${match.words.slice(0, 3).join(' · ')}`]
-          : reasons,
-        readingWords: match?.words ?? [],
+        reasons,
+        // En la casilla de la Paz, «Paz» no dice nada.
+        ...(match && match.why !== label && { theme: match.why }),
         song: e.song,
         readingsScore: match
-          ? match.score +
+          ? match.score * weekLuck(e.song.filename!, week) +
             (momentAffinity === psalmAffinity &&
             psalmAffinity.has(e.song.filename!)
               ? PSALM_BONUS
@@ -493,21 +510,12 @@ export function suggestMass(
 }
 
 /**
- * Por qué se propone una canción, en una frase corta para la fila: las
- * palabras en común con las lecturas mandan; si no hay, la fiesta o el tiempo
- * (salvo el Ordinario, que lo dirían casi todas y no aporta).
+ * Por qué se propone una canción: UNA cosa y en una o dos palabras. Si es de
+ * la fiesta o del tiempo, eso; si no, el tema que comparte con las lecturas; y
+ * si no hay nada que decir, nada.
  */
-export function candidateWhy(
-  c: SundayCandidate,
-  readings = 'Por las lecturas',
-): string | null {
-  if (c.readingWords.length > 0) {
-    return `${readings}: ${c.readingWords.slice(0, 3).join(', ')}`;
-  }
-  const liturgical = c.reasons.filter(
-    (r) => !r.startsWith('Lecturas:') && r !== SEASON_LABELS.ordinario,
-  );
-  return liturgical.length > 0 ? liturgical.join(', ') : null;
+export function candidateWhy(c: SundayCandidate): string | null {
+  return c.reasons[0] ?? c.theme ?? null;
 }
 
 /** «Rellenar»: las casillas habituales aún vacías, con su sugerencia. */

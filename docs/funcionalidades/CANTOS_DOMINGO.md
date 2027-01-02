@@ -119,18 +119,39 @@ cada uno:
    - Las de **etiquetas ocultas** se excluyen con
      `settings.hideHiddenTagSongs`, como en las categorías.
 3. **Puntos**: etiqueta de la fiesta del día +5 (la fiesta manda sobre el
-   tiempo: Pentecostés > Pascua, Cristo Rey > TO), del tiempo +3, neutra 0.
-4. **Lecturas del domingo** (2026-11-17): dentro de cada tramo de puntos van
-   primero las canciones con **palabras en común con las lecturas** de esa
-   fecha, de más a menos afinidad (`readingsAffinity` en `utils/sundayMatch.ts`:
-   sin IA; palabras raras en el cantoral pesan más; evangelio ×1,5, salmo ×1,3;
-   hacen falta dos palabras en común). El **salmo** se compara primero con el
-   salmo del día a solas. La razón sale en la fila con `candidateWhy`
-   («Por las lecturas: pastor, ovejas»; sin lecturas, la fiesta o el tiempo,
-   salvo «Tiempo Ordinario», que no aporta). Las lecturas **no saltan** las reglas duras ni los tramos: una
-   canción del tiempo sigue yendo antes que una neutra que encaja con el
-   evangelio. En las oraciones de texto fijo (Gloria - Piedad, Santo,
-   Padrenuestro: `fixedText`) no cuentan. Sin lecturas (sin red y sin caché), todo como en el punto 5.
+   tiempo: Pentecostés > Pascua), del tiempo +3, neutra 0. El **Tiempo
+   Ordinario no suma**: hay cuatro canciones con esa etiqueta y salían todos los
+   domingos por delante de la que pegaba con el Evangelio. En el Bautismo del
+   Señor tampoco suma Navidad: los villancicos valen, pero no mandan.
+4. **Lecturas del domingo**: dentro de cada tramo de puntos van primero las
+   canciones que **van de lo mismo** que las lecturas de esa fecha
+   (`utils/readingThemes.ts`, sin IA):
+   - **Temas** (`constants/readingThemes.ts`): unos treinta, cada uno con sus
+     palabras («Luz», «Agua», «Buen Pastor», «Seguir a Jesús», «Perdón»…). De
+     las lecturas salen los temas fuertes de ese domingo, cinco como mucho; el
+     Evangelio cuenta doble y la segunda lectura, la mitad. Un tema que está en
+     medio cantoral («Amor») pesa menos que uno raro («Buen Pastor»).
+   - **La canción tiene que ir de eso**: el tema sale varias veces en su letra
+     o en el título y no es una mención de pasada. Hasta enero de 2027 bastaba
+     con compartir dos palabras cualesquiera, y salían motivos como «dije,
+     nadie».
+   - **El mismo pasaje manda**: si el título lleva la cita de una lectura de
+     ese día («No Temas - Is 43», «Salmo 33»), va la primera. Los salmos 23 y
+     42 del cantoral llevan el número de la Biblia y se buscan como 22 y 41.
+   - El **salmo** se compara primero con el salmo del día a solas.
+   - Entre dos que pegan casi igual decide la semana, para que no salga
+     siempre la misma.
+
+   Las lecturas **no saltan** las reglas duras ni los tramos: una canción del
+   tiempo sigue yendo antes que una neutra que encaja con el Evangelio. En las
+   oraciones de texto fijo (Gloria - Piedad, Santo, Padrenuestro: `fixedText`)
+   no cuentan. Sin lecturas (sin red y sin caché), todo como en el punto 5.
+
+   **El motivo** (`candidateWhy`) es UNA cosa y corta (lo pidió el usuario el
+   2/1/2027: «no des la turra»): la fiesta o el tiempo («Adviento»); si no, el
+   tema («Luz», «Salmo del día»); si no hay nada que decir, no se pone. Al
+   elegir, solo lo llevan las de «Pegan con este domingo», no la lista entera.
+
 5. **Variedad sin historial y sin red**: el resto del tramo, orden por hash
    estable (canción + momento) **rotado por el número de semana**. Misma fecha
    → misma propuesta **en todos los móviles**; el domingo siguiente, otra del
@@ -169,10 +190,13 @@ las versiones de antes se descarta al leer). El filename se busca con
   `constants/massMoments.ts`. Un slug que no esté ahí deja la canción neutra;
   añadirlo no toca la lógica. Pactarlo con el repo del cantoral
   (`mcmapp-cantoral`, editor del admin).
+- **Temas**: `constants/readingThemes.ts`. Si una canción sale donde no toca,
+  casi siempre es una palabra que engaña: se quita de `words` o se pone en
+  `not`. No toca la lógica.
 - **Ventana del calendario**: la vigila `__tests__/liturgicalWindow.test.ts`.
 - Tests: `liturgicalDay.test.ts`, `sundaySongs.test.ts`,
   `useSundaySongs.test.tsx`, `sundaySongsScreen.test.tsx`, `pickSong.test.tsx`,
-  `readingText.test.ts`, `useChoirHistory.test.tsx`.
+  `readingText.test.ts`, `readingThemes.test.ts`, `useChoirHistory.test.tsx`.
 
 ## Pendiente (ver el plan)
 
@@ -180,9 +204,8 @@ las versiones de antes se descarta al leer). El filename se busca con
   (sin acceso al repo del cantoral no se ha hecho; si hay menos de ~3 por
   momento y tiempo fuerte, curar en el admin antes de esperar mucho de la
   función).
-- **Fase 5**: emparejar el salmo por su estribillo exacto (hoy se compara por
-  palabras con el texto del salmo del día).
+- **Fase 5**: emparejar el salmo por su estribillo exacto (hoy, por su número
+  y, si no, por los temas del salmo del día).
 - **IA (a futuro, sin decidir)**: que un modelo lea las lecturas y elija o
   explique los cantos. Encajaría como una capa más de orden dentro de los
   tramos, sin tocar las reglas duras.
-- **Fase 6** (opcional): temas de las lecturas ↔ etiquetas de tema.
