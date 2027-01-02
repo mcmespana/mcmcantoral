@@ -36,7 +36,6 @@ import { useToast } from '@/contexts/AppToastContext';
 import { useChoirHistory } from '@/hooks/useChoirHistory';
 import { useMyChoir } from '@/hooks/useMyChoir';
 import { useRepertorios } from '@/hooks/useRepertorios';
-import useLargeText from '@/hooks/useLargeText';
 import {
   listWidthStyle,
   useResponsiveLayout,
@@ -76,6 +75,9 @@ import { displayListName, listVocab } from '@/utils/vocab';
 const UNDO_MS = 10_000;
 /** Lo que tarda en marcarse cada casilla tras la anterior, al rellenar. */
 const STEP_MS = 35;
+/** Alto a la vista de «Volver a esta semana», que se toca con 44. */
+const BACK_H = 28;
+const BACK_SLOP = (TouchTarget.min - BACK_H) / 2;
 /** Tamaño del punto del color litúrgico. */
 const DOT = 12;
 /** Por debajo no caben los dos textos en la barra (iPhone SE, 320). */
@@ -91,7 +93,6 @@ export default function SundaySongsScreen() {
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
   const narrow = layout.width < NARROW;
-  const large = useLargeText();
   const { toast } = useToast();
 
   const sunday = useSundaySongs(fecha);
@@ -118,6 +119,9 @@ export default function SundaySongsScreen() {
 
   const chosen = mass.flatMap((m) => (m.chosen ? [m.chosen] : []));
   const canFill = mass.some((m) => m.usual && !m.chosen && m.suggestion);
+  // «Rellenar» se queda en su sitio, apagado, cuando ya no hay nada que poner:
+  // si se quitaba, «Crear la playlist» caía justo debajo del dedo.
+  const fillable = canFill || mass.some((m) => m.usual && m.chosen);
 
   /** Abre la letra; si ya está en la misa, pasando por las demás elegidas. */
   const openSong = (m: MomentSuggestion, song: SundayCandidate) => {
@@ -288,6 +292,7 @@ export default function SundaySongsScreen() {
             <PressableFeedback
               onPress={() => goTo(thisSunday)}
               style={styles.back}
+              hitSlop={BACK_SLOP}
               accessibilityRole="button"
             >
               <Text style={styles.backText}>Volver a esta semana</Text>
@@ -301,33 +306,33 @@ export default function SundaySongsScreen() {
         />
       </View>
 
-      {readable && !sideBySide ? (
+      {(readable || sunday.readingsLoading) && !sideBySide ? (
         <GospelCard
+          loading={!readable}
           cita={gospel?.cita ?? ''}
           texto={gospel?.texto ?? ''}
           onPress={() => setSheet('readings')}
         />
       ) : null}
       <Text style={styles.help}>
-        {readable
-          ? 'Las sugerencias parten del Evangelio y las demás lecturas del domingo. Marca las que quieras y deja vacío lo que no vayáis a cantar.'
-          : sunday.readingsLoading
-            ? 'Buscando las lecturas del domingo…'
-            : 'Las lecturas de este domingo aún no están: de momento, las sugerencias van por el tiempo litúrgico.'}
+        {readable || sunday.readingsLoading
+          ? 'Las sugerencias salen de estas lecturas. Marca solo lo que vayáis a cantar.'
+          : 'Aún no están las lecturas. De momento, las sugerencias van por el tiempo litúrgico.'}
       </Text>
     </View>
   );
 
   const bar: BottomBarItem[] = [
-    ...(canFill
+    ...(fillable
       ? [
           {
             key: 'fill',
             icon: 'playlist-add-check' as const,
             label: 'Rellenar',
-            // Sin sitio para los dos textos, es para la principal. Con la letra
-            // grande caben hasta que sale «⋯», ya con algo elegido.
-            showLabel: !narrow && (!large || chosen.length === 0),
+            // Con algo elegido sale «⋯» y los dos textos no caben en un móvil
+            // (se cortaba «Crear la…»): el sitio, para la principal.
+            showLabel: layout.isWide || (!narrow && chosen.length === 0),
+            disabled: !canFill,
             onPress: fill,
           },
         ]
@@ -528,9 +533,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     day: { ...typography.subhead, color: t.textSecondary, flexShrink: 1 },
     back: {
-      minHeight: TouchTarget.min,
+      minHeight: BACK_H,
       justifyContent: 'center',
       paddingHorizontal: spacing.md,
+      marginTop: spacing.xs,
     },
     backText: { ...typography.button, color: t.accentText },
     help: { ...typography.subhead, lineHeight: 20, color: t.textSecondary },

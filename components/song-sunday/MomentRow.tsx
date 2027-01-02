@@ -1,7 +1,8 @@
 /**
  * La casilla de una categoría de la misa. Arriba, la categoría y «Cambiar»,
  * que abre el cantoral por ella. Debajo, la canción como en cualquier lista
- * del cantoral: tocarla la abre, y la casilla la pone o la quita.
+ * del cantoral: tocarla la abre, y la casilla la pone o la quita. A la
+ * izquierda solo hay casillas: entornando los ojos se ve una lista de marcar.
  *
  * Sin marcar, la canción es una sugerencia y se lee en gris; marcada, en tinta.
  */
@@ -29,8 +30,11 @@ import {
 } from '@/utils/sundaySongs';
 
 const BOX = 26;
-/** La columna de la casilla; el emoji de la categoría va centrado en ella. */
+/** La columna de la casilla; la categoría y el título empiezan tras ella. */
 const COL = TouchTarget.min + spacing.sm;
+/** Alto a la vista de la línea de la categoría («Cambiar» se toca con 44). */
+const HEAD = 28;
+const REACH = (TouchTarget.min - HEAD) / 2;
 
 interface Props {
   moment: MomentSuggestion;
@@ -70,14 +74,12 @@ function MomentRow({
     <View style={[styles.slot, !first && styles.line]}>
       <View style={styles.head}>
         <Text
-          style={styles.emoji}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
+          style={styles.label}
+          numberOfLines={large ? 2 : 1}
+          accessibilityRole="header"
+          accessibilityLabel={moment.label}
         >
-          {moment.emoji}
-        </Text>
-        <Text style={styles.label} numberOfLines={1} accessibilityRole="header">
-          {moment.label}
+          {moment.emoji} {moment.label}
         </Text>
         <PressableFeedback
           onPress={() => {
@@ -148,7 +150,7 @@ function MomentRow({
             <View style={styles.text}>
               <Text
                 style={[styles.title, on && styles.titleOn]}
-                numberOfLines={large ? 5 : 3}
+                numberOfLines={large ? undefined : 4}
               >
                 {title}
               </Text>
@@ -169,7 +171,7 @@ export default React.memo(MomentRow);
 
 const createStyles = (t: ReturnType<typeof useTheme>) =>
   StyleSheet.create({
-    slot: { paddingBottom: spacing.xs },
+    slot: { paddingTop: REACH, paddingBottom: REACH },
     line: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: t.separator,
@@ -177,26 +179,30 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     head: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: TouchTarget.min,
+      minHeight: HEAD,
+      paddingLeft: COL,
+      // Por encima de la canción: el toque de «Cambiar» baja un poco a ella.
+      zIndex: 1,
     },
-    emoji: { ...typography.body, width: COL, textAlign: 'center' },
     label: {
       ...typography.subhead,
       fontWeight: '600',
       flex: 1,
-      color: t.textSecondary,
+      color: t.text,
     },
     action: {
       minHeight: TouchTarget.min,
+      marginVertical: -REACH,
       justifyContent: 'center',
       paddingHorizontal: spacing.md,
       borderRadius: radii.md,
       overflow: 'hidden',
     },
+    // Sin ámbar: son once, y el ámbar es de la acción de la pantalla.
     actionText: {
       ...typography.subhead,
-      fontWeight: '600',
-      color: t.accentText,
+      fontWeight: '500',
+      color: t.textSecondary,
     },
     songRow: { flexDirection: 'row', alignItems: 'stretch' },
     boxTouch: {
@@ -224,7 +230,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: spacing.sm,
-      paddingVertical: spacing.sm,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.sm - 2,
       paddingRight: spacing.sm + spacing.xs,
       borderRadius: radii.md,
       overflow: 'hidden',
@@ -232,13 +239,17 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     text: { flex: 1, minWidth: 0, gap: 2 },
     // El mismo peso marcada o sin marcar: si cambia, el título se parte por
     // otro sitio y la fila salta justo al tocarla.
-    title: { ...typography.title, color: t.textSecondary },
+    title: {
+      ...typography.title,
+      fontWeight: '500',
+      color: t.textSecondary,
+    },
     titleOn: { color: t.text },
     empty: {
       ...typography.subhead,
       color: t.textMuted,
       paddingLeft: COL,
       paddingRight: spacing.md,
-      paddingBottom: spacing.md,
+      paddingBottom: spacing.sm,
     },
   });

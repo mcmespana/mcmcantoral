@@ -79,7 +79,7 @@ function PickRow({
         ) : null}
         <View style={styles.text}>
           {/* El nombre entero: «No lleves cuentas del …» no dice cuál es. */}
-          <Text style={styles.title} numberOfLines={large ? 5 : 3}>
+          <Text style={styles.title} numberOfLines={large ? undefined : 4}>
             {title}
           </Text>
           {category || song.author ? (
@@ -185,7 +185,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     pickText: {
       ...typography.subhead,
       fontWeight: '600',
-      color: t.accentText,
+      // Hay uno por fila: en ámbar, la lista entera gritaba.
+      color: t.text,
     },
     pickTextOn: { color: t.background },
   });
