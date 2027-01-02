@@ -10,7 +10,6 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -23,6 +22,7 @@ import ListSkeleton from '@/components/ListSkeleton';
 import CategoryNav from '@/components/song-sunday/CategoryNav';
 import PickRow from '@/components/song-sunday/PickRow';
 import EmptyState from '@/components/ui/EmptyState';
+import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import spacing from '@/constants/spacing';
 import { TouchTarget } from '@/constants/theme';
@@ -201,14 +201,14 @@ export default function PickSongScreen() {
         accessibilityLabel="Buscar en todo el cantoral"
       />
       {query ? (
-        <Pressable
+        <PressableScale
           onPress={() => setQuery('')}
-          hitSlop={spacing.md}
+          style={styles.erase}
           accessibilityRole="button"
           accessibilityLabel="Borrar la búsqueda"
         >
           <MaterialIcons name="cancel" size={20} color={t.textMuted} />
-        </Pressable>
+        </PressableScale>
       ) : null}
     </View>
   );
@@ -297,6 +297,14 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.text,
       // El anillo lo pinta la caja (`searchOn`).
       ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
+    },
+    // 44 de toque, con la ✕ pegada al borde como la lupa.
+    erase: {
+      width: TouchTarget.min,
+      height: TouchTarget.min,
+      marginRight: -(spacing.sm + spacing.xs),
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     strip: {
       borderBottomWidth: StyleSheet.hairlineWidth,

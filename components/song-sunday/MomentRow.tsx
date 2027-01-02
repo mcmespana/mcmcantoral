@@ -7,14 +7,14 @@
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { PressableFeedback } from 'heroui-native';
 import KeyTag from '@/components/song-sunday/KeyTag';
 import SongNotes from '@/components/song-sunday/SongNotes';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import { TouchTarget } from '@/constants/theme';
-import { durations } from '@/constants/animations';
+import { cssEasings, durations } from '@/constants/animations';
 import { radii } from '@/constants/uiStyles';
 import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
@@ -39,6 +39,8 @@ interface Props {
   /** Cuánto se ha cantado la que enseña («2 veces este curso…»). */
   sung?: string | null;
   first?: boolean;
+  /** Al rellenarlas todas, se marcan una detrás de otra (ms de espera). */
+  delay?: number;
   onToggle: (moment: MomentSuggestion, offer: SundayCandidate) => void;
   onChoose: (moment: MomentSuggestion) => void;
   onOpen: (moment: MomentSuggestion, song: SundayCandidate) => void;
@@ -49,12 +51,14 @@ function MomentRow({
   offer,
   sung,
   first,
+  delay = 0,
   onToggle,
   onChoose,
   onOpen,
 }: Props) {
   const t = useTheme();
   const large = useLargeText();
+  const still = useReducedMotion();
   const styles = useMemo(() => createStyles(t), [t]);
   const on = !!moment.chosen;
   const shown = moment.chosen ?? offer;
@@ -114,13 +118,15 @@ function MomentRow({
               <Animated.View
                 style={[
                   styles.fill,
-                  // Cambia de estado, sin dedo encima: transición corta.
+                  // Cambia de estado, sin dedo encima: transición corta. Con
+                  // «reducir movimiento», solo se funde.
                   {
                     opacity: on ? 1 : 0,
-                    transform: [{ scale: on ? 1 : 0.9 }],
+                    transform: [{ scale: on || still ? 1 : 0.9 }],
                     transitionProperty: ['opacity', 'transform'],
                     transitionDuration: durations.quick,
-                    transitionTimingFunction: 'ease-out',
+                    transitionDelay: still ? 0 : delay,
+                    transitionTimingFunction: cssEasings.out,
                   },
                 ]}
               >

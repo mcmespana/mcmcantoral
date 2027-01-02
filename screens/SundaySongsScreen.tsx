@@ -74,6 +74,8 @@ import { displayListName, listVocab } from '@/utils/vocab';
 
 /** Cuánto dura el «Deshacer» al pasar la misa a la playlist. */
 const UNDO_MS = 10_000;
+/** Lo que tarda en marcarse cada casilla tras la anterior, al rellenar. */
+const STEP_MS = 35;
 /** Tamaño del punto del color litúrgico. */
 const DOT = 12;
 /** Por debajo no caben los dos textos en la barra (iPhone SE, 320). */
@@ -151,6 +153,16 @@ export default function SundaySongsScreen() {
     const free = had && !chosen.some((c) => c.filename === had.filename);
     return free ? had : m.suggestion;
   };
+  /** Las recién rellenadas, en orden: se marcan una detrás de otra. */
+  const [filled, setFilled] = useState<MassMomentId[]>([]);
+  const fill = () => {
+    setFilled(
+      mass
+        .filter((m) => m.usual && !m.chosen && m.suggestion)
+        .map((m) => m.moment),
+    );
+    sunday.fill();
+  };
   const empty = (m: MomentSuggestion) => {
     if (!m.chosen) return;
     const song = m.chosen;
@@ -161,6 +173,8 @@ export default function SundaySongsScreen() {
     clear(m.moment);
   };
   const toggle = (m: MomentSuggestion, offer: SundayCandidate) => {
+    // A mano, al momento.
+    setFilled([]);
     if (m.chosen) empty(m);
     else choose(m.moment, offer.filename);
   };
@@ -168,6 +182,7 @@ export default function SundaySongsScreen() {
   const emptyAll = () => {
     const before = picks;
     h.remove();
+    setFilled([]);
     sunday.setPicks({});
     toast.show({
       label: 'Casillas vacías',
@@ -313,7 +328,7 @@ export default function SundaySongsScreen() {
             // Sin sitio para los dos textos, es para la principal. Con la letra
             // grande caben hasta que sale «⋯», ya con algo elegido.
             showLabel: !narrow && (!large || chosen.length === 0),
-            onPress: sunday.fill,
+            onPress: fill,
           },
         ]
       : []),
@@ -399,6 +414,7 @@ export default function SundaySongsScreen() {
                   offer={offer}
                   sung={offer && sungText(offer.filename)}
                   first={i === 0}
+                  delay={Math.max(0, filled.indexOf(m.moment)) * STEP_MS}
                   onToggle={toggle}
                   onChoose={openPicker}
                   onOpen={openSong}
