@@ -35,6 +35,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableFeedback } from 'heroui-native';
 import GlassSurface from '@/components/ui/GlassSurface';
 import { MaterialIcons } from '@/components/ui/icons';
+import { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useTheme } from '@/hooks/useTheme';
 import { TouchTarget } from '@/constants/theme';
 import { radii } from '@/constants/uiStyles';
@@ -240,11 +241,16 @@ function BarButton({
   fill?: boolean;
 }) {
   const size = item.live ? TouchTarget.live : TouchTarget.min;
-  const fg = item.primary
-    ? t.onAccent
-    : item.active || item.badge
-      ? t.accentText
-      : t.text;
+  // La principal sin poder usarse va en gris, no en ámbar a medias: el ámbar
+  // desvaído quedaba ocre y seguía llamando.
+  const off = item.primary && item.disabled;
+  const fg = off
+    ? t.textMuted
+    : item.primary
+      ? t.onAccent
+      : item.active || item.badge
+        ? t.accentText
+        : t.text;
   const muted = item.grow && !item.strong;
   return (
     <PressableFeedback
@@ -266,8 +272,8 @@ function BarButton({
         (item.grow || item.showLabel) && styles.withLabel,
         item.grow && { backgroundColor: t.cardRaised },
         item.active && { backgroundColor: t.accentSoft },
-        item.primary && { backgroundColor: t.accent },
-        item.disabled && styles.disabled,
+        item.primary && { backgroundColor: off ? t.cardRaised : t.accent },
+        item.disabled && !off && styles.disabled,
       ]}
     >
       <PressableFeedback.Highlight />
@@ -279,6 +285,7 @@ function BarButton({
       {item.grow || item.showLabel ? (
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
           style={[
             styles.label,
             { color: muted ? t.textMuted : fg },

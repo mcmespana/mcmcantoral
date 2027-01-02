@@ -34,12 +34,17 @@ export type PickerRow =
       key: string;
       song: Song;
       number?: string;
-      /** Al buscar en todo el cantoral: de qué categoría es. */
+      /** De qué categoría es, si no es la que se está mirando. */
       category?: string;
-      notes: string[];
+      /** Por qué pega o, al buscar, la línea de la letra que casa. */
+      note?: string;
       /** Las canciones por las que se pasa al abrir esta. */
       group: Song[];
     };
+
+/** El nombre de la categoría de una canción. */
+const homeName = (songs: SongsData | null, key = '') =>
+  categoryLabel(songs?.[key]?.categoryTitle || key).name;
 
 /** Las categorías del cantoral, en su orden y con su nombre. */
 export function pickerCategories(songs: SongsData | null): NavCategory[] {
@@ -67,17 +72,22 @@ export function categoryRows(
       return text ? [[c.filename, text] as const] : [];
     }),
   );
+  const here = new Set(all.map((s) => s.filename));
   const row = (song: Song, group: Song[], prefix = ''): PickerRow => ({
     kind: 'song',
     key: prefix + song.filename,
     song,
+    // Una de otra categoría no tiene número aquí: se dice de dónde es.
+    category: here.has(song.filename)
+      ? undefined
+      : homeName(songs, song.homeCategory),
     number: song.numericFilenamePart
       ? String(
           parseInt(song.numericFilenamePart, 10) || song.numericFilenamePart,
         )
       : '',
     // El motivo, solo arriba, en las que pegan: repetido en la lista estorba.
-    notes: prefix && why.has(song.filename) ? [why.get(song.filename)!] : [],
+    note: prefix ? why.get(song.filename) : undefined,
     group,
   });
 
@@ -92,7 +102,11 @@ export function categoryRows(
           .map(
             (c) =>
               all.find((s) => s.filename === c.filename) ??
-              ({ ...c.song, filename: c.filename } as Song),
+              ({
+                ...c.song,
+                filename: c.filename,
+                homeCategory: c.categoryKey,
+              } as Song),
           );
 
   // Con subcategorías («Villancicos clásicos»), cada una bajo su nombre.
@@ -136,14 +150,12 @@ export function searchRows(
 ): PickerRow[] {
   const { byName, byLyrics } = searchSongs(all, query);
   const row = (song: Song, byLetter: boolean): PickerRow => {
-    const home = song.homeCategory ?? '';
-    const line = byLetter ? lyricSnippet(song.content, query) : undefined;
     return {
       kind: 'song',
-      key: `${home}/${song.filename}`,
+      key: `${song.homeCategory ?? ''}/${song.filename}`,
       song,
-      category: categoryLabel(songs?.[home]?.categoryTitle || home).name,
-      notes: line ? [line] : [],
+      category: homeName(songs, song.homeCategory),
+      note: byLetter ? lyricSnippet(song.content, query) : undefined,
       group: [song],
     };
   };

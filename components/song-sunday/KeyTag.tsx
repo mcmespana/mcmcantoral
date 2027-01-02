@@ -6,6 +6,7 @@ import spacing from '@/constants/spacing';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
 import { useSettings } from '@/contexts/SettingsContext';
+import { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useTheme } from '@/hooks/useTheme';
 import { keyLabel } from '@/utils/transposeKey';
 
@@ -25,7 +26,12 @@ export default function KeyTag({ songKey }: { songKey?: string }) {
         },
       ]}
     >
-      <Text style={[styles.text, { color: t.textSecondary }]}>{label}</Text>
+      <Text
+        style={[styles.text, { color: t.textSecondary }]}
+        maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

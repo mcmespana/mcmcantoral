@@ -4,7 +4,7 @@
 // (Toast 300ms, SongListItem 250ms, BreathingPhase 2100ms, etc.).
 
 import { Easing } from 'react-native';
-import { Easing as ReaEasing } from 'react-native-reanimated';
+import { Easing as ReaEasing, cubicBezier } from 'react-native-reanimated';
 
 export const durations = {
   /** Microinteracciones, hover, press (web). */
@@ -68,6 +68,15 @@ export const motionEasings = {
   inOut: ReaEasing.bezier(0.77, 0, 0.175, 1),
   /** La curva de los sheets de iOS. */
   sheet: ReaEasing.bezier(0.32, 0.72, 0, 1),
+} as const;
+
+/**
+ * Y para las transiciones CSS de Reanimated (`transitionTimingFunction`), que
+ * piden su propia forma. El `'ease-out'` de serie es flojo.
+ */
+export const cssEasings = {
+  /** = `motionEasings.out`. */
+  out: cubicBezier(0.23, 1, 0.32, 1),
 } as const;
 
 /**

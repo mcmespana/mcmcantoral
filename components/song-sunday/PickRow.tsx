@@ -6,12 +6,14 @@ import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableFeedback } from 'heroui-native';
 import KeyTag from '@/components/song-sunday/KeyTag';
+import SongNotes from '@/components/song-sunday/SongNotes';
 import PressableScale from '@/components/ui/PressableScale';
 import { MaterialIcons } from '@/components/ui/icons';
 import spacing from '@/constants/spacing';
 import { TouchTarget } from '@/constants/theme';
 import typography from '@/constants/typography';
 import { radii } from '@/constants/uiStyles';
+import useLargeText, { CHROME_MAX_FONT_SCALE } from '@/hooks/useLargeText';
 import { useTheme } from '@/hooks/useTheme';
 import type { Song } from '@/screens/song-list/songListData';
 import { h } from '@/utils/haptics';
@@ -26,8 +28,10 @@ interface Props {
   number?: string;
   /** De qué categoría es, si no se está en ella. */
   category?: string;
-  /** Por qué pega, cuánto se ha cantado o la línea de la letra que casa. */
-  notes: string[];
+  /** Por qué pega o la línea de la letra que casa con lo buscado. */
+  note?: string;
+  /** Cuánto se ha cantado («3 veces, hace 1 semana»). */
+  sung?: string | null;
   selected: boolean;
   onOpen: (song: Song) => void;
   onPick: (song: Song) => void;
@@ -37,12 +41,14 @@ function PickRow({
   song,
   number,
   category,
-  notes,
+  note,
+  sung,
   selected,
   onOpen,
   onPick,
 }: Props) {
   const t = useTheme();
+  const large = useLargeText();
   const styles = useMemo(() => createStyles(t), [t]);
   const title = cleanSongTitle(song.title);
   return (
@@ -59,7 +65,8 @@ function PickRow({
           title,
           category,
           song.author,
-          ...notes,
+          note,
+          sung,
         ]
           .filter(Boolean)
           .join(', ')}`}
@@ -71,7 +78,8 @@ function PickRow({
           </Text>
         ) : null}
         <View style={styles.text}>
-          <Text style={styles.title} numberOfLines={2}>
+          {/* El nombre entero: «No lleves cuentas del …» no dice cuál es. */}
+          <Text style={styles.title} numberOfLines={large ? undefined : 4}>
             {title}
           </Text>
           {category || song.author ? (
@@ -83,11 +91,7 @@ function PickRow({
               {song.author}
             </Text>
           ) : null}
-          {notes.map((n) => (
-            <Text key={n} style={styles.note} numberOfLines={1}>
-              {n}
-            </Text>
-          ))}
+          <SongNotes note={note} sung={sung} />
         </View>
         <KeyTag songKey={song.key} />
       </PressableFeedback>
@@ -105,7 +109,10 @@ function PickRow({
           {selected ? (
             <MaterialIcons name="check" size={18} color={t.background} />
           ) : null}
-          <Text style={[styles.pickText, selected && styles.pickTextOn]}>
+          <Text
+            style={[styles.pickText, selected && styles.pickTextOn]}
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+          >
             {selected ? 'Elegida' : 'Elegir'}
           </Text>
         </View>
@@ -157,7 +164,6 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
       color: t.textSecondary,
     },
     category: { fontStyle: 'normal', fontWeight: '600' },
-    note: { ...typography.caption, color: t.textMuted },
     pickTouch: {
       alignSelf: 'stretch',
       minHeight: TouchTarget.min,
@@ -179,7 +185,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     pickText: {
       ...typography.subhead,
       fontWeight: '600',
-      color: t.accentText,
+      // Hay uno por fila: en ámbar, la lista entera gritaba.
+      color: t.text,
     },
     pickTextOn: { color: t.background },
   });

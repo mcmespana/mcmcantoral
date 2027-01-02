@@ -4,6 +4,17 @@
 > dependencias). Entrada nueva arriba, con fecha Y hora de España. La
 > historia anterior al fork está en el repo de MCM App.
 
+## 2027-01-02 12:50 — «Canciones para esta semana»: repaso de diseño
+
+- **Más canciones a la vista**: la cabecera ocupa menos y cada casilla también. A la izquierda solo hay casillas de marcar.
+- **El ámbar, solo para lo importante.** «Cambiar» y «Elegir» van en tinta: eran hasta once en amarillo por pantalla.
+- **Los nombres de las canciones se leen enteros**, también en móviles estrechos y con la letra grande. Una sugerida de otra categoría dice de cuál es.
+- **Nada salta al tocar**: marcar una canción ya no le cambia el ancho al título, las lecturas guardan su sitio mientras llegan y «Rellenar» se queda donde está (al quitarse, «Crear la playlist» caía debajo del dedo).
+- **«Rellenar» marca las casillas una detrás de otra**, en un cuarto de segundo. Con «Reducir movimiento», a la vez.
+- Arreglado: la ✕ de borrar la búsqueda se salía de la pantalla en móviles de 320 (web), y «Crear la playlist» salía cortado en cuanto había algo elegido.
+- En todas las barras de abajo, el botón principal que aún no se puede usar va en gris, no en ámbar desvaído.
+- Solo JS.
+
 ## 2027-01-02 00:52 — «Canciones para esta semana» sugiere mejor y lo explica en dos palabras
 
 - **Sugiere por el tema del domingo**, no por palabras sueltas en común. Con los pescadores del lago sale «Pescador de Hombres»; con el Bautismo del Señor, las del agua y el Espíritu. Antes salían motivos como «dije, nadie».

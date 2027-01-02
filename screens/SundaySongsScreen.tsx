@@ -73,6 +73,11 @@ import { displayListName, listVocab } from '@/utils/vocab';
 
 /** Cuánto dura el «Deshacer» al pasar la misa a la playlist. */
 const UNDO_MS = 10_000;
+/** Lo que tarda en marcarse cada casilla tras la anterior, al rellenar. */
+const STEP_MS = 35;
+/** Alto a la vista de «Volver a esta semana», que se toca con 44. */
+const BACK_H = 28;
+const BACK_SLOP = (TouchTarget.min - BACK_H) / 2;
 /** Tamaño del punto del color litúrgico. */
 const DOT = 12;
 /** Por debajo no caben los dos textos en la barra (iPhone SE, 320). */
@@ -87,6 +92,7 @@ export default function SundaySongsScreen() {
   const styles = useMemo(() => createStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const layout = useResponsiveLayout();
+  const narrow = layout.width < NARROW;
   const { toast } = useToast();
 
   const sunday = useSundaySongs(fecha);
@@ -113,6 +119,9 @@ export default function SundaySongsScreen() {
 
   const chosen = mass.flatMap((m) => (m.chosen ? [m.chosen] : []));
   const canFill = mass.some((m) => m.usual && !m.chosen && m.suggestion);
+  // «Rellenar» se queda en su sitio, apagado, cuando ya no hay nada que poner:
+  // si se quitaba, «Crear la playlist» caía justo debajo del dedo.
+  const fillable = canFill || mass.some((m) => m.usual && m.chosen);
 
   /** Abre la letra; si ya está en la misa, pasando por las demás elegidas. */
   const openSong = (m: MomentSuggestion, song: SundayCandidate) => {
@@ -148,6 +157,16 @@ export default function SundaySongsScreen() {
     const free = had && !chosen.some((c) => c.filename === had.filename);
     return free ? had : m.suggestion;
   };
+  /** Las recién rellenadas, en orden: se marcan una detrás de otra. */
+  const [filled, setFilled] = useState<MassMomentId[]>([]);
+  const fill = () => {
+    setFilled(
+      mass
+        .filter((m) => m.usual && !m.chosen && m.suggestion)
+        .map((m) => m.moment),
+    );
+    sunday.fill();
+  };
   const empty = (m: MomentSuggestion) => {
     if (!m.chosen) return;
     const song = m.chosen;
@@ -158,6 +177,8 @@ export default function SundaySongsScreen() {
     clear(m.moment);
   };
   const toggle = (m: MomentSuggestion, offer: SundayCandidate) => {
+    // A mano, al momento.
+    setFilled([]);
     if (m.chosen) empty(m);
     else choose(m.moment, offer.filename);
   };
@@ -165,6 +186,7 @@ export default function SundaySongsScreen() {
   const emptyAll = () => {
     const before = picks;
     h.remove();
+    setFilled([]);
     sunday.setPicks({});
     toast.show({
       label: 'Casillas vacías',
@@ -252,7 +274,10 @@ export default function SundaySongsScreen() {
           onPress={() => goTo(addDays(fecha, -7))}
         />
         <View style={styles.date}>
-          <Text style={styles.dateText} accessibilityRole="header">
+          <Text
+            style={[styles.dateText, narrow && styles.dateNarrow]}
+            accessibilityRole="header"
+          >
             {longDateEs(fecha)}
           </Text>
           <View style={styles.dayRow}>
@@ -267,6 +292,7 @@ export default function SundaySongsScreen() {
             <PressableFeedback
               onPress={() => goTo(thisSunday)}
               style={styles.back}
+              hitSlop={BACK_SLOP}
               accessibilityRole="button"
             >
               <Text style={styles.backText}>Volver a esta semana</Text>
@@ -280,33 +306,34 @@ export default function SundaySongsScreen() {
         />
       </View>
 
-      {readable && !sideBySide ? (
+      {(readable || sunday.readingsLoading) && !sideBySide ? (
         <GospelCard
+          loading={!readable}
           cita={gospel?.cita ?? ''}
           texto={gospel?.texto ?? ''}
           onPress={() => setSheet('readings')}
         />
       ) : null}
       <Text style={styles.help}>
-        {readable
-          ? 'Las sugerencias parten del Evangelio y las demás lecturas del domingo. Marca las que quieras y deja vacío lo que no vayáis a cantar.'
-          : sunday.readingsLoading
-            ? 'Buscando las lecturas del domingo…'
-            : 'Las lecturas de este domingo aún no están: de momento, las sugerencias van por el tiempo litúrgico.'}
+        {readable || sunday.readingsLoading
+          ? 'Las sugerencias salen de estas lecturas. Marca solo lo que vayáis a cantar.'
+          : 'Aún no están las lecturas. De momento, las sugerencias van por el tiempo litúrgico.'}
       </Text>
     </View>
   );
 
   const bar: BottomBarItem[] = [
-    ...(canFill
+    ...(fillable
       ? [
           {
             key: 'fill',
             icon: 'playlist-add-check' as const,
             label: 'Rellenar',
-            // En los móviles más estrechos, el sitio es para la principal.
-            showLabel: layout.width >= NARROW,
-            onPress: sunday.fill,
+            // Con algo elegido sale «⋯» y los dos textos no caben en un móvil
+            // (se cortaba «Crear la…»): el sitio, para la principal.
+            showLabel: layout.isWide || (!narrow && chosen.length === 0),
+            disabled: !canFill,
+            onPress: fill,
           },
         ]
       : []),
@@ -392,6 +419,7 @@ export default function SundaySongsScreen() {
                   offer={offer}
                   sung={offer && sungText(offer.filename)}
                   first={i === 0}
+                  delay={Math.max(0, filled.indexOf(m.moment)) * STEP_MS}
                   onToggle={toggle}
                   onChoose={openPicker}
                   onOpen={openSong}
@@ -488,6 +516,8 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     date: { flex: 1, alignItems: 'center', paddingTop: spacing.sm },
     dateText: { ...typography.h2, color: t.text, textAlign: 'center' },
+    // «Domingo 10 de enero» en una línea también a 320.
+    dateNarrow: { ...typography.h3 },
     dayRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -503,9 +533,10 @@ const createStyles = (t: ReturnType<typeof useTheme>) =>
     },
     day: { ...typography.subhead, color: t.textSecondary, flexShrink: 1 },
     back: {
-      minHeight: TouchTarget.min,
+      minHeight: BACK_H,
       justifyContent: 'center',
       paddingHorizontal: spacing.md,
+      marginTop: spacing.xs,
     },
     backText: { ...typography.button, color: t.accentText },
     help: { ...typography.subhead, lineHeight: 20, color: t.textSecondary },
